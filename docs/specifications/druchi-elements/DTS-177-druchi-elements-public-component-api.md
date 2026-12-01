@@ -15,7 +15,6 @@ DruChi Elements is a public product/platform contract, not merely a directory of
 ## 2. Scope
 
 In scope:
-
 - Public package boundary and explicit exports.
 - Component API ownership, prop naming and variant conventions.
 - Shared component types and metadata.
@@ -26,7 +25,6 @@ In scope:
 - Component metadata needed by future DruChi Studio catalog integration.
 
 Out of scope for DEV-003 unless separately approved:
-
 - DataTable API and advanced table engine behavior (DTS-182–184).
 - Form/validation component family (DTS-185).
 - Visual Layout Builder and component catalog implementation (Batch J).
@@ -81,7 +79,6 @@ Every published component must document:
 ## 6. Initial component foundation
 
 DEV-003 should establish a minimal, useful foundation, not attempt to implement the entire planned component catalogue. The initial list must be finalized against existing code and the atomic task file manifest. Candidate primitives include:
-
 - Button
 - Input
 - Label
@@ -106,7 +103,6 @@ This candidate list is a proposed first slice, not an owner-approved exhaustive 
 ## 7. Component metadata
 
 A component may expose catalog metadata through a stable, typed metadata contract. At minimum:
-
 - Stable component ID.
 - Public component name.
 - Description.

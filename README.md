@@ -1,45 +1,45 @@
-# EAOS — Initial Working Project
+# EAOS-DEV-003 Final Specification Package — v0.3
 
-This is the initial greenfield working source package for EAOS, prepared for opening in Cursor.
+**Prepared:** 1 December 2026  
+**Status:** Six increment scopes owner-approved; implementation remains individually gated.
 
-## Approved baseline
-- React + TypeScript + Vite frontend
-- ASP.NET Core / .NET 10 backend direction
-- SQL Server Express as the initial server database edition
-- Tauri 2 desktop shell
-- Tauri 2 + Capacitor mobile shell
-- One monorepo, one root .NET solution, pnpm workspace
-- Separate SaaS Management Platform, DruChi Studio and tenant application clients
-- Shared frontend packages and DruChi Elements boundary
-- Product name: DruChi Studio
+## Package contents
 
-## First working increment included
-- DruChi Studio React application shell
-- Sidebar navigation and working Dashboard / Options / Theme Designer screens
-- Theme token editor with live preview
-- AppConfiguration prototype editor with add/edit/delete, scope, type and value
-- Browser-local prototype persistence so settings survive page refreshes
-- ASP.NET Core host project skeletons and health endpoint
-- Shared frontend package boundaries
-- Approved architecture, governance and Batch A–D source documents
+| File | Purpose |
+|---|---|
+| `docs/architecture/EAOS-ARCHITECTURE-RECONCILIATION-2026-11-22.md` | Carried-forward EAOS v1.2 reconciliation reference; do not treat this package copy as a replacement for the authoritative architecture baseline |
+| `docs/tasks/EAOS-DEV-003-SPECIFICATION-v0.3.md` | Parent scope, boundaries, six increments, dependencies, acceptance and governance |
+| `docs/tasks/EAOS-DEV-003-INCREMENT-PLAN-v0.1.md` | Detailed scope, acceptance evidence and readiness gate for A–F |
+| `docs/governance/EAOS-DEV-003-OWNER-APPROVAL-REGISTER-v0.1.md` | Owner scope approval record and remaining gates |
+| `docs/specifications/druchi-elements/DTS-177...md` through `DTS-181...md` | Carried-forward detailed draft specifications |
+| `docs/specifications/druchi-elements/DTS-186...md` | Carried-forward accessibility/compatibility draft |
+| `docs/specifications/druchi-elements/DEV-003-WEB-STUDIO-COMPATIBILITY-MATRIX.md` | Compatibility traceability from approved Web Studio decisions |
+| `docs/specifications/druchi-elements/DTS-182-185-SPECIFICATION-STATUS.md` | Records missing detailed DTS sources and required closure; not a replacement for those DTS |
+| `docs/implementation/DEV-003A-REPOSITORY-INVENTORY-PROMPT.md` | Read-only Cursor prompt to inspect the actual checkout and propose A's exact manifest |
+| `REVISION-0.3-CHANGE-SUMMARY.md` | Revision and authority notes |
 
-The current configuration screen is an interactive frontend prototype. Its persistence adapter is intentionally local to the browser until the approved server-side AppConfiguration contracts and database integration are wired into the host. It does not claim to be connected to SQL Server yet.
+## Important approval distinction
 
-## Open in Cursor
-1. Extract the ZIP.
-2. Open the extracted `EAOS-Initial-Working-Project` folder in Cursor.
-3. Open the integrated terminal at the repository root.
-4. Install pnpm if needed, then run `pnpm install`.
-5. Run `pnpm dev` to start DruChi Studio.
+The owner approved the scopes of DEV-003A through DEV-003F on 1 December 2026. This does not approve source-code file manifests or authorize implementation of all six increments.
 
-## Commands
-- `pnpm install` — install workspace packages.
-- `pnpm dev` — start DruChi Studio at the Vite local URL.
-- `pnpm build` — build frontend workspaces.
-- `dotnet build EAOS.sln` — build the .NET solution (requires .NET 10 SDK).
+Before each implementation:
+- approve the relevant detailed DTS;
+- inspect the real repository;
+- approve the exact 3–5-file manifest (or a separately approved exception);
+- approve exact verification commands and acceptance evidence;
+- explicitly authorize that child increment.
 
-## Notes
-- Exact toolchain patch versions are not pinned in this initial package; the approved repository baseline explicitly leaves them to the toolchain setup task.
-- The mobile Tauri 2 + Capacitor arrangement remains the approved direction; native integration is represented by its reserved project boundary and will be built in its dedicated client task.
-- No database has been created and no credentials or secrets are included.
-- See `docs/governance/EAOS-CURRENT-STATE.md` for the implementation state and next work item.
+DTS-182–185 are listed in Master Plan Batch I, but complete detailed specifications were not present in the inspected DEV-003 source packages or project files. Their requirements are recorded as specification gaps, not silently invented.
+
+## Suggested repository destinations
+
+Copy package contents into the existing repository; do not create a competing documentation structure.
+
+- `docs/architecture/EAOS-ARCHITECTURE-RECONCILIATION-2026-11-22.md` (compare with the existing authoritative copy; do not create a duplicate)
+- `docs/tasks/EAOS-DEV-003-SPECIFICATION-v0.3.md`
+- `docs/tasks/EAOS-DEV-003-INCREMENT-PLAN-v0.1.md`
+- `docs/governance/EAOS-DEV-003-OWNER-APPROVAL-REGISTER-v0.1.md`
+- `docs/specifications/druchi-elements/`
+- `docs/implementation/DEV-003A-REPOSITORY-INVENTORY-PROMPT.md`
+
+If authoritative documents already exist under different filenames, reconcile/update those files rather than creating duplicate registers. Keep the approved EAOS architecture and existing governance files authoritative.
