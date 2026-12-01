@@ -47,12 +47,21 @@ if ($status.Count -gt 0) {
 if ([string]::IsNullOrWhiteSpace($branch)) {
     throw "Detached HEAD detected. Switch to the intended source branch before creating the restore point."
 }
-if ((& git -C $gitRoot tag --list $BaselineTag).Trim()) {
-    throw "Tag already exists: $BaselineTag. Choose a new unique tag; do not move an existing baseline tag."
+
+# Check whether the baseline tag already exists.
+& git -C $gitRoot show-ref --verify --quiet "refs/tags/$BaselineTag"
+
+if ($LASTEXITCODE -eq 0) {
+    throw "Tag already exists: $BaselineTag. Choose a new unique tag."
 }
-if ((& git -C $gitRoot branch --list $FeatureBranch).Trim()) {
-    throw "Local branch already exists: $FeatureBranch. Inspect it; this script will not overwrite it."
+
+# Check whether the feature branch already exists.
+& git -C $gitRoot show-ref --verify --quiet "refs/heads/$FeatureBranch"
+
+if ($LASTEXITCODE -eq 0) {
+    throw "Local branch already exists: $FeatureBranch. Inspect it before proceeding."
 }
+
 
 if ([string]::IsNullOrWhiteSpace($BackupRoot)) {
     $BackupRoot = Join-Path (Split-Path -Parent $gitRoot) "EAOS-RestorePoints"
