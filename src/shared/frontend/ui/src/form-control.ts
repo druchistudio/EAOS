@@ -1,0 +1,60 @@
+import type { AriaAttributes, CSSProperties } from "react";
+import type { FieldBinding } from "./form-state";
+
+export function composeClassNames(...parts: Array<string | undefined>): string {
+  return parts.filter((part) => part !== undefined && part.trim().length > 0).join(" ");
+}
+
+/** Text entry controls. Width follows the container. Focus uses the theme focus token. */
+export const textControlClass =
+  "box-border w-full min-w-0 max-w-full rounded-md border border-input bg-background px-3 py-2 text-[length:var(--eaos-font-body,1rem)] text-inherit shadow-sm outline-none transition-colors placeholder:text-inherit placeholder:opacity-60 focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:outline aria-invalid:outline-2 aria-invalid:outline-offset-2";
+
+export const choiceControlClass =
+  "size-4 shrink-0 rounded border border-input bg-background text-primary accent-primary outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:outline aria-invalid:outline-2";
+
+export const switchControlClass =
+  "h-6 w-11 shrink-0 appearance-none rounded-full border border-input bg-background outline-none transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 checked:bg-primary disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:outline aria-invalid:outline-2";
+
+export const controlRingStyle = { "--tw-ring-color": "var(--color-focus, currentColor)" } as CSSProperties;
+
+/**
+ * Explicit `value` wins. A binding contributes its snapshot only when the caller
+ * omits `value`. Non-strings are not coerced; they become an empty string.
+ */
+export function textFromBinding(binding: FieldBinding | undefined, value: string | undefined): string {
+  if (value !== undefined) return value;
+  return typeof binding?.value === "string" ? binding.value : "";
+}
+
+/**
+ * Explicit `value` wins. Only a boolean `true` from the binding checks the control.
+ * Other binding values, including the string `"true"`, stay unchecked.
+ */
+export function booleanFromBinding(binding: FieldBinding | undefined, value: boolean | undefined): boolean {
+  if (value !== undefined) return value;
+  return binding?.value === true;
+}
+
+/** Keeps the first occurrence of each id. Later duplicates are dropped. */
+export function joinIds(...ids: Array<string | undefined>): string | undefined {
+  const seen = new Set<string>();
+  const joined: string[] = [];
+  for (const id of ids) {
+    if (id === undefined) continue;
+    for (const part of id.split(/\s+/)) {
+      if (part.length === 0 || seen.has(part)) continue;
+      seen.add(part);
+      joined.push(part);
+    }
+  }
+  return joined.length > 0 ? joined.join(" ") : undefined;
+}
+
+export function ariaInvalid(invalid: boolean | undefined, supplied: AriaAttributes["aria-invalid"]): AriaAttributes["aria-invalid"] {
+  if (invalid === true || supplied === true || supplied === "true") return true;
+  return supplied;
+}
+
+export function isMarkedInvalid(invalid: boolean | undefined, supplied: AriaAttributes["aria-invalid"]): boolean {
+  return invalid === true || supplied === true || supplied === "true";
+}

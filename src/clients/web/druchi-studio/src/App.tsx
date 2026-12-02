@@ -6,9 +6,12 @@ import {
   SlidersHorizontal, WandSparkles, PanelLeftClose, PanelLeft, Save
 } from "lucide-react";
 import { AppConfigurationScreen } from "./app-configuration/AppConfigurationScreen";
+import ButtonPreview from "./elements/ButtonPreview";
+import DataTablePreview from "./elements/DataTablePreview";
+import FormsPreview from "./elements/FormsPreview";
 import { createStudioAppConfigurationApi, type AppConfigurationRecord } from "./services/appConfigurationApi";
 
-type Section = "Overview" | "App Configuration" | "Theme Designer";
+type Section = "Overview" | "App Configuration" | "Theme Designer" | "Components";
 
 const themeKey = "eaos.studio.themeTokens.prototype.v1";
 const defaultTokens = { primary: "#2563eb", accent: "#14b8a6", surface: "#ffffff", background: "#f5f7fb", radius: "12", font: "Inter" };
@@ -41,7 +44,7 @@ export default function App() {
       </nav>
       <div className="nav-label lower">{!collapsed && "PLATFORM"}</div>
       <nav>
-        <button onClick={() => setSection("Overview")}><Blocks size={18}/>{!collapsed && "Components"}</button>
+        <button className={section === "Components" ? "active" : ""} onClick={() => setSection("Components")}><Blocks size={18}/>{!collapsed && "Components"}</button>
         <button onClick={() => setSection("Overview")}><Database size={18}/>{!collapsed && "Data Models"}</button>
         <button onClick={() => setSection("Overview")}><ShieldCheck size={18}/>{!collapsed && "Access Control"}</button>
       </nav>
@@ -62,6 +65,7 @@ export default function App() {
         {section === "Overview" && <Overview setSection={setSection}/>}
         {section === "App Configuration" && <AppConfigurationScreen/>}
         {section === "Theme Designer" && <ThemeDesigner tokens={tokens} setTokens={setTokens} onSave={flashSaved}/>}
+        {section === "Components" && <><ButtonPreview/><DataTablePreview/><FormsPreview/></>}
       </div>
       <footer><span>EAOS Platform Preview <i/> Development workspace</span><span>{saved ? <b className="saved"><Check size={13}/> Saved</b> : "Theme tokens are stored in this browser"}</span></footer>
     </main>

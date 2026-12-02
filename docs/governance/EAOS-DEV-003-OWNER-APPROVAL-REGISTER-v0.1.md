@@ -59,6 +59,90 @@ DTS-109 remains an approved technology direction, not a substitute for the detai
 
 Web Studio WS-DEC-001–018 remain owner-approved as recorded in the Web Studio approval register, subject to the WS-DEC-002 qualification. DEV-003 supplies atomic DruChi Elements component contracts only. The Block/Section/Page creation and grouping investigation remains a Web Studio specification responsibility and is not silently included in DEV-003.
 
-## 6. Change control
+## 6. Closeout note — 1 December 2026
+
+The readiness column in section 2 is the status at scope approval. DEV-003B has since been implemented and owner-accepted. DEV-003C is closed — owner accepted 2026-12-01, including C-APP-06 and all seven visual checks. That acceptance satisfies the C dependency for later increments. DEV-003D is the next eligible increment and is not authorized. D still requires approved DTS-182 and DTS-183, a repository inspection, an exact implementation manifest, and explicit owner authorization. E and F remain blocked on their existing gates.
+
+## 7. Change control
 
 Any change to approved increment scope, dependencies, public contracts, package boundaries, dependencies, repository structure, database/persistence behavior or Web Studio ownership requires a separate owner decision. Cursor recommendations are proposals until explicitly approved.
+
+## 8. DEV-003D preparation — 1 December 2026
+
+Section 2 remains the readiness recorded at scope approval. Section 3 remains the specification-status table from that same record, including the sentence that a complete DTS-182 or DTS-183 file had not been found. Section 6 remains the DEV-003C closeout. This section does not rewrite those earlier sections. The drafts listed below are the current DTS-182 and DTS-183 texts.
+
+DEV-003A source is present and was the dependency for accepted B. This preparation does not open a new A decision. DEV-003B is owner accepted. DEV-003C is closed — owner accepted 2026-12-01.
+
+DEV-003D specification and repository inspection are prepared:
+
+- `docs/specifications/druchi-elements/DTS-182-druchi-elements-datatable-api.md`
+- `docs/specifications/druchi-elements/DTS-183-advanced-datatable-behavior.md`
+- `docs/tasks/EAOS-DEV-003D-SPECIFICATION-v0.1.md`
+- `docs/tasks/EAOS-DEV-003D-IMPLEMENTATION-PLAN-v0.1.md`
+- `docs/governance/reports/EAOS-DEV-003D-REPOSITORY-INSPECTION.md`
+- `docs/governance/DEV-003D-OWNER-APPROVAL-REGISTER-v0.1.md`
+
+Those drafts were pending when section 8 was written. On 1 December 2026 the owner approved them, including the corrections in DTS-182 §20 and DTS-183 §20, and authorized implementation of D-1 through D-8. The later closeout is in section 9. DEV-003E and DEV-003F are not started. DTS-184 and DTS-185 remain unwritten. Virtualization is not authorized.
+
+## 9. DEV-003D closeout — 1 December 2026
+
+Section 6 remains the note written when D was the next unauthorized increment. Section 8 remains the preparation and authorization record. This section does not rewrite them.
+
+Owner decision: ACCEPT. Status: CLOSED — OWNER ACCEPTED. D-APP-10 is approved. D-1 through D-8 are accepted. The decision is recorded in `docs/governance/DEV-003D-OWNER-APPROVAL-REGISTER-v0.1.md`. The eight implementation reports are preserved. No source change, commit, or push was made for this closeout. The later E/F authorization is in section 10.
+
+## 10. DEV-003E and DEV-003F authorization — 1 December 2026
+
+Section 9 remains the DEV-003D closeout. This section does not rewrite it.
+
+Owner record `docs/governance/EAOS-DEV-003EF-OWNER-AUTHORIZATION-RECORD-v0.1.md` authorizes DEV-003F implementation and evidence-driven DEV-003E implementation. The approved sequence is F, then E. Further DTS-184, DTS-185, and exact-manifest approval are waived for these two increments only. The evidence requirement for virtualization is not waived. Implementation has not started.
+
+## 11. DEV-003A scope amendment — 2 December 2026
+
+Section 2 remains the scope-approval matrix. Section 3 remains the DTS status recorded at that approval. This section does not rewrite them.
+
+The owner approved Option 1 from `docs/governance/reports/EAOS-DEV-003A-PARENT-RECONCILIATION-REVIEW.md`. The amendment is `docs/governance/EAOS-DEV-003A-SCOPE-AMENDMENT-v0.1.md`.
+
+DEV-003A acceptance, when later considered, is limited to the native Button public API boundary. The internal shadcn/Radix adapter, the adapter portions of draft DTS-177 and DTS-178, SMP compilation, tenant compilation, and three-consumer compatibility are deferred. They remain in the historical scope.
+
+This decision does not accept DEV-003A. It does not close parent DEV-003. DTS-177 and DTS-178 remain unapproved drafts.
+
+## 12. DEV-003A owner acceptance — 2 December 2026
+
+Section 2 remains the original scope-approval matrix. Section 11 remains the scope amendment. This section does not rewrite them.
+
+**Decision:** ACCEPT.
+
+**Decision authority:** Product Owner.
+
+**Decision date:** 2 December 2026.
+
+**Accepted scope:** the amended DEV-003A scope in `docs/governance/EAOS-DEV-003A-SCOPE-AMENDMENT-v0.1.md`.
+
+**Owner comments:**
+
+> Accept DEV-003A against the approved narrowed scope amendment. Retain all deferred requirements as outstanding; do not close the DEV-003 parent yet.
+
+**Status:** CLOSED — OWNER ACCEPTED (AMENDED SCOPE).
+
+The accepted boundary is:
+
+1. `@eaos/ui` exposes a single public entry point.
+2. Public `Button` and `ButtonProps` exports are available.
+3. Button uses native HTML `<button>` semantics.
+4. Supported variants are `default`, `secondary`, `outline`, and `ghost`.
+5. Consumers do not need to import Radix or shadcn types to use the public Button API.
+6. DruChi Studio is the verified consumer.
+
+Evidence basis: `docs/governance/reports/EAOS-DEV-003A-SCOPE-AMENDMENT-REPORT.md` and `docs/governance/reports/EAOS-DEV-003A-PARENT-RECONCILIATION-REVIEW.md`. Closeout: `docs/governance/reports/EAOS-DEV-003A-ACCEPTANCE-CLOSEOUT-REPORT.md`.
+
+The following requirements remain deferred, not implemented, and not accepted:
+
+1. Internal shadcn/Radix adapter implementation.
+2. Approval and implementation of adapter-related portions of DTS-177 and DTS-178.
+3. SMP compilation against `@eaos/ui`.
+4. Tenant application compilation against `@eaos/ui`.
+5. Three-consumer compatibility verification.
+
+DTS-177 and DTS-178 remain unapproved drafts. This acceptance does not approve them.
+
+Parent DEV-003 remains in progress and open. This acceptance does not close it. Parent reconciliation and a separate owner decision are still required.

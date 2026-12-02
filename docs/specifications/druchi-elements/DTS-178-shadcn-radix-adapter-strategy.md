@@ -80,3 +80,9 @@ A foundation upgrade that changes only internal implementation may proceed under
 - Public props/types do not force consumer coupling to Radix/shadcn.
 - Theme tokens and accessibility semantics are preserved by adapters.
 - Replacement/upgrade policy is documented and testable.
+
+## 8. DEV-003A scope amendment — 2 December 2026
+
+The text above remains draft v0.1. It is not approved by this note.
+
+On 2 December 2026 the owner deferred this adapter strategy from the narrowed DEV-003A acceptance boundary. Record: `docs/governance/EAOS-DEV-003A-SCOPE-AMENDMENT-v0.1.md`. The historical adapter requirements stay in this draft. This note does not approve DTS-178, does not implement an adapter, and does not accept DEV-003A.

@@ -2,7 +2,7 @@
 
 **Date:** 1 December 2026  
 **Parent:** EAOS-DEV-003 v0.3  
-**Status:** Specification gaps identified; implementation blocked for D/E/F until detailed DTS approval
+**Status:** DTS-182 and DTS-183 are approved and DEV-003D is closed — owner accepted. DTS-184 and DTS-185 remain unwritten and are not approved. Further detailed approval before E/F implementation is waived by `docs/governance/EAOS-DEV-003EF-OWNER-AUTHORIZATION-RECORD-v0.1.md`. Sections 1 through 6 retain the earlier record. See section 7.
 
 ## 1. Evidence inspected
 
@@ -47,3 +47,30 @@ The detailed specification author must define the DruChi Elements field/control 
 - DEV-003D cannot begin implementation until DTS-182 and DTS-183 are complete and owner-approved.
 - DEV-003E cannot begin implementation until DTS-184 is complete and owner-approved, DEV-003D is accepted, and benchmark evidence supports virtualization.
 - DEV-003F cannot begin implementation until DTS-185 is complete and owner-approved and the A/B/C foundation gates are met.
+
+## 5. Update after DEV-003D preparation — 1 December 2026
+
+Sections 1 through 4 record the gap found before this preparation. They are not rewritten.
+
+DTS-182 v0.1 and DTS-183 v0.1 now exist as drafts:
+
+- `docs/specifications/druchi-elements/DTS-182-druchi-elements-datatable-api.md`
+- `docs/specifications/druchi-elements/DTS-183-advanced-datatable-behavior.md`
+
+The filenames are the Master Plan v1.5 Batch I names. Both files are waiting for owner approval. Their existence does not authorize implementation.
+
+DTS-184 and DTS-185 are still absent. DEV-003E and DEV-003F are not started.
+
+Approval and implementation authorization are recorded only in `docs/governance/DEV-003D-OWNER-APPROVAL-REGISTER-v0.1.md`. Every item in that register is pending.
+
+## 6. Update after DEV-003D acceptance — 1 December 2026
+
+Section 5 records the preparation state. It is not rewritten.
+
+DTS-182 and DTS-183 were approved on 1 December 2026 and are the accepted DataTable contract for the closed DEV-003D increment. D-APP-10 is approved. DTS-184 and DTS-185 are still absent. DEV-003E and DEV-003F are not authorized.
+
+## 7. Update after the E/F authorization — 1 December 2026
+
+Section 6 records the DEV-003D closeout. It is not rewritten.
+
+DTS-184 and DTS-185 are still unwritten and are not approved. Owner record `docs/governance/EAOS-DEV-003EF-OWNER-AUTHORIZATION-RECORD-v0.1.md` waives further detailed approval of those two specifications, and further exact-manifest approval, before DEV-003E and DEV-003F implementation. The waiver is not an approval of either document. It does not apply to any other increment. DEV-003E still requires measurements that justify virtualization. DEV-003F is authorized to proceed. Neither implementation has started.

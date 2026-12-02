@@ -160,3 +160,9 @@ Exact test framework and command are inherited from the approved toolchain/curre
 - Theme context/provider contract from DTS-179/180.
 
 These are review items. They must be resolved before implementation approval.
+
+## 12. DEV-003A scope amendment — 2 December 2026
+
+The text above remains draft v0.1. It is not approved by this note.
+
+On 2 December 2026 the owner narrowed the DEV-003A acceptance boundary to the native Button public API. Record: `docs/governance/EAOS-DEV-003A-SCOPE-AMENDMENT-v0.1.md`. Adapter requirements in this draft, including a shadcn/Radix foundation and three-consumer compilation, are deferred for that A boundary. They are not deleted. This note does not approve DTS-177 and does not accept DEV-003A.
