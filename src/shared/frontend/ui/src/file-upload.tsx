@@ -3,7 +3,10 @@ import type { FieldBinding } from "./form-state";
 import {
   ariaInvalid,
   composeClassNames,
+  buttonTextStyle,
   controlRingStyle,
+  helperTextStyle,
+  inputTextStyle,
   isMarkedInvalid,
   joinIds,
   textControlClass
@@ -90,7 +93,7 @@ function resetNativeValue(input: HTMLInputElement | null) {
 }
 
 const actionClass =
-  "inline-flex min-h-8 items-center rounded-md border border-input bg-background px-3 text-[length:var(--eaos-font-body,1rem)] text-inherit outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-8 items-center rounded-md border border-input bg-background px-3 text-inherit outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
 
 export function FileUpload({
   multiple = false,
@@ -142,7 +145,7 @@ export function FileUpload({
         aria-describedby={joinIds(describedBy, suppliedDescribedBy, statusId)}
         aria-busy={pending ? true : suppliedBusy}
         className={textControlClass}
-        style={{ ...controlRingStyle, ...style }}
+        style={{ ...inputTextStyle, ...controlRingStyle, ...style }}
         onChange={(event) => {
           const chosen = Array.from(event.currentTarget.files ?? []);
           resetNativeValue(event.currentTarget);
@@ -153,7 +156,7 @@ export function FileUpload({
           binding?.onBlur();
         }}
       />
-      <div id={statusId} aria-live="polite" aria-atomic="true" className="grid gap-2">
+      <div id={statusId} aria-live="polite" aria-atomic="true" className="grid gap-2" style={helperTextStyle}>
         {files.length === 0 ? <p className="m-0">{multiple ? "No files selected" : "No file selected"}</p> : null}
         {files.length > 0 ? (
           <ul className="m-0 grid list-disc gap-2 pl-5">
@@ -164,7 +167,7 @@ export function FileUpload({
                   <button
                     type="button"
                     className={actionClass}
-                    style={controlRingStyle}
+                    style={{ ...buttonTextStyle, ...controlRingStyle }}
                     disabled={disabled}
                     onClick={() => {
                       publish(files.filter((_, item) => item !== index));
@@ -183,7 +186,7 @@ export function FileUpload({
           <button
             type="button"
             className={actionClass}
-            style={controlRingStyle}
+            style={{ ...buttonTextStyle, ...controlRingStyle }}
             disabled={disabled}
             onClick={() => {
               publish([]);

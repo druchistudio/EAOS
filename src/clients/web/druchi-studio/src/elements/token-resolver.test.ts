@@ -29,8 +29,11 @@ describe("design token resolver", () => {
     expect(admin.values["radius.sm"]).toBe("6px");
     expect(admin.values["radius.md"]).toBe("12px");
     expect(admin.values["radius.lg"]).toBe("16px");
-    expect(admin.values["typography.scale"]).toBe("1");
-    expect(cms.values["typography.scale"]).toBe("1");
+    expect(admin.values["typography.scale"]).toBeUndefined();
+    expect(cms.values["typography.scale"]).toBeUndefined();
+    expect(admin.values["color.secondary"]).toBe("#e8eef6");
+    expect(admin.values["color.secondaryForeground"]).toBe("#243044");
+    expect(admin.values["color.accentForeground"]).toBe("#ffffff");
     expect(admin.values["color.accent"]).not.toBe("#e7eefb");
     expect(cms.values["color.accent"]).toBe("#c2410c");
     expect(cms.values["color.primary"]).toBe("#7c3aed");
@@ -121,34 +124,15 @@ describe("design token resolver", () => {
     expect(version.values).toEqual({});
   });
 
-  it("resolves independent typography scales and rejects any other multiplier", () => {
-    const admin = resolve({
-      context: "admin",
-      contextOverrides: { "typography.scale": { kind: "number", value: 1.6 } }
-    });
-    const cms = resolve({
-      context: "cms",
-      contextOverrides: { "typography.scale": { kind: "number", value: 0.8 } }
-    });
-    expect(admin.ok).toBe(true);
-    expect(admin.values["typography.scale"]).toBe("1.6");
-    expect(admin.values["radius.sm"]).toBe("6px");
-    expect(admin.values["color.primary"]).toBe("#2563eb");
-    expect(cms.ok).toBe(true);
-    expect(cms.values["typography.scale"]).toBe("0.8");
-    expect(cms.values["typography.scale"]).not.toBe(admin.values["typography.scale"]);
-
+  it("rejects the removed typography scale token instead of keeping a second scale contract", () => {
     const other = resolve({ contextOverrides: { "typography.scale": { kind: "number", value: 2 } } });
     expect(other.ok).toBe(false);
+    expect(other.errors.some((issue) => issue.code === "unknown-key")).toBe(true);
     expect(other.values).toEqual({});
-
-    const component = resolve({ componentOverrides: { "typography.scale": { kind: "number", value: 1.6 } } });
-    expect(component.ok).toBe(false);
-    expect(component.errors.some((issue) => issue.code === "component-override-forbidden")).toBe(true);
 
     const primitive = resolve({ contextOverrides: { "primitive.typography.xxxl": { kind: "number", value: 1 } } });
     expect(primitive.ok).toBe(false);
-    expect(primitive.errors.some((issue) => issue.code === "protected")).toBe(true);
+    expect(primitive.errors.some((issue) => issue.code === "unknown-key")).toBe(true);
   });
 
   it("uses the same rules for preview and applied input", () => {

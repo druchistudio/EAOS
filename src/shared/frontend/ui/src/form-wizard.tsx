@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, type ReactNode } from "react";
 import type { FieldPath } from "./form-types";
 import type { UseFormStateResult } from "./form-state";
-import { composeClassNames } from "./form-control";
+import { captionTextStyle, composeClassNames, navigationTextStyle, sectionDescriptionTextStyle, sectionHeaderTextStyle } from "./form-control";
 
 export type FormWizardStatus = "current" | "completed" | "invalid" | "disabled" | "upcoming";
 
@@ -123,26 +123,27 @@ export function FormWizard<TValues extends Record<string, unknown>>({
                 type="button"
                 disabled={entry.disabled === true}
                 className={composeClassNames(
-                  "text-[length:var(--eaos-font-body,1rem)] text-inherit",
+                  "text-inherit",
                   status === "invalid" ? "outline outline-2 outline-offset-2" : undefined
                 )}
+                style={navigationTextStyle}
                 onClick={() => {
                   void api.goTo(entryIndex);
                 }}
               >
                 {entry.label}
               </button>
-              <span className="text-[length:var(--eaos-font-body,1rem)] text-inherit"> {statusText[status]}</span>
+              <span className="text-inherit" style={captionTextStyle}> {statusText[status]}</span>
             </li>
           );
         })}
       </ol>
       <div className="grid gap-2">
-        <h2 ref={headingRef} tabIndex={-1} className="m-0 text-[length:var(--eaos-font-body,1rem)] font-semibold text-inherit focus:outline focus:outline-2">
+        <h2 ref={headingRef} tabIndex={-1} className="m-0 font-semibold text-inherit focus:outline focus:outline-2" style={sectionHeaderTextStyle}>
           {step.label}
         </h2>
         {step.description != null && step.description !== "" ? (
-          <p className="m-0 text-[length:var(--eaos-font-body,1rem)] text-inherit">{step.description}</p>
+          <p className="m-0 text-inherit" style={sectionDescriptionTextStyle}>{step.description}</p>
         ) : null}
         {children(api)}
       </div>

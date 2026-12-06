@@ -1,9 +1,13 @@
 import React, { type InputHTMLAttributes } from "react";
+import { resolveAppliedTreatment, useAppliedComponent } from "./treatment/applied-admin";
+import { TreatmentStyles, treatmentStyle, useRenderedTreatment } from "./treatment/host";
+import type { TreatmentDefinition, TreatmentMode, TreatmentViewport } from "./treatment/types";
 import type { FieldBinding } from "./form-state";
 import {
   ariaInvalid,
   composeClassNames,
   controlRingStyle,
+  inputTextStyle,
   isMarkedInvalid,
   joinIds,
   textControlClass,
@@ -26,6 +30,10 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   describedBy?: string;
   /** Mirrors `FieldState.pending` for a later message. This control does not validate. */
   pending?: boolean;
+  treatment?: TreatmentDefinition | null;
+  treatmentMode?: TreatmentMode;
+  treatmentViewport?: TreatmentViewport;
+  treatmentPage?: string;
 }
 
 export function Input({
@@ -36,6 +44,10 @@ export function Input({
   invalid,
   describedBy,
   pending = false,
+  treatment = null,
+  treatmentMode = "light",
+  treatmentViewport = "regular",
+  treatmentPage,
   className,
   style,
   name,
@@ -45,7 +57,10 @@ export function Input({
   "aria-busy": suppliedBusy,
   ...props
 }: InputProps) {
-  return (
+  const applied = useAppliedComponent("form");
+  const effective = resolveAppliedTreatment(treatment, applied, treatmentMode, treatmentPage);
+  const rendered = useRenderedTreatment(effective.treatment, "form", effective.mode, treatmentViewport, effective.page);
+  const control = (
     <input
       {...props}
       type={type}
@@ -53,11 +68,12 @@ export function Input({
       value={textFromBinding(binding, value)}
       data-invalid={isMarkedInvalid(invalid, suppliedInvalid) ? "true" : undefined}
       data-pending={pending ? "true" : undefined}
+      data-vt={rendered?.scope}
       aria-invalid={ariaInvalid(invalid, suppliedInvalid)}
       aria-describedby={joinIds(describedBy, suppliedDescribedBy)}
       aria-busy={pending ? true : suppliedBusy}
       className={composeClassNames(textControlClass, className)}
-      style={{ ...controlRingStyle, ...style }}
+      style={{ ...inputTextStyle, ...controlRingStyle, ...(rendered ? treatmentStyle(rendered.variables) : {}), ...style }}
       onChange={(event) => {
         const next = event.currentTarget.value;
         onValueChange?.(next);
@@ -68,5 +84,12 @@ export function Input({
         binding?.onBlur();
       }}
     />
+  );
+  if (!rendered) return control;
+  return (
+    <>
+      <TreatmentStyles />
+      {control}
+    </>
   );
 }

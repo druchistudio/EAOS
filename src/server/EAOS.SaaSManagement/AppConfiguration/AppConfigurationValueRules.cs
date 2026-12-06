@@ -97,6 +97,15 @@ public static class AppConfigurationValueRules
                 list.Add(valueError);
         }
 
+        if (key == AdminThemeConfigurationRules.ConfigurationKey && valueType is not null && valueType != AppConfigurationValueType.Json)
+            list.Add(new FieldError("valueType", "THEME_VALUE_TYPE", "Application theme configuration must use the Json value type."));
+        if (key == AdminThemeConfigurationRules.ConfigurationKey && canonical is not null && valueType == AppConfigurationValueType.Json)
+        {
+            using var themeDocument = JsonDocument.Parse(canonical);
+            if (!AdminThemeConfigurationRules.TryValidate(themeDocument.RootElement, out var themeError))
+                list.Add(themeError);
+        }
+
         if (list.Count > 0 || scopeType is null || valueType is null || schemaVersion is null || key is null || label is null)
         {
             errors = list;
@@ -154,6 +163,14 @@ public static class AppConfigurationValueRules
 
         if (write.SecretReference is not null || write.CanonicalValue is null)
             throw new ArgumentException("Typed configuration value is not valid.");
+        if (write.Key == AdminThemeConfigurationRules.ConfigurationKey)
+        {
+            if (write.ValueType != AppConfigurationValueType.Json)
+                throw new ArgumentException("Application theme configuration must be JSON.");
+            using var themeDocument = JsonDocument.Parse(write.CanonicalValue);
+            if (!AdminThemeConfigurationRules.TryValidate(themeDocument.RootElement, out _))
+                throw new ArgumentException("Admin theme document is not valid.");
+        }
 
         using var document = JsonDocument.Parse(ToPersistedJson(write.ValueType, write.CanonicalValue));
         if (!TryCanonicalize(write.ValueType, document.RootElement, out var canonical, out _) || canonical != write.CanonicalValue)

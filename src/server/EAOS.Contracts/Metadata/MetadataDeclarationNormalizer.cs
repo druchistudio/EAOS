@@ -1,0 +1,144 @@
+namespace EAOS.Contracts.Metadata;
+
+/// <summary>
+/// Copies a definition set and populates omitted numeric declarations from
+/// <see cref="NumericFieldDeclaration"/>. The caller's objects are not changed.
+/// </summary>
+public static class MetadataDeclarationNormalizer
+{
+    public static MetadataDefinitionSet Copy(MetadataDefinitionSet source)
+    {
+        return new MetadataDefinitionSet
+        {
+            Scope = source.Scope,
+            PluginSetOwner = source.PluginSetOwner,
+            ApplicationSetOwner = source.ApplicationSetOwner,
+            InstanceSetOwner = source.InstanceSetOwner,
+            DeclaredNamespaces = source.DeclaredNamespaces.ToArray(),
+            Definitions = source.Definitions.Select(CopyDefinition).ToArray(),
+            InstanceMetadataVersion = source.InstanceMetadataVersion,
+            ConnectionString = source.ConnectionString,
+            TenantDatabaseName = source.TenantDatabaseName,
+            PluginSchemaCompatibility = source.PluginSchemaCompatibility,
+        };
+    }
+
+    private static MetadataDefinitionRecord CopyDefinition(MetadataDefinitionRecord source) => new()
+    {
+        Id = source.Id,
+        Owner = source.Owner,
+        Scope = source.Scope,
+        Namespace = source.Namespace,
+        OwningPlugin = source.OwningPlugin,
+        ApplicationContext = source.ApplicationContext,
+        ApplicationVersion = source.ApplicationVersion,
+        InstanceContext = source.InstanceContext,
+        SchemaVersion = source.SchemaVersion,
+        DefinitionVersion = source.DefinitionVersion,
+        InstanceMetadataVersion = source.InstanceMetadataVersion,
+        Category = source.Category,
+        TargetCategory = source.TargetCategory,
+        Entity = source.Entity is null ? null : CopyEntity(source.Entity),
+        Field = source.Field is null ? null : CopyField(source.Field),
+        Relationship = source.Relationship is null ? null : CopyRelationship(source.Relationship),
+        CustomizationTarget = source.CustomizationTarget,
+        ExpectedTargetVersions = source.ExpectedTargetVersions,
+        BrowserSuppliedPlugin = source.BrowserSuppliedPlugin,
+        ConnectionString = source.ConnectionString,
+        TenantDatabaseName = source.TenantDatabaseName,
+        LayerRecords = source.LayerRecords.Select(CopyLayer).ToArray(),
+    };
+
+    private static EntityPayload CopyEntity(EntityPayload source) => new()
+    {
+        Id = source.Id,
+        Name = source.Name,
+        Description = source.Description,
+        OwningPlugin = source.OwningPlugin,
+        SchemaVersion = source.SchemaVersion,
+        DefinitionVersion = source.DefinitionVersion,
+        Fields = CopyList(source.Fields, CopyField),
+        Relationships = CopyList(source.Relationships, CopyRelationship),
+        Lookups = CopyList(source.Lookups, CopyReference),
+        Validations = CopyList(source.Validations, CopyReference),
+        Calculations = CopyList(source.Calculations, CopyReference),
+        Permissions = CopyList(source.Permissions, CopyReference),
+        PresentationDeclarations = source.PresentationDeclarations?.ToArray(),
+        Workflow = source.Workflow is null ? null : CopyReference(source.Workflow),
+    };
+
+    private static FieldPayload CopyField(FieldPayload source)
+    {
+        var copy = new FieldPayload
+        {
+            DeclarationId = source.DeclarationId,
+            Id = source.Id,
+            DisplayLabel = source.DisplayLabel,
+            DataType = source.DataType,
+            Required = source.Required,
+            Nullable = source.Nullable,
+            DefaultDeclaration = source.DefaultDeclaration,
+            Calculated = source.Calculated,
+            ReadOnly = source.ReadOnly,
+            Financial = source.Financial,
+            Numeric = source.Numeric,
+            Spatial = source.Spatial,
+            Lookup = source.Lookup is null ? null : CopyReference(source.Lookup),
+            RelationshipAssociation = source.RelationshipAssociation is null ? null : CopyReference(source.RelationshipAssociation),
+            ValidationReferences = source.ValidationReferences.Select(CopyReference).ToArray(),
+            CalculationReferences = source.CalculationReferences.Select(CopyReference).ToArray(),
+            PermissionReferences = source.PermissionReferences.Select(CopyReference).ToArray(),
+        };
+        PopulateNumeric(copy);
+        return copy;
+    }
+
+    private static void PopulateNumeric(FieldPayload field)
+    {
+        if (field.DataType is not (MetadataFieldType.Decimal or MetadataFieldType.Float or MetadataFieldType.Double))
+            return;
+        if (field.Numeric is { } existing && existing.Type != field.DataType)
+            return;
+
+        var precision = field.Numeric?.Precision;
+        var scale = field.Numeric?.Scale;
+        var policy = field.Numeric?.RoundingPolicy;
+        field.Numeric = NumericFieldDeclaration.Create(field.DataType, precision, scale, policy);
+    }
+
+    private static RelationshipPayload CopyRelationship(RelationshipPayload source) => new()
+    {
+        DeclarationId = source.DeclarationId,
+        Id = source.Id,
+        SourceEntity = source.SourceEntity is null ? null : CopyReference(source.SourceEntity),
+        SourceField = source.SourceField is null ? null : CopyReference(source.SourceField),
+        TargetEntity = source.TargetEntity is null ? null : CopyReference(source.TargetEntity),
+        TargetField = source.TargetField is null ? null : CopyReference(source.TargetField),
+        Cardinality = source.Cardinality,
+        Ownership = source.Ownership,
+        ParentChild = source.ParentChild,
+        OnDelete = source.OnDelete,
+        OnUpdate = source.OnUpdate,
+        LookupEligible = source.LookupEligible,
+        ProjectionEligible = source.ProjectionEligible,
+    };
+
+    private static MetadataReference CopyReference(MetadataReference source) => new()
+    {
+        DeclarationId = source.DeclarationId,
+        ExpectedCategory = source.ExpectedCategory,
+        Owner = source.Owner,
+        Namespace = source.Namespace,
+        RequiresPayload = source.RequiresPayload,
+    };
+
+    private static MetadataLayerRecord CopyLayer(MetadataLayerRecord source) => new()
+    {
+        Layer = source.Layer,
+        PropertyName = source.PropertyName,
+        Value = source.Value,
+    };
+
+    private static IReadOnlyList<T>? CopyList<T>(IReadOnlyList<T>? values, Func<T, T> copy) =>
+        values is null ? null : values.Select(copy).ToArray();
+}

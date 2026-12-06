@@ -3,7 +3,6 @@ import {
   BUTTON_TOKEN_REQUIREMENTS,
   defaultDesignTokens,
   TOKEN_CONTRACT_VERSION,
-  TYPOGRAPHY_SCALES,
   tokenDictionary,
   validateDictionary,
   validateTokenInput,
@@ -58,29 +57,11 @@ describe("design token contract", () => {
     expect(entry("color.accent").description).toContain("#14b8a6");
   });
 
-  it("defines the eight protected reading-size multipliers and the semantic scale", () => {
-    expect(TYPOGRAPHY_SCALES.map((option) => [option.id, option.multiplier])).toEqual([
-      ["xxs", 0.8],
-      ["xs", 0.9],
-      ["sm", 0.95],
-      ["md", 1],
-      ["lg", 1.1],
-      ["xl", 1.2],
-      ["xxl", 1.4],
-      ["xxxl", 1.6]
-    ]);
-    for (const option of TYPOGRAPHY_SCALES) {
-      const token = entry(`primitive.typography.${option.id}`);
-      expect(token.protection).toBe("protected");
-      expect(token.componentOverride).toBe("forbidden");
-      expect(token.value).toEqual({ kind: "number", value: option.multiplier });
-    }
-    expect(entry("typography.scale").value).toEqual({ kind: "reference", token: "primitive.typography.md" });
-    expect(entry("typography.scale").componentOverride).toBe("forbidden");
-    expect(entry("typography.scale").protection).toBe("overridable");
+  it("does not keep the eight-value typography scale in the token dictionary", () => {
+    expect(tokenDictionary.some((token) => token.key.startsWith("primitive.typography.") || token.key === "typography.scale")).toBe(false);
     expect(validateTokenInput("number", { kind: "number", value: 1.6 })).toBeNull();
-    expect(validateTokenInput("number", { kind: "number", value: 1.11 })).toContain("eight");
-    expect(validateTokenInput("number", { kind: "number", value: Number.NaN })).toContain("eight");
+    expect(validateTokenInput("number", { kind: "number", value: 1.11 })).toBeNull();
+    expect(validateTokenInput("number", { kind: "number", value: Number.NaN })).toContain("finite");
   });
 
   it("classifies protection and declares the Button key set for both contexts", () => {

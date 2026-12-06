@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { TreatmentDefinition, TreatmentMode, TreatmentViewport } from "./treatment/types";
 
 export type DataTableMode = "client" | "server";
 
@@ -73,4 +74,8 @@ export interface DataTableProps<TData> {
   onSelectionChange?: (selection: DataTableRowSelectionState) => void;
   enableRowSelection?: boolean;
   getRowLabel?: (row: TData, rowId: string) => string;
+  treatment?: TreatmentDefinition | null;
+  treatmentMode?: TreatmentMode;
+  treatmentViewport?: TreatmentViewport;
+  treatmentPage?: string;
 }

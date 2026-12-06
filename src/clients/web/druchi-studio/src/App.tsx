@@ -1,75 +1,117 @@
 import { useEffect, useState } from "react";
+import { pathForSection, sectionForPath, type StudioSection } from "./routing/studioRoutes";
 import { isRequestCancelled } from "@eaos/api-client";
 import {
-  Activity, Bell, Blocks, Check, ChevronDown, CircleHelp, Database,
-  FileCog, LayoutDashboard, Palette, Search, Settings2, ShieldCheck,
-  SlidersHorizontal, WandSparkles, PanelLeftClose, PanelLeft, Save
+  Activity, Blocks, Brush, Database, Eye, FileCog, LayoutDashboard, LayoutGrid,
+  Palette, Puzzle, Settings2, SlidersHorizontal, WandSparkles
 } from "lucide-react";
 import { AppConfigurationScreen } from "./app-configuration/AppConfigurationScreen";
+import { PlatformWorkbench } from "./platform/PlatformWorkbench";
 import ButtonPreview from "./elements/ButtonPreview";
 import DataTablePreview from "./elements/DataTablePreview";
 import FormsPreview from "./elements/FormsPreview";
+import { AdminLayout } from "./layout/AdminLayout";
+import { ThemeBuilder } from "./theme-builder/ThemeBuilder";
+import { StudioTreatmentScreen } from "./visual-treatment/StudioTreatmentScreen";
+import type { AdminNavGroup } from "./layout/admin-layout-context";
+import type { QuickAction, StudioThemeTokens } from "./layout/admin-preferences";
 import { createStudioAppConfigurationApi, type AppConfigurationRecord } from "./services/appConfigurationApi";
 
-type Section = "Overview" | "App Configuration" | "Theme Designer" | "Components";
+type Section = StudioSection;
 
 const themeKey = "eaos.studio.themeTokens.prototype.v1";
-const defaultTokens = { primary: "#2563eb", accent: "#14b8a6", surface: "#ffffff", background: "#f5f7fb", radius: "12", font: "Inter" };
+const defaultTokens: StudioThemeTokens = { primary: "#2563eb", accent: "#14b8a6", surface: "#ffffff", background: "#f5f7fb", radius: "12", font: "Inter" };
 
-function readTokens() {
-  try { const raw = localStorage.getItem(themeKey); return raw ? JSON.parse(raw) : defaultTokens; }
-  catch { return defaultTokens; }
+const navigation: readonly AdminNavGroup[] = [
+  {
+    label: "WORKSPACE",
+    items: [
+      { id: "Overview", label: "Overview", icon: <LayoutDashboard size={18} /> },
+      { id: "App Configuration", label: "App Configuration", icon: <SlidersHorizontal size={18} /> },
+      { id: "Theme Designer", label: "Theme Designer", icon: <Palette size={18} /> },
+      { id: "Visual Studio", label: "Visual Studio", icon: <Brush size={18} /> }
+    ]
+  },
+  {
+    label: "PLATFORM",
+    items: [
+      { id: "Applications", label: "Applications", icon: <LayoutGrid size={18} /> },
+      { id: "Plugins", label: "Plugins", icon: <Puzzle size={18} /> },
+      { id: "Models", label: "Models", icon: <Database size={18} /> },
+      { id: "Preview", label: "Preview", icon: <Eye size={18} /> },
+      { id: "Components", label: "Components", icon: <Blocks size={18} /> }
+    ]
+  }
+];
+
+function readTokens(): StudioThemeTokens {
+  try {
+    const raw = localStorage.getItem(themeKey);
+    if (!raw) return defaultTokens;
+    const parsed = JSON.parse(raw) as Partial<StudioThemeTokens>;
+    return { ...defaultTokens, ...parsed };
+  } catch {
+    return defaultTokens;
+  }
+}
+
+function currentPath(): string {
+  return window.location.pathname;
 }
 
 export default function App() {
-  const [section, setSection] = useState<Section>("Overview");
-  const [tokens, setTokens] = useState(readTokens);
-  const [collapsed, setCollapsed] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [pathname, setPathname] = useState(currentPath);
+  const section = sectionForPath(pathname);
+  const [tokens] = useState<StudioThemeTokens>(readTokens);
+  const [saved] = useState(false);
 
   useEffect(() => { localStorage.removeItem("eaos.studio.appConfiguration.prototype.v1"); }, []);
-  useEffect(() => { localStorage.setItem(themeKey, JSON.stringify(tokens)); }, [tokens]);
 
-  function flashSaved() { setSaved(true); window.setTimeout(() => setSaved(false), 1800); }
+  useEffect(() => {
+    const restore = () => setPathname(currentPath());
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
 
-  return <div className="app-shell">
-    <aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
-      <div className="brand"><div className="brand-mark">D</div>{!collapsed && <div><strong>DruChi</strong><span>STUDIO</span></div>}</div>
-      <div className="workspace-switch"><div className="workspace-icon">E</div>{!collapsed && <><div className="workspace-copy"><strong>EAOS Workspace</strong><span>Development</span></div><ChevronDown size={15}/></>}</div>
-      <div className="nav-label">{!collapsed && "WORKSPACE"}</div>
-      <nav>
-        <button className={section === "Overview" ? "active" : ""} onClick={() => setSection("Overview")}><LayoutDashboard size={18}/>{!collapsed && "Overview"}</button>
-        <button className={section === "App Configuration" ? "active" : ""} onClick={() => setSection("App Configuration")}><SlidersHorizontal size={18}/>{!collapsed && "App Configuration"}</button>
-        <button className={section === "Theme Designer" ? "active" : ""} onClick={() => setSection("Theme Designer")}><Palette size={18}/>{!collapsed && "Theme Designer"}</button>
-      </nav>
-      <div className="nav-label lower">{!collapsed && "PLATFORM"}</div>
-      <nav>
-        <button className={section === "Components" ? "active" : ""} onClick={() => setSection("Components")}><Blocks size={18}/>{!collapsed && "Components"}</button>
-        <button onClick={() => setSection("Overview")}><Database size={18}/>{!collapsed && "Data Models"}</button>
-        <button onClick={() => setSection("Overview")}><ShieldCheck size={18}/>{!collapsed && "Access Control"}</button>
-      </nav>
-      <div className="sidebar-bottom">
-        <button><CircleHelp size={18}/>{!collapsed && "Help & Documentation"}</button>
-        <div className="profile"><div className="avatar">EA</div>{!collapsed && <div><strong>EAOS Admin</strong><span>Workspace owner</span></div>}</div>
-      </div>
-    </aside>
+  function openSection(next: Section) {
+    const path = pathForSection(next);
+    if (currentPath() !== path)
+      window.history.pushState(null, "", path);
+    setPathname(path);
+  }
 
-    <main className="main">
-      <header className="topbar">
-        <button className="icon-btn" onClick={() => setCollapsed(!collapsed)} title="Toggle sidebar">{collapsed ? <PanelLeft size={18}/> : <PanelLeftClose size={18}/>}</button>
-        <div className="breadcrumbs"><span>EAOS</span><b>/</b><strong>{section}</strong></div>
-        <div className="top-actions"><div className="search-global"><Search size={15}/><span>Search anything</span><kbd>⌘ K</kbd></div><button className="icon-btn"><Bell size={18}/></button><div className="top-avatar">EA</div></div>
-      </header>
+  const quickActions: readonly QuickAction[] = [
+    { id: "overview", label: "Overview", description: "Open the workspace overview.", onSelect: () => openSection("Overview") },
+    { id: "configuration", label: "App Configuration", description: "Open platform configuration.", onSelect: () => openSection("App Configuration") },
+    { id: "theme", label: "Theme Designer", description: "Open the Theme Designer.", onSelect: () => openSection("Theme Designer") },
+    { id: "visual-studio", label: "Visual Studio", description: "Open Visual Studio treatments.", onSelect: () => openSection("Visual Studio") },
+    { id: "applications", label: "Applications", description: "Open the application workbench.", onSelect: () => openSection("Applications") },
+    { id: "plugins", label: "Plugins", description: "Open the plugin catalogue.", onSelect: () => openSection("Plugins") },
+    { id: "components", label: "Components", description: "Open DruChi Elements previews.", onSelect: () => openSection("Components") }
+  ];
 
-      <div className="content">
-        {section === "Overview" && <Overview setSection={setSection}/>}
-        {section === "App Configuration" && <AppConfigurationScreen/>}
-        {section === "Theme Designer" && <ThemeDesigner tokens={tokens} setTokens={setTokens} onSave={flashSaved}/>}
-        {section === "Components" && <><ButtonPreview/><DataTablePreview/><FormsPreview/></>}
-      </div>
-      <footer><span>EAOS Platform Preview <i/> Development workspace</span><span>{saved ? <b className="saved"><Check size={13}/> Saved</b> : "Theme tokens are stored in this browser"}</span></footer>
-    </main>
-  </div>;
+  return (
+    <AdminLayout
+      section={section ?? "Not found"}
+      groups={navigation}
+      onNavigate={(id) => openSection(id as Section)}
+      tokens={tokens}
+      saved={saved}
+      quickActions={quickActions}
+    >
+      {section === null && <NotFound pathname={pathname} />}
+      {section === "Overview" && <Overview setSection={openSection} />}
+      {section === "App Configuration" && <AppConfigurationScreen />}
+      {section === "Theme Designer" && <ThemeDesigner />}
+      {section === "Visual Studio" && <StudioTreatmentScreen />}
+      {section === "Components" && <><ButtonPreview /><DataTablePreview /><FormsPreview /></>}
+      {(section === "Applications" || section === "Plugins" || section === "Models" || section === "Metadata" || section === "Preview") && <PlatformWorkbench section={section} onOpenModels={() => openSection("Models")} />}
+    </AdminLayout>
+  );
+}
+
+function NotFound({ pathname }: { pathname: string }) {
+  return <PageHeading eyebrow="STUDIO" title="Page not found" description={`No DruChi Studio page is registered at ${pathname}.`} />;
 }
 
 function PageHeading({eyebrow, title, description, action}: {eyebrow:string;title:string;description:string;action?:React.ReactNode}) {
@@ -107,15 +149,6 @@ function Overview({setSection}:{setSection:(s:Section)=>void}) {
 }
 function Stat({icon,label,value,detail}:{icon:React.ReactNode;label:string;value:string;detail:string}) { return <div className="stat-card"><div className="stat-icon">{icon}</div><span>{label}</span><strong>{value}</strong><small>{detail}</small></div>; }
 
-function ThemeDesigner({tokens,setTokens,onSave}:{tokens:typeof defaultTokens;setTokens:(v:typeof defaultTokens)=>void;onSave:()=>void}) {
-  const update=(k:keyof typeof defaultTokens,v:string)=>setTokens({...tokens,[k]:v});
-  return <>
-    <PageHeading eyebrow="DESIGN SYSTEM" title="Theme Designer" description="Customize the visual identity and preview your design tokens live." action={<button className="primary" onClick={onSave}><Save size={16}/> Save theme</button>}/>
-    <div className="theme-layout"><div className="panel token-panel"><div className="panel-head"><div><h3>Brand tokens</h3><p>Core colors and shape settings</p></div><span className="status-dot">Live preview</span></div>
-      <ColorField label="Primary color" value={tokens.primary} onChange={v=>update("primary",v)}/><ColorField label="Accent color" value={tokens.accent} onChange={v=>update("accent",v)}/><ColorField label="Surface color" value={tokens.surface} onChange={v=>update("surface",v)}/><ColorField label="Page background" value={tokens.background} onChange={v=>update("background",v)}/>
-      <div className="field-row"><label>Corner radius <b>{tokens.radius}px</b></label><input type="range" min="4" max="24" value={tokens.radius} onChange={e=>update("radius",e.target.value)}/></div><div className="field-row"><label>Font family</label><select value={tokens.font} onChange={e=>update("font",e.target.value)}><option>Inter</option><option>Roboto</option><option>System UI</option></select></div>
-      <button className="secondary full-width" onClick={()=>setTokens(defaultTokens)}>Reset to defaults</button>
-    </div><div className="panel preview-panel"><div className="panel-head"><div><h3>Application preview</h3><p>Preview of shared DruChi Elements tokens</p></div><span className="preview-label">PREVIEW</span></div><div className="preview-app" style={{background:tokens.background,fontFamily:tokens.font}}><div className="preview-top"><div className="preview-logo" style={{background:tokens.primary}}>D</div><strong>DruChi Commerce</strong><span>Workspace</span><div className="preview-user">AK</div></div><div className="preview-body"><div className="preview-side"><i/><i/><i/><i/></div><div className="preview-main"><div className="preview-title">Welcome back</div><div className="preview-sub">Your business overview</div><div className="preview-cards"><div/><div/><div/></div><div className="preview-chart"><div/><div/><div/><div/><div/><div/><div/></div><button style={{background:tokens.primary,borderRadius:Number(tokens.radius)}}>Create new</button><button className="preview-outline" style={{borderColor:tokens.accent,color:tokens.accent,borderRadius:Number(tokens.radius)}}>View reports</button></div></div></div></div></div>
-  </>;
+function ThemeDesigner() {
+  return <ThemeBuilder />;
 }
-function ColorField({label,value,onChange}:{label:string;value:string;onChange:(v:string)=>void}) {return <div className="color-field"><label>{label}</label><div><input type="color" value={value} onChange={e=>onChange(e.target.value)}/><code>{value.toUpperCase()}</code></div></div>;}

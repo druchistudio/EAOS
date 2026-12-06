@@ -2,9 +2,14 @@ import React from "react";
 import {
   BUTTON_TOKEN_REQUIREMENTS,
   TOKEN_CONTRACT_VERSION,
-  TYPOGRAPHY_SCALES,
+  TYPOGRAPHY_ROLE_IDS,
+  effectiveFontSize,
+  isTypographyScale,
+  resolveRole,
+  resolveRoleStyle,
   resolveTheme,
   type ResolveThemeResult,
+  type ThemeAppearanceProfile,
   type ThemeContextName,
   type ThemeMode,
   type TokenInputValue
@@ -33,6 +38,7 @@ export interface ThemeContextValue {
   readonly mode: ThemeMode;
   readonly values: Readonly<Record<string, string>>;
   readonly cssVariables: Readonly<Record<string, string>>;
+  readonly typographyScale: number;
 }
 
 const ThemeReactContext = React.createContext<ThemeContextValue | null>(null);
@@ -53,6 +59,8 @@ export function ThemeProvider({
   productDefaults,
   contextOverrides,
   componentOverrides,
+  appearance,
+  typographyScale = 1,
   children
 }: {
   context: ThemeContextName;
@@ -60,15 +68,26 @@ export function ThemeProvider({
   productDefaults?: Readonly<Record<string, TokenInputValue>>;
   contextOverrides?: Readonly<Record<string, TokenInputValue>>;
   componentOverrides?: Readonly<Record<string, TokenInputValue>>;
+  appearance?: ThemeAppearanceProfile;
+  typographyScale?: number;
   children?: React.ReactNode;
 }) {
+  const scale = appearance ? appearance.typographyScale : typographyScale;
+  if (!isTypographyScale(scale)) {
+    return (
+      <div data-theme={context} data-theme-mode={mode} data-theme-status="invalid" role="alert">
+        Typography scale must be from 0.6 to 3.0 in steps of 0.1.
+      </div>
+    );
+  }
   const result = resolveTheme({
     contractVersion: TOKEN_CONTRACT_VERSION,
     context,
     mode,
     productDefaults,
     contextOverrides,
-    componentOverrides
+    componentOverrides,
+    appearance
   });
   if (!result.ok) {
     return (
@@ -79,28 +98,35 @@ export function ThemeProvider({
   }
 
   const cssVariables = cssVariablesFrom(result);
+  const fontBody = appearance
+    ? resolveRoleStyle(appearance, "primary-content-text", emptyRoleGeometry)?.fontSize ?? "1rem"
+    : `${scale}rem`;
+  const buttonText = buttonTextVariables(scale, appearance);
   const value: ThemeContextValue = {
     context,
     mode,
     values: result.values,
-    cssVariables
+    cssVariables,
+    typographyScale: scale
   };
-  const scale = approvedScale(result.values["typography.scale"]);
   const style = {
     backgroundColor: result.values["color.background"],
     ...cssVariables,
-    ...(scale ? { "--eaos-type-scale": scale } : {})
+    "--eaos-type-scale": String(scale),
+    "--eaos-font-body": fontBody,
+    ...buttonText,
+    ...roleVariableReset(fontBody),
+    ...(appearance ? roleVariables(appearance) : {})
   } as React.CSSProperties;
   const rootId = React.useId().replace(/:/g, "");
   const focusColor = cssVariables["--color-focus"];
   const focusRule = focusColor
     ? `[data-theme-root="${rootId}"] button{--tw-ring-color:${focusColor}}`
     : "";
-  const scaleRule = scale
-    ? `[data-theme-root="${rootId}"]{--eaos-font-body:calc(1rem * var(--eaos-type-scale))}`
-    : "";
+  const scaleRule = `[data-theme-root="${rootId}"]{--eaos-font-body:${fontBody}}`;
+  const placeholderRule = `[data-theme-root="${rootId}"] input::placeholder,[data-theme-root="${rootId}"] textarea::placeholder{font-family:var(--eaos-role-placeholder-text-family,inherit);font-size:var(--eaos-role-placeholder-text-size,inherit);font-weight:var(--eaos-role-placeholder-text-weight,inherit);line-height:var(--eaos-role-placeholder-text-line-height,inherit);letter-spacing:var(--eaos-role-placeholder-text-spacing,inherit);text-transform:var(--eaos-role-placeholder-text-transform,inherit);font-style:var(--eaos-role-placeholder-text-style,inherit)}`;
   const motionRule = `@media (prefers-reduced-motion: reduce){[data-theme-root="${rootId}"] button{transition:none}}`;
-  const rules = [focusRule, scaleRule, motionRule].filter((rule) => rule.length > 0).join("");
+  const rules = [focusRule, scaleRule, placeholderRule, motionRule].filter((rule) => rule.length > 0).join("");
 
   return (
     <ThemeReactContext.Provider value={value}>
@@ -112,9 +138,70 @@ export function ThemeProvider({
   );
 }
 
-function approvedScale(value: string | undefined): string | null {
-  if (value === undefined) return null;
-  return TYPOGRAPHY_SCALES.some((option) => String(option.multiplier) === value) ? value : null;
+const emptyRoleGeometry = { width: "0px", height: "0px", padding: "0px", borderWidth: "0px", radius: "0px" };
+
+/**
+ * `button-text` is size `sm`, weight 500, and line height 1.4 in the Stage 1 role.
+ * An appearance supplies the resolved role. Without one, the same size step follows
+ * `typographyScale`, and the other metrics stay on those role defaults. The font
+ * family is published only from an appearance so this path does not load a treatment.
+ */
+function buttonTextVariables(scale: number, appearance: ThemeAppearanceProfile | undefined): Record<string, string> {
+  const resolved = appearance ? resolveRoleStyle(appearance, "button-text", emptyRoleGeometry) : null;
+  const role = appearance ? resolveRole(appearance, "button-text") : null;
+  if (resolved && role) {
+    return {
+      "--eaos-button-text-size": resolved.fontSize,
+      "--eaos-button-text-line-height": String(resolved.lineHeight),
+      "--eaos-button-text-letter-spacing": resolved.letterSpacing,
+      "--eaos-button-text-weight": String(resolved.fontWeight),
+      "--eaos-button-text-family": resolved.fontFamily,
+      "--eaos-button-text-transform": role.textTransform,
+      "--eaos-button-text-style": role.italic ? "italic" : "normal"
+    };
+  }
+  return {
+    "--eaos-button-text-size": effectiveFontSize("sm", scale),
+    "--eaos-button-text-line-height": "1.4",
+    "--eaos-button-text-letter-spacing": "0em",
+    "--eaos-button-text-weight": "500",
+    "--eaos-button-text-transform": "none",
+    "--eaos-button-text-style": "normal"
+  };
+}
+
+/** Keeps a nested provider from inheriting another context's role variables. */
+function roleVariableReset(fontBody: string): Record<string, string> {
+  const variables: Record<string, string> = {};
+  for (const id of TYPOGRAPHY_ROLE_IDS) {
+    const prefix = `--eaos-role-${id}`;
+    variables[`${prefix}-size`] = fontBody;
+    variables[`${prefix}-line-height`] = "inherit";
+    variables[`${prefix}-weight`] = "inherit";
+    variables[`${prefix}-family`] = "inherit";
+    variables[`${prefix}-spacing`] = "inherit";
+    variables[`${prefix}-transform`] = "inherit";
+    variables[`${prefix}-style`] = "inherit";
+  }
+  return variables;
+}
+
+function roleVariables(appearance: ThemeAppearanceProfile): Record<string, string> {
+  const variables: Record<string, string> = {};
+  for (const id of TYPOGRAPHY_ROLE_IDS) {
+    const resolved = resolveRoleStyle(appearance, id, emptyRoleGeometry);
+    const role = appearance.roles[id];
+    if (!resolved || !role) continue;
+    const prefix = `--eaos-role-${id}`;
+    variables[`${prefix}-size`] = resolved.fontSize;
+    variables[`${prefix}-line-height`] = String(resolved.lineHeight);
+    variables[`${prefix}-weight`] = String(resolved.fontWeight);
+    variables[`${prefix}-family`] = resolved.fontFamily;
+    variables[`${prefix}-spacing`] = resolved.letterSpacing;
+    variables[`${prefix}-transform`] = role.textTransform;
+    variables[`${prefix}-style`] = role.italic ? "italic" : "normal";
+  }
+  return variables;
 }
 
 function cssVariablesFrom(result: ResolveThemeResult): Record<string, string> {

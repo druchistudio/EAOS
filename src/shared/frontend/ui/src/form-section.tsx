@@ -1,5 +1,5 @@
 import React, { useId, type ReactNode } from "react";
-import { composeClassNames } from "./form-control";
+import { composeClassNames, sectionDescriptionTextStyle, sectionHeaderTextStyle } from "./form-control";
 
 const headings = {
   2: "h2",
@@ -27,11 +27,11 @@ export function FormSection({ id, title, description, headingLevel = 2, classNam
   const Heading = headings[headingLevel];
   return (
     <section id={id} aria-labelledby={headingId} className={composeClassNames("grid min-w-0 max-w-full gap-2", className)}>
-      <Heading id={headingId} className="m-0 text-[length:var(--eaos-font-body,1rem)] font-semibold text-inherit">
+      <Heading id={headingId} className="m-0 font-semibold text-inherit" style={sectionHeaderTextStyle}>
         {title}
       </Heading>
       {descriptionId !== undefined ? (
-        <p id={descriptionId} className="m-0 max-w-full text-[length:var(--eaos-font-body,1rem)] text-inherit">
+        <p id={descriptionId} className="m-0 max-w-full text-inherit" style={sectionDescriptionTextStyle}>
           {description}
         </p>
       ) : null}

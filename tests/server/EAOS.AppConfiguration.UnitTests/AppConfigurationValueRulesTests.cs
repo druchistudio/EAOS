@@ -154,6 +154,41 @@ public class AppConfigurationValueRulesTests
         Assert.Contains(errors, error => error.Code == "KEY_INVALID");
     }
 
+    [Fact]
+    public void Accepts_an_application_admin_theme_for_one_feature_scope()
+    {
+        var write = Validate("""
+            {"scopeType":"Feature","scopeId":"commerce","key":"theme.admin","valueType":"Json","schemaVersion":1,"label":"DruChi Commerce admin theme","category":"theme","value":{"schemaVersion":1,"context":"admin","elements":[],"customPresets":[],"admin":{"mode":"dark","activeSlot":"b","slots":{"a":{"presetId":"enterprise-minimal"},"b":{"presetId":"midnight-glow"}}}}}
+            """);
+        Assert.Equal("commerce", write.ScopeId);
+        Assert.Equal(AppConfigurationValueType.Json, write.ValueType);
+        Assert.Contains("midnight-glow", write.CanonicalValue, StringComparison.Ordinal);
+        AppConfigurationValueRules.EnsurePersistable(write);
+    }
+
+    [Fact]
+    public void Rejects_an_admin_theme_with_css_or_an_unapproved_preset()
+    {
+        var css = Errors("""
+            {"scopeType":"Feature","scopeId":"commerce","key":"theme.admin","valueType":"Json","schemaVersion":1,"label":"Theme","value":{"schemaVersion":1,"context":"admin","elements":[],"admin":{"mode":"light","activeSlot":"a","slots":{"a":{"presetId":"enterprise-minimal"},"b":{"presetId":"midnight-glow"},"note":"url(https://evil.test)"}}}}
+            """);
+        Assert.Contains(css, error => error.Code == "THEME_INVALID");
+
+        var preset = Errors("""
+            {"scopeType":"Feature","scopeId":"academy","key":"theme.admin","valueType":"Json","schemaVersion":1,"label":"Theme","value":{"schemaVersion":1,"context":"admin","elements":[],"admin":{"mode":"light","activeSlot":"a","slots":{"a":{"presetId":"glass-neon"},"b":{"presetId":"midnight-glow"}}}}}
+            """);
+        Assert.Contains(preset, error => error.Code == "THEME_INVALID");
+    }
+
+    [Fact]
+    public void Leaves_ordinary_json_configuration_outside_the_theme_rule()
+    {
+        var write = Validate("""
+            {"scopeType":"Feature","scopeId":"commerce","key":"app.flags","valueType":"Json","schemaVersion":1,"label":"Flags","value":{"enabled":true}}
+            """);
+        Assert.Equal("app.flags", write.Key);
+    }
+
     private static AppConfigurationWrite Validate(string json)
     {
         using var document = JsonDocument.Parse(json);

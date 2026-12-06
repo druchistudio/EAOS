@@ -69,7 +69,8 @@ describe("Admin and CMS theme providers", () => {
     expect(variable("admin", "--color-primary")).not.toBe(variable("cms", "--color-primary"));
     expect(variable("admin", "--eaos-type-scale")).toBe("1");
     expect(variable("cms", "--eaos-type-scale")).toBe("1");
-    expect(document.querySelector("[data-theme='admin'] style")?.textContent).toContain("calc(1rem * var(--eaos-type-scale))");
+    expect(variable("admin", "--eaos-font-body")).toBe("1rem");
+    expect(document.querySelector("[data-theme='admin'] style")?.textContent).toContain("--eaos-font-body:1rem");
     expect(document.querySelector("[data-theme='cms'] style")?.textContent).toContain("prefers-reduced-motion: reduce");
     expect(document.querySelector("[data-theme='cms']")?.getAttribute("data-theme-mode")).toBe("preview");
   });
@@ -116,10 +117,10 @@ describe("Admin and CMS theme providers", () => {
   it("applies a different typography scale to each context without changing its colors", () => {
     render(
       <>
-        <ThemeProvider context="admin" contextOverrides={{ ...adminOverrides, "typography.scale": { kind: "number", value: 1 } }}>
+        <ThemeProvider context="admin" contextOverrides={adminOverrides} typographyScale={1}>
           <span>Admin scale</span>
         </ThemeProvider>
-        <ThemeProvider context="cms" contextOverrides={{ ...cmsOverrides, "typography.scale": { kind: "number", value: 1.6 } }}>
+        <ThemeProvider context="cms" contextOverrides={cmsOverrides} typographyScale={1.6}>
           <span>CMS scale</span>
         </ThemeProvider>
       </>
@@ -127,9 +128,12 @@ describe("Admin and CMS theme providers", () => {
 
     expect(variable("admin", "--eaos-type-scale")).toBe("1");
     expect(variable("cms", "--eaos-type-scale")).toBe("1.6");
+    expect(variable("admin", "--eaos-font-body")).toBe("1rem");
+    expect(variable("cms", "--eaos-font-body")).toBe("1.6rem");
     expect(variable("admin", "--color-primary")).toBe("#2563eb");
     expect(variable("cms", "--color-primary")).toBe("#7c3aed");
-    expect(document.querySelector("[data-theme='cms'] style")?.textContent).toContain("--eaos-font-body:calc(1rem * var(--eaos-type-scale))");
+    expect(document.querySelector("[data-theme='cms'] style")?.textContent).toContain("--eaos-font-body:1.6rem");
     expect(document.querySelector("[data-theme='admin'] style")?.textContent).not.toContain("1.6");
+    expect(document.documentElement.style.fontSize).toBe("");
   });
 });

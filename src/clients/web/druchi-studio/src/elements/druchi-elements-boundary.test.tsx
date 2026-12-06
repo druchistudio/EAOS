@@ -149,10 +149,13 @@ describe("DruChi Elements Button boundary", () => {
     expect(button.getAttribute("data-variant")).toBe("default");
     expect(button.getAttribute("data-size")).toBe("md");
     expect(button.className).toContain("inline-flex");
-    expect(button.className).toContain("bg-primary");
+    expect(button.style.getPropertyValue("--eaos-button-background")).toBe("var(--color-primary)");
+    expect(button.style.getPropertyValue("--eaos-button-foreground")).toBe("var(--color-primary-foreground)");
+    expect(button.className).toContain("var(--eaos-button-background)");
+    expect(button.className).not.toMatch(/#[0-9a-f]{3,8}/i);
     expect(button.className.split(/\s+/)).toContain("min-h-9");
     expect(button.className.split(/\s+/)).not.toContain("h-9");
-    expect(button.className).toContain("var(--eaos-font-body,1rem)");
+    expect(button.style.fontSize).toBe("var(--eaos-button-text-size, 0.875rem)");
     expect(button.className).not.toContain("whitespace-nowrap");
   });
 

@@ -1,4 +1,7 @@
 import React, { useMemo, useState, type ReactNode } from "react";
+import { useAppliedComponent, resolveAppliedTreatment } from "./treatment/applied-admin";
+import { TreatmentStyles, treatmentStyle } from "./treatment/host";
+import { useRenderedTreatment } from "./treatment/host";
 import {
   columnFilteringFeature,
   createFilteredRowModel,
@@ -8,6 +11,16 @@ import {
   tableFeatures,
   useTable
 } from "@tanstack/react-table";
+import {
+  buttonTextStyle,
+  captionTextStyle,
+  helperTextStyle,
+  inputTextStyle,
+  labelTextStyle,
+  primaryContentTextStyle,
+  tableCellTextStyle,
+  tableHeaderTextStyle
+} from "./form-control";
 import type {
   DataTableCellContext,
   DataTableColumn,
@@ -27,12 +40,14 @@ const features = tableFeatures({
   sortedRowModel: createSortedRowModel()
 });
 
-const wrapperClass = "overflow-x-auto text-[length:var(--eaos-font-body,1rem)]";
+const wrapperClass = "overflow-x-auto";
 const tableClass = "w-full border-collapse text-left";
-const cellClass = "border-b border-[var(--color-input,#d5deea)] bg-[var(--color-surface,#ffffff)] px-3 py-2 align-top break-words text-[length:var(--eaos-font-body,1rem)]";
-const headerClass = "border-b border-[var(--color-input,#d5deea)] bg-[var(--color-background,#f5f7fb)] px-3 py-2 text-left align-top break-words font-medium";
-const retryClass = "inline-flex items-center rounded-md bg-primary px-3 py-2 text-[length:var(--eaos-font-body,1rem)] text-primary-foreground outline-none focus-visible:ring-2 focus-visible:ring-offset-2";
-const sortButtonClass = "rounded-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-offset-2";
+const cellClass = "border-b border-[var(--color-input,#d5deea)] bg-[var(--color-surface,#ffffff)] px-3 py-2 align-top break-words";
+const headerClass = "border-b border-[var(--color-input,#d5deea)] bg-[var(--color-background,#f5f7fb)] px-3 py-2 text-left align-top break-words";
+const treatedCellClass = "vt-cell border-b px-3 py-2 align-top break-words";
+const treatedHeaderClass = "vt-head border-b px-3 py-2 text-left align-top break-words";
+const retryClass = "inline-flex items-center rounded-md bg-primary px-3 py-2 text-primary-foreground outline-none focus-visible:ring-2 focus-visible:ring-offset-2";
+const sortButtonClass = "rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2";
 
 export function DataTable<TData>({
   data,
@@ -59,8 +74,17 @@ export function DataTable<TData>({
   defaultSelection = {},
   onSelectionChange,
   enableRowSelection = false,
-  getRowLabel
+  getRowLabel,
+  treatment = null,
+  treatmentMode = "light",
+  treatmentViewport = "regular",
+  treatmentPage
 }: DataTableProps<TData>) {
+  const applied = useAppliedComponent("table");
+  const effective = resolveAppliedTreatment(treatment, applied, treatmentMode, treatmentPage);
+  const rendered = useRenderedTreatment(effective.treatment, "table", effective.mode, treatmentViewport, effective.page);
+  const headClass = rendered ? treatedHeaderClass : headerClass;
+  const bodyClass = rendered ? treatedCellClass : cellClass;
   const duplicateId = duplicateColumnId(columns);
   const [uncontrolledSorting, setUncontrolledSorting] = useState<DataTableSortingState>(defaultSorting);
   const sortingState = sorting ?? uncontrolledSorting;
@@ -130,15 +154,20 @@ export function DataTable<TData>({
       className={composeClassNames(wrapperClass, className)}
       data-mode={mode}
       data-loading={loading ? "true" : "false"}
+      data-vt={rendered?.scope}
       aria-busy={loading}
+      style={{ ...primaryContentTextStyle, ...(rendered ? treatmentStyle(rendered.variables) : {}) }}
     >
+      {rendered ? <TreatmentStyles /> : null}
       {duplicateId !== null ? (
-        <div role="alert">Duplicate column id "{duplicateId}".</div>
+        <div role="alert" style={helperTextStyle}>Duplicate column id "{duplicateId}".</div>
       ) : (
         <>
-        <label>
+        <label style={labelTextStyle}>
           Search rows
           <input
+            className={rendered ? "vt-search" : undefined}
+            style={inputTextStyle}
             value={filterState}
             onChange={(event) => {
               const next = event.target.value;
@@ -150,13 +179,13 @@ export function DataTable<TData>({
             }}
           />
         </label>
-        {!(loading && data.length === 0) ? <p role="status">{filterMessage(mode, filteredCount, paginationState, rowCount)}</p> : null}
+        {!(loading && data.length === 0) ? <p role="status" style={helperTextStyle}>{filterMessage(mode, filteredCount, paginationState, rowCount)}</p> : null}
         <table className={tableClass}>
-          <caption>{label}</caption>
+          <caption style={captionTextStyle}>{label}</caption>
           <thead>
             <tr>
               {enableRowSelection ? (
-                <th scope="col" className={headerClass}>
+                <th scope="col" className={headClass} style={tableHeaderTextStyle}>
                   <input
                     type="checkbox"
                     aria-label="Select all rows on this page"
@@ -169,11 +198,12 @@ export function DataTable<TData>({
                 const direction = activeSort?.id === column.id ? activeSort.direction : "none";
                 const sortable = column.enableSorting !== false;
                 return (
-                  <th key={column.id} scope="col" className={headerClass} aria-sort={ariaSort(direction)}>
+                  <th key={column.id} scope="col" className={headClass} style={tableHeaderTextStyle} aria-sort={ariaSort(direction)}>
                     {sortable ? (
                       <button
                         type="button"
                         className={sortButtonClass}
+                        style={tableHeaderTextStyle}
                         onClick={() => {
                           const next = cycleSort(sortingState, column.id);
                           if (sorting === undefined) setUncontrolledSorting(next);
@@ -193,13 +223,13 @@ export function DataTable<TData>({
           <tbody>
             {error !== null ? null : loading && data.length === 0 ? (
               <tr>
-                <td className={cellClass} colSpan={columnCount}>
+                <td className={bodyClass} style={tableCellTextStyle} colSpan={columnCount}>
                   <div role="status">Loading.</div>
                 </td>
               </tr>
             ) : showRows && renderedRows.length === 0 ? (
               <tr>
-                <td className={cellClass} colSpan={columnCount}>
+                <td className={bodyClass} style={tableCellTextStyle} colSpan={columnCount}>
                   {empty ?? "No rows to display."}
                 </td>
               </tr>
@@ -207,9 +237,9 @@ export function DataTable<TData>({
               visibleModel.map((row) => {
                 const rowId = row.id;
                 return (
-                  <tr key={rowId}>
+                  <tr key={rowId} data-selected={selectionState[rowId] === true ? "true" : undefined}>
                     {enableRowSelection ? (
-                      <td className={cellClass}>
+                      <td className={bodyClass} style={tableCellTextStyle}>
                         <input
                           type="checkbox"
                           aria-label={getRowLabel ? getRowLabel(row.original, rowId) : `Select row ${rowId}`}
@@ -221,7 +251,7 @@ export function DataTable<TData>({
                     {columns.map((column) => {
                       const value = column.accessor ? column.accessor(row.original) : undefined;
                       return (
-                        <td key={column.id} className={cellClass}>
+                        <td key={column.id} className={bodyClass} style={tableCellTextStyle}>
                           {renderCell(column, row.original, rowId, value)}
                         </td>
                       );
@@ -234,9 +264,9 @@ export function DataTable<TData>({
           {columns.some((column) => column.footer !== undefined) ? (
             <tfoot>
               <tr>
-                {enableRowSelection ? <td className={cellClass} /> : null}
+                {enableRowSelection ? <td className={bodyClass} style={tableCellTextStyle} /> : null}
                 {columns.map((column) => (
-                  <td key={column.id} className={cellClass}>
+                  <td key={column.id} className={bodyClass} style={tableCellTextStyle}>
                     {renderFooter(column, footerRows)}
                   </td>
                 ))}
@@ -244,10 +274,11 @@ export function DataTable<TData>({
             </tfoot>
           ) : null}
         </table>
-        <nav aria-label="Pagination" className="flex flex-wrap items-center gap-2 py-2">
+        <nav aria-label="Pagination" className={rendered ? "vt-pager flex flex-wrap items-center gap-2 py-2" : "flex flex-wrap items-center gap-2 py-2"} style={captionTextStyle}>
           <button
             type="button"
             className={sortButtonClass}
+            style={buttonTextStyle}
             disabled={paginationState.page <= 1}
             onClick={() => commitPagination({ page: paginationState.page - 1, pageSize: paginationState.pageSize })}
           >
@@ -256,6 +287,7 @@ export function DataTable<TData>({
           <button
             type="button"
             className={sortButtonClass}
+            style={buttonTextStyle}
             disabled={nextPageDisabled(mode, paginationState, filteredCount, rowCount)}
             onClick={() => commitPagination({ page: paginationState.page + 1, pageSize: paginationState.pageSize })}
           >
@@ -267,6 +299,7 @@ export function DataTable<TData>({
                   key={size}
                   type="button"
                   className={sortButtonClass}
+                  style={buttonTextStyle}
                   aria-pressed={size === paginationState.pageSize}
                   onClick={() => commitPagination({ page: 1, pageSize: size })}
                 >
@@ -279,10 +312,10 @@ export function DataTable<TData>({
         </>
       )}
       {error !== null && duplicateId === null ? (
-        <div role="alert">
+        <div role="alert" style={helperTextStyle}>
           <p>{error.message}</p>
           {error.onRetry ? (
-            <button type="button" className={retryClass} onClick={error.onRetry}>
+            <button type="button" className={retryClass} style={buttonTextStyle} onClick={error.onRetry}>
               Retry
             </button>
           ) : null}

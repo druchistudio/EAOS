@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { TYPOGRAPHY_SCALES, type ThemeContextName, type TokenInputValue } from "@eaos/design-tokens";
+import { type ThemeContextName, type TokenInputValue } from "@eaos/design-tokens";
 import { Button, ThemeProvider, useTheme } from "@eaos/ui";
 
 const variants = [
@@ -67,10 +67,7 @@ export default function ButtonPreview() {
         <ThemeRoot context="admin" />
         <ThemeRoot context="cms" />
       </div>
-      <div className="two-col" style={{ marginTop: 16 }}>
-        <ScaleGroup context="admin" />
-        <ScaleGroup context="cms" />
-      </div>
+      <p>Active scale {1}</p>
     </section>
   </>;
 }
@@ -126,7 +123,7 @@ function ThemeRootBody({ context }: { context: ThemeContextName }) {
       <div data-token="accent" style={{ backgroundColor: theme.values["color.accent"], color: theme.values["color.accentForeground"], padding: 8 }}>
         Accent {theme.values["color.accent"]}
       </div>
-      <p>Theme scale {theme.values["typography.scale"]}</p>
+      <p>Typography scale {theme.typographyScale}</p>
       <div className="preview-row">
         <Button variant="default" size="md">{copy.primary}</Button>
         <Button variant="outline" size="md">{copy.outline}</Button>
@@ -135,34 +132,3 @@ function ThemeRootBody({ context }: { context: ThemeContextName }) {
   );
 }
 
-function ScaleGroup({ context }: { context: ThemeContextName }) {
-  const copy = contextThemes[context];
-  return (
-    <div data-scale-context={context}>
-      <h3>{copy.title} scales</h3>
-      {TYPOGRAPHY_SCALES.map((option) => (
-        <ThemeProvider
-          key={option.id}
-          context={context}
-          mode="applied"
-          contextOverrides={{
-            ...copy.overrides,
-            "typography.scale": { kind: "number", value: option.multiplier }
-          }}
-        >
-          <ScaleSample id={option.id} label={`${context === "admin" ? "Admin" : "CMS"} ${option.id}`} />
-        </ThemeProvider>
-      ))}
-    </div>
-  );
-}
-
-function ScaleSample({ id, label }: { id: string; label: string }) {
-  const theme = useTheme();
-  return (
-    <div data-scale-sample={id} style={{ marginTop: 8 }}>
-      <p style={{ fontSize: "var(--eaos-font-body)" }}>Active scale {theme.values["typography.scale"]}</p>
-      <Button variant="default" size="md">{label}</Button>
-    </div>
-  );
-}

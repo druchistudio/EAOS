@@ -5,6 +5,8 @@ import {
   choiceControlClass,
   composeClassNames,
   controlRingStyle,
+  labelTextStyle,
+  primaryContentTextStyle,
   isMarkedInvalid,
   joinIds,
   textFromBinding
@@ -76,12 +78,12 @@ export function RadioGroup({
       aria-busy={pending ? true : undefined}
       className={composeClassNames("m-0 min-w-0 max-w-full border-0 p-0", className)}
     >
-      <legend className="text-[length:var(--eaos-font-body,1rem)]">{label}</legend>
+      <legend style={labelTextStyle}>{label}</legend>
       <div className="grid gap-2">
         {options.map((option) => {
           const optionId = `${groupName}-${option.value}`;
           return (
-            <label key={option.value} htmlFor={optionId} className="inline-flex items-center gap-2">
+            <label key={option.value} htmlFor={optionId} className="inline-flex items-center gap-2" style={primaryContentTextStyle}>
               <input
                 id={optionId}
                 type="radio"

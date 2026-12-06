@@ -1,0 +1,157 @@
+@import "tailwindcss";
+/* Tailwind utility aliases required by DruChi Elements Button classes.
+   ThemeProvider remains the theme context and overrides these variables. */
+@source "../../../../shared/frontend/ui/src";
+@theme {
+  --color-primary: #2563eb;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #e8eef6;
+  --color-secondary-foreground: #243044;
+  --color-accent: #e7eefb;
+  --color-accent-foreground: #1e3a5f;
+  --color-background: #ffffff;
+  --color-input: #d5deea;
+  --default-ring-color: #2563eb;
+}
+
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+button, a { font: inherit; }
+h1, h2, p { margin: 0; }
+
+[data-theme-root] { min-height: 100vh; }
+
+.shell { min-height: 100vh; display: flex; flex-direction: column; }
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 24px;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-primary) 18%, transparent);
+  background: var(--color-surface, var(--color-background));
+}
+.brand { display: flex; flex-direction: column; gap: 2px; min-width: 160px; }
+.brand strong { font-size: 16px; letter-spacing: -0.02em; }
+.brand span { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.7; }
+.top-nav { display: flex; gap: 8px; flex-wrap: wrap; }
+.content { width: min(1080px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 48px; display: grid; gap: 18px; }
+.banner, .notice {
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.banner { background: var(--color-accent); color: var(--color-accent-foreground); }
+.notice { background: var(--color-secondary); color: var(--color-secondary-foreground); }
+.notice.error { background: #fff4f4; color: #7d3030; }
+.page-heading { display: grid; gap: 8px; }
+.page-heading h1 { font-size: 32px; letter-spacing: -0.04em; }
+.page-heading p, .card p, .panel p { color: color-mix(in srgb, currentColor 72%, transparent); line-height: 1.5; }
+.context-hierarchy {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+}
+.context-hierarchy li {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--color-surface, var(--color-background));
+  border: 1px solid color-mix(in srgb, var(--color-primary) 16%, transparent);
+}
+.context-hierarchy span { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.65; }
+.context-hierarchy strong { font-size: 15px; }
+.context-hierarchy small { font-size: 12px; opacity: 0.75; }
+.launcher-grid, .instance-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.card, .panel {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--color-surface, var(--color-background));
+  border: 1px solid color-mix(in srgb, var(--color-primary) 16%, transparent);
+}
+.card h2, .panel h2 { font-size: 18px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.external-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 8px 16px;
+  border-radius: 6px;
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+  text-decoration: none;
+  font-weight: 600;
+}
+.text-link { color: var(--color-primary); }
+.app-nav a.is-active { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.app-shell { min-height: 100vh; display: flex; flex-direction: row; align-items: stretch; }
+.app-nav {
+  width: 220px;
+  flex: 0 0 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 14px;
+  background: var(--color-surface, var(--color-background));
+  border-right: 1px solid color-mix(in srgb, var(--color-primary) 16%, transparent);
+}
+.app-column { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.app-column .content { width: min(1080px, calc(100% - 32px)); }
+.workspace-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.theme-workspace { display: grid; gap: 14px; }
+.app-drawer {
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 16%, transparent);
+  background: var(--color-surface, var(--color-background));
+}
+.app-dialog-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  background: rgba(15, 23, 36, 0.45);
+}
+.app-dialog { display: grid; gap: 10px; padding: 16px; border-radius: 12px; background: var(--color-surface, #fff); min-width: min(420px, calc(100vw - 32px)); }
+.app-shell[data-vt-shell] { background: var(--vt-page, var(--color-background)); color: var(--vt-text, inherit); }
+.app-shell[data-vt-shell] .app-nav,
+.app-shell[data-vt-shell] .topbar,
+.app-shell[data-vt-shell] .app-drawer,
+.app-shell[data-vt-shell] .card,
+.app-shell[data-vt-shell] .panel,
+.app-shell[data-vt-shell] .context-hierarchy li {
+  background: var(--vt-fallback-background, var(--vt-background));
+  color: var(--vt-text);
+  border-color: color-mix(in srgb, var(--vt-text) 18%, transparent);
+}
+.app-shell[data-vt-shell] .app-nav a,
+.app-shell[data-vt-shell] .topbar,
+.app-shell[data-vt-shell] .text-link { color: var(--vt-text); }
+.app-shell[data-vt-shell] .content,
+.app-shell[data-vt-shell] .app-column { background: transparent; }
+.app-shell[data-vt-shell] .banner,
+.app-shell[data-vt-shell] .notice {
+  background: color-mix(in srgb, var(--vt-text) 8%, var(--vt-fallback-background, transparent));
+  color: var(--vt-text);
+}
+@media (max-width: 800px) {
+  .context-hierarchy, .launcher-grid, .instance-grid, .workspace-grid { grid-template-columns: 1fr; }
+  .topbar { align-items: flex-start; flex-direction: column; }
+  .content, .app-column .content { width: min(1080px, calc(100% - 24px)); }
+  .app-shell { flex-direction: column; }
+  .app-nav { width: auto; flex-basis: auto; flex-direction: row; flex-wrap: wrap; }
+}

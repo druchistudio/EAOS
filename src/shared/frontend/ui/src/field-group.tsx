@@ -1,5 +1,5 @@
 import React, { useId, type FieldsetHTMLAttributes, type ReactNode } from "react";
-import { composeClassNames, joinIds } from "./form-control";
+import { composeClassNames, helperTextStyle, joinIds, labelTextStyle } from "./form-control";
 
 /** Groups related controls. Disabled is the native fieldset disabled state. */
 export interface FieldGroupProps extends FieldsetHTMLAttributes<HTMLFieldSetElement> {
@@ -25,9 +25,9 @@ export function FieldGroup({
       aria-describedby={joinIds(descriptionId, describedBy)}
       className={composeClassNames("m-0 min-w-0 max-w-full border-0 p-0", className)}
     >
-      <legend className="text-[length:var(--eaos-font-body,1rem)] text-inherit">{legend}</legend>
+      <legend className="text-inherit" style={labelTextStyle}>{legend}</legend>
       {descriptionId !== undefined ? (
-        <p id={descriptionId} className="m-0 max-w-full text-[length:var(--eaos-font-body,1rem)] text-inherit">
+        <p id={descriptionId} className="m-0 max-w-full text-inherit" style={helperTextStyle}>
           {description}
         </p>
       ) : null}

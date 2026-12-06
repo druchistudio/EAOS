@@ -8,6 +8,8 @@ import {
   type TokenInputValue,
   type TokenLiteral
 } from "./contract";
+import { profileTokenOverrides } from "./theme-profile";
+import type { ThemeAppearanceProfile } from "./theme-definition";
 import { applyExactOverrides, type TokenIssue } from "./validate";
 
 export interface TokenFallback {
@@ -23,6 +25,7 @@ export interface ResolveThemeInput {
   readonly productDefaults?: Readonly<Record<string, TokenInputValue>>;
   readonly contextOverrides?: Readonly<Record<string, TokenInputValue>>;
   readonly componentOverrides?: Readonly<Record<string, TokenInputValue>>;
+  readonly appearance?: ThemeAppearanceProfile;
 }
 
 export interface ResolveThemeResult {
@@ -50,7 +53,11 @@ export function resolveTheme(input: ResolveThemeInput): ResolveThemeResult {
 
   const platform = new Map(tokenDictionary.map((entry) => [entry.key, entry.value]));
   const product = applyExactOverrides(tokenDictionary, platform, input.productDefaults, "product");
-  const context = applyExactOverrides(tokenDictionary, product.next, input.contextOverrides, "context");
+  const contextOverrides = {
+    ...(input.appearance ? profileTokenOverrides(input.appearance) : {}),
+    ...input.contextOverrides
+  };
+  const context = applyExactOverrides(tokenDictionary, product.next, contextOverrides, "context");
   const component = applyExactOverrides(tokenDictionary, context.next, input.componentOverrides, "component");
   const overrideIssues = [...product.issues, ...context.issues, ...component.issues];
   if (overrideIssues.length > 0) return failure(input, overrideIssues);

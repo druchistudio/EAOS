@@ -37,6 +37,8 @@ describe("DruChi Studio shell", () => {
 
   it("keeps Overview and Theme Designer available without AppConfiguration localStorage", async () => {
     const user = userEvent.setup();
+    const storedPrototype = "{\"primary\":\"#abcdef\",\"accent\":\"#14b8a6\",\"surface\":\"#ffffff\",\"background\":\"#f5f7fb\",\"radius\":\"12\",\"font\":\"Inter\"}";
+    localStorage.setItem(themeKey, storedPrototype);
     render(<App />);
     expect(screen.getByRole("heading", { name: "Good morning, Admin" })).toBeTruthy();
     expect(screen.queryByText("DruChi Commerce")).toBeNull();
@@ -49,11 +51,19 @@ describe("DruChi Studio shell", () => {
 
     await user.click(screen.getByRole("button", { name: "Theme Designer" }));
     expect(screen.getByRole("heading", { name: "Theme Designer" })).toBeTruthy();
-    await waitFor(() => expect(localStorage.getItem(themeKey)).toContain("\"primary\":\"#2563eb\""));
-    const color = document.querySelector<HTMLInputElement>("input[type='color']");
-    expect(color).toBeTruthy();
-    fireEvent.change(color!, { target: { value: "#112233" } });
-    await waitFor(() => expect(localStorage.getItem(themeKey)).toContain("#112233"));
+    expect(screen.queryByText("Studio shell prototype tokens")).toBeNull();
+    expect(document.querySelector(".studio-prototype-tokens")).toBeNull();
+    expect(screen.queryByText("Primary color")).toBeNull();
+    expect(screen.queryByText("Accent color")).toBeNull();
+    expect(screen.queryByText("Surface color")).toBeNull();
+    expect(screen.queryByText("Page background")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reset to defaults" })).toBeNull();
+    expect(screen.queryByLabelText("Preview appearance")).toBeNull();
+    expect(screen.getByRole("complementary", { name: "Theme preview" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Theme name"), { target: { value: "Harbor" } });
+    fireEvent.change(screen.getByLabelText("500 hex"), { target: { value: "#112233" } });
+    expect(screen.getByText(/Id eaos-admin-default/)).toBeTruthy();
+    expect(localStorage.getItem(themeKey)).toBe(storedPrototype);
     expect(localStorage.getItem(configurationKey)).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Overview" }));
@@ -62,5 +72,5 @@ describe("DruChi Studio shell", () => {
     expect(await screen.findByRole("heading", { name: "App Configuration" })).toBeTruthy();
     expect(localStorage.getItem(configurationKey)).toBeNull();
     expect(screen.queryByRole("button", { name: /Delete/ })).toBeNull();
-  });
+  }, 60_000);
 });

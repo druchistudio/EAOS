@@ -4,6 +4,7 @@ import {
   ariaInvalid,
   composeClassNames,
   controlRingStyle,
+  inputTextStyle,
   isMarkedInvalid,
   joinIds,
   textControlClass,
@@ -48,7 +49,7 @@ export function Textarea({
       aria-describedby={joinIds(describedBy, suppliedDescribedBy)}
       aria-busy={pending ? true : suppliedBusy}
       className={composeClassNames(textControlClass, "min-h-24 resize-y", className)}
-      style={{ ...controlRingStyle, ...style }}
+      style={{ ...inputTextStyle, ...controlRingStyle, ...style }}
       onChange={(event) => {
         const next = event.currentTarget.value;
         onValueChange?.(next);

@@ -1,0 +1,33 @@
+export const studioPaths = {
+  Overview: "/",
+  "App Configuration": "/app-configuration",
+  "Theme Designer": "/theme-builder",
+  "Visual Studio": "/visual-studio",
+  Applications: "/applications",
+  Plugins: "/plugins",
+  Models: "/models",
+  /** Legacy address. Authoring is on Models. The page shows a compatibility notice and does not rewrite stored metadata. */
+  Metadata: "/metadata",
+  Preview: "/preview",
+  Components: "/components"
+} as const;
+
+export type StudioSection = keyof typeof studioPaths;
+
+const sections = Object.keys(studioPaths) as StudioSection[];
+
+export function normalizeStudioPath(pathname: string): string {
+  const path = pathname.startsWith("/") ? pathname : `/${pathname}`;
+  if (path.length > 1 && path.endsWith("/"))
+    return path.slice(0, -1);
+  return path;
+}
+
+export function sectionForPath(pathname: string): StudioSection | null {
+  const path = normalizeStudioPath(pathname);
+  return sections.find(section => studioPaths[section] === path) ?? null;
+}
+
+export function pathForSection(section: StudioSection): string {
+  return studioPaths[section];
+}

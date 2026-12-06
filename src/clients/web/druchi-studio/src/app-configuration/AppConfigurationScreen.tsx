@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ApiClientError, isRequestCancelled } from "@eaos/api-client";
 import { Plus, Search, Settings2 } from "lucide-react";
+import { StatusBanner } from "../components/StatusBanner";
 import {
   createStudioAppConfigurationApi,
   displayConfigurationValue,
@@ -265,7 +266,7 @@ function ConfigurationWorkspace({ api }: { api: AppConfigurationApi }) {
     </div>
     {unavailable.length > 0 && <div className="unavailable-list">{unavailable.map(item => <p key={item.ownerType}><strong>{item.ownerType} configuration is not enabled.</strong> {item.unavailableReason}</p>)}</div>}
     {notice && <Notice notice={notice} onClose={() => setNotice(null)} />}
-    {listError && <Notice notice={listError} actionLabel="Retry" onAction={() => void reload()} />}
+    {listError && <Notice notice={listError} actionLabel="Retry" onAction={() => void reload()} onClose={() => setListError(null)} />}
     {stale && <p className="stale-note" role="status">The list below may be stale because the latest request failed.</p>}
 
     <div className="toolbar">
@@ -418,11 +419,13 @@ function Field({ label, name, error, wide, children }: { label: string; name: st
 }
 
 function Notice({ notice, onClose, onAction, actionLabel }: { notice: ScreenNotice; onClose?: () => void; onAction?: () => void; actionLabel?: string }) {
-  return <div className={`screen-notice ${notice.tone}`} role={notice.tone === "error" ? "alert" : "status"}>
-    <span>{notice.message}{notice.correlationId ? ` Correlation ${notice.correlationId}.` : ""}</span>
-    {onAction && <button className="secondary" type="button" onClick={onAction}>{actionLabel}</button>}
-    {onClose && <button className="secondary" type="button" onClick={onClose}>Dismiss</button>}
-  </div>;
+  const message = `${notice.message}${notice.correlationId ? ` Correlation ${notice.correlationId}.` : ""}`;
+  return <StatusBanner
+    tone={notice.tone}
+    message={message}
+    onDismiss={onClose}
+    action={onAction ? <button className="secondary" type="button" onClick={onAction}>{actionLabel}</button> : undefined}
+  />;
 }
 
 function StatusPanel({ title, message }: { title: string; message: string }) {

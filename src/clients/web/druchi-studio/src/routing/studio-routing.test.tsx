@@ -1,0 +1,169 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import App from "../App";
+import { selectedApplicationStorageKey } from "../platform/eaosHostConfig";
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": status >= 400 ? "application/problem+json" : "application/json" }
+  });
+}
+
+function draft(applicationId: string, name: string) {
+  return {
+    applicationId,
+    code: applicationId,
+    name,
+    version: "1.0.0",
+    metadataNamespace: applicationId,
+    description: "",
+    revision: 1,
+    entities: [],
+    plugins: []
+  };
+}
+
+function installFetch(options?: { applications?: "ok" | "down" }) {
+  const applications = options?.applications ?? "ok";
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("/api/v1/app-configurations"))
+      return json({ items: [], ownerScopes: [], page: 1, pageSize: 25, totalCount: 0 });
+    if (applications === "down" && url.includes("/api/v1/platform/authoring"))
+      throw new TypeError("Failed to fetch");
+    if (url.endsWith("/api/v1/platform/authoring/applications"))
+      return json({
+        items: [
+          draft("druchi-academy", "DruChi Academy"),
+          draft("druchi-commerce", "DruChi Commerce")
+        ]
+      });
+    if (url.includes("/api/v1/platform/authoring/plugins"))
+      return json({ items: [] });
+    return json({ title: "Not found" }, 404);
+  }));
+}
+
+function openAt(path: string) {
+  window.history.replaceState(null, "", path);
+  return render(<App />);
+}
+
+describe("studio route restoration", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+    sessionStorage.clear();
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("opens Home from the root URL", async () => {
+    installFetch();
+    openAt("/");
+    expect(await screen.findByRole("heading", { name: "Good morning, Admin" })).toBeTruthy();
+    expect(window.location.pathname).toBe("/");
+  });
+
+  it.each([
+    ["/app-configuration", "App Configuration"],
+    ["/theme-builder", "Theme Designer"],
+    ["/visual-studio", "Visual Studio"],
+    ["/applications", "Applications"],
+    ["/plugins", "Plugins"],
+    ["/models", "Models"],
+    ["/metadata", "Metadata"],
+    ["/preview", "Preview"],
+    ["/components", "Button Preview"]
+  ])("initializes %s on its own page", async (path, heading) => {
+    installFetch();
+    openAt(path);
+    expect(await screen.findByRole("heading", { name: heading })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Good morning, Admin" })).toBeNull();
+    expect(window.location.pathname).toBe(path);
+  });
+
+  it("keeps the current page when the application loads on that URL", async () => {
+    installFetch();
+    const theme = openAt("/theme-builder");
+    expect(await screen.findByRole("heading", { name: "Theme Designer" })).toBeTruthy();
+    expect(window.location.pathname).toBe("/theme-builder");
+    theme.unmount();
+
+    const applications = openAt("/applications");
+    expect(await screen.findByRole("heading", { name: "Applications" })).toBeTruthy();
+    expect(window.location.pathname).toBe("/applications");
+    applications.unmount();
+
+    openAt("/plugins");
+    expect(await screen.findByRole("heading", { name: "Plugins" })).toBeTruthy();
+    expect(window.location.pathname).toBe("/plugins");
+  });
+
+  it("navigates between sections and restores them with back and forward", async () => {
+    installFetch();
+    const user = userEvent.setup();
+    openAt("/");
+    await user.click(screen.getByRole("button", { name: "Theme Designer" }));
+    expect(await screen.findByRole("heading", { name: "Theme Designer" })).toBeTruthy();
+    expect(window.location.pathname).toBe("/theme-builder");
+
+    await user.click(screen.getByRole("button", { name: "Applications" }));
+    expect(await screen.findByRole("heading", { name: "Applications" })).toBeTruthy();
+    expect(window.location.pathname).toBe("/applications");
+
+    window.history.back();
+    expect(await screen.findByRole("heading", { name: "Theme Designer" })).toBeTruthy();
+    expect(window.location.pathname).toBe("/theme-builder");
+
+    window.history.forward();
+    expect(await screen.findByRole("heading", { name: "Applications" })).toBeTruthy();
+    expect(window.location.pathname).toBe("/applications");
+  });
+
+  it("restores the selected application without leaving the requested page", async () => {
+    installFetch();
+    sessionStorage.setItem(selectedApplicationStorageKey, "druchi-commerce");
+    openAt("/plugins");
+    expect(await screen.findByRole("heading", { name: "Plugin catalogue" })).toBeTruthy();
+    expect(screen.queryByText(/Plugins loaded for/)).toBeNull();
+    expect(window.location.pathname).toBe("/plugins");
+    expect(sessionStorage.getItem(selectedApplicationStorageKey)).toBe("druchi-commerce");
+    expect(screen.queryByRole("heading", { name: "Good morning, Admin" })).toBeNull();
+  });
+
+  it("keeps a valid plugins URL when no application is selected", async () => {
+    installFetch();
+    openAt("/plugins");
+    expect(await screen.findByText("No plugin has been saved in the catalogue.")).toBeTruthy();
+    expect(screen.queryByText("Application not selected.")).toBeNull();
+    expect(window.location.pathname).toBe("/plugins");
+  });
+
+  it("keeps Theme Designer open when optional browser theme state is missing", async () => {
+    installFetch();
+    localStorage.clear();
+    openAt("/theme-builder");
+    expect(await screen.findByRole("heading", { name: "Theme Designer" })).toBeTruthy();
+    expect(window.location.pathname).toBe("/theme-builder");
+  });
+
+  it("stays on Applications when the host cannot be reached", async () => {
+    installFetch({ applications: "down" });
+    openAt("/applications");
+    expect((await screen.findAllByText("EAOS.Host cannot be reached.")).length).toBeGreaterThan(0);
+    expect(screen.getByRole("heading", { name: "Applications" })).toBeTruthy();
+    expect(window.location.pathname).toBe("/applications");
+    expect(screen.queryByRole("heading", { name: "Good morning, Admin" })).toBeNull();
+  });
+
+  it("shows Not Found for an unknown URL and does not redirect home", async () => {
+    installFetch();
+    openAt("/studio/theme-builder");
+    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();
+    expect(screen.getByText("No DruChi Studio page is registered at /studio/theme-builder.")).toBeTruthy();
+    await waitFor(() => expect(window.location.pathname).toBe("/studio/theme-builder"));
+    expect(screen.queryByRole("heading", { name: "Good morning, Admin" })).toBeNull();
+  });
+});

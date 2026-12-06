@@ -1,5 +1,5 @@
 import React, { type LabelHTMLAttributes } from "react";
-import { composeClassNames } from "./form-control";
+import { composeClassNames, labelTextStyle } from "./form-control";
 import { RequiredIndicator } from "./required-indicator";
 
 /**
@@ -11,17 +11,18 @@ export interface LabelProps extends LabelHTMLAttributes<HTMLLabelElement> {
   disabled?: boolean;
 }
 
-export function Label({ required = false, disabled = false, className, children, ...props }: LabelProps) {
+export function Label({ required = false, disabled = false, className, style, children, ...props }: LabelProps) {
   return (
     <label
       {...props}
       data-required={required ? "true" : undefined}
       data-disabled={disabled ? "true" : undefined}
       className={composeClassNames(
-        "inline-flex max-w-full flex-wrap items-center gap-1 text-[length:var(--eaos-font-body,1rem)] text-inherit",
+        "inline-flex max-w-full flex-wrap items-center gap-1 text-inherit",
         disabled ? "cursor-not-allowed opacity-50" : undefined,
         className
       )}
+      style={{ ...labelTextStyle, ...style }}
     >
       {children}
       {required ? <RequiredIndicator /> : null}

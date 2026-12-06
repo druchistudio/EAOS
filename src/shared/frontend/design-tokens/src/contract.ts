@@ -68,21 +68,6 @@ export interface DictionaryIssue {
   readonly message: string;
 }
 
-export const TYPOGRAPHY_SCALES = [
-  { id: "xxs", multiplier: 0.8 },
-  { id: "xs", multiplier: 0.9 },
-  { id: "sm", multiplier: 0.95 },
-  { id: "md", multiplier: 1 },
-  { id: "lg", multiplier: 1.1 },
-  { id: "xl", multiplier: 1.2 },
-  { id: "xxl", multiplier: 1.4 },
-  { id: "xxxl", multiplier: 1.6 }
-] as const;
-
-export type TypographyScaleId = (typeof TYPOGRAPHY_SCALES)[number]["id"];
-
-const TYPOGRAPHY_SCALE_MULTIPLIERS = new Set<number>(TYPOGRAPHY_SCALES.map((option) => option.multiplier));
-
 export const BUTTON_TOKEN_REQUIREMENTS = {
   component: "Button",
   minimumContractVersion: TOKEN_CONTRACT_VERSION,
@@ -137,10 +122,6 @@ function radius(value: string): RadiusValue {
   return { kind: "radius", value };
 }
 
-function number(value: number): NumberValue {
-  return { kind: "number", value };
-}
-
 function ref(token: string): ReferenceValue {
   return { kind: "reference", token };
 }
@@ -151,19 +132,6 @@ function primitiveColor(key: string, value: string, description: string): TokenD
 
 function primitiveRadius(key: string, value: string, description: string): TokenDefinition {
   return definition(key, "primitive", "radius", "required", "protected", "forbidden", description, radius(value));
-}
-
-function primitiveScale(id: TypographyScaleId, multiplier: number): TokenDefinition {
-  return definition(
-    `primitive.typography.${id}`,
-    "primitive",
-    "number",
-    "required",
-    "protected",
-    "forbidden",
-    `Protected reading-size multiplier ${id} = ${multiplier}.`,
-    number(multiplier)
-  );
 }
 
 function semanticColor(key: string, target: string, requirement: TokenRequirement, description: string): TokenDefinition {
@@ -192,17 +160,6 @@ export const tokenDictionary: readonly TokenDefinition[] = [
   primitiveRadius("primitive.radius.sm", "6px", "Small radius step."),
   primitiveRadius("primitive.radius.md", "12px", "Medium radius step."),
   primitiveRadius("primitive.radius.lg", "16px", "Large radius step."),
-  ...TYPOGRAPHY_SCALES.map((option) => primitiveScale(option.id, option.multiplier)),
-  definition(
-    "typography.scale",
-    "semantic",
-    "number",
-    "required",
-    "overridable",
-    "forbidden",
-    "Reading-size multiplier. Platform default is md (1). A context may select one of the eight approved multipliers.",
-    ref("primitive.typography.md")
-  ),
   semanticColor("color.primary", "primitive.color.blue", "required", "Primary action color."),
   semanticColor("color.primaryForeground", "primitive.color.white", "required", "Text on the primary action."),
   semanticColor("color.secondary", "primitive.color.secondary", "required", "Secondary action fill."),
@@ -366,8 +323,8 @@ function readRadius(value: unknown): string | null {
 }
 
 function readNumber(value: unknown): string | null {
-  if (!isRecord(value) || value.kind !== "number" || typeof value.value !== "number" || !TYPOGRAPHY_SCALE_MULTIPLIERS.has(value.value)) {
-    return "Number values must be one of the eight typography multipliers.";
+  if (!isRecord(value) || value.kind !== "number" || typeof value.value !== "number" || !Number.isFinite(value.value)) {
+    return "Number values must be a finite number.";
   }
   return null;
 }

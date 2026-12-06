@@ -1,0 +1,450 @@
+/* Theme Designer chrome follows the Admin runtime theme.
+   The preview frame keeps the draft profile through its own inline colors. */
+
+.admin-layout[data-appearance="dark"] .admin-theme-editor {
+  color-scheme: dark;
+}
+
+.admin-layout[data-appearance="light"] .admin-theme-editor {
+  color-scheme: light;
+}
+
+.admin-theme-editor {
+  margin-top: 16px;
+  padding: 16px;
+  color: var(--color-foreground);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border, var(--color-input));
+  border-radius: 12px;
+}
+
+.admin-theme-editor h2,
+.admin-theme-editor h3 {
+  margin: 0 0 8px;
+  color: var(--color-foreground);
+  font-family: var(--eaos-role-section-header-text-family, inherit);
+  font-size: var(--eaos-role-section-header-text-size, 1.125rem);
+  font-weight: var(--eaos-role-section-header-text-weight, 600);
+  line-height: var(--eaos-role-section-header-text-line-height, 1.3);
+}
+
+.admin-theme-editor .editor-toolbar,
+.admin-theme-editor .editor-split {
+  display: grid;
+  gap: 12px;
+}
+
+.admin-theme-editor .editor-split {
+  grid-template-columns: 200px minmax(0, 1fr);
+  align-items: start;
+  margin-top: 12px;
+}
+
+.admin-theme-editor .editor-nav {
+  display: grid;
+  gap: 4px;
+}
+
+.admin-theme-editor .editor-nav button {
+  min-height: 36px;
+  color: var(--color-foreground);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border, var(--color-input));
+  border-radius: 8px;
+  padding: 6px 10px;
+  text-align: left;
+  font-family: var(--eaos-role-tab-text-family, inherit);
+  font-size: var(--eaos-role-tab-text-size, 0.875rem);
+  font-weight: var(--eaos-role-tab-text-weight, 500);
+  line-height: var(--eaos-role-tab-text-line-height, 1.4);
+}
+
+.admin-theme-editor .editor-nav button:hover {
+  background: color-mix(in srgb, var(--color-foreground) 8%, var(--color-surface));
+}
+
+.admin-theme-editor .editor-nav button[aria-current="page"] {
+  color: var(--color-primary-foreground);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.admin-theme-editor .editor-label {
+  display: block;
+  margin-top: 10px;
+  color: var(--color-foreground);
+  font-family: var(--eaos-role-form-label-text-family, inherit);
+  font-size: var(--eaos-role-form-label-text-size, 1rem);
+  font-weight: var(--eaos-role-form-label-text-weight, 500);
+  line-height: var(--eaos-role-form-label-text-line-height, 1.4);
+}
+
+.admin-theme-editor .editor-section-copy {
+  display: block;
+  margin: 2px 0 6px;
+  color: var(--color-muted-foreground);
+  font-family: var(--eaos-role-section-description-text-family, inherit);
+  font-size: var(--eaos-role-section-description-text-size, 0.875rem);
+  font-weight: var(--eaos-role-section-description-text-weight, 400);
+  line-height: var(--eaos-role-section-description-text-line-height, 1.5);
+}
+
+.admin-theme-editor .editor-hint,
+.admin-theme-editor .editor-note,
+.admin-theme-editor .editor-warning {
+  display: block;
+  margin: 2px 0 6px;
+  color: var(--color-muted-foreground);
+  font-family: var(--eaos-role-helper-text-family, inherit);
+  font-size: var(--eaos-role-helper-text-size, 0.875rem);
+  line-height: var(--eaos-role-helper-text-line-height, 1.5);
+}
+
+.admin-theme-editor .editor-issue,
+.admin-theme-editor [role="alert"] {
+  color: var(--color-foreground);
+  font-family: var(--eaos-role-helper-text-family, inherit);
+  font-size: var(--eaos-role-helper-text-size, 0.875rem);
+  line-height: var(--eaos-role-helper-text-line-height, 1.5);
+}
+
+.admin-theme-editor .editor-workspace .editor-control,
+.admin-theme-editor .editor-toolbar .editor-control {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 28rem;
+  min-height: 36px;
+  padding: 6px 8px;
+  color: var(--color-foreground);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border, var(--color-input));
+  border-radius: 8px;
+  font-family: var(--eaos-role-input-text-family, inherit);
+  font-size: var(--eaos-role-input-text-size, 1rem);
+  font-weight: var(--eaos-role-input-text-weight, 400);
+  line-height: var(--eaos-role-input-text-line-height, 1.5);
+}
+
+.admin-theme-editor .editor-control::placeholder {
+  color: var(--color-muted-foreground);
+  font-family: var(--eaos-role-placeholder-text-family, inherit);
+  font-size: var(--eaos-role-placeholder-text-size, 0.875rem);
+  font-weight: var(--eaos-role-placeholder-text-weight, 400);
+  line-height: var(--eaos-role-placeholder-text-line-height, 1.5);
+  letter-spacing: var(--eaos-role-placeholder-text-spacing, 0em);
+  text-transform: var(--eaos-role-placeholder-text-transform, none);
+  font-style: var(--eaos-role-placeholder-text-style, normal);
+}
+
+.admin-theme-editor .editor-control:focus-visible,
+.admin-theme-editor .editor-nav button:focus-visible,
+.admin-theme-editor .editor-toolbar button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.admin-theme-editor .editor-control:disabled,
+.admin-theme-editor button:disabled {
+  opacity: 0.55;
+}
+
+.admin-theme-editor .shade-row,
+.admin-theme-editor .color-setting {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+  padding: 8px;
+  background: var(--color-background);
+  border: 1px solid var(--color-border, var(--color-input));
+  border-radius: 8px;
+}
+
+.admin-theme-editor .swatch {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-border, var(--color-input));
+  border-radius: 8px;
+}
+
+.admin-theme-editor input[type="color"] {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--color-border, var(--color-input));
+  background: transparent;
+}
+
+.admin-theme-editor .hex-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.admin-theme-editor .hex-row .editor-control {
+  width: 7.5rem;
+}
+
+.admin-theme-editor details {
+  margin-top: 8px;
+  padding: 8px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border, var(--color-input));
+  border-radius: 8px;
+}
+
+.admin-theme-editor summary {
+  cursor: pointer;
+  color: var(--color-foreground);
+  font-family: var(--eaos-role-form-label-text-family, inherit);
+  font-size: var(--eaos-role-form-label-text-size, 1rem);
+  font-weight: var(--eaos-role-form-label-text-weight, 500);
+}
+
+.admin-theme-editor .editor-workspace table {
+  width: 100%;
+  color: var(--color-foreground);
+  border-collapse: collapse;
+  font-size: var(--eaos-role-table-cell-text-size, 1rem);
+  line-height: var(--eaos-role-table-cell-text-line-height, 1.5);
+}
+
+.admin-theme-editor .editor-workspace th,
+.admin-theme-editor .editor-workspace caption {
+  color: var(--color-muted-foreground);
+  font-size: var(--eaos-role-table-header-text-size, 0.875rem);
+  line-height: var(--eaos-role-table-header-text-line-height, 1.4);
+}
+
+.admin-theme-editor .editor-sample {
+  margin: 8px 0;
+  color: var(--color-foreground);
+}
+
+.admin-theme-preview {
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--color-border, var(--color-input));
+  border-radius: 8px;
+}
+
+.admin-main:has(.theme-designer-page) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.admin-main:has(.theme-designer-page) > .content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.theme-designer-page {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.theme-designer-page .theme-designer-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+}
+
+.theme-designer-page .theme-designer-heading h1,
+.theme-designer-page .theme-designer-heading p {
+  margin: 0;
+}
+
+.theme-designer-page .eyebrow {
+  display: none;
+}
+
+.theme-action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.theme-action-bar .editor-control,
+fieldset.theme-editor-body {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.theme-editor-body > .editor-control {
+  font-family: var(--eaos-role-input-text-family, inherit);
+  font-size: var(--eaos-role-input-text-size, 1rem);
+  font-weight: var(--eaos-role-input-text-weight, 400);
+  line-height: var(--eaos-role-input-text-line-height, 1.5);
+  letter-spacing: var(--eaos-role-input-text-spacing, 0em);
+  text-transform: var(--eaos-role-input-text-transform, none);
+  font-style: var(--eaos-role-input-text-style, normal);
+}
+
+.theme-action-bar .editor-control {
+  width: auto;
+  max-width: 16rem;
+}
+
+.theme-status {
+  padding: 2px 8px;
+  border: 1px solid var(--color-border, var(--color-input));
+  border-radius: 999px;
+  color: var(--color-muted-foreground);
+  font-size: var(--eaos-role-helper-text-size, 0.875rem);
+}
+
+.theme-workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 36fr) minmax(0, 64fr);
+  gap: 12px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.theme-editor-panel,
+.theme-preview-panel {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.theme-editor-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 100%;
+}
+
+.palette-families {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.palette-card {
+  display: flex;
+  flex: 1 1 132px;
+  gap: 8px;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px;
+  color: var(--color-foreground);
+  background: var(--color-background);
+  border: 1px solid var(--color-border, var(--color-input));
+  border-radius: 8px;
+  text-align: left;
+}
+
+.palette-card.selected,
+.palette-card[aria-pressed="true"] {
+  border-color: var(--color-primary);
+  outline: 2px solid var(--color-focus);
+}
+
+.palette-card strong,
+.palette-card small {
+  display: block;
+  white-space: nowrap;
+}
+
+.palette-card small {
+  color: var(--color-muted-foreground);
+  font-size: var(--eaos-role-helper-text-size, 0.75rem);
+}
+
+.shade-strip {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(72px, 1fr));
+  gap: 6px;
+  overflow-x: auto;
+}
+
+.shade-cell {
+  display: grid;
+  gap: 4px;
+}
+
+.shade-cell .editor-control {
+  width: 100%;
+  max-width: none;
+  min-height: 32px;
+}
+
+.status-row,
+.palette-contrast {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+}
+
+.status-preview,
+.palette-contrast span {
+  padding: 4px 8px;
+  border: 1px solid var(--color-border, var(--color-input));
+  border-radius: 8px;
+}
+
+.status-preview,
+.admin-theme-preview [data-status] {
+  font-family: var(--eaos-role-badge-text-family, inherit);
+  font-size: var(--eaos-role-badge-text-size, 0.875rem);
+  font-weight: var(--eaos-role-badge-text-weight, 500);
+  line-height: var(--eaos-role-badge-text-line-height, 1.4);
+  letter-spacing: var(--eaos-role-badge-text-spacing, 0em);
+  text-transform: var(--eaos-role-badge-text-transform, none);
+  font-style: var(--eaos-role-badge-text-style, normal);
+}
+
+.proposal-strip span {
+  display: grid;
+  gap: 4px;
+  color: var(--color-foreground);
+  font-size: var(--eaos-role-helper-text-size, 0.75rem);
+}
+
+.proposal-strip i {
+  display: block;
+  height: 28px;
+  border: 1px solid var(--color-border, var(--color-input));
+  border-radius: 6px;
+}
+
+@media (max-width: 960px) {
+  .theme-workbench {
+    grid-template-columns: 1fr;
+    overflow: auto;
+  }
+
+  .shade-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.admin-theme-preview .preview-copy {
+  margin: 0;
+  padding: 8px;
+}
+
+@media (max-width: 1100px) {
+  .admin-theme-editor .editor-split {
+    grid-template-columns: 1fr;
+  }
+}

@@ -4,6 +4,7 @@ import {
   ariaInvalid,
   composeClassNames,
   controlRingStyle,
+  inputTextStyle,
   isMarkedInvalid,
   joinIds,
   textControlClass
@@ -125,7 +126,7 @@ export function DateRangePicker({
           aria-describedby={described}
           aria-busy={pending ? true : undefined}
           className={textControlClass}
-          style={controlRingStyle}
+          style={{ ...inputTextStyle, ...controlRingStyle }}
           onChange={(event) => publish({ start: event.currentTarget.value, end: range.end })}
           onBlur={blur}
         />
@@ -149,7 +150,7 @@ export function DateRangePicker({
           aria-describedby={described}
           aria-busy={pending ? true : undefined}
           className={textControlClass}
-          style={controlRingStyle}
+          style={{ ...inputTextStyle, ...controlRingStyle }}
           onChange={(event) => publish({ start: range.start, end: event.currentTarget.value })}
           onBlur={blur}
         />

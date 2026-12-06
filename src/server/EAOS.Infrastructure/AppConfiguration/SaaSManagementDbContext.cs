@@ -1,3 +1,5 @@
+using EAOS.Infrastructure.Themes;
+using EAOS.SaaSManagement.Themes;
 using Microsoft.EntityFrameworkCore;
 
 namespace EAOS.Infrastructure.AppConfiguration;
@@ -13,6 +15,10 @@ public sealed class SaaSManagementDbContext : DbContext
 
     public DbSet<AppConfigurationEntry> AppConfigurations => Set<AppConfigurationEntry>();
     public DbSet<AppConfigurationHistoryEntry> AppConfigurationHistory => Set<AppConfigurationHistoryEntry>();
+    public DbSet<ThemeRow> ThemeDefinitions => Set<ThemeRow>();
+    public DbSet<VersionRow> ThemeVersions => Set<VersionRow>();
+    public DbSet<AssignmentRow> ThemeAssignments => Set<AssignmentRow>();
+    public DbSet<ThemeAuditRow> ThemeAudits => Set<ThemeAuditRow>();
 
     public static DbContextOptions<SaaSManagementDbContext> CreateOptions(string connectionString)
     {
@@ -25,6 +31,10 @@ public sealed class SaaSManagementDbContext : DbContext
     {
         modelBuilder.ApplyConfiguration(new AppConfigurationEntryConfiguration());
         modelBuilder.ApplyConfiguration(new AppConfigurationHistoryEntryConfiguration());
+        modelBuilder.ApplyConfiguration(new ThemeDefinitionConfiguration());
+        modelBuilder.ApplyConfiguration(new ThemeVersionConfiguration());
+        modelBuilder.ApplyConfiguration(new ThemeAssignmentConfiguration());
+        modelBuilder.ApplyConfiguration(new ThemeAuditConfiguration());
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
@@ -45,6 +55,25 @@ public sealed class SaaSManagementDbContext : DbContext
         {
             if (entry.State is EntityState.Modified or EntityState.Deleted)
                 throw new InvalidOperationException("AppConfiguration history is append-only.");
+        }
+        foreach (var entry in ChangeTracker.Entries<ThemeAuditRow>())
+        {
+            if (entry.State is EntityState.Modified or EntityState.Deleted)
+                throw new InvalidOperationException("Theme audit is append-only.");
+        }
+        foreach (var entry in ChangeTracker.Entries<VersionRow>())
+        {
+            if (entry.State == EntityState.Added) continue;
+            var status = entry.OriginalValues.GetValue<string>(nameof(VersionRow.Status));
+            if (status is not ("Published" or "Archived")) continue;
+            if (entry.State == EntityState.Deleted)
+                throw new InvalidOperationException("Published theme versions are immutable.");
+            var payload = entry.OriginalValues.GetValue<string>(nameof(VersionRow.Payload));
+            var number = entry.OriginalValues.GetValue<int>(nameof(VersionRow.VersionNumber));
+            if (entry.Entity.Payload != payload || entry.Entity.VersionNumber != number || entry.Entity.Status == "Draft" || entry.Entity.Status == "Validated")
+                throw new InvalidOperationException("Published theme versions are immutable.");
+            if (status == "Archived" && entry.Entity.Status != "Archived")
+                throw new InvalidOperationException("Published theme versions are immutable.");
         }
     }
 }

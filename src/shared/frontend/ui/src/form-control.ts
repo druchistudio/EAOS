@@ -5,9 +5,49 @@ export function composeClassNames(...parts: Array<string | undefined>): string {
   return parts.filter((part) => part !== undefined && part.trim().length > 0).join(" ");
 }
 
-/** Text entry controls. Width follows the container. Focus uses the theme focus token. */
+/**
+ * Resolved role metrics. Size falls back to the primary-content body variable when the
+ * role is not published. Other metrics have no fallback: a missing variable drops the
+ * declaration so an existing class or inherited value remains.
+ */
+export function roleTextStyle(roleId: string): CSSProperties {
+  const prefix = `--eaos-role-${roleId}`;
+  return {
+    fontSize: `var(${prefix}-size, var(--eaos-font-body, 1rem))`,
+    fontFamily: `var(${prefix}-family)`,
+    fontWeight: `var(${prefix}-weight)`,
+    lineHeight: `var(${prefix}-line-height)`,
+    letterSpacing: `var(${prefix}-spacing)`,
+    textTransform: `var(${prefix}-transform)` as CSSProperties["textTransform"],
+    fontStyle: `var(${prefix}-style)`
+  };
+}
+
+export const inputTextStyle = roleTextStyle("input-text");
+export const labelTextStyle = roleTextStyle("form-label-text");
+export const helperTextStyle = roleTextStyle("helper-text");
+export const sectionHeaderTextStyle = roleTextStyle("section-header-text");
+export const sectionDescriptionTextStyle = roleTextStyle("section-description-text");
+export const navigationTextStyle = roleTextStyle("navigation-text");
+export const captionTextStyle = roleTextStyle("caption-text");
+export const tableHeaderTextStyle = roleTextStyle("table-header-text");
+export const tableCellTextStyle = roleTextStyle("table-cell-text");
+export const primaryContentTextStyle = roleTextStyle("primary-content-text");
+
+/** Button text follows the role variables, then the provider's button-text aliases. */
+export const buttonTextStyle: CSSProperties = {
+  fontSize: "var(--eaos-role-button-text-size, var(--eaos-button-text-size, 0.875rem))",
+  fontFamily: "var(--eaos-role-button-text-family, var(--eaos-button-text-family, inherit))",
+  fontWeight: "var(--eaos-role-button-text-weight, var(--eaos-button-text-weight, 500))",
+  lineHeight: "var(--eaos-role-button-text-line-height, var(--eaos-button-text-line-height, 1.4))",
+  letterSpacing: "var(--eaos-role-button-text-spacing, var(--eaos-button-text-letter-spacing, 0em))",
+  textTransform: "var(--eaos-role-button-text-transform, var(--eaos-button-text-transform, none))" as CSSProperties["textTransform"],
+  fontStyle: "var(--eaos-role-button-text-style, var(--eaos-button-text-style, normal))"
+};
+
+/** Text entry controls. Width follows the container. Focus uses the theme focus token. Type comes from `input-text`. */
 export const textControlClass =
-  "box-border w-full min-w-0 max-w-full rounded-md border border-input bg-background px-3 py-2 text-[length:var(--eaos-font-body,1rem)] text-inherit shadow-sm outline-none transition-colors placeholder:text-inherit placeholder:opacity-60 focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:outline aria-invalid:outline-2 aria-invalid:outline-offset-2";
+  "box-border w-full min-w-0 max-w-full rounded-md border border-input bg-background px-3 py-2 text-inherit shadow-sm outline-none transition-colors placeholder:opacity-60 focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:outline aria-invalid:outline-2 aria-invalid:outline-offset-2";
 
 export const choiceControlClass =
   "size-4 shrink-0 rounded border border-input bg-background text-primary accent-primary outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:outline aria-invalid:outline-2";

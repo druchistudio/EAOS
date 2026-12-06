@@ -55,7 +55,7 @@ describe("Button preview", () => {
   it("renders the same public Button in isolated admin and cms roots", () => {
     render(<ButtonPreview />);
     expect(screen.getByRole("heading", { name: "Button Preview" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Default" }).className).toContain("bg-primary");
+    expect(screen.getByRole("button", { name: "Default" }).style.getPropertyValue("--eaos-button-background")).toBe("var(--color-primary)");
 
     const admin = themedRoot("admin");
     const cms = themedRoot("cms");
@@ -66,7 +66,9 @@ describe("Button preview", () => {
     expect(cmsButton.tagName).toBe("BUTTON");
     expect(adminButton.getAttribute("data-variant")).toBe("default");
     expect(cmsButton.getAttribute("data-variant")).toBe("default");
-    expect(adminButton.className).toContain("bg-primary");
+    expect(adminButton.style.getPropertyValue("--eaos-button-background")).toBe("var(--color-primary)");
+    expect(adminButton.style.getPropertyValue("--eaos-button-foreground")).toBe("var(--color-primary-foreground)");
+    expect(cmsButton.style.getPropertyValue("--eaos-button-background")).toBe("var(--color-primary)");
     expect(adminButton.className).toContain("focus-visible:ring-2");
     expect(cmsButton.className).toContain("focus-visible:ring-2");
     expect(admin.contains(adminButton)).toBe(true);
@@ -91,29 +93,15 @@ describe("Button preview", () => {
     expect(cms.style.getPropertyValue("--eaos-type-scale").trim()).toBe("1");
   });
 
-  it("shows all eight scales from the provider, with admin and cms able to differ", () => {
+  it("uses the default typography scale without the eight named scale selectors", () => {
     render(<ButtonPreview />);
-    for (const id of ["xxs", "xs", "sm", "md", "lg", "xl", "xxl", "xxxl"]) {
-      expect(screen.getByRole("button", { name: `Admin ${id}` })).toBeTruthy();
-      expect(screen.getByRole("button", { name: `CMS ${id}` })).toBeTruthy();
-    }
-
-    const adminLarge = scaleRoot("admin", "xxxl");
-    const cmsSmall = scaleRoot("cms", "xxs");
-    expect(adminLarge.style.getPropertyValue("--eaos-type-scale").trim()).toBe("1.6");
-    expect(cmsSmall.style.getPropertyValue("--eaos-type-scale").trim()).toBe("0.8");
-    expect(adminLarge.textContent).toContain("Active scale 1.6");
-    expect(cmsSmall.textContent).toContain("Active scale 0.8");
-    expect(adminLarge.querySelector("style")?.textContent).toContain("calc(1rem * var(--eaos-type-scale))");
+    expect(screen.queryByRole("button", { name: "Admin xxxl" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "CMS xxs" })).toBeNull();
+    expect(screen.getAllByText("Typography scale 1").length).toBe(2);
+    expect(themedRoot("admin").style.getPropertyValue("--eaos-font-body").trim()).toBe("1rem");
+    expect(themedRoot("cms").style.getPropertyValue("--eaos-font-body").trim()).toBe("1rem");
   });
 });
-
-function scaleRoot(context: "admin" | "cms", id: string): HTMLElement {
-  const sample = document.querySelector(`[data-scale-context="${context}"] [data-scale-sample="${id}"]`);
-  const root = sample?.closest("[data-theme]");
-  if (!(root instanceof HTMLElement)) throw new Error(`Missing ${context} ${id} scale root`);
-  return root;
-}
 
 function themedRoot(context: "admin" | "cms"): HTMLElement {
   const root = document.querySelector(`[data-theme="${context}"]`);

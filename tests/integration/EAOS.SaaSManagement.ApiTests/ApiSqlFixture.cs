@@ -11,6 +11,10 @@ public sealed class ApiSqlFixture : IAsyncLifetime
     {
         "AppConfiguration",
         "AppConfigurationHistory",
+        "ThemeDefinition",
+        "ThemeVersion",
+        "ThemeAssignment",
+        "ThemeAudit",
         "__SaaSManagementMigrations"
     };
 

@@ -1,0 +1,1020 @@
+/* Admin Layout shell. Colors and type come from the resolved Admin theme profile.
+   Typography roles scale type only. Shell heights and widths stay fixed. */
+
+html,
+body,
+#root {
+  height: 100%;
+  overflow: hidden;
+}
+
+#root > [data-theme-root] {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.admin-layout {
+  --admin-type-scale: var(--eaos-type-scale, 1);
+  --admin-muted: var(--color-muted-foreground, #5e6b7e);
+  --admin-line: var(--color-input, #d5deea);
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--color-background, #f5f7fb);
+  color: var(--color-foreground, #172033);
+}
+
+.admin-layout .admin-topbar {
+  flex: 0 0 48px;
+  height: 48px;
+  z-index: 30;
+  padding: 0 12px;
+  gap: 10px;
+  background: var(--shell-topbar-bg, var(--color-surface, #ffffff));
+  color: var(--shell-topbar-fg, var(--color-foreground, #172033));
+  border-bottom: 1px solid var(--shell-topbar-border, var(--admin-line));
+}
+
+.admin-layout .admin-topbar .breadcrumbs,
+.admin-layout .admin-topbar .breadcrumbs strong,
+.admin-layout .admin-topbar .breadcrumbs b,
+.admin-layout .admin-topbar .icon-btn,
+.admin-layout .admin-topbar .search-global {
+  color: var(--shell-topbar-fg, var(--color-foreground, #172033));
+}
+
+.admin-layout .admin-topbar .breadcrumbs {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.admin-layout .admin-topbar .breadcrumbs,
+.admin-layout .admin-topbar .breadcrumbs strong,
+.admin-layout .admin-topbar .breadcrumbs b {
+  font-family: var(--eaos-role-breadcrumb-text-family, inherit);
+  font-size: var(--eaos-role-breadcrumb-text-size, 0.875rem);
+  font-weight: var(--eaos-role-breadcrumb-text-weight, 400);
+  line-height: var(--eaos-role-breadcrumb-text-line-height, 1.5);
+  letter-spacing: var(--eaos-role-breadcrumb-text-spacing, 0em);
+  text-transform: var(--eaos-role-breadcrumb-text-transform, none);
+  font-style: var(--eaos-role-breadcrumb-text-style, normal);
+}
+
+.admin-layout .admin-topbar .icon-btn {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+
+.admin-layout .admin-topbar .icon-btn:hover,
+.admin-layout .admin-topbar .icon-btn[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--shell-topbar-fg, #172033) 12%, transparent);
+  color: var(--shell-topbar-fg, var(--color-foreground, #172033));
+}
+
+.admin-layout .admin-topbar .search-global {
+  height: 32px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--color-primary-foreground, #ffffff) 12%, transparent);
+  border-color: color-mix(in srgb, var(--color-primary-foreground, #ffffff) 35%, transparent);
+}
+
+.admin-layout .admin-topbar .search-global span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--eaos-role-placeholder-text-family, inherit);
+  font-size: var(--eaos-role-placeholder-text-size, 0.875rem);
+  font-weight: var(--eaos-role-placeholder-text-weight, 400);
+  line-height: 1;
+  letter-spacing: var(--eaos-role-placeholder-text-spacing, 0em);
+  text-transform: var(--eaos-role-placeholder-text-transform, none);
+  font-style: var(--eaos-role-placeholder-text-style, normal);
+}
+
+.admin-layout .admin-topbar .search-global kbd {
+  flex: 0 0 auto;
+  color: var(--color-primary-foreground, #ffffff);
+  border-color: color-mix(in srgb, var(--color-primary-foreground, #ffffff) 35%, transparent);
+  font-family: var(--eaos-role-caption-text-family, inherit);
+  font-size: var(--eaos-role-caption-text-size, 0.875rem);
+  font-weight: var(--eaos-role-caption-text-weight, 400);
+  line-height: 1;
+  letter-spacing: var(--eaos-role-caption-text-spacing, 0em);
+  text-transform: var(--eaos-role-caption-text-transform, none);
+  font-style: var(--eaos-role-caption-text-style, normal);
+}
+
+.admin-layout .admin-topbar .top-avatar {
+  background: var(--color-surface, #ffffff);
+  color: var(--color-primary, #2563eb);
+}
+
+.admin-workspace {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+.admin-layout .sidebar {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  padding-top: 14px;
+  padding-bottom: 8px;
+  background: var(--shell-sidebar-bg, #111a2b);
+  color: var(--shell-sidebar-fg, #ffffff);
+}
+
+.admin-layout .brand {
+  flex: 0 0 auto;
+  padding-bottom: 14px;
+}
+
+.admin-layout .workspace-switch {
+  flex: 0 0 auto;
+  margin-bottom: 14px;
+}
+
+.admin-layout .brand-mark {
+  background: var(--color-primary, #2563eb);
+}
+
+.admin-layout .sidebar-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.admin-layout .sidebar-scroll > div + div .nav-label {
+  margin-top: 18px;
+}
+
+.admin-layout .sidebar-bottom {
+  flex: 0 0 auto;
+  margin-top: 0;
+}
+
+.admin-layout .sidebar nav button.active {
+  box-shadow: inset 3px 0 var(--color-accent, #14b8a6);
+}
+
+.admin-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  container-type: inline-size;
+}
+
+@container (max-width: 920px) {
+  .admin-layout .welcome-art {
+    display: none;
+  }
+
+  .admin-layout .welcome-card > div:first-child {
+    max-width: 100%;
+  }
+}
+
+.admin-layout .content {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 12px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.admin-info-panel {
+  flex: 0 0 320px;
+  width: 320px;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--shell-panel-bg, var(--color-surface, #ffffff));
+  color: var(--shell-panel-fg, var(--color-foreground, #172033));
+  border-left: 1px solid var(--shell-panel-border, var(--admin-line));
+}
+
+.admin-info-panel[hidden] {
+  display: none;
+}
+
+.info-panel-header {
+  flex: 0 0 auto;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px 0 14px;
+  background: var(--shell-panel-bg, var(--color-surface, #ffffff));
+  color: var(--shell-panel-fg, var(--color-foreground, #172033));
+}
+
+.info-panel-header h2 {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--eaos-role-panel-title-text-family, inherit);
+  font-size: var(--eaos-role-panel-title-text-size, 1.125rem);
+  font-weight: var(--eaos-role-panel-title-text-weight, 600);
+  line-height: var(--eaos-role-panel-title-text-line-height, 1.3);
+  letter-spacing: var(--eaos-role-panel-title-text-spacing, 0em);
+  text-transform: var(--eaos-role-panel-title-text-transform, none);
+  font-style: var(--eaos-role-panel-title-text-style, normal);
+}
+
+.info-panel-header .icon-btn {
+  color: var(--shell-panel-fg, var(--color-foreground, #172033));
+}
+
+.info-panel-tabs {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--admin-line);
+  background: var(--shell-tab-bg, var(--color-surface, #ffffff));
+}
+
+.info-panel-tabs [role="tab"] {
+  flex: 1 1 0;
+  min-height: 40px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--shell-tab-fg, var(--admin-muted));
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-family: var(--eaos-role-tab-text-family, inherit);
+  font-size: var(--eaos-role-tab-text-size, 0.875rem);
+  font-weight: var(--eaos-role-tab-text-weight, 500);
+  line-height: var(--eaos-role-tab-text-line-height, 1.4);
+  letter-spacing: var(--eaos-role-tab-text-spacing, 0em);
+  text-transform: var(--eaos-role-tab-text-transform, none);
+  font-style: var(--eaos-role-tab-text-style, normal);
+  cursor: pointer;
+  padding: 8px 6px;
+}
+
+.info-panel-tabs [role="tab"][aria-selected="true"] {
+  color: var(--shell-tab-selected-fg, var(--color-primary, #2563eb));
+  background: var(--shell-tab-selected-bg, transparent);
+  border-bottom-color: var(--shell-tab-selected-fg, var(--color-primary, #2563eb));
+}
+
+.info-panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px;
+}
+
+.info-panel-section {
+  display: grid;
+  gap: 10px;
+}
+
+.info-panel-section h3 {
+  margin: 4px 0 0;
+  font-family: var(--eaos-role-caption-text-family, inherit);
+  font-size: var(--eaos-role-caption-text-size, 0.875rem);
+  font-weight: var(--eaos-role-caption-text-weight, 400);
+  line-height: var(--eaos-role-caption-text-line-height, 1.5);
+  letter-spacing: var(--eaos-role-caption-text-spacing, 0em);
+  text-transform: var(--eaos-role-caption-text-transform, none);
+  font-style: var(--eaos-role-caption-text-style, normal);
+  color: var(--admin-muted);
+}
+
+.quick-action-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.quick-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  height: auto;
+  text-align: left;
+  justify-content: flex-start;
+}
+
+.quick-action small,
+.info-note,
+.info-list {
+  color: var(--admin-muted);
+  font-size: var(--eaos-role-helper-text-size, 0.875rem);
+  line-height: var(--eaos-role-helper-text-line-height, 1.5);
+}
+
+.info-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.info-list div {
+  display: grid;
+  gap: 2px;
+}
+
+.info-list dt {
+  color: var(--admin-muted);
+  font-size: var(--eaos-role-caption-text-size, 0.875rem);
+}
+
+.info-list dd {
+  margin: 0;
+  color: var(--color-foreground, #172033);
+  font-size: var(--eaos-role-primary-content-text-size, 1rem);
+}
+
+.admin-status-bar {
+  flex: 0 0 28px;
+  height: 28px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  overflow: hidden;
+  border-top: 1px solid var(--shell-footer-border, var(--admin-line));
+  background: var(--shell-footer-bg, var(--color-surface, #ffffff));
+  color: var(--shell-footer-fg, var(--color-foreground, #172033));
+  font-family: var(--eaos-role-footer-status-text-family, inherit);
+  font-size: var(--eaos-role-footer-status-text-size, 0.875rem);
+  font-weight: var(--eaos-role-footer-status-text-weight, 400);
+  line-height: 1;
+  letter-spacing: var(--eaos-role-footer-status-text-spacing, 0em);
+  text-transform: var(--eaos-role-footer-status-text-transform, none);
+  font-style: var(--eaos-role-footer-status-text-style, normal);
+}
+
+.admin-status-section {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.admin-status-section.middle {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+.admin-status-section.right {
+  margin-left: auto;
+}
+
+.admin-status-section span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-backdrop {
+  display: none;
+}
+
+.admin-layout button:focus-visible,
+.admin-layout [role="tab"]:focus-visible,
+.admin-layout a:focus-visible {
+  outline: 2px solid var(--color-focus, #2563eb);
+  outline-offset: 2px;
+}
+
+.admin-layout .stat-card,
+.admin-layout .panel,
+.admin-layout .table-panel,
+.admin-layout .modal,
+.admin-layout .search-field,
+.admin-layout .secondary,
+.admin-layout .choice-list button,
+.admin-layout .preview-entity {
+  background: var(--color-surface, #ffffff);
+  border-color: var(--admin-line);
+  color: inherit;
+}
+
+.admin-layout .primary {
+  background: var(--color-primary, #2563eb);
+  color: var(--color-primary-foreground, #ffffff);
+}
+
+.admin-layout .danger {
+  border: 0;
+  border-radius: 7px;
+  padding: 10px 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  background: var(--color-danger, #b42318);
+  color: var(--color-danger-foreground, #ffffff);
+  font-size: var(--eaos-role-button-text-size, 0.875rem);
+  line-height: var(--eaos-role-button-text-line-height, 1.4);
+}
+
+.admin-layout .danger:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.admin-layout .banner-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.admin-layout .banner-dismiss {
+  color: inherit;
+}
+
+.admin-layout .destructive-dialog-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -22px -22px 16px;
+  padding: 16px 18px;
+  border-radius: 12px 12px 0 0;
+  background: var(--color-danger, #b42318);
+  color: var(--color-danger-foreground, #ffffff);
+}
+
+.admin-layout .destructive-dialog-title h2 {
+  margin: 0;
+  color: var(--color-danger-foreground, #ffffff);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.admin-layout .destructive-dialog-title .icon-btn {
+  color: var(--color-danger-foreground, #ffffff);
+}
+
+.admin-layout .destructive-dialog-title .icon-btn:hover {
+  background: color-mix(in srgb, var(--color-danger-foreground, #ffffff) 16%, transparent);
+}
+
+.admin-layout .confirm-field {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.admin-layout .confirm-field input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-input, #d5deea);
+  border-radius: 6px;
+  background: var(--color-surface, #ffffff);
+  color: var(--color-foreground, #172033);
+}
+
+.admin-layout .confirm-field input::placeholder {
+  color: var(--admin-muted, #5e6b7e);
+}
+
+.admin-layout .confirm-field input:focus,
+.admin-layout .confirm-field input:focus-visible {
+  outline: 2px solid var(--color-focus, #2563eb);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-focus, #2563eb) 35%, transparent);
+}
+
+.admin-layout .choice-list button.is-selected {
+  background: color-mix(in srgb, var(--color-primary, #2563eb) 14%, var(--color-surface, #ffffff));
+  border-color: var(--color-primary, #2563eb);
+  box-shadow: inset 3px 0 0 var(--color-primary, #2563eb);
+}
+
+.admin-layout .selected-mark {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.admin-layout .section-suffix {
+  font-weight: 500;
+  color: var(--admin-muted, #66768a);
+}
+
+.admin-layout .composition-panel .panel-head {
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.admin-layout .panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-layout .composition-block {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--admin-line, #e6ebf1);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-surface, #ffffff) 90%, var(--color-secondary, #e8eef6));
+}
+
+.admin-layout .composition-block + .composition-block {
+  background: var(--color-surface, #ffffff);
+}
+
+.admin-layout .composition-block h4 {
+  margin: 0;
+  font-size: var(--eaos-role-section-header-text-size, 1rem);
+  font-weight: 600;
+}
+
+.admin-layout .plugin-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--admin-line, #e6ebf1);
+  border-radius: 8px;
+  background: var(--color-surface, #ffffff);
+}
+
+.admin-layout .plugin-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.admin-layout .plugin-id {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-layout .plugin-requirement {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1px solid var(--admin-line, #d5deea);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-secondary, #e8eef6) 70%, var(--color-surface, #ffffff));
+  white-space: nowrap;
+}
+
+.admin-layout .plugin-range,
+.admin-layout .plugin-separator {
+  white-space: nowrap;
+}
+
+.admin-layout .text-action,
+.admin-layout .stat-icon,
+.admin-layout .recent-icon {
+  color: var(--color-primary, #2563eb);
+}
+
+.admin-layout .page-heading {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+.admin-layout .page-heading .primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.admin-layout .modal-backdrop {
+  z-index: 40;
+}
+
+.admin-layout .modal-backdrop.stacked {
+  z-index: 60;
+}
+
+.admin-layout .modal.workbench-modal {
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+}
+
+.admin-layout .page-heading h1,
+.admin-layout .welcome-card h2 {
+  font-family: var(--eaos-role-page-header-text-family, inherit);
+  font-size: var(--eaos-role-page-header-text-size, 1.25rem);
+  font-weight: var(--eaos-role-page-header-text-weight, 600);
+  line-height: var(--eaos-role-page-header-text-line-height, 1.25);
+  letter-spacing: var(--eaos-role-page-header-text-spacing, 0em);
+  text-transform: var(--eaos-role-page-header-text-transform, none);
+  font-style: var(--eaos-role-page-header-text-style, normal);
+  overflow-wrap: anywhere;
+}
+
+.admin-layout .page-heading h1,
+.admin-layout .section-title h2,
+.admin-layout .panel-head h3,
+.admin-layout .stat-card strong,
+.admin-layout .modal-head h2,
+.admin-layout .preview-entity h3,
+.admin-layout .welcome-card h2 {
+  color: var(--color-foreground, #172033);
+}
+
+.admin-layout .section-title h2,
+.admin-layout .panel-head h3,
+.admin-layout .preview-entity h3,
+.admin-layout .modal-head h2,
+.admin-layout .stat-card strong {
+  font-family: var(--eaos-role-section-header-text-family, inherit);
+  font-size: var(--eaos-role-section-header-text-size, 1.125rem);
+  font-weight: var(--eaos-role-section-header-text-weight, 600);
+  line-height: var(--eaos-role-section-header-text-line-height, 1.3);
+  letter-spacing: var(--eaos-role-section-header-text-spacing, 0em);
+  text-transform: var(--eaos-role-section-header-text-transform, none);
+  font-style: var(--eaos-role-section-header-text-style, normal);
+  overflow-wrap: anywhere;
+}
+
+.admin-layout .page-heading p,
+.admin-layout .eyebrow,
+.admin-layout .stat-card > span,
+.admin-layout .stat-card small {
+  color: var(--admin-muted);
+  font-family: var(--eaos-role-page-description-text-family, inherit);
+  font-size: var(--eaos-role-page-description-text-size, 0.875rem);
+  font-weight: var(--eaos-role-page-description-text-weight, 400);
+  line-height: var(--eaos-role-page-description-text-line-height, 1.5);
+  letter-spacing: var(--eaos-role-page-description-text-spacing, 0em);
+  text-transform: var(--eaos-role-page-description-text-transform, none);
+  font-style: var(--eaos-role-page-description-text-style, normal);
+}
+
+.admin-layout .section-title p,
+.admin-layout .panel-head p,
+.admin-layout .modal-head p {
+  color: var(--admin-muted);
+  font-family: var(--eaos-role-section-description-text-family, inherit);
+  font-size: var(--eaos-role-section-description-text-size, 0.875rem);
+  font-weight: var(--eaos-role-section-description-text-weight, 400);
+  line-height: var(--eaos-role-section-description-text-line-height, 1.5);
+  letter-spacing: var(--eaos-role-section-description-text-spacing, 0em);
+  text-transform: var(--eaos-role-section-description-text-transform, none);
+  font-style: var(--eaos-role-section-description-text-style, normal);
+}
+
+.admin-layout .breadcrumbs {
+  font-family: var(--eaos-role-breadcrumb-text-family, inherit);
+  font-size: var(--eaos-role-breadcrumb-text-size, 0.875rem);
+  font-weight: var(--eaos-role-breadcrumb-text-weight, 400);
+  line-height: var(--eaos-role-breadcrumb-text-line-height, 1.5);
+  letter-spacing: var(--eaos-role-breadcrumb-text-spacing, 0em);
+  text-transform: var(--eaos-role-breadcrumb-text-transform, none);
+  font-style: var(--eaos-role-breadcrumb-text-style, normal);
+}
+
+.admin-layout .welcome-card p,
+.admin-layout .eyebrow,
+.admin-layout .stat-card small {
+  font-family: var(--eaos-role-caption-text-family, inherit);
+  font-size: var(--eaos-role-caption-text-size, 0.875rem);
+  font-weight: var(--eaos-role-caption-text-weight, 400);
+  line-height: var(--eaos-role-caption-text-line-height, 1.5);
+  letter-spacing: var(--eaos-role-caption-text-spacing, 0em);
+  text-transform: var(--eaos-role-caption-text-transform, none);
+  font-style: var(--eaos-role-caption-text-style, normal);
+}
+
+.admin-layout .sidebar nav button,
+.admin-layout .sidebar-bottom > button {
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-family: var(--eaos-role-navigation-text-family, inherit);
+  font-size: var(--eaos-role-navigation-text-size, 1rem);
+  font-weight: var(--eaos-role-navigation-text-weight, 400);
+  line-height: var(--eaos-role-navigation-text-line-height, 1.5);
+  letter-spacing: var(--eaos-role-navigation-text-spacing, 0em);
+  text-transform: var(--eaos-role-navigation-text-transform, none);
+  font-style: var(--eaos-role-navigation-text-style, normal);
+  color: var(--shell-sidebar-fg, #ffffff);
+}
+
+.admin-layout .primary,
+.admin-layout .secondary,
+.admin-layout .welcome-button {
+  font-size: var(--eaos-role-button-text-size, 0.875rem);
+  line-height: var(--eaos-role-button-text-line-height, 1.4);
+}
+
+.admin-layout .screen-notice,
+.admin-layout .detail-grid dd,
+.admin-layout .choice-list button strong {
+  font-size: var(--eaos-role-primary-content-text-size, 1rem);
+  line-height: var(--eaos-role-primary-content-text-line-height, 1.5);
+}
+
+.admin-layout .table-panel th,
+.admin-layout .preview-entity th {
+  font-size: var(--eaos-role-table-header-text-size, 0.875rem);
+  line-height: var(--eaos-role-table-header-text-line-height, 1.4);
+}
+
+.admin-layout .table-panel td,
+.admin-layout .preview-entity td {
+  font-size: var(--eaos-role-table-cell-text-size, 1rem);
+  line-height: var(--eaos-role-table-cell-text-line-height, 1.5);
+}
+
+.admin-layout .table-panel th {
+  background: color-mix(in srgb, var(--color-surface, #ffffff) 78%, var(--color-secondary, #e8eef6));
+  color: var(--admin-muted);
+}
+
+.admin-layout .form-grid label,
+.admin-layout .field-row label,
+.admin-layout .color-field label,
+.admin-layout .detail-grid dt {
+  font-family: var(--eaos-role-form-label-text-family, inherit);
+  font-size: var(--eaos-role-form-label-text-size, 1rem);
+  font-weight: var(--eaos-role-form-label-text-weight, 500);
+  line-height: var(--eaos-role-form-label-text-line-height, 1.4);
+  letter-spacing: var(--eaos-role-form-label-text-spacing, 0em);
+  text-transform: var(--eaos-role-form-label-text-transform, none);
+  font-style: var(--eaos-role-form-label-text-style, normal);
+  color: var(--color-foreground, #172033);
+}
+
+.admin-layout .form-grid select,
+.admin-layout .form-grid input,
+.admin-layout .form-grid textarea,
+.admin-layout .field-row select,
+.admin-layout .search-field input,
+.admin-layout .toolbar select {
+  height: auto;
+  min-height: 36px;
+  font-family: var(--eaos-role-input-text-family, inherit);
+  font-size: var(--eaos-role-input-text-size, 1rem);
+  font-weight: var(--eaos-role-input-text-weight, 400);
+  line-height: var(--eaos-role-input-text-line-height, 1.5);
+  letter-spacing: var(--eaos-role-input-text-spacing, 0em);
+  text-transform: var(--eaos-role-input-text-transform, none);
+  font-style: var(--eaos-role-input-text-style, normal);
+  color: var(--color-foreground, #172033);
+  background: var(--color-surface, #ffffff);
+  border-color: var(--color-border, var(--admin-line));
+}
+
+.admin-layout .form-grid input::placeholder,
+.admin-layout .form-grid textarea::placeholder,
+.admin-layout .search-field input::placeholder {
+  font-family: var(--eaos-role-placeholder-text-family, inherit);
+  font-size: var(--eaos-role-placeholder-text-size, 0.875rem);
+  font-weight: var(--eaos-role-placeholder-text-weight, 400);
+  line-height: var(--eaos-role-placeholder-text-line-height, 1.5);
+  letter-spacing: var(--eaos-role-placeholder-text-spacing, 0em);
+  text-transform: var(--eaos-role-placeholder-text-transform, none);
+  font-style: var(--eaos-role-placeholder-text-style, normal);
+}
+
+.admin-layout .content :is(.panel, .welcome-card, .stat-card, .table-panel, .modal) {
+  background: var(--color-surface, #ffffff);
+  color: var(--color-foreground, #172033);
+}
+
+.admin-layout .sidebar .brand strong,
+.admin-layout .sidebar .nav-label {
+  color: var(--shell-sidebar-fg, #ffffff);
+  font-size: var(--eaos-role-navigation-group-text-size, 0.875rem);
+}
+
+.admin-layout .sidebar .brand span,
+.admin-layout .workspace-copy span {
+  color: var(--shell-sidebar-muted, #94a3b8);
+  font-size: var(--eaos-role-caption-text-size, 0.875rem);
+}
+
+.admin-layout .sidebar nav button.active,
+.admin-layout .sidebar nav button[aria-current="page"] {
+  background: var(--shell-sidebar-selected-bg, var(--color-primary, #2563eb));
+  color: var(--shell-sidebar-selected-fg, #ffffff);
+}
+
+.admin-layout .welcome-tag,
+.admin-layout .scope-pill,
+.admin-layout .status-dot,
+.admin-layout .type-label,
+.admin-layout .preview-label,
+.admin-layout .preview-user,
+.admin-layout .preview-sub,
+.admin-layout .table-foot,
+.admin-layout .config-link small,
+.admin-layout .result-count,
+.admin-layout .progress-item b,
+.admin-layout .recent-copy span,
+.admin-layout .stat-card small,
+.admin-layout .workspace-copy span,
+.admin-layout .profile span {
+  font-family: var(--eaos-role-caption-text-family, inherit);
+  font-size: var(--eaos-role-caption-text-size, 0.875rem);
+  font-weight: var(--eaos-role-caption-text-weight, 400);
+  line-height: var(--eaos-role-caption-text-line-height, 1.5);
+  letter-spacing: var(--eaos-role-caption-text-spacing, 0em);
+  text-transform: var(--eaos-role-caption-text-transform, none);
+  font-style: var(--eaos-role-caption-text-style, normal);
+}
+
+.admin-layout .text-action,
+.admin-layout .recent-copy strong,
+.admin-layout .config-name,
+.admin-layout .value-cell,
+.admin-layout .info-banner strong,
+.admin-layout .info-banner p,
+.admin-layout .progress-item > div:first-child,
+.admin-layout .choice-list button span,
+.admin-layout .field-error,
+.admin-layout .stale-note,
+.admin-layout .unavailable-list,
+.admin-layout .conflict-box,
+.admin-layout .empty,
+.admin-layout .pager,
+.admin-layout .diagnostic-list li,
+.admin-layout .diagnostic-list code,
+.admin-layout .ownership-probe,
+.admin-layout .preview-top,
+.admin-layout .preview-top > span,
+.admin-layout .preview-main button,
+.admin-layout .color-field code,
+.admin-layout .table-panel code,
+.admin-layout .workspace-copy strong,
+.admin-layout .profile strong {
+  font-family: var(--eaos-role-helper-text-family, inherit);
+  font-size: var(--eaos-role-helper-text-size, 0.875rem);
+  font-weight: var(--eaos-role-helper-text-weight, 400);
+  line-height: var(--eaos-role-helper-text-line-height, 1.5);
+  letter-spacing: var(--eaos-role-helper-text-spacing, 0em);
+  text-transform: var(--eaos-role-helper-text-transform, none);
+  font-style: var(--eaos-role-helper-text-style, normal);
+}
+
+.admin-layout .top-avatar,
+.admin-layout .avatar {
+  font-family: var(--eaos-role-caption-text-family, inherit);
+  font-size: var(--eaos-role-caption-text-size, 0.875rem);
+  font-weight: var(--eaos-role-caption-text-weight, 400);
+  line-height: 1;
+  letter-spacing: var(--eaos-role-caption-text-spacing, 0em);
+  text-transform: var(--eaos-role-caption-text-transform, none);
+  font-style: var(--eaos-role-caption-text-style, normal);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-layout .sidebar,
+  .admin-info-panel {
+    transition: none;
+    animation: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .admin-layout .sidebar,
+  .admin-layout .sidebar.collapsed {
+    position: absolute;
+    z-index: 40;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(248px, 86vw);
+    transform: translateX(-105%);
+    padding: 16px 12px 8px;
+  }
+
+  .admin-layout.is-nav-open .sidebar {
+    transform: translateX(0);
+  }
+
+  .admin-layout .sidebar .brand > div:not(.brand-mark),
+  .admin-layout .workspace-copy,
+  .admin-layout .nav-label,
+  .admin-layout .profile > div:not(.avatar) {
+    display: block;
+  }
+
+  .admin-layout .workspace-switch > svg,
+  .admin-layout .sidebar nav button,
+  .admin-layout .sidebar nav button:not(.active) {
+    display: flex;
+  }
+
+  .admin-layout.is-nav-open .admin-backdrop {
+    display: block;
+    position: absolute;
+    z-index: 35;
+    inset: 0;
+    border: 0;
+    background: #101a2b66;
+    cursor: pointer;
+  }
+
+  .admin-info-panel.is-open {
+    position: absolute;
+    z-index: 45;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(320px, 100%);
+    flex-basis: auto;
+    box-shadow: -12px 0 28px #0b122033;
+  }
+
+  .admin-status-section.middle {
+    display: none;
+  }
+}
+
+/* Applied admin visual treatment. Canonical token variables stay on the theme root.
+   These rules paint shell surfaces from the treatment renderer only when a saved
+   admin treatment exists. */
+/* Dormant. AdminLayout does not set data-vt-shell. Theme Definition owns the Admin shell. */
+.admin-layout[data-vt-shell] {
+  background: var(--vt-page, var(--color-background));
+  color: var(--vt-text);
+}
+.admin-layout[data-vt-shell] .sidebar,
+.admin-layout[data-vt-shell] .sidebar .brand strong,
+.admin-layout[data-vt-shell] .sidebar .brand span,
+.admin-layout[data-vt-shell] .sidebar nav button,
+.admin-layout[data-vt-shell] .sidebar .nav-label,
+.admin-layout[data-vt-shell] .profile,
+.admin-layout[data-vt-shell] .profile span {
+  color: var(--vt-text);
+}
+.admin-layout[data-vt-shell] .sidebar {
+  background: var(--vt-background);
+}
+.admin-layout[data-vt-shell] .workspace-switch {
+  background: color-mix(in srgb, var(--vt-text) 8%, transparent);
+  border-color: color-mix(in srgb, var(--vt-text) 18%, transparent);
+  color: var(--vt-text);
+}
+.admin-layout[data-vt-shell] .sidebar nav button.active,
+.admin-layout[data-vt-shell] .sidebar nav button[aria-current="page"] {
+  background: color-mix(in srgb, var(--color-primary, #2563eb) 18%, transparent);
+}
+.admin-layout[data-vt-shell] .admin-topbar,
+.admin-layout[data-vt-shell] .admin-topbar .breadcrumbs,
+.admin-layout[data-vt-shell] .admin-topbar .breadcrumbs strong,
+.admin-layout[data-vt-shell] .admin-topbar .icon-btn,
+.admin-layout[data-vt-shell] .admin-topbar .search-global,
+.admin-layout[data-vt-shell] .admin-topbar .search-global kbd {
+  color: var(--vt-text);
+}
+.admin-layout[data-vt-shell] .admin-topbar {
+  background: var(--vt-background);
+  border-bottom: 1px solid color-mix(in srgb, var(--vt-text) 18%, transparent);
+}
+.admin-layout[data-vt-shell] .admin-topbar .search-global {
+  background: color-mix(in srgb, var(--vt-text) 10%, transparent);
+  border-color: color-mix(in srgb, var(--vt-text) 24%, transparent);
+}
+.admin-layout[data-vt-shell] .admin-main,
+.admin-layout[data-vt-shell] .content {
+  background: var(--vt-page, var(--color-background));
+  color: var(--vt-text);
+}
+.admin-layout[data-vt-shell] .welcome-card,
+.admin-layout[data-vt-shell] .stat-card,
+.admin-layout[data-vt-shell] .panel,
+.admin-layout[data-vt-shell] .admin-info-panel,
+.admin-layout[data-vt-shell] .admin-status-bar {
+  background: var(--vt-fallback-background);
+  color: var(--vt-text);
+  border-color: color-mix(in srgb, var(--vt-text) 16%, transparent);
+}

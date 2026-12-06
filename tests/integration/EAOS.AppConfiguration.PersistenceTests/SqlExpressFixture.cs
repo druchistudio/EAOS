@@ -11,6 +11,10 @@ public sealed class SqlExpressFixture : IAsyncLifetime
     {
         "AppConfiguration",
         "AppConfigurationHistory",
+        "ThemeDefinition",
+        "ThemeVersion",
+        "ThemeAssignment",
+        "ThemeAudit",
         "__SaaSManagementMigrations"
     };
 
