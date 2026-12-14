@@ -79,7 +79,7 @@ describe("Theme Designer runtime integration", () => {
     expect(nested[0]?.closest(".admin-theme-preview")).toBeTruthy();
     expect(document.querySelector(".admin-layout")?.getAttribute("data-appearance")).toBe("light");
     expect(shell.style.getPropertyValue("--color-background").trim()).toBe("#f5f7fb");
-    expect(shell.style.getPropertyValue("--color-foreground")).toBe("");
+    expect(shell.style.getPropertyValue("--color-foreground").trim()).toBe("#111111");
     expect(document.querySelector(".admin-layout")?.getAttribute("style")).toContain("--color-foreground");
 
     const name = screen.getByLabelText("Theme name");
@@ -117,6 +117,7 @@ describe("Theme Designer runtime integration", () => {
     expect(document.querySelector(".admin-layout")?.getAttribute("data-appearance")).toBe("dark");
     expect(shell.style.getPropertyValue("--color-background").trim()).toBe("#0f172a");
     expect(shell.style.getPropertyValue("--color-surface").trim()).toBe("#1e293b");
+    expect(shell.style.getPropertyValue("--color-foreground").trim()).toBe("#ffffff");
     expect(shell.style.getPropertyValue("--eaos-role-form-label-text-size").trim()).toBe("1.5rem");
     expect(shell.style.getPropertyValue("--eaos-type-scale").trim()).toBe("1.5");
     const preview = screen.getByRole("complementary", { name: "Theme preview" });

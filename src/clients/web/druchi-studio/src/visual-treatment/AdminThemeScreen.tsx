@@ -203,7 +203,7 @@ export function AdminThemeScreen({ client = null }: { client?: ApplicationThemeC
           <h1>Admin Theme Designer</h1>
           <p>This editor stores a Visual Treatment document. It does not select the Admin runtime theme. Runtime Theme Mode and Admin Theme are in the Info Panel Settings tab.</p>
         </div>
-        <button type="button" className="primary" onClick={saveTheme}>Save theme</button>
+        <Button variant="success" type="button" onClick={saveTheme}>Save theme</Button>
       </div>
       <p className="vt-context">Theme context: {theme.context}. {notice}</p>
       <div className="vt-admin">

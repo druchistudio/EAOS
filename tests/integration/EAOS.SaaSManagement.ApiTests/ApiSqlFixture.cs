@@ -41,7 +41,36 @@ public sealed class ApiSqlFixture : IAsyncLifetime
         await db.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public async Task DisposeAsync()
+    {
+        await DropFixtureDatabaseAsync();
+        var current = Environment.GetEnvironmentVariable(SaaSManagementConnection.EnvironmentVariable);
+        if (!string.IsNullOrEmpty(current) && current.Contains(DatabaseName, StringComparison.Ordinal))
+            Environment.SetEnvironmentVariable(SaaSManagementConnection.EnvironmentVariable, null);
+    }
+
+    private async Task DropFixtureDatabaseAsync()
+    {
+        if (DatabaseName is not "SaaSManagementDB_DEV002_ApiTests")
+            throw new InvalidOperationException("Refusing to drop a database outside the DEV002 API fixture.");
+        SqlConnection.ClearAllPools();
+        var master = new SqlConnectionStringBuilder(SaaSManagementConnection.Resolve("master"));
+        await using var connection = new SqlConnection(master.ConnectionString);
+        await connection.OpenAsync();
+        var sessions = await Scalar(connection, "SELECT CONVERT(nvarchar(20), COUNT(*)) FROM sys.dm_exec_sessions WHERE database_id = DB_ID(@name) AND session_id <> @@SPID", ("@name", DatabaseName));
+        if (sessions != "0")
+        {
+            Console.WriteLine($"EAOS test database preserved: {DatabaseName} reason=active-connection");
+            return;
+        }
+
+        await using var drop = connection.CreateCommand();
+        drop.CommandTimeout = 60;
+        drop.CommandText = "IF DB_ID(@name) IS NOT NULL DROP DATABASE [SaaSManagementDB_DEV002_ApiTests]";
+        drop.Parameters.AddWithValue("@name", DatabaseName);
+        await drop.ExecuteNonQueryAsync();
+        Console.WriteLine($"EAOS test database dropped: {DatabaseName}");
+    }
 
     public SaaSManagementDbContext CreateDb() => new(SaaSManagementDbContext.CreateOptions(ConnectionString));
 

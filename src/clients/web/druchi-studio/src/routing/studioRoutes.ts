@@ -9,7 +9,15 @@ export const studioPaths = {
   /** Legacy address. Authoring is on Models. The page shows a compatibility notice and does not rewrite stored metadata. */
   Metadata: "/metadata",
   Preview: "/preview",
-  Components: "/components"
+  Components: "/components",
+  Payments: "/payments",
+  Plans: "/plans",
+  Entitlements: "/entitlements",
+  Tenants: "/tenants",
+  Instances: "/instances",
+  Databases: "/databases",
+  Provisioning: "/provisioning",
+  Migrations: "/migrations"
 } as const;
 
 export type StudioSection = keyof typeof studioPaths;
@@ -30,4 +38,8 @@ export function sectionForPath(pathname: string): StudioSection | null {
 
 export function pathForSection(section: StudioSection): string {
   return studioPaths[section];
+}
+
+export function isStudioAuthoringWorkspacePath(pathname: string): boolean {
+  return normalizeStudioPath(pathname) === "/models/workspace";
 }

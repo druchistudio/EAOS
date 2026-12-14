@@ -88,7 +88,7 @@ export function contrastRatio(background: string, foreground: string): number {
 }
 
 export function readableText(background: string): string {
-  const dark = "#172033";
+  const dark = "#111111";
   const light = "#f8fafc";
   return contrastRatio(background, dark) >= contrastRatio(background, light) ? dark : light;
 }

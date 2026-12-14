@@ -100,6 +100,15 @@ DEV-003 should establish a minimal, useful foundation, not attempt to implement 
 
 This candidate list is a proposed first slice, not an owner-approved exhaustive component inventory. Avoid duplicating existing working components without first assessing their contracts.
 
+## 6.1 Button action colours
+
+`Button` in `@eaos/ui` keeps `default`, `secondary`, `outline`, and `ghost`. Two additional semantic variants are part of the shared contract:
+
+- `success` — background `var(--color-success)`, foreground `var(--color-success-foreground)`. Use it for Save, Save and Close, Save and New, and other persistence-confirmation actions.
+- `danger` — background `var(--color-danger)`, foreground `var(--color-danger-foreground)`. Use it for Cancel.
+
+Hover and active states mix the same semantic fill toward black. Disabled state stays the shared Button disabled contract. Do not put hex colours on individual forms. Admin and CMS both resolve these tokens through `ThemeProvider`.
+
 ## 7. Component metadata
 
 A component may expose catalog metadata through a stable, typed metadata contract. At minimum:

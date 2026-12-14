@@ -4,7 +4,8 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
+    "dev": "vite --host 127.0.0.1",
+    "dev:smp": "vite --mode smp --host 127.0.0.1 --port 5178 --strictPort",
     "build": "tsc -b && vite build",
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit",
@@ -12,6 +13,8 @@
   },
   "dependencies": {
     "@eaos/api-client": "workspace:*",
+    "@eaos/entity-workspace": "workspace:*",
+    "@eaos/identity-ui-kit": "workspace:*",
     "@eaos/ui": "workspace:*",
     "@eaos/design-tokens": "workspace:*",
     "lucide-react": "latest",

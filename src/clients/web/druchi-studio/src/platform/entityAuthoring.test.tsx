@@ -66,7 +66,7 @@ describe("entity and metadata authoring", () => {
       return false;
     });
     await user.click(await screen.findByRole("button", { name: "Edit product" }));
-    const dialog = await screen.findByRole("dialog", { name: "Edit Entity" });
+    const dialog = await screen.findByRole("tabpanel", { name: "Edit product" });
     const name = within(dialog).getByLabelText("Entity name") as HTMLInputElement;
     const code = within(dialog).getByLabelText("Entity code") as HTMLInputElement;
     const definition = within(dialog).getByLabelText("Definition id") as HTMLInputElement;
@@ -90,7 +90,7 @@ describe("entity and metadata authoring", () => {
     const schema = within(dialog).getByLabelText("Schema version") as HTMLInputElement;
     await user.clear(schema);
     await user.type(schema, "1.1.0");
-    await user.click(within(dialog).getByRole("button", { name: "Save Entity" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect(saved).toHaveLength(1);
     expect(saved[0]?.name).toBe("Renamed product");
     expect(saved[0]?.entityId).toBe("product");
@@ -98,12 +98,14 @@ describe("entity and metadata authoring", () => {
     expect(saved[0]?.schemaVersion).toBe("1.1.0");
     expect(saved[0]?.definitionVersion).toBe("1.2.0");
     expect(saved[0]?.namespace).toBeUndefined();
-    expect(screen.getByRole("dialog", { name: "Edit Entity" })).toBeTruthy();
-
-    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("tabpanel", { name: "Edit product" })).toBeTruthy();
     expect(screen.queryByRole("dialog", { name: "Edit Entity" })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(await screen.findByRole("button", { name: "Discard" }));
+    expect(screen.queryByRole("tabpanel", { name: "Edit product" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Edit product" }));
-    const reopened = await screen.findByRole("dialog", { name: "Edit Entity" });
+    const reopened = await screen.findByRole("tabpanel", { name: "Edit product" });
     expect((within(reopened).getByLabelText("Entity name") as HTMLInputElement).value).toBe("Product");
     expect((within(reopened).getByLabelText("Schema version") as HTMLInputElement).value).toBe("1.0.0");
     expect((within(reopened).getByLabelText("Entity code") as HTMLInputElement).value).toBe("product");
@@ -113,7 +115,7 @@ describe("entity and metadata authoring", () => {
     const user = userEvent.setup();
     renderModels([]);
     await user.click(await screen.findByRole("button", { name: "New Entity" }));
-    const entityDialog = await screen.findByRole("dialog", { name: "New Entity" });
+    const entityDialog = await screen.findByRole("tabpanel", { name: "New Entity" });
     expect(within(entityDialog).getByRole("heading", { name: "Entity Properties" })).toBeTruthy();
     expect(within(entityDialog).getByRole("heading", { name: "Entity Metadata" })).toBeTruthy();
     expect(within(entityDialog).getByRole("heading", { name: "Advanced Metadata" })).toBeTruthy();
@@ -129,7 +131,8 @@ describe("entity and metadata authoring", () => {
     expect(within(fieldDialog).getByText(/YYYY-MM-DD/)).toBeTruthy();
     expect(within(fieldDialog).queryByLabelText("Precision")).toBeNull();
     await user.selectOptions(within(fieldDialog).getByLabelText("Data type"), "Decimal");
-    expect(within(fieldDialog).getByLabelText("Precision")).toBeTruthy();
+    expect((within(fieldDialog).getByLabelText("Precision") as HTMLInputElement).value).toBe("38");
+    expect((within(fieldDialog).getByLabelText("Scale") as HTMLInputElement).value).toBe("6");
     expect(within(fieldDialog).getByLabelText("Rounding policy")).toBeTruthy();
     expect(within(fieldDialog).getByRole("checkbox", { name: "Financial" })).toBeTruthy();
     await user.type(within(fieldDialog).getByLabelText("Display label"), "Price draft");
@@ -143,6 +146,7 @@ describe("entity and metadata authoring", () => {
     await user.type(within(fieldDialog).getByLabelText("Declaration id"), "product-price");
     await user.type(within(fieldDialog).getByLabelText("Display label"), "Price");
     await user.selectOptions(within(fieldDialog).getByLabelText("Data type"), "Decimal");
+    await user.clear(within(fieldDialog).getByLabelText("Precision"));
     await user.type(within(fieldDialog).getByLabelText("Precision"), "18");
     await user.click(within(fieldDialog).getByRole("checkbox", { name: "Financial" }));
     await user.click(within(fieldDialog).getByRole("button", { name: "Save Field" }));

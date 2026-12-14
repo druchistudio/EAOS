@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { pathForSection, sectionForPath, type StudioSection } from "./routing/studioRoutes";
+import { isStudioAuthoringWorkspacePath, pathForSection, sectionForPath, type StudioSection } from "./routing/studioRoutes";
+import { normalizeEntry, sectionVisible } from "./routing/entryPoints";
 import { isRequestCancelled } from "@eaos/api-client";
 import {
   Activity, Blocks, Brush, Database, Eye, FileCog, LayoutDashboard, LayoutGrid,
-  Palette, Puzzle, Settings2, SlidersHorizontal, WandSparkles
+  Palette, Puzzle, Receipt, Settings2, SlidersHorizontal, WandSparkles
 } from "lucide-react";
 import { AppConfigurationScreen } from "./app-configuration/AppConfigurationScreen";
+import { StudioAuthoringWorkspaceRoute } from "./platform/StudioAuthoringWorkspaceRoute";
 import { PlatformWorkbench } from "./platform/PlatformWorkbench";
 import ButtonPreview from "./elements/ButtonPreview";
 import DataTablePreview from "./elements/DataTablePreview";
@@ -15,7 +17,12 @@ import { ThemeBuilder } from "./theme-builder/ThemeBuilder";
 import { StudioTreatmentScreen } from "./visual-treatment/StudioTreatmentScreen";
 import type { AdminNavGroup } from "./layout/admin-layout-context";
 import type { QuickAction, StudioThemeTokens } from "./layout/admin-preferences";
+import { PaymentVerificationScreen } from "./payments/PaymentVerificationScreen";
+import { ManagementConsole, RegisteredCatalogue, type ManagementSection } from "./management/ManagementConsole";
+import { Button } from "@eaos/ui";
 import { createStudioAppConfigurationApi, type AppConfigurationRecord } from "./services/appConfigurationApi";
+import { restoreSmpSession, signOutSmp, SmpSignIn } from "./auth/SmpSignIn";
+import { studioHostConfig } from "./platform/eaosHostConfig";
 
 type Section = StudioSection;
 
@@ -39,7 +46,30 @@ const navigation: readonly AdminNavGroup[] = [
       { id: "Plugins", label: "Plugins", icon: <Puzzle size={18} /> },
       { id: "Models", label: "Models", icon: <Database size={18} /> },
       { id: "Preview", label: "Preview", icon: <Eye size={18} /> },
-      { id: "Components", label: "Components", icon: <Blocks size={18} /> }
+      { id: "Components", label: "Components", icon: <Blocks size={18} /> },
+      { id: "Payments", label: "Payments", icon: <Receipt size={18} /> }
+    ]
+  },
+  {
+    label: "SUBSCRIPTIONS",
+    items: [
+      { id: "Plans", label: "Subscription Plans", icon: <Receipt size={18} /> },
+      { id: "Entitlements", label: "Feature Entitlements", icon: <SlidersHorizontal size={18} /> }
+    ]
+  },
+  {
+    label: "CUSTOMERS",
+    items: [
+      { id: "Tenants", label: "Tenants", icon: <LayoutGrid size={18} /> },
+      { id: "Instances", label: "Application Instances", icon: <LayoutGrid size={18} /> }
+    ]
+  },
+  {
+    label: "INFRASTRUCTURE",
+    items: [
+      { id: "Databases", label: "Databases", icon: <Database size={18} /> },
+      { id: "Provisioning", label: "Provisioning Monitor", icon: <Activity size={18} /> },
+      { id: "Migrations", label: "Migration History", icon: <FileCog size={18} /> }
     ]
   }
 ];
@@ -60,12 +90,36 @@ function currentPath(): string {
 }
 
 export default function App() {
+  const entry = normalizeEntry(import.meta.env.VITE_EAOS_ENTRY);
+  useEffect(() => {
+    document.title = entry === "smp" ? "EAOS SMP" : "DruChi Studio | EAOS";
+  }, [entry]);
+  const groups = navigation
+    .map(group => ({ ...group, items: group.items.filter(item => sectionVisible(entry, item.id)) }))
+    .filter(group => group.items.length > 0);
   const [pathname, setPathname] = useState(currentPath);
-  const section = sectionForPath(pathname);
+  const matched = sectionForPath(pathname);
+  const section = matched && sectionVisible(entry, matched) ? matched : null;
+  const [smpGate, setSmpGate] = useState<"checking" | "login" | "change" | "ready">(entry === "smp" ? "checking" : "ready");
   const [tokens] = useState<StudioThemeTokens>(readTokens);
   const [saved] = useState(false);
 
   useEffect(() => { localStorage.removeItem("eaos.studio.appConfiguration.prototype.v1"); }, []);
+
+  useEffect(() => {
+    if (entry !== "smp") return;
+    const host = studioHostConfig();
+    if (host.problem) {
+      setSmpGate("login");
+      return;
+    }
+    let cancelled = false;
+    restoreSmpSession(host.baseUrl).then((status) => {
+      if (cancelled) return;
+      setSmpGate(status === "authenticated" ? "ready" : status === "password-change-required" ? "change" : "login");
+    });
+    return () => { cancelled = true; };
+  }, [entry]);
 
   useEffect(() => {
     const restore = () => setPathname(currentPath());
@@ -90,14 +144,23 @@ export default function App() {
     { id: "components", label: "Components", description: "Open DruChi Elements previews.", onSelect: () => openSection("Components") }
   ];
 
+  if (entry === "smp" && smpGate !== "ready") {
+    if (smpGate === "checking") return <p role="status">Checking the SMP session…</p>;
+    return <SmpSignIn initialScreen={smpGate === "change" ? "forced-password-change" : "sign-in"} onAuthenticated={() => setSmpGate("ready")} />;
+  }
+
+  if (isStudioAuthoringWorkspacePath(pathname))
+    return <StudioAuthoringWorkspaceRoute />;
+
   return (
     <AdminLayout
       section={section ?? "Not found"}
-      groups={navigation}
+      groups={groups}
       onNavigate={(id) => openSection(id as Section)}
       tokens={tokens}
       saved={saved}
       quickActions={quickActions}
+      onSignOut={entry === "smp" ? () => { const host = studioHostConfig(); void signOutSmp(host.baseUrl).then(() => setSmpGate("login")); } : undefined}
     >
       {section === null && <NotFound pathname={pathname} />}
       {section === "Overview" && <Overview setSection={openSection} />}
@@ -105,9 +168,16 @@ export default function App() {
       {section === "Theme Designer" && <ThemeDesigner />}
       {section === "Visual Studio" && <StudioTreatmentScreen />}
       {section === "Components" && <><ButtonPreview /><DataTablePreview /><FormsPreview /></>}
+      {(section === "Applications" || section === "Plugins") && <RegisteredCatalogue kind={section === "Plugins" ? "plugins" : "applications"} />}
       {(section === "Applications" || section === "Plugins" || section === "Models" || section === "Metadata" || section === "Preview") && <PlatformWorkbench section={section} onOpenModels={() => openSection("Models")} />}
+      {section === "Payments" && <PaymentVerificationScreen />}
+      {isManagementSection(section) && <ManagementConsole section={section} />}
     </AdminLayout>
   );
+}
+
+function isManagementSection(section: Section | null): section is ManagementSection {
+  return section === "Plans" || section === "Entitlements" || section === "Tenants" || section === "Instances" || section === "Databases" || section === "Provisioning" || section === "Migrations";
 }
 
 function NotFound({ pathname }: { pathname: string }) {
@@ -132,8 +202,8 @@ function Overview({setSection}:{setSection:(s:Section)=>void}) {
     return () => controller.abort();
   }, []);
   return <>
-    <PageHeading eyebrow="WORKSPACE OVERVIEW" title="Good morning, Admin" description="Your EAOS development workspace at a glance." action={<button className="primary" onClick={() => setSection("App Configuration")}><Settings2 size={16}/> Manage settings</button>}/>
-    <div className="welcome-card"><div><div className="welcome-tag"><WandSparkles size={14}/> EAOS PLATFORM</div><h2>Build your enterprise workspace.</h2><p>Configure platform behavior, define design tokens and shape the experience delivered to every application.</p><button className="welcome-button" onClick={() => setSection("Theme Designer")}>Open Theme Designer <span>→</span></button></div><div className="welcome-art"><div className="art-window"><div className="art-bar"><i/><i/><i/></div><div className="art-lines"><b/><b/><b/><b/></div><div className="art-circles"><i/><i/><i/></div></div><div className="art-float"><Palette size={22}/></div></div></div>
+    <PageHeading eyebrow="WORKSPACE OVERVIEW" title="Good morning, Admin" description="Your EAOS development workspace at a glance." action={<Button type="button" action="add" onClick={() => setSection("App Configuration")}><Settings2 size={16}/> Manage settings</Button>}/>
+    <div className="welcome-card"><div><div className="welcome-tag"><WandSparkles size={14}/> EAOS PLATFORM</div><h2>Build your enterprise workspace.</h2><p>Configure platform behavior, define design tokens and shape the experience delivered to every application.</p><Button type="button" onClick={() => setSection("Theme Designer")}>Open Theme Designer</Button></div><div className="welcome-art"><div className="art-window"><div className="art-bar"><i/><i/><i/></div><div className="art-lines"><b/><b/><b/><b/></div><div className="art-circles"><i/><i/><i/></div></div><div className="art-float"><Palette size={22}/></div></div></div>
     <div className="section-title"><div><h2>Workspace at a glance</h2><p>Current configuration and platform status</p></div></div>
     <div className="stat-grid">
       <Stat icon={<FileCog/>} label="Configuration keys" value={totalCount === null ? "…" : String(totalCount)} detail={unavailable ? "SaaS Management API unavailable" : "Platform configuration"}/>
@@ -142,7 +212,7 @@ function Overview({setSection}:{setSection:(s:Section)=>void}) {
       <Stat icon={<Activity/>} label="Environment" value="Development" detail="Local preview"/>
     </div>
     <div className="two-col">
-      <div className="panel"><div className="panel-head"><div><h3>Recent configuration</h3><p>Platform settings from SaaS Management</p></div><button className="text-action" onClick={() => setSection("App Configuration")}>View all →</button></div>{items.map(x=><div className="recent-row" key={x.id}><div className="recent-icon"><Settings2 size={16}/></div><div className="recent-copy"><strong>{x.label}</strong><span>{x.key}</span></div><span className="scope-pill">{x.scopeType}</span></div>)}{items.length === 0 && <p className="empty">{unavailable ? "Configuration could not be loaded." : "No platform configuration has been created yet."}</p>}</div>
+      <div className="panel"><div className="panel-head"><div><h3>Recent configuration</h3><p>Platform settings from SaaS Management</p></div><Button type="button" variant="outline" size="sm" onClick={() => setSection("App Configuration")}>View all</Button></div>{items.map(x=><div className="recent-row" key={x.id}><div className="recent-icon"><Settings2 size={16}/></div><div className="recent-copy"><strong>{x.label}</strong><span>{x.key}</span></div><span className="scope-pill">{x.scopeType}</span></div>)}{items.length === 0 && <p className="empty">{unavailable ? "Configuration could not be loaded." : "No platform configuration has been created yet."}</p>}</div>
       <div className="panel"><div className="panel-head"><div><h3>Development progress</h3><p>Initial working increment</p></div><span className="status-dot">Active</span></div><div className="progress-item"><div><span>Studio application shell</span><b>Ready</b></div><div className="progress-track"><i style={{width:"100%"}}/></div></div><div className="progress-item"><div><span>Configuration editor</span><b>Connected</b></div><div className="progress-track"><i style={{width:"100%"}}/></div></div><div className="progress-item"><div><span>Theme designer</span><b>Prototype</b></div><div className="progress-track"><i style={{width:"72%"}}/></div></div><div className="progress-item"><div><span>Server persistence</span><b>Connected</b></div><div className="progress-track"><i style={{width:"100%"}}/></div></div></div>
     </div>
   </>;

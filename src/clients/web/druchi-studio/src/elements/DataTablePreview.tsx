@@ -11,8 +11,8 @@ const rows: PreviewRow[] = [
 ];
 
 const columns = [
-  { id: "name", header: "Name", accessor: (row: PreviewRow) => row.name },
-  { id: "score", header: "Score", accessor: (row: PreviewRow) => row.score }
+  { id: "name", header: "Name", accessor: (row: PreviewRow) => row.name, filterVariant: "text" as const },
+  { id: "score", header: "Score", accessor: (row: PreviewRow) => row.score, filterVariant: "number" as const }
 ];
 
 const color = (value: string): TokenInputValue => ({ kind: "color", value });
@@ -24,6 +24,7 @@ const themes: Record<ThemeContextName, { title: string; background: string; over
     overrides: {
       "color.primary": color("#2563eb"),
       "color.accent": color("#14b8a6"),
+      "color.foreground": color("#111111"),
       "color.background": color("#f5f7fb"),
       "color.surface": color("#ffffff"),
       "color.focus": color("#2563eb")
@@ -35,6 +36,7 @@ const themes: Record<ThemeContextName, { title: string; background: string; over
     overrides: {
       "color.primary": color("#7c3aed"),
       "color.accent": color("#c2410c"),
+      "color.foreground": color("#111111"),
       "color.background": color("#fdf4ff"),
       "color.surface": color("#fff7ed"),
       "color.focus": color("#7c3aed")
@@ -63,6 +65,9 @@ export default function DataTablePreview() {
             data={rows}
             getRowId={(row) => row.id}
             enableRowSelection
+            enableColumnFilters
+            enableColumnResizing
+            enableColumnCustomization
             sorting={clientSorting}
             onSortingChange={setClientSorting}
             columns={columns}

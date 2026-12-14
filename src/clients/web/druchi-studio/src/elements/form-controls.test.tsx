@@ -498,7 +498,7 @@ describe("form control themes", () => {
     const cms = document.querySelector('[data-theme="cms"]');
     expect(admin?.querySelector("input")?.getAttribute("aria-label")).toBe("Admin email");
     expect(cms?.querySelector("input")?.getAttribute("aria-label")).toBe("CMS email");
-    expect(admin?.querySelector("input")?.className).toContain("border-input");
+    expect(admin?.querySelector("input")?.className).toContain("border-solid");
     expect(cms?.querySelector("input")?.className).toContain("focus-visible:ring-2");
     expect(admin).not.toBe(cms);
   });

@@ -64,8 +64,64 @@ public static class MetadataDeclarationNormalizer
         Calculations = CopyList(source.Calculations, CopyReference),
         Permissions = CopyList(source.Permissions, CopyReference),
         PresentationDeclarations = source.PresentationDeclarations?.ToArray(),
+        FormPresentation = source.FormPresentation is null ? null : CopyPresentation(source.FormPresentation),
         Workflow = source.Workflow is null ? null : CopyReference(source.Workflow),
     };
+
+    private static EntityFormPresentationMetadata CopyPresentation(EntityFormPresentationMetadata source) => new()
+    {
+        SchemaVersion = source.SchemaVersion,
+        Defaults = CopyOperation(source.Defaults),
+        Create = CopyOperation(source.Create),
+        Edit = CopyOperation(source.Edit),
+        View = CopyOperation(source.View),
+        Extensions = source.Extensions is null ? null : new Dictionary<string, string>(source.Extensions, StringComparer.Ordinal),
+    };
+
+    private static OperationFormPresentation? CopyOperation(OperationFormPresentation? source)
+    {
+        if (source is null)
+            return null;
+        return new OperationFormPresentation
+        {
+            Mode = source.Mode,
+            Target = source.Target,
+            ReusePolicy = source.ReusePolicy,
+            Chrome = source.Chrome is null ? null : new FormChromeMetadata
+            {
+                Sidebar = source.Chrome.Sidebar,
+                ApplicationHeader = source.Chrome.ApplicationHeader,
+                InformationBar = source.Chrome.InformationBar,
+                Breadcrumb = source.Chrome.Breadcrumb,
+                WorkspaceTabs = source.Chrome.WorkspaceTabs,
+            },
+            Window = source.Window is null ? null : new WorkspaceWindowMetadata
+            {
+                State = source.Window.State,
+                SizeProfile = source.Window.SizeProfile,
+                Width = source.Window.Width,
+                Height = source.Window.Height,
+                MinWidth = source.Window.MinWidth,
+                MinHeight = source.Window.MinHeight,
+                MaxWidth = source.Window.MaxWidth is null ? null : new SpecifiedInt { Value = source.Window.MaxWidth.Value },
+                MaxHeight = source.Window.MaxHeight is null ? null : new SpecifiedInt { Value = source.Window.MaxHeight.Value },
+                Resizable = source.Window.Resizable,
+                RememberState = source.Window.RememberState,
+            },
+            Mobile = source.Mobile is null ? null : new MobilePresentationMetadata
+            {
+                Presentation = source.Mobile.Presentation,
+                InformationBar = source.Mobile.InformationBar,
+                Actions = source.Mobile.Actions,
+            },
+            PlatformOverrides = source.PlatformOverrides is null ? null : new PlatformPresentationOverrides
+            {
+                Web = CopyOperation(source.PlatformOverrides.Web),
+                Desktop = CopyOperation(source.PlatformOverrides.Desktop),
+                Mobile = CopyOperation(source.PlatformOverrides.Mobile),
+            },
+        };
+    }
 
     private static FieldPayload CopyField(FieldPayload source)
     {

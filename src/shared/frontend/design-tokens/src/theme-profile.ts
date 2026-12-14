@@ -76,6 +76,13 @@ export function profileTokenOverrides(appearance: ThemeAppearanceProfile): Recor
   assign("color.surface", appearance.semantic.surface);
   assign("color.input", appearance.components.inputBorder);
   assign("color.focus", appearance.semantic.ring);
+  assign("color.success", appearance.semantic.successBackground);
+  assign("color.successForeground", appearance.semantic.successForeground);
+  assign("color.danger", appearance.semantic.errorBackground);
+  assign("color.dangerForeground", utilityColor("white"));
+  assign("color.foreground", appearance.semantic.foreground);
+  assign("color.mutedForeground", appearance.semantic.mutedForeground);
+  assign("color.placeholderForeground", appearance.semantic.placeholderForeground);
   return overrides;
 }
 
@@ -115,42 +122,42 @@ function appearance<TConfiguration>(
         states: states(paletteColor("neutral", "900"), utilityColor("white"), paletteColor("neutral", "800"), utilityColor("white"), paletteColor("primary", "700"), utilityColor("white"), paletteColor("primary", darkerShade("700")), semantic.ring, semantic.disabledForeground)
       },
       topBar: {
-        background: utilityColor("white"),
-        foreground: paletteColor("neutral", "900"),
-        border: paletteColor("neutral", "200"),
-        divider: paletteColor("neutral", "200"),
-        icon: paletteColor("neutral", "700"),
-        mutedText: paletteColor("neutral", "500"),
-        hoverBackground: paletteColor("neutral", "100"),
-        hoverForeground: paletteColor("neutral", "900"),
-        selectedBackground: paletteColor("primary", "50"),
-        selectedForeground: paletteColor("primary", "700"),
-        selectedBorderColor: paletteColor("primary", "600"),
+        background: paletteColor("neutral", "900"),
+        foreground: utilityColor("white"),
+        border: paletteColor("neutral", "800"),
+        divider: paletteColor("neutral", "800"),
+        icon: paletteColor("neutral", "200"),
+        mutedText: paletteColor("neutral", "400"),
+        hoverBackground: paletteColor("neutral", "800"),
+        hoverForeground: utilityColor("white"),
+        selectedBackground: paletteColor("primary", "700"),
+        selectedForeground: utilityColor("white"),
+        selectedBorderColor: paletteColor("primary", "400"),
         selectedBorderPosition: "bottom",
         selectedBorderThickness: "2px",
         selectedBorderRadius: "0px",
         applicationNameRole: "application-name-text",
         controlRole: "primary-content-text",
-        states: states(utilityColor("white"), paletteColor("neutral", "900"), paletteColor("neutral", "100"), paletteColor("neutral", "900"), paletteColor("primary", "50"), paletteColor("primary", "700"), paletteColor("primary", darkerShade("50")), semantic.ring, semantic.disabledForeground)
+        states: states(paletteColor("neutral", "900"), utilityColor("white"), paletteColor("neutral", "800"), utilityColor("white"), paletteColor("primary", "700"), utilityColor("white"), paletteColor("primary", darkerShade("700")), semantic.ring, semantic.disabledForeground)
       },
       rightPanel: {
         background: utilityColor("white"),
-        foreground: paletteColor("neutral", "900"),
+        foreground: refColor("semantic.foreground"),
         border: paletteColor("neutral", "200"),
-        mutedText: paletteColor("neutral", "500"),
+        mutedText: refColor("semantic.mutedForeground"),
         icon: paletteColor("neutral", "700"),
         titleRole: "panel-title-text",
-        states: states(utilityColor("white"), paletteColor("neutral", "900"), paletteColor("neutral", "100"), paletteColor("neutral", "900"), paletteColor("primary", "50"), paletteColor("primary", "700"), paletteColor("primary", darkerShade("50")), semantic.ring, semantic.disabledForeground)
+        states: states(utilityColor("white"), refColor("semantic.foreground"), paletteColor("neutral", "100"), refColor("semantic.foreground"), paletteColor("primary", "50"), paletteColor("primary", "700"), paletteColor("primary", darkerShade("50")), semantic.ring, semantic.disabledForeground)
       },
       rightPanelTabBar: {
         background: utilityColor("white"),
-        foreground: paletteColor("neutral", "900"),
+        foreground: refColor("semantic.foreground"),
         border: paletteColor("neutral", "200"),
-        unselectedForeground: paletteColor("neutral", "500"),
+        unselectedForeground: refColor("semantic.mutedForeground"),
         hoverBackground: paletteColor("neutral", "100"),
-        hoverForeground: paletteColor("neutral", "900"),
+        hoverForeground: refColor("semantic.foreground"),
         tabRole: "tab-text",
-        states: states(utilityColor("white"), paletteColor("neutral", "900"), paletteColor("neutral", "100"), paletteColor("neutral", "900"), paletteColor("primary", "50"), paletteColor("primary", "700"), paletteColor("primary", darkerShade("50")), semantic.ring, semantic.disabledForeground)
+        states: states(utilityColor("white"), refColor("semantic.foreground"), paletteColor("neutral", "100"), refColor("semantic.foreground"), paletteColor("primary", "50"), paletteColor("primary", "700"), paletteColor("primary", darkerShade("50")), semantic.ring, semantic.disabledForeground)
       },
       rightPanelSelectedTab: {
         background: paletteColor("primary", "50"),
@@ -164,8 +171,8 @@ function appearance<TConfiguration>(
       },
       footer: {
         background: paletteColor("neutral", "100"),
-        foreground: paletteColor("neutral", "700"),
-        mutedText: paletteColor("neutral", "500"),
+        foreground: refColor("semantic.foreground"),
+        mutedText: refColor("semantic.mutedForeground"),
         icon: paletteColor("neutral", "600"),
         border: paletteColor("neutral", "200"),
         statusRole: "footer-status-text",
@@ -205,9 +212,9 @@ function semanticColors(): SemanticColors {
     accent: paletteColor("accent", "500"),
     accentForeground: paletteColor("neutral", "900"),
     surface: utilityColor("white"),
-    surfaceForeground: paletteColor("neutral", "900"),
+    surfaceForeground: hexColor("#111111"),
     background: hexColor("#f5f7fb"),
-    foreground: paletteColor("neutral", "900"),
+    foreground: hexColor("#111111"),
     // Factory status defaults only. Backgrounds are the reference colors.
     // Foreground is the better of #ffffff and #000000 by relative-luminance contrast.
     // Border is a 0.28 linear sRGB mix of the background toward that foreground.
@@ -217,19 +224,19 @@ function semanticColors(): SemanticColors {
     warningBackground: hexColor("#fbbf24"),
     warningForeground: hexColor("#000000"),
     warningBorder: hexColor("#b58a1a"),
-    errorBackground: hexColor("#fb0404"),
-    errorForeground: hexColor("#000000"),
-    errorBorder: hexColor("#b50303"),
+    errorBackground: hexColor("#dc2626"),
+    errorForeground: hexColor("#ffffff"),
+    errorBorder: hexColor("#e66363"),
     infoBackground: hexColor("#4d53cc"),
     infoForeground: hexColor("#ffffff"),
     infoBorder: hexColor("#7f83da"),
     mutedBackground: paletteColor("neutral", "100"),
-    mutedForeground: paletteColor("neutral", "600"),
+    mutedForeground: paletteColor("neutral", "700"),
     border: paletteColor("neutral", "200"),
     subtleBorder: paletteColor("neutral", "100"),
     ring: paletteColor("primary", "600"),
-    disabledForeground: paletteColor("neutral", "500"),
-    placeholderForeground: paletteColor("neutral", "500"),
+    disabledForeground: paletteColor("neutral", "600"),
+    placeholderForeground: paletteColor("neutral", "600"),
     overlay: hexColor("#000000", 0.5),
     selectionBackground: paletteColor("primary", "100"),
     selectionForeground: paletteColor("primary", "900")
@@ -271,7 +278,7 @@ function components(semantic: SemanticColors): ComponentProfile {
     cardDescriptionRole: "card-description-text",
     cardElevation: "soft",
     dialogTitleBackground: paletteColor("neutral", "100"),
-    dialogTitleForeground: paletteColor("neutral", "900"),
+    dialogTitleForeground: refColor("semantic.foreground"),
     dialogTitleBorder: refColor("semantic.border"),
     dialogTitleRole: "panel-title-text",
     dialogSurface: refColor("semantic.surface"),
@@ -296,7 +303,7 @@ function components(semantic: SemanticColors): ComponentProfile {
     validationErrorBorder: refColor("semantic.errorBorder"),
     validationSuccessBorder: refColor("semantic.successBorder"),
     tableHeaderBackground: paletteColor("neutral", "100"),
-    tableHeaderForeground: paletteColor("neutral", "900"),
+    tableHeaderForeground: refColor("semantic.foreground"),
     tableRowBackground: refColor("semantic.surface"),
     tableAlternateRowBackground: paletteColor("neutral", "50"),
     tableHoverRowBackground: paletteColor("neutral", "100"),
@@ -310,7 +317,9 @@ function components(semantic: SemanticColors): ComponentProfile {
       secondary: variant(refColor("semantic.secondary"), refColor("semantic.secondaryForeground"), refColor("semantic.secondary")),
       outline: variant(refColor("semantic.surface"), refColor("semantic.foreground"), refColor("semantic.border")),
       ghost: variant(refColor("semantic.background"), refColor("semantic.foreground"), refColor("semantic.subtleBorder")),
-      destructive: variant(refColor("semantic.errorForeground"), utilityColor("white"), refColor("semantic.errorBorder"))
+      destructive: variant(refColor("semantic.errorForeground"), utilityColor("white"), refColor("semantic.errorBorder")),
+      success: variant(refColor("semantic.successBackground"), utilityColor("white"), refColor("semantic.successBorder")),
+      danger: variant(refColor("semantic.errorBackground"), utilityColor("white"), refColor("semantic.errorBorder"))
     },
     density: "comfortable",
     elevation: "soft",
@@ -368,14 +377,14 @@ function layout(): LayoutProfile {
     spacingScale: [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 16],
     spacingUnitPx: 4,
     topBarHeight: "48px",
-    sidebarWidth: "248px",
+    sidebarWidth: "264px",
     sidebarCollapsedWidth: "76px",
     rightPanelWidth: "320px",
     footerHeight: "28px",
     controlHeight: "36px",
     buttonHeight: "36px",
     inputHeight: "36px",
-    contentPadding: "24px",
+    contentPadding: "12px",
     density: "comfortable",
     elevation: "soft",
     motion: "smooth",

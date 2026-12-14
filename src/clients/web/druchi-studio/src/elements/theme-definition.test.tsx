@@ -32,7 +32,7 @@ describe("theme definition profile", () => {
       }
     }
     expect(theme.appearances.light.layout.topBarHeight).toBe("48px");
-    expect(theme.appearances.light.layout.sidebarWidth).toBe("248px");
+    expect(theme.appearances.light.layout.sidebarWidth).toBe("264px");
     expect(theme.appearances.light.layout.sidebarCollapsedWidth).toBe("76px");
     expect(theme.appearances.light.typographyScale).toBe(1);
     expect(theme.appearances.light.visualTreatment.schemaVersion).toBe(1);
@@ -47,6 +47,9 @@ describe("theme definition profile", () => {
     expect(bare.values["color.background"]).toBe("#f5f7fb");
     expect(bare.values["color.secondary"]).toBe("#e8eef6");
     expect(bare.values["color.secondaryForeground"]).toBe("#243044");
+    expect(bare.values["color.foreground"]).toBe("#111111");
+    expect(bare.values["color.mutedForeground"]).toBe("#334155");
+    expect(bare.values["color.placeholderForeground"]).toBe("#475569");
     expect(bare.values["color.accentForeground"]).toBe("#ffffff");
     expect(bare.values["radius.sm"]).toBe("6px");
     expect(bare.values["radius.md"]).toBe("12px");
@@ -61,6 +64,9 @@ describe("theme definition profile", () => {
     expect(themed.ok).toBe(true);
     expect(themed.values["color.secondary"]).toBe("#7c3aed");
     expect(themed.values["color.accentForeground"]).toBe("#0f172a");
+    expect(themed.values["color.foreground"]).toBe("#111111");
+    expect(themed.values["color.mutedForeground"]).toBe("#334155");
+    expect(themed.values["color.placeholderForeground"]).toBe("#475569");
     expect(bare.values["color.secondary"]).toBe("#e8eef6");
     expect(tokenDictionary.find((token) => token.key === "color.secondary")?.value).toEqual({ kind: "reference", token: "primitive.color.secondary" });
     expect(tokenDictionary.find((token) => token.key === "primitive.radius.sm")?.value).toEqual({ kind: "radius", value: "6px" });

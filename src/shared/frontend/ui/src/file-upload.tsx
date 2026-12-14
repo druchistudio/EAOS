@@ -5,6 +5,7 @@ import {
   composeClassNames,
   buttonTextStyle,
   controlRingStyle,
+  controlSurfaceStyle,
   helperTextStyle,
   inputTextStyle,
   isMarkedInvalid,
@@ -145,7 +146,7 @@ export function FileUpload({
         aria-describedby={joinIds(describedBy, suppliedDescribedBy, statusId)}
         aria-busy={pending ? true : suppliedBusy}
         className={textControlClass}
-        style={{ ...inputTextStyle, ...controlRingStyle, ...style }}
+        style={{ ...inputTextStyle, ...controlSurfaceStyle, ...controlRingStyle, ...style }}
         onChange={(event) => {
           const chosen = Array.from(event.currentTarget.files ?? []);
           resetNativeValue(event.currentTarget);

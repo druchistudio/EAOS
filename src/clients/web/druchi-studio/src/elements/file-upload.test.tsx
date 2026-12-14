@@ -72,7 +72,7 @@ describe("FileUpload", () => {
     expect(input.getAttribute("accept")).toBe("text/plain,.txt");
     expect(input.value).toBe("");
     expect(screen.getByText("No file selected")).toBeTruthy();
-    expect(input.className).toContain("border-input");
+    expect(input.className).toContain("border-solid");
     expect(input.className).toContain("focus-visible:ring-2");
     expect(input.parentElement?.className).toContain("caller-file");
     await user.upload(input, notes);
@@ -208,7 +208,7 @@ describe("FileUpload", () => {
     expect(input.getAttribute("data-pending")).toBe("true");
     expect(input.getAttribute("aria-busy")).toBe("true");
     expect(input.getAttribute("data-invalid")).toBe("true");
-    expect(input.className).toContain("aria-invalid:outline");
+    expect(input.className).toContain("aria-invalid:border");
     expect((screen.getByRole("button", { name: "Clear selection" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -328,7 +328,7 @@ describe("file upload themes", () => {
     const adminInput = admin?.querySelector("input");
     const cmsInput = cms?.querySelector("input");
     expect(adminInput?.getAttribute("type")).toBe("file");
-    expect(adminInput?.className).toContain("border-input");
+    expect(adminInput?.className).toContain("border-solid");
     expect(cmsInput?.className).toContain("focus-visible:ring-2");
     expect((adminInput as HTMLInputElement | null)?.value).toBe("");
   });

@@ -5,7 +5,20 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0" />
+    <PackageReference Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.14.0" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.14.0" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\EAOS.Contracts\EAOS.Contracts.csproj" />
+    <ProjectReference Include="..\EAOS.Infrastructure\EAOS.Infrastructure.csproj" />
+    <ProjectReference Include="..\EAOS.ModulePlatform\EAOS.ModulePlatform.csproj" />
     <ProjectReference Include="..\EAOS.PluginPlatform\EAOS.PluginPlatform.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>EAOS.Host.Tests</_Parameter1>
+    </AssemblyAttribute>
   </ItemGroup>
 </Project>

@@ -41,7 +41,30 @@ public sealed class SqlExpressFixture : IAsyncLifetime
         await db.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public Task DisposeAsync() => DropFixtureDatabaseAsync();
+
+    private async Task DropFixtureDatabaseAsync()
+    {
+        if (DatabaseName is not "SaaSManagementDB_DEV002_PersistenceTests")
+            throw new InvalidOperationException("Refusing to drop a database outside the DEV002 persistence fixture.");
+        SqlConnection.ClearAllPools();
+        var master = new SqlConnectionStringBuilder(SaaSManagementConnection.Resolve("master"));
+        await using var connection = new SqlConnection(master.ConnectionString);
+        await connection.OpenAsync();
+        var sessions = await Scalar(connection, "SELECT CONVERT(nvarchar(20), COUNT(*)) FROM sys.dm_exec_sessions WHERE database_id = DB_ID(@name) AND session_id <> @@SPID", ("@name", DatabaseName));
+        if (sessions != "0")
+        {
+            Console.WriteLine($"EAOS test database preserved: {DatabaseName} reason=active-connection");
+            return;
+        }
+
+        await using var drop = connection.CreateCommand();
+        drop.CommandTimeout = 60;
+        drop.CommandText = "IF DB_ID(@name) IS NOT NULL DROP DATABASE [SaaSManagementDB_DEV002_PersistenceTests]";
+        drop.Parameters.AddWithValue("@name", DatabaseName);
+        await drop.ExecuteNonQueryAsync();
+        Console.WriteLine($"EAOS test database dropped: {DatabaseName}");
+    }
 
     public SaaSManagementDbContext CreateDb() => new(SaaSManagementDbContext.CreateOptions(ConnectionString));
 

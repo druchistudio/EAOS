@@ -43,7 +43,7 @@ describe("Theme Designer corrections", () => {
     expect(screen.getByLabelText("Success foreground hex")).toHaveProperty("value", "#ffffff");
     expect(screen.getByLabelText("Warning background hex")).toHaveProperty("value", "#fbbf24");
     expect(screen.getByLabelText("Warning foreground hex")).toHaveProperty("value", "#000000");
-    expect(screen.getByLabelText("Error / Danger background hex")).toHaveProperty("value", "#fb0404");
+    expect(screen.getByLabelText("Error / Danger background hex")).toHaveProperty("value", "#dc2626");
     expect(screen.getByLabelText("Info background hex")).toHaveProperty("value", "#4d53cc");
     expect(screen.getByLabelText("Info foreground hex")).toHaveProperty("value", "#ffffff");
     const editorBadge = document.querySelector(".status-colors .status-preview");

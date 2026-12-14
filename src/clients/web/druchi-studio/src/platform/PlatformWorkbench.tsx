@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { isRequestCancelled } from "@eaos/api-client";
 import { Plus } from "lucide-react";
+import { Button, DataTable } from "@eaos/ui";
 import { DestructiveConfirmationDialog } from "../components/DestructiveConfirmationDialog";
 import { useDialogBehavior } from "../components/dialogBehavior";
 import { StatusBanner } from "../components/StatusBanner";
@@ -13,6 +14,7 @@ import {
   studioHostConfig,
   writeSelectedApplicationId
 } from "./eaosHostConfig";
+import { createCatalogueModelApi } from "./catalogueModelApi";
 import {
   authoringErrorLines,
   classifyAuthoringFailure,
@@ -30,7 +32,7 @@ type PluginLoad = "idle" | "loading" | "ready" | "unavailable" | "failed";
 
 export type WorkbenchSection = "Applications" | "Plugins" | "Models" | "Metadata" | "Preview";
 
-const catalogueSections: WorkbenchSection[] = ["Applications", "Plugins", "Models"];
+const catalogueSections: WorkbenchSection[] = ["Applications", "Plugins"];
 
 interface Diagnostic {
   code: string;
@@ -66,6 +68,8 @@ export function PlatformWorkbench({ section, hostUrl, reconnectDelayMs = 2000, o
   const [draft, setDraft] = useState<AuthoringDraft | null>(null);
   const [draftLoad, setDraftLoad] = useState<DraftLoad>(baseUrl ? "loading" : "ready");
   const [plugins, setPlugins] = useState<CataloguePlugin[]>([]);
+  const [cataloguePlugins, setCataloguePlugins] = useState<CataloguePlugin[]>([]);
+  const [cataloguePluginLoad, setCataloguePluginLoad] = useState<PluginLoad>("idle");
   const [pluginLoad, setPluginLoad] = useState<PluginLoad>("idle");
   const [catalogueStamp, setCatalogueStamp] = useState(0);
   const [preview, setPreview] = useState<AuthoringPreview | null>(null);
@@ -185,6 +189,27 @@ export function PlatformWorkbench({ section, hostUrl, reconnectDelayMs = 2000, o
   }, [baseUrl, section, catalogueStamp, hostAttempt]);
 
   useEffect(() => {
+    if (!baseUrl || section !== "Models")
+      return;
+    const controller = new AbortController();
+    setCataloguePluginLoad("loading");
+    createCatalogueModelApi(baseUrl).listPlugins(controller.signal)
+      .then(response => {
+        setCataloguePlugins(response.body.items);
+        setCataloguePluginLoad("ready");
+      })
+      .catch(error => {
+        if (isRequestCancelled(error))
+          return;
+        const failure = classifyAuthoringFailure(error);
+        setCataloguePlugins([]);
+        setCataloguePluginLoad(failure.kind === "unavailable" ? "unavailable" : "failed");
+        setDiagnostics(authoringErrorLines(error));
+      });
+    return () => controller.abort();
+  }, [baseUrl, section, hostAttempt]);
+
+  useEffect(() => {
     if (section !== "Preview" || !baseUrl || !draft)
       return;
     const controller = new AbortController();
@@ -219,7 +244,7 @@ export function PlatformWorkbench({ section, hostUrl, reconnectDelayMs = 2000, o
     {!diagnosticsInDialog && visibleDiagnostics.length > 0 && <AuthoringDiagnostics items={visibleDiagnostics} />}
     {section === "Applications" && <Applications drafts={drafts} draft={draft} load={draftLoad} plugins={plugins} pluginLoad={pluginLoad} busy={busy} createOpen={createOpen} diagnostics={visibleDiagnostics} onSelect={selectDraft} onCreate={saveApplication} onUpdate={updateApplication} onDelete={deleteApplication} onCompose={saveComposition} onCloseCreate={() => { setCreateOpen(false); setDiagnostics([]); }} onDialogChange={setApplicationDialog} onDismissDialog={() => setDiagnostics([])} />}
     {section === "Plugins" && <Plugins plugins={plugins} pluginLoad={pluginLoad} busy={busy} onCreate={createPlugin} onUpdate={updatePlugin} onDelete={deletePlugin} onOpen={openPlugin} />}
-    {section === "Models" && <ModelsWorkspace plugins={plugins} pluginLoad={pluginLoad} busy={busy} diagnostics={visibleDiagnostics} onList={listEntities} onSave={saveEntity} onDelete={deleteEntity} />}
+    {section === "Models" && <ModelsWorkspace plugins={cataloguePlugins} pluginLoad={cataloguePluginLoad} busy={busy} diagnostics={visibleDiagnostics} onList={listCatalogueModels} onSave={saveCatalogueModel} onDelete={deleteCatalogueModel} />}
     {section === "Metadata" && <MetadataWorkspace onOpenModels={onOpenModels} />}
     {section === "Preview" && <Preview preview={preview} />}
   </section>;
@@ -324,27 +349,47 @@ export function PlatformWorkbench({ section, hostUrl, reconnectDelayMs = 2000, o
     return saved;
   }
 
-  function listEntities(pluginId: string) {
-    return createPlatformAuthoringApi(baseUrl).listPluginEntities(pluginId).then(response => response.body.items ?? []);
+  function listCatalogueModels(pluginId: string) {
+    return createCatalogueModelApi(baseUrl).listModels(pluginId).then(response => response.body.items);
   }
 
-  async function saveEntity(pluginId: string, input: DefineEntityInput) {
+  async function saveCatalogueModel(pluginId: string, input: DefineEntityInput) {
     let saved = false;
-    await run(async api => {
-      await api.savePluginEntity(pluginId, input);
+    setBusy(true);
+    setActivity("Saving entity...");
+    setDiagnostics([]);
+    setNotice("");
+    try {
+      await createCatalogueModelApi(baseUrl).saveModel(pluginId, input);
       saved = true;
       setNotice(`Saved entity ${input.entityId}.`);
-    }, "Saving entity...");
+    } catch (error) {
+      if (!isRequestCancelled(error))
+        setDiagnostics(authoringErrorLines(error));
+    } finally {
+      setBusy(false);
+      setActivity("");
+    }
     return saved;
   }
 
-  async function deleteEntity(pluginId: string, entityId: string) {
+  async function deleteCatalogueModel(pluginId: string, entityId: string) {
     let deleted = false;
-    await run(async api => {
-      await api.deletePluginEntity(pluginId, entityId);
+    setBusy(true);
+    setActivity("Deleting entity...");
+    setDiagnostics([]);
+    setNotice("");
+    try {
+      await createCatalogueModelApi(baseUrl).deleteModel(pluginId, entityId);
       deleted = true;
       setNotice(`Deleted entity ${entityId}.`);
-    }, "Deleting entity...");
+    } catch (error) {
+      if (!isRequestCancelled(error))
+        setDiagnostics(authoringErrorLines(error));
+    } finally {
+      setBusy(false);
+      setActivity("");
+    }
     return deleted;
   }
 
@@ -622,7 +667,7 @@ function NewApplicationDialog({ form, busy, diagnostics, onChange, onSubmit, onC
         {diagnostics.length > 0 && <AuthoringDiagnostics items={diagnostics} />}
         <ApplicationFields form={form} onChange={onChange} />
         <div className="modal-actions">
-          <button className="secondary" type="button" onClick={onClose}>Cancel</button>
+          <Button variant="danger" type="button" onClick={onClose}>Cancel</Button>
           <button className="primary" type="submit" disabled={busy}>Create Application</button>
         </div>
       </form>
@@ -652,8 +697,8 @@ function EditApplicationDialog({ form, busy, diagnostics, onChange, onSubmit, on
         {diagnostics.length > 0 && <AuthoringDiagnostics items={diagnostics} />}
         <ApplicationFields form={form} identityLocked onChange={onChange} />
         <div className="modal-actions">
-          <button className="secondary" type="button" onClick={onClose}>Cancel</button>
-          <button className="primary" type="submit" disabled={busy}>Save Application</button>
+          <Button variant="danger" type="button" onClick={onClose}>Cancel</Button>
+          <Button variant="success" type="submit" disabled={busy}>Save Application</Button>
         </div>
       </form>
     </div>
@@ -805,7 +850,7 @@ function Plugins({ plugins, pluginLoad, busy, onCreate, onUpdate, onDelete, onOp
         </div>
         <div className="modal-actions">
           <button className="secondary" type="button" onClick={() => setForm({ ...form, supportedApplications: [...form.supportedApplications, { applicationId: "", versionRange: "^1.0.0" }] })}>Add supported application</button>
-          <button className="primary" type="submit" disabled={busy}>{mode === "edit" ? "Save plugin changes" : "Save plugin"}</button>
+          <Button variant="success" type="submit" disabled={busy}>{mode === "edit" ? "Save plugin changes" : "Save plugin"}</Button>
         </div>
       </form>}
     </div>
@@ -865,10 +910,20 @@ function Preview({ preview }: { preview: AuthoringPreview | null }) {
         <h3>{entity.name?.trim() || entity.entityId}</h3>
         <p>{entity.entityId}{entity.description?.trim() ? ` · ${entity.description.trim()}` : ""}</p>
         <p>{entity.namespace}</p>
-        <table>
-          <thead><tr><th>Field</th><th>Label</th><th>Type</th><th>Required</th><th>Nullable</th></tr></thead>
-          <tbody>{entity.fields.map(field => <tr key={field.fieldId}><td><code>{field.fieldId}</code></td><td>{field.displayLabel}</td><td>{field.dataType}</td><td>{field.required ? "Yes" : "No"}</td><td>{field.nullable ? "Yes" : "No"}</td></tr>)}</tbody>
-        </table>
+        <DataTable
+          label={`${entity.entityId} fields`}
+          data={entity.fields}
+          getRowId={(field) => field.fieldId}
+          enableGlobalFilter={false}
+          showPagination={false}
+          columns={[
+            { id: "field", header: "Field", cell: ({ row }) => <code>{row.fieldId}</code> },
+            { id: "label", header: "Label", accessor: (row) => row.displayLabel },
+            { id: "type", header: "Type", accessor: (row) => row.dataType },
+            { id: "required", header: "Required", accessor: (row) => row.required ? "Yes" : "No" },
+            { id: "nullable", header: "Nullable", accessor: (row) => row.nullable ? "Yes" : "No" }
+          ]}
+        />
       </article>)}
     </div>
   </div>;

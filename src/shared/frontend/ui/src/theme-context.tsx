@@ -28,7 +28,14 @@ const CSS_VARIABLES: Readonly<Record<string, readonly string[]>> = {
   "color.background": ["--color-background"],
   "color.surface": ["--color-surface"],
   "color.input": ["--color-input"],
-  "color.focus": ["--color-focus", "--tw-ring-color"]
+  "color.focus": ["--color-focus", "--tw-ring-color"],
+  "color.success": ["--color-success"],
+  "color.successForeground": ["--color-success-foreground"],
+  "color.danger": ["--color-danger"],
+  "color.dangerForeground": ["--color-danger-foreground"],
+  "color.foreground": ["--color-foreground"],
+  "color.mutedForeground": ["--color-muted-foreground"],
+  "color.placeholderForeground": ["--color-placeholder-foreground"]
 };
 
 const SCALAR_VALUE = /^(?:#[0-9a-f]{3}|#[0-9a-f]{6}|(?:0|[1-9]\d*)(?:\.\d+)?(?:px|rem))$/;
@@ -124,7 +131,7 @@ export function ThemeProvider({
     ? `[data-theme-root="${rootId}"] button{--tw-ring-color:${focusColor}}`
     : "";
   const scaleRule = `[data-theme-root="${rootId}"]{--eaos-font-body:${fontBody}}`;
-  const placeholderRule = `[data-theme-root="${rootId}"] input::placeholder,[data-theme-root="${rootId}"] textarea::placeholder{font-family:var(--eaos-role-placeholder-text-family,inherit);font-size:var(--eaos-role-placeholder-text-size,inherit);font-weight:var(--eaos-role-placeholder-text-weight,inherit);line-height:var(--eaos-role-placeholder-text-line-height,inherit);letter-spacing:var(--eaos-role-placeholder-text-spacing,inherit);text-transform:var(--eaos-role-placeholder-text-transform,inherit);font-style:var(--eaos-role-placeholder-text-style,inherit)}`;
+  const placeholderRule = `[data-theme-root="${rootId}"] input::placeholder,[data-theme-root="${rootId}"] textarea::placeholder{color:var(--color-placeholder-foreground,#475569);opacity:1;font-family:var(--eaos-role-placeholder-text-family,inherit);font-size:var(--eaos-role-placeholder-text-size,inherit);font-weight:var(--eaos-role-placeholder-text-weight,inherit);line-height:var(--eaos-role-placeholder-text-line-height,inherit);letter-spacing:var(--eaos-role-placeholder-text-spacing,inherit);text-transform:var(--eaos-role-placeholder-text-transform,inherit);font-style:var(--eaos-role-placeholder-text-style,inherit)}[data-theme-root="${rootId}"] input:disabled,[data-theme-root="${rootId}"] textarea:disabled,[data-theme-root="${rootId}"] select:disabled{color:var(--color-muted-foreground,#334155)}`;
   const motionRule = `@media (prefers-reduced-motion: reduce){[data-theme-root="${rootId}"] button{transition:none}}`;
   const rules = [focusRule, scaleRule, placeholderRule, motionRule].filter((rule) => rule.length > 0).join("");
 

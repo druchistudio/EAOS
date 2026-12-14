@@ -1,5 +1,4 @@
 import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { createAdminDocument } from "@eaos/ui/treatment";
 import App from "../App";
@@ -28,7 +27,6 @@ const catalogue = {
 
 describe("application theme runtime", () => {
   it("applies the saved commerce theme, keeps it after remount, and uses a different academy theme", async () => {
-    const user = userEvent.setup();
     const commerce = createAdminDocument();
     const source = createAdminDocument();
     const academy = source.admin
@@ -50,7 +48,8 @@ describe("application theme runtime", () => {
       return json(catalogue);
     });
 
-    const first = render(<App history={createMemoryHistory("/applications/commerce/instances/dev-commerce-north")} fetchImpl={fetchImpl} saasUrl="http://saas.test" hostUrl="http://host.test" studioUrl="http://studio.test" />);
+    const history = createMemoryHistory("/applications/commerce/instances/dev-commerce-north");
+    const first = render(<App history={history} fetchImpl={fetchImpl} saasUrl="http://saas.test" hostUrl="http://host.test" studioUrl="http://studio.test" />);
     expect(await screen.findByText(/not available here/)).toBeTruthy();
     await waitFor(() => expect(document.querySelector(".app-shell")?.getAttribute("data-vt-mode")).toBe("light"));
     expect(document.querySelector(".app-shell")?.getAttribute("data-vt-shell")).toBeTruthy();
@@ -58,12 +57,11 @@ describe("application theme runtime", () => {
     expect(screen.queryByRole("button", { name: /pay|checkout|invoice/i })).toBeNull();
 
     first.unmount();
-    render(<App history={createMemoryHistory("/applications/commerce/instances/dev-commerce-north")} fetchImpl={fetchImpl} saasUrl="http://saas.test" hostUrl="http://host.test" studioUrl="http://studio.test" />);
+    const remounted = createMemoryHistory("/applications/commerce/instances/dev-commerce-north");
+    render(<App history={remounted} fetchImpl={fetchImpl} saasUrl="http://saas.test" hostUrl="http://host.test" studioUrl="http://studio.test" />);
     await waitFor(() => expect(document.querySelector(".app-shell")?.getAttribute("data-vt-mode")).toBe("light"));
 
-    await user.click(screen.getByRole("link", { name: "Applications" }));
-    await user.click(screen.getByRole("button", { name: "Open DruChi Academy" }));
-    await user.click(screen.getByRole("button", { name: "Select Campus Academy" }));
+    remounted.push("/applications/academy/instances/dev-academy-campus");
     await waitFor(() => expect(document.querySelector(".app-shell")?.getAttribute("data-vt-mode")).toBe("dark"));
     expect(document.querySelector(".app-shell")?.getAttribute("style")).toContain("--vt-page: #070b14");
   });

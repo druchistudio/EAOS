@@ -81,7 +81,11 @@ export const BUTTON_TOKEN_REQUIREMENTS = {
     "color.background",
     "color.surface",
     "color.input",
-    "color.focus"
+    "color.focus",
+    "color.success",
+    "color.successForeground",
+    "color.danger",
+    "color.dangerForeground"
   ]
 } as const;
 
@@ -157,6 +161,11 @@ export const tokenDictionary: readonly TokenDefinition[] = [
   primitiveColor("primitive.color.secondary", "#e8eef6", "Secondary fill used by Button."),
   primitiveColor("primitive.color.secondaryForeground", "#243044", "Text on the secondary fill."),
   primitiveColor("primitive.color.input", "#d5deea", "Input and outline border."),
+  primitiveColor("primitive.color.ink", "#111111", "Near-black primary text for light surfaces."),
+  primitiveColor("primitive.color.muted", "#334155", "Secondary text. Darker than placeholders and lighter than primary text."),
+  primitiveColor("primitive.color.placeholder", "#475569", "Placeholder and disabled text."),
+  primitiveColor("primitive.color.success", "#117335", "Approved success background from the theme profile."),
+  primitiveColor("primitive.color.danger", "#dc2626", "Owner-approved danger action background. White foreground meets WCAG AA 4.5:1."),
   primitiveRadius("primitive.radius.sm", "6px", "Small radius step."),
   primitiveRadius("primitive.radius.md", "12px", "Medium radius step."),
   primitiveRadius("primitive.radius.lg", "16px", "Large radius step."),
@@ -171,6 +180,13 @@ export const tokenDictionary: readonly TokenDefinition[] = [
   semanticColor("color.surface", "primitive.color.white", "required", "Cards, panels and control surfaces. Canonical value is #ffffff."),
   semanticColor("color.input", "primitive.color.input", "required", "Control border."),
   semanticColor("color.focus", "primitive.color.blue", "required", "Focus ring color."),
+  semanticColor("color.success", "primitive.color.success", "required", "Save and other persistence-confirmation backgrounds."),
+  semanticColor("color.successForeground", "primitive.color.white", "required", "Text on a success action. Canonical value is white."),
+  semanticColor("color.danger", "primitive.color.danger", "required", "Cancel and other danger-action backgrounds."),
+  semanticColor("color.dangerForeground", "primitive.color.white", "required", "Text on a danger action. Canonical value is white."),
+  semanticColor("color.foreground", "primitive.color.ink", "required", "Primary text on light surfaces. Canonical value is #111111."),
+  semanticColor("color.mutedForeground", "primitive.color.muted", "required", "Secondary text. Distinct from primary text."),
+  semanticColor("color.placeholderForeground", "primitive.color.placeholder", "required", "Placeholder and disabled text."),
   semanticRadius("radius.sm", "primitive.radius.sm", "Small radius, 6px."),
   semanticRadius("radius.md", "primitive.radius.md", "Medium radius, 12px."),
   semanticRadius("radius.lg", "primitive.radius.lg", "Large radius, 16px."),

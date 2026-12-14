@@ -7,6 +7,7 @@ import {
   ariaInvalid,
   composeClassNames,
   controlRingStyle,
+  controlSurfaceStyle,
   inputTextStyle,
   isMarkedInvalid,
   joinIds,
@@ -68,7 +69,7 @@ export function Select({
       aria-describedby={joinIds(describedBy, suppliedDescribedBy)}
       aria-busy={pending ? true : suppliedBusy}
       className={composeClassNames(textControlClass, className)}
-      style={{ ...inputTextStyle, ...controlRingStyle, ...(rendered ? treatmentStyle(rendered.variables) : {}), ...style }}
+      style={{ ...inputTextStyle, ...controlSurfaceStyle, ...controlRingStyle, ...(rendered ? treatmentStyle(rendered.variables) : {}), ...style }}
       onChange={(event) => {
         const next = event.currentTarget.value;
         onValueChange?.(next);

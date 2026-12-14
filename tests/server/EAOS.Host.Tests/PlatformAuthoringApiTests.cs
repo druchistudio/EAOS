@@ -52,6 +52,72 @@ public sealed class PlatformAuthoringApiTests : IDisposable
         var healthResponse = await client.SendAsync(health);
         Assert.Equal(HttpStatusCode.OK, healthResponse.StatusCode);
         Assert.False(healthResponse.Headers.Contains("Access-Control-Allow-Origin"));
+
+        var management = new HttpRequestMessage(HttpMethod.Options, "/api/v1/platform/management/tenants");
+        management.Headers.Add("Origin", "http://localhost:5173");
+        management.Headers.Add("Access-Control-Request-Method", "GET");
+        management.Headers.Add("Access-Control-Request-Headers", "x-eaos-platform-actor,x-eaos-platform-permission");
+        var managementResponse = await client.SendAsync(management);
+        Assert.Equal(HttpStatusCode.NoContent, managementResponse.StatusCode);
+        Assert.Equal(new[] { "http://localhost:5173" }, managementResponse.Headers.GetValues("Access-Control-Allow-Origin").ToArray());
+        Assert.Contains("X-EAOS-Platform-Actor", managementResponse.Headers.GetValues("Access-Control-Allow-Headers").Single(), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Authorization", managementResponse.Headers.GetValues("Access-Control-Allow-Headers").Single(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Smp_identity_preflight_allows_the_studio_origin_and_bearer_requests()
+    {
+        using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            builder.UseSetting("PlatformAuthoring:Directory", _directory));
+        using var client = factory.CreateClient();
+
+        var smp = new HttpRequestMessage(HttpMethod.Options, "/api/v1/platform/identity/smp/login");
+        smp.Headers.Add("Origin", "http://127.0.0.1:5178");
+        smp.Headers.Add("Access-Control-Request-Method", "POST");
+        smp.Headers.Add("Access-Control-Request-Headers", "content-type,authorization");
+        var smpResponse = await client.SendAsync(smp);
+        Assert.Equal(HttpStatusCode.NoContent, smpResponse.StatusCode);
+        Assert.Equal(new[] { "http://127.0.0.1:5178" }, smpResponse.Headers.GetValues("Access-Control-Allow-Origin").ToArray());
+        var smpMethods = smpResponse.Headers.GetValues("Access-Control-Allow-Methods").Single();
+        Assert.Contains("POST", smpMethods, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("GET", smpMethods, StringComparison.OrdinalIgnoreCase);
+        var smpHeaders = smpResponse.Headers.GetValues("Access-Control-Allow-Headers").Single();
+        Assert.Contains("Content-Type", smpHeaders, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Authorization", smpHeaders, StringComparison.OrdinalIgnoreCase);
+
+        var commerce = new HttpRequestMessage(HttpMethod.Options, "/api/v1/platform/identity/login");
+        commerce.Headers.Add("Origin", "http://127.0.0.1:5174");
+        commerce.Headers.Add("Access-Control-Request-Method", "POST");
+        commerce.Headers.Add("Access-Control-Request-Headers", "content-type");
+        var commerceResponse = await client.SendAsync(commerce);
+        Assert.Equal(HttpStatusCode.NoContent, commerceResponse.StatusCode);
+        Assert.Equal(new[] { "http://127.0.0.1:5174" }, commerceResponse.Headers.GetValues("Access-Control-Allow-Origin").ToArray());
+        Assert.Contains("POST", commerceResponse.Headers.GetValues("Access-Control-Allow-Methods").Single(), StringComparison.OrdinalIgnoreCase);
+
+        var management = new HttpRequestMessage(HttpMethod.Options, "/api/v1/platform/management/plugins");
+        management.Headers.Add("Origin", "http://127.0.0.1:5178");
+        management.Headers.Add("Access-Control-Request-Method", "GET");
+        management.Headers.Add("Access-Control-Request-Headers", "authorization");
+        var managementResponse = await client.SendAsync(management);
+        Assert.Equal(HttpStatusCode.NoContent, managementResponse.StatusCode);
+        Assert.Equal(new[] { "http://127.0.0.1:5178" }, managementResponse.Headers.GetValues("Access-Control-Allow-Origin").ToArray());
+        Assert.Contains("Authorization", managementResponse.Headers.GetValues("Access-Control-Allow-Headers").Single(), StringComparison.OrdinalIgnoreCase);
+
+        var catalogue = new HttpRequestMessage(HttpMethod.Options, "/api/v1/platform/catalogue/plugins");
+        catalogue.Headers.Add("Origin", "http://127.0.0.1:5178");
+        catalogue.Headers.Add("Access-Control-Request-Method", "GET");
+        catalogue.Headers.Add("Access-Control-Request-Headers", "authorization");
+        var catalogueResponse = await client.SendAsync(catalogue);
+        Assert.Equal(HttpStatusCode.NoContent, catalogueResponse.StatusCode);
+        Assert.Equal(new[] { "http://127.0.0.1:5178" }, catalogueResponse.Headers.GetValues("Access-Control-Allow-Origin").ToArray());
+        Assert.Contains("GET", catalogueResponse.Headers.GetValues("Access-Control-Allow-Methods").Single(), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Authorization", catalogueResponse.Headers.GetValues("Access-Control-Allow-Headers").Single(), StringComparison.OrdinalIgnoreCase);
+
+        var denied = new HttpRequestMessage(HttpMethod.Options, "/api/v1/platform/identity/smp/session");
+        denied.Headers.Add("Origin", "http://evil.example");
+        denied.Headers.Add("Access-Control-Request-Method", "GET");
+        var deniedResponse = await client.SendAsync(denied);
+        Assert.False(deniedResponse.Headers.Contains("Access-Control-Allow-Origin"));
     }
 
     [Fact]

@@ -83,7 +83,7 @@ describe("Label", () => {
     const input = screen.getByRole("textbox", { name: "Locked" }) as HTMLInputElement;
     expect(label?.getAttribute("for")).toBe("locked");
     expect(label?.getAttribute("data-disabled")).toBe("true");
-    expect(label?.className).toContain("opacity-50");
+    expect(label?.className).toContain("cursor-not-allowed");
     expect(input.disabled).toBe(true);
   });
 });
@@ -380,7 +380,7 @@ describe("Form presentation with controls", () => {
     expect(admin?.textContent).toContain("Admin name");
     expect(cms?.textContent).toContain("CMS name");
     expect(admin?.querySelector("label")?.className).toContain("text-inherit");
-    expect(admin?.querySelector("input")?.className).toContain("border-input");
+    expect(admin?.querySelector("input")?.className).toContain("border-solid");
     expect(cms?.querySelector("input")?.className).toContain("focus-visible:ring-2");
   });
 

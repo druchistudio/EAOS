@@ -7,16 +7,23 @@
   "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./treatment": "./src/treatment/index.ts"
+    "./treatment": "./src/treatment/index.ts",
+    "./layout": "./src/layout-templates.ts",
+    "./pagination": "./src/data-table-pagination.tsx",
+    "./navigation": "./src/navigation.tsx",
+    "./runtime": "./src/runtime.ts"
   },
   "dependencies": {
     "@eaos/design-tokens": "workspace:*",
-    "@tanstack/react-table": "9.3.1"
+    "@tanstack/react-table": "9.3.1",
+    "react-dom": "19.3.1"
   },
   "peerDependencies": {
-    "react": "^19.0.0"
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@types/react": "^19.0.0"
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "19.3.0"
   }
 }

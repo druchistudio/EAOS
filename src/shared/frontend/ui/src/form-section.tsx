@@ -1,4 +1,4 @@
-import React, { useId, type ReactNode } from "react";
+import React, { useId, useState, type ReactNode } from "react";
 import { composeClassNames, sectionDescriptionTextStyle, sectionHeaderTextStyle } from "./form-control";
 
 const headings = {
@@ -17,25 +17,84 @@ export interface FormSectionProps {
   headingLevel?: keyof typeof headings;
   className?: string;
   children?: ReactNode;
+  /** When true, the title bar toggles the section body. */
+  collapsible?: boolean;
+  defaultExpanded?: boolean;
+  expanded?: boolean;
+  onExpandedChange?: (expanded: boolean) => void;
+  /** Marks a collapsed section that still contains invalid fields. */
+  invalid?: boolean;
 }
 
-export function FormSection({ id, title, description, headingLevel = 2, className, children }: FormSectionProps) {
+export function FormSection({
+  id,
+  title,
+  description,
+  headingLevel = 2,
+  className,
+  children,
+  collapsible = false,
+  defaultExpanded = true,
+  expanded,
+  onExpandedChange,
+  invalid = false
+}: FormSectionProps) {
   const generatedId = useId();
   const baseId = id ?? generatedId;
   const headingId = `${baseId}-title`;
   const descriptionId = description != null && description !== false && description !== "" ? `${baseId}-description` : undefined;
+  const [uncontrolledExpanded, setUncontrolledExpanded] = useState(defaultExpanded);
+  const isExpanded = expanded ?? uncontrolledExpanded;
   const Heading = headings[headingLevel];
+
+  function toggle() {
+    const next = !isExpanded;
+    if (expanded === undefined) setUncontrolledExpanded(next);
+    onExpandedChange?.(next);
+  }
+
   return (
-    <section id={id} aria-labelledby={headingId} className={composeClassNames("grid min-w-0 max-w-full gap-2", className)}>
-      <Heading id={headingId} className="m-0 font-semibold text-inherit" style={sectionHeaderTextStyle}>
-        {title}
-      </Heading>
-      {descriptionId !== undefined ? (
+    <section
+      id={id}
+      aria-labelledby={headingId}
+      data-expanded={collapsible ? String(isExpanded) : undefined}
+      data-invalid={invalid ? "true" : undefined}
+      className={composeClassNames("grid min-w-0 max-w-full gap-2", className)}
+    >
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 8,
+          minHeight: 36,
+          padding: "4px 8px",
+          borderRadius: 6,
+          background: "var(--color-secondary, #e8eef6)",
+          color: "var(--color-secondary-foreground, #243044)"
+        }}
+      >
+        <Heading id={headingId} className="m-0 min-w-0 flex-1 font-semibold" style={{ ...sectionHeaderTextStyle, color: "inherit" }}>
+          {collapsible ? (
+            <button
+              type="button"
+              aria-expanded={isExpanded}
+              aria-controls={`${baseId}-body`}
+              onClick={toggle}
+              style={{ display: "inline-flex", alignItems: "center", gap: 8, width: "100%", margin: 0, padding: 0, border: 0, background: "transparent", color: "inherit", font: "inherit", textAlign: "left", cursor: "pointer" }}
+            >
+              <span aria-hidden="true">{isExpanded ? "▾" : "▸"}</span>
+              {title}
+            </button>
+          ) : title}
+        </Heading>
+        {invalid ? <span role="status">Contains invalid fields</span> : null}
+      </div>
+      {descriptionId !== undefined && (!collapsible || isExpanded) ? (
         <p id={descriptionId} className="m-0 max-w-full text-inherit" style={sectionDescriptionTextStyle}>
           {description}
         </p>
       ) : null}
-      {children}
+      {!collapsible || isExpanded ? <div id={`${baseId}-body`}>{children}</div> : null}
     </section>
   );
 }

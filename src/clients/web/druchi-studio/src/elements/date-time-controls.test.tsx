@@ -63,7 +63,7 @@ describe("DatePicker", () => {
     expect(input.getAttribute("min")).toBe("2026-01-01");
     expect(input.getAttribute("max")).toBe("2026-12-31");
     expect(input.className).toContain("caller-date");
-    expect(input.className).toContain("border-input");
+    expect(input.className).toContain("border-solid");
     changeValue(input, "2026-06-15");
     expect(seen).toEqual(["2026-06-15"]);
     expect(input.value).toBe("2026-06-15");
@@ -340,7 +340,7 @@ describe("date and time themes", () => {
     const cms = document.querySelector('[data-theme="cms"]');
     expect(admin).not.toBe(cms);
     expect((admin?.querySelector("input") as HTMLInputElement | null)?.value).toBe("2026-06-15");
-    expect(admin?.querySelector("input")?.className).toContain("border-input");
+    expect(admin?.querySelector("input")?.className).toContain("border-solid");
     expect(cms?.querySelector("input")?.className).toContain("focus-visible:ring-2");
   });
 });

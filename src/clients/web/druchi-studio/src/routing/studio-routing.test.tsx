@@ -75,7 +75,8 @@ describe("studio route restoration", () => {
     ["/models", "Models"],
     ["/metadata", "Metadata"],
     ["/preview", "Preview"],
-    ["/components", "Button Preview"]
+    ["/components", "Button Preview"],
+    ["/payments", "Payment verification"]
   ])("initializes %s on its own page", async (path, heading) => {
     installFetch();
     openAt(path);
@@ -109,6 +110,7 @@ describe("studio route restoration", () => {
     expect(await screen.findByRole("heading", { name: "Theme Designer" })).toBeTruthy();
     expect(window.location.pathname).toBe("/theme-builder");
 
+    await user.click(screen.getByRole("button", { name: "PLATFORM" }));
     await user.click(screen.getByRole("button", { name: "Applications" }));
     expect(await screen.findByRole("heading", { name: "Applications" })).toBeTruthy();
     expect(window.location.pathname).toBe("/applications");

@@ -296,6 +296,8 @@ export interface ComponentProfile {
     readonly outline: ButtonVariantTokens;
     readonly ghost: ButtonVariantTokens;
     readonly destructive: ButtonVariantTokens;
+    readonly success: ButtonVariantTokens;
+    readonly danger: ButtonVariantTokens;
   };
   readonly density: "compact" | "comfortable" | "spacious";
   readonly elevation: "flat" | "soft" | "raised" | "floating";

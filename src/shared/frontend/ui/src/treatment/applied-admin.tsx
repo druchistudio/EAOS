@@ -97,17 +97,21 @@ export function useAppliedAdminShell(): {
 export function ApplicationThemeRoot({
   document,
   className,
-  children
+  children,
+  style,
+  layoutTemplate
 }: {
   document: TreatmentDocument | null;
   className?: string;
   children: React.ReactNode;
+  style?: React.CSSProperties;
+  layoutTemplate?: string;
 }) {
   const shell = useMemo(() => resolveAdminShell(document), [document]);
   return (
     <AppliedAdminThemeProvider value={shell.value}>
       {shell.scope ? <TreatmentStyles /> : null}
-      <div className={className} data-vt-shell={shell.scope ?? undefined} data-vt-mode={shell.mode ?? undefined} style={shell.style}>
+      <div className={className} data-layout-template={layoutTemplate} data-vt-shell={shell.scope ?? undefined} data-vt-mode={shell.mode ?? undefined} style={{ ...shell.style, ...style }}>
         {children}
       </div>
     </AppliedAdminThemeProvider>

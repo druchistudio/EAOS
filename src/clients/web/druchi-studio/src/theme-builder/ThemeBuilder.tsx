@@ -10,7 +10,7 @@ import {
   type ThemeDefinition,
   type TypographyRoleId
 } from "@eaos/design-tokens";
-import { Button, Input, ThemeProvider } from "@eaos/ui";
+import { Button, DataTable, Input, ThemeProvider } from "@eaos/ui";
 import { createDefaultThemeDefinition, validateDefaultThemeDefinition } from "@eaos/ui/treatment";
 import { useOptionalAdminLayout } from "../layout/admin-layout-context";
 import { applyShadeFamily, generateShadeFamily, parseHex } from "./color";
@@ -264,7 +264,7 @@ export function ThemeBuilder() {
           <h1>Theme Designer</h1>
           <p>Customize your Admin application's visual identity.</p>
         </div>
-        <button className="primary" type="button" onClick={saveDraft}>Save theme</button>
+        <Button variant="success" type="button" onClick={saveDraft}>Save theme</Button>
       </header>
       <div className="theme-action-bar" aria-label="Theme management">
         <select id="theme-list" className="editor-control" aria-label="Select theme" value={theme.themeId} onChange={(event) => setActiveId(event.target.value)}>
@@ -274,7 +274,7 @@ export function ThemeBuilder() {
         <span className="theme-status">{theme.status}</span>
         <span className="editor-note">Id {theme.themeId}</span>
         <Button type="button" variant="secondary" onClick={() => { void addTheme(); }}>New Theme</Button>
-        <Button type="button" onClick={() => { void saveDraft(); }}>Save draft</Button>
+        <Button variant="success" type="button" onClick={() => { void saveDraft(); }}>Save draft</Button>
         <Button type="button" variant="secondary" onClick={() => { void copyTheme(); }}>Clone</Button>
         <Button type="button" variant="outline" disabled={!deleteAllowed} title={deleteReason} onClick={() => { void deleteTheme(); }}>Delete</Button>
         {deleteAllowed ? null : <span className="editor-note" data-delete-block="true">{deleteReason}</span>}
@@ -702,29 +702,39 @@ function ValidationPanel({ theme, validation }: { theme: ThemeDraft; validation:
       <p className="editor-note">{validation.ok ? "No blocking errors." : "Blocking errors must be fixed before a future publish."}</p>
       <ul className="editor-issue">{blocking.map((issue) => <li key={`${issue.path}:${issue.code}`}>{issue.code}: {issue.message}</li>)}</ul>
       <ul className="editor-warning">{warnings.map((issue) => <li key={`${issue.path}:${issue.code}`}>Warning {issue.code}: {issue.message}</li>)}</ul>
-      <table>
-        <caption>Contrast calculator for this profile. This is not a WCAG conformance claim.</caption>
-        <thead><tr><th>Profile</th><th>Pair</th><th>Foreground</th><th>Background</th><th>Ratio</th><th>Normal text 4.5:1</th><th>Large text 3:1</th><th>Suggestion</th></tr></thead>
-        <tbody>
-          {(["light", "dark"] as const).flatMap((profile) => contrastPairs.map((pair) => {
-            const appearance = theme.appearances[profile];
-            const [foreground, background] = pair.read(appearance);
-            const result = contrastRatio(foreground ?? "", background ?? "");
-            return (
-              <tr key={`${profile}:${pair.name}`}>
-                <td>{profile}</td>
-                <td>{pair.name}</td>
-                <td>{foreground ?? "Unresolved"}</td>
-                <td>{background ?? "Unresolved"}</td>
-                <td>{result ? result.ratio : "Unresolved"}</td>
-                <td>{result?.normalText ?? "Unresolved"}</td>
-                <td>{result?.largeText ?? "Unresolved"}</td>
-                <td>{result?.recommendation ?? "Resolve both colors before judging contrast. Hover, disabled, and alpha overlay states are not in this table."}</td>
-              </tr>
-            );
-          }))}
-        </tbody>
-      </table>
+      <p>Contrast calculator for this profile. This is not a WCAG conformance claim.</p>
+      <DataTable
+        label="Contrast calculator"
+        enableGlobalFilter={false}
+        showPagination={false}
+        data={(["light", "dark"] as const).flatMap((profile) => contrastPairs.map((pair) => {
+          const appearance = theme.appearances[profile];
+          const [foreground, background] = pair.read(appearance);
+          const result = contrastRatio(foreground ?? "", background ?? "");
+          return {
+            id: `${profile}:${pair.name}`,
+            profile,
+            pair: pair.name,
+            foreground: foreground ?? "Unresolved",
+            background: background ?? "Unresolved",
+            ratio: result ? result.ratio : "Unresolved",
+            normalText: result?.normalText ?? "Unresolved",
+            largeText: result?.largeText ?? "Unresolved",
+            suggestion: result?.recommendation ?? "Resolve both colors before judging contrast. Hover, disabled, and alpha overlay states are not in this table."
+          };
+        }))}
+        getRowId={(row) => row.id}
+        columns={[
+          { id: "profile", header: "Profile", accessor: (row) => row.profile },
+          { id: "pair", header: "Pair", accessor: (row) => row.pair },
+          { id: "foreground", header: "Foreground", accessor: (row) => row.foreground },
+          { id: "background", header: "Background", accessor: (row) => row.background },
+          { id: "ratio", header: "Ratio", accessor: (row) => row.ratio },
+          { id: "normal", header: "Normal text 4.5:1", accessor: (row) => row.normalText },
+          { id: "large", header: "Large text 3:1", accessor: (row) => row.largeText },
+          { id: "suggestion", header: "Suggestion", accessor: (row) => row.suggestion }
+        ]}
+      />
     </div>
   );
 }

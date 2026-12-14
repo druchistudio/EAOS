@@ -1,12 +1,15 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { isTypographyScale } from "@eaos/design-tokens";
+import { createLayoutTemplateClient, layoutTemplateById, layoutTemplateScopeId, shellNavigationPlacement, type AdminLayoutTemplateId, type StoredLayoutTemplate } from "@eaos/ui/layout";
+import { NavigationMenu, type NavigationItem } from "@eaos/ui/navigation";
 import { ThemeProvider } from "@eaos/ui";
+import { ApplicationRuntimeHost, registrationByCode } from "@eaos/ui/runtime";
 import { AdminInfoPanel } from "./AdminInfoPanel";
-import { AdminSidebar } from "./AdminSidebar";
-import { AdminStatusBar } from "./AdminStatusBar";
-import { AdminTopBar } from "./AdminTopBar";
 import {
+  getRegisteredStatusItems,
   readAdminLayoutPreferences,
+  STUDIO_RELEASE,
+  subscribeStatusItems,
   typographyLabel,
   writeAdminLayoutPreferences,
   type AdminLayoutPreferences,
@@ -24,7 +27,7 @@ import {
   withRuntimeTypographyScale,
   type RuntimeAppearanceMode
 } from "./runtime-theme";
-import { AdminLayoutProvider, type AdminNavGroup } from "./admin-layout-context";
+import { AdminLayoutProvider, useAdminLayout, type AdminNavGroup } from "./admin-layout-context";
 import { useAdminThemeCatalogue } from "../theme-builder/theme-catalogue-state";
 import "./admin-layout.css";
 
@@ -39,6 +42,7 @@ export function AdminLayout({
   tokens,
   saved,
   quickActions,
+  onSignOut,
   children
 }: {
   section: string;
@@ -47,9 +51,16 @@ export function AdminLayout({
   tokens: StudioThemeTokens;
   saved: boolean;
   quickActions: readonly QuickAction[];
+  onSignOut?: () => void;
   children: ReactNode;
 }) {
   const [preferences, setPreferences] = useState<AdminLayoutPreferences>(readAdminLayoutPreferences);
+  const [draftTemplateId, setDraftTemplateId] = useState<AdminLayoutTemplateId | null>(null);
+  const [layoutTemplateMessage, setLayoutTemplateMessage] = useState<string | null>(null);
+  const storedTemplate = useRef<StoredLayoutTemplate | null>(null);
+  const templateRequest = useRef(0);
+  const draftTouched = useRef(false);
+  const activeTemplateId = draftTemplateId ?? preferences.layoutTemplateId;
   const themeCatalogue = useAdminThemeCatalogue();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [compact, setCompact] = useState(isCompactViewport);
@@ -61,6 +72,37 @@ export function AdminLayout({
   useEffect(() => {
     writeAdminLayoutPreferences(preferences);
   }, [preferences]);
+
+  useEffect(() => {
+    const baseUrl = import.meta.env.VITE_SAAS_MANAGEMENT_API_URL;
+    const scopeId = layoutTemplateScopeId(import.meta.env.VITE_EAOS_ENTRY === "smp" ? "smp" : "studio");
+    if (!baseUrl?.trim() || !scopeId) return;
+    const token = ++templateRequest.current;
+    const client = createLayoutTemplateClient(baseUrl);
+    let cancelled = false;
+    void client.load(scopeId).then((result) => {
+      if (cancelled || token !== templateRequest.current) return;
+      if (result.status === "ready") {
+        storedTemplate.current = result.stored;
+        const template = layoutTemplateById(result.stored.templateId);
+        if (!draftTouched.current) setDraftTemplateId(null);
+        setPreferences((current) => ({ ...current, layoutTemplateId: template.id }));
+        setLayoutTemplateMessage(null);
+        return;
+      }
+      if (result.status === "unavailable") {
+        setLayoutTemplateMessage(result.message);
+        return;
+      }
+      storedTemplate.current = null;
+      if (!draftTouched.current) setDraftTemplateId(null);
+      setPreferences((current) => ({ ...current, layoutTemplateId: "classic-sidebar" }));
+      setLayoutTemplateMessage(result.status === "invalid" ? "The stored layout template was not usable." : null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!themeCatalogue.online || !themeCatalogue.assignmentThemeKey) return;
@@ -146,6 +188,10 @@ export function AdminLayout({
       setMobileNavOpen(false);
     },
     infoOpen: preferences.infoPanelOpen,
+    infoPinned: preferences.infoPanelPinned,
+    toggleInfoPin() {
+      update({ infoPanelPinned: !preferences.infoPanelPinned });
+    },
     infoTab: preferences.infoPanelTab,
     setInfoTab(infoPanelTab: InfoPanelTab) {
       update({ infoPanelTab });
@@ -181,6 +227,41 @@ export function AdminLayout({
       if (!isTypographyScale(typographyScale)) return;
       update({ typographyScale, legacyTypographyId: null, typographyDiagnostic: null });
     },
+    layoutTemplateId: activeTemplateId,
+    publishedTemplateId: preferences.layoutTemplateId,
+    layoutTemplateMessage,
+    setLayoutTemplateId(layoutTemplateId: AdminLayoutTemplateId) {
+      const template = layoutTemplateById(layoutTemplateId);
+      draftTouched.current = true;
+      setDraftTemplateId(template.id);
+      setLayoutTemplateMessage(null);
+    },
+    revertLayoutTemplate() {
+      draftTouched.current = false;
+      setDraftTemplateId(null);
+      setLayoutTemplateMessage(null);
+    },
+    async publishLayoutTemplate(layoutTemplateId: AdminLayoutTemplateId) {
+      const baseUrl = import.meta.env.VITE_SAAS_MANAGEMENT_API_URL;
+      const scopeId = layoutTemplateScopeId(import.meta.env.VITE_EAOS_ENTRY === "smp" ? "smp" : "studio");
+      const template = layoutTemplateById(layoutTemplateId);
+      if (!baseUrl?.trim() || !scopeId) {
+        setLayoutTemplateMessage("Layout publishing needs the SaaS Management API.");
+        return;
+      }
+      const token = ++templateRequest.current;
+      try {
+        const saved = await createLayoutTemplateClient(baseUrl).save(scopeId, template.id, storedTemplate.current);
+        if (token !== templateRequest.current) return;
+        storedTemplate.current = saved;
+        draftTouched.current = false;
+        setDraftTemplateId(null);
+        update({ layoutTemplateId: template.id });
+        setLayoutTemplateMessage(null);
+      } catch {
+        setLayoutTemplateMessage("The layout template was not published.");
+      }
+    },
     tokens,
     saved,
     quickActions,
@@ -190,29 +271,103 @@ export function AdminLayout({
     themeCatalogue
   };
 
+  const smp = import.meta.env.VITE_EAOS_ENTRY === "smp";
   return (
     <ThemeProvider context="admin" mode="applied" appearance={profile}>
       <AdminLayoutProvider value={value}>
-        <div
-          className={`admin-layout ${mobileNavOpen ? "is-nav-open" : ""}`}
-          data-appearance={appearance}
-          data-runtime-mode={preferences.appearanceMode}
-          data-theme-definition={selectedTheme.id}
-          data-typography={String(preferences.typographyScale)}
-          style={shellStyle(profile) as CSSProperties}
+        <StudioShell
+          smp={smp}
+          onSignOut={onSignOut}
+          style={shellStyle(profile, appearance) as CSSProperties}
+          markers={{
+            "data-appearance": appearance,
+            "data-runtime-mode": preferences.appearanceMode,
+            "data-theme-definition": selectedTheme.id,
+            "data-typography": String(preferences.typographyScale)
+          }}
         >
-          <AdminTopBar />
-          <div className="admin-workspace">
-            {mobileNavOpen ? <button type="button" className="admin-backdrop" aria-label="Dismiss navigation" onClick={() => setMobileNavOpen(false)} /> : null}
-            <AdminSidebar />
-            <div className="admin-main" data-region="main">
-              <div className="content">{children}</div>
-            </div>
-            <AdminInfoPanel />
-          </div>
-          <AdminStatusBar />
-        </div>
+          {children}
+        </StudioShell>
       </AdminLayoutProvider>
     </ThemeProvider>
+  );
+}
+
+function StudioShell({
+  smp,
+  onSignOut,
+  style,
+  markers,
+  children
+}: {
+  smp: boolean;
+  onSignOut?: () => void;
+  style: CSSProperties;
+  markers: Record<string, string>;
+  children: ReactNode;
+}) {
+  const layout = useAdminLayout();
+  const registered = useSyncExternalStore(subscribeStatusItems, getRegisteredStatusItems, getRegisteredStatusItems);
+  const placement = shellNavigationPlacement(layout.layoutTemplateId);
+  const [railExpanded, setRailExpanded] = useState(false);
+  useEffect(() => { setRailExpanded(false); }, [layout.layoutTemplateId]);
+  const collapsed = placement === "rail" ? !railExpanded : layout.collapsed;
+  const iconRail = (placement === "rail" && !railExpanded && !layout.compact) || (placement === "sidebar" && layout.collapsed && !layout.compact);
+  return (
+    <ApplicationRuntimeHost
+      registration={registrationByCode(smp ? "smp" : "studio")}
+      templateId={layout.layoutTemplateId}
+      style={style}
+      markers={markers}
+      branding={{ mark: smp ? "S" : "D", title: smp ? "EAOS" : "DruChi", subtitle: smp ? "SMP" : "STUDIO" }}
+      breadcrumbs={[{ label: "EAOS" }, { label: layout.section }]}
+      workspace={{ mark: "E", title: "EAOS Workspace", subtitle: "Development" }}
+      profile={{ initials: "EA", name: "EAOS Admin", role: "Workspace owner" }}
+      onSignOut={onSignOut}
+      collapsed={collapsed}
+      compact={layout.compact}
+      navOpen={layout.mobileNavOpen}
+      onToggleNavigation={() => {
+        if (placement === "rail" && !layout.compact) setRailExpanded((current) => !current);
+        else layout.toggleNavigation();
+      }}
+      onDismissNavigation={layout.closeMobileNav}
+      infoOpen={layout.infoOpen}
+      infoPinned={layout.infoPinned}
+      onToggleInfo={layout.toggleInfo}
+      onToggleInfoPin={layout.toggleInfoPin}
+      onCloseInfo={layout.closeInfo}
+      infoToggleRef={layout.infoToggleRef}
+      infoCloseRef={layout.infoCloseRef}
+      navigation={
+        <NavigationMenu
+          accordion
+          showLabels={!iconRail}
+          forceExpanded={iconRail}
+          orientation={placement === "horizontal" ? "horizontal" : "vertical"}
+          activeId={layout.section}
+          groups={layout.groups.map((group) => ({
+            id: group.label,
+            label: group.label,
+            items: group.items.map((item) => ({ id: item.id, label: item.label, icon: item.icon }))
+          }))}
+          onSelect={(item: NavigationItem) => {
+            layout.onNavigate(item.id);
+            layout.closeMobileNav();
+          }}
+        />
+      }
+      panel={<AdminInfoPanel />}
+      footerItems={[
+        { id: "workspace", section: "left", label: smp ? "EAOS SMP" : "DruChi Studio" },
+        { id: "page", section: "left", label: layout.section },
+        { id: "environment", section: "middle", label: "Development" },
+        { id: "persistence", section: "right", label: layout.saved ? "Saved in this browser" : "Theme tokens are stored in this browser" },
+        { id: "version", section: "right", label: `v${STUDIO_RELEASE}` },
+        ...registered
+      ]}
+    >
+      {children}
+    </ApplicationRuntimeHost>
   );
 }

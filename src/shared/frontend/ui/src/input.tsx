@@ -7,6 +7,7 @@ import {
   ariaInvalid,
   composeClassNames,
   controlRingStyle,
+  controlSurfaceStyle,
   inputTextStyle,
   isMarkedInvalid,
   joinIds,
@@ -30,6 +31,8 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   describedBy?: string;
   /** Mirrors `FieldState.pending` for a later message. This control does not validate. */
   pending?: boolean;
+  /** Draws the success border. This control does not validate. */
+  success?: boolean;
   treatment?: TreatmentDefinition | null;
   treatmentMode?: TreatmentMode;
   treatmentViewport?: TreatmentViewport;
@@ -44,6 +47,7 @@ export function Input({
   invalid,
   describedBy,
   pending = false,
+  success = false,
   treatment = null,
   treatmentMode = "light",
   treatmentViewport = "regular",
@@ -67,13 +71,15 @@ export function Input({
       name={name ?? binding?.name}
       value={textFromBinding(binding, value)}
       data-invalid={isMarkedInvalid(invalid, suppliedInvalid) ? "true" : undefined}
+      data-success={success ? "true" : undefined}
+      data-readonly={props.readOnly ? "true" : undefined}
       data-pending={pending ? "true" : undefined}
       data-vt={rendered?.scope}
       aria-invalid={ariaInvalid(invalid, suppliedInvalid)}
       aria-describedby={joinIds(describedBy, suppliedDescribedBy)}
       aria-busy={pending ? true : suppliedBusy}
       className={composeClassNames(textControlClass, className)}
-      style={{ ...inputTextStyle, ...controlRingStyle, ...(rendered ? treatmentStyle(rendered.variables) : {}), ...style }}
+      style={{ ...inputTextStyle, ...controlSurfaceStyle, ...controlRingStyle, ...(rendered ? treatmentStyle(rendered.variables) : {}), ...style }}
       onChange={(event) => {
         const next = event.currentTarget.value;
         onValueChange?.(next);

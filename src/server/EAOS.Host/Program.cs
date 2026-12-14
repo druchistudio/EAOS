@@ -4,6 +4,7 @@ using EAOS.Contracts.AppConfiguration;
 using EAOS.Contracts.ApplicationContext;
 using EAOS.Host.ApplicationContext;
 using EAOS.Host.PlatformAuthoring;
+using EAOS.Host.PlatformFoundation;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.Extensions.Configuration;
 
@@ -34,14 +35,45 @@ builder.Services.AddSingleton(serviceProvider => new PlatformAuthoringService(
     serviceProvider.GetRequiredService<AuthoringDraftStore>(),
     serviceProvider.GetRequiredService<PluginCatalogueStore>()));
 builder.Services.AddProblemDetails();
+var foundationDirectory = builder.Configuration["PlatformFoundation:Directory"];
+if (string.IsNullOrWhiteSpace(foundationDirectory))
+    foundationDirectory = Path.Combine(builder.Environment.ContentRootPath, "data", "platform-foundation");
+var identity = builder.Configuration.GetSection(IdentityProviderOptions.SectionName).Get<IdentityProviderOptions>() ?? new IdentityProviderOptions();
+builder.Services.AddSingleton(identity);
+builder.Services.AddSingleton<IIdentityProvider>(new OidcIdentityProvider(identity));
+var trustedProxies = builder.Configuration.GetSection("PlatformFoundation:TrustedProxies").Get<string[]>() ?? [];
+var tenantDatabases = TenantDatabaseOptions.From(builder.Configuration);
+builder.Services.AddSingleton(tenantDatabases);
+builder.Services.AddSingleton(IdentityTokenOptions.From(builder.Configuration));
+builder.Services.AddSingleton(IdentityLockoutOptions.From(builder.Configuration));
+IdentityProductionConfiguration.Require(builder.Environment.IsDevelopment(), builder.Configuration);
+builder.Services.AddSingleton<IPasswordRecoveryDelivery, UnconfiguredPasswordRecovery>();
+builder.Services.AddScoped(_ => new IdentityApplicationService(tenantDatabases));
+builder.Services.AddScoped(serviceProvider => new IdentityAuthenticationService(
+    tenantDatabases,
+    serviceProvider.GetRequiredService<IdentityTokenOptions>(),
+    serviceProvider.GetRequiredService<IPasswordRecoveryDelivery>(),
+    serviceProvider.GetRequiredService<IdentityLockoutOptions>()));
+builder.Services.AddScoped(_ => new IdentityBoundaryResolver(tenantDatabases));
+builder.Services.AddSingleton(new OnboardingService(
+    foundationDirectory,
+    TenantDatabaseOptions.From(builder.Configuration),
+    PaymentVerificationOptions.From(builder.Configuration),
+    new AuthorizationOptions { DevelopmentIdentity = builder.Environment.IsDevelopment(), AllowDevelopmentSigningKey = builder.Environment.IsDevelopment() },
+    identity,
+    trustedProxies,
+    builder.Configuration.GetValue("PlatformFoundation:AuditEnabled", false)));
 const string tenantCorsPolicy = "TenantApplicationDevelopment";
 const string studioCorsPolicy = "StudioAuthoringDevelopment";
+const string onboardingCorsPolicy = "TenantOnboardingDevelopment";
+const string identityCorsPolicy = "PlatformIdentityDevelopment";
 var developmentOrigins = builder.Environment.IsDevelopment()
     ? builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()?.Where(origin => !string.IsNullOrWhiteSpace(origin)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray() ?? []
     : [];
 var studioOrigins = builder.Environment.IsDevelopment()
     ? builder.Configuration.GetSection("Cors:StudioOrigins").Get<string[]>()?.Where(origin => !string.IsNullOrWhiteSpace(origin)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray() ?? []
     : [];
+var identityOrigins = developmentOrigins.Concat(studioOrigins).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 if (developmentOrigins.Length > 0 || studioOrigins.Length > 0)
 {
     builder.Services.AddCors(options =>
@@ -51,7 +83,12 @@ if (developmentOrigins.Length > 0 || studioOrigins.Length > 0)
             options.AddPolicy(tenantCorsPolicy, policy => policy
                 .WithOrigins(developmentOrigins)
                 .WithMethods("GET", "OPTIONS")
-                .WithHeaders("Accept", "Content-Type", "X-Correlation-Id")
+                .WithHeaders("Accept", "Content-Type", "Authorization", "X-EAOS-Development-User", "X-Correlation-Id")
+                .WithExposedHeaders("X-Correlation-Id"));
+            options.AddPolicy(onboardingCorsPolicy, policy => policy
+                .WithOrigins(developmentOrigins)
+                .WithMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
+                .WithHeaders("Accept", "Content-Type", "Authorization", "X-EAOS-Development-User", "X-Correlation-Id")
                 .WithExposedHeaders("X-Correlation-Id"));
         }
 
@@ -60,7 +97,16 @@ if (developmentOrigins.Length > 0 || studioOrigins.Length > 0)
             options.AddPolicy(studioCorsPolicy, policy => policy
                 .WithOrigins(studioOrigins)
                 .WithMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
-                .WithHeaders("Accept", "Content-Type", "X-Correlation-Id")
+                .WithHeaders("Accept", "Content-Type", "Authorization", "X-Correlation-Id", "X-EAOS-Platform-Actor", "X-EAOS-Platform-Permission")
+                .WithExposedHeaders("X-Correlation-Id"));
+        }
+
+        if (identityOrigins.Length > 0)
+        {
+            options.AddPolicy(identityCorsPolicy, policy => policy
+                .WithOrigins(identityOrigins)
+                .WithMethods("GET", "POST", "OPTIONS")
+                .WithHeaders("Accept", "Content-Type", "Authorization", "X-Correlation-Id")
                 .WithExposedHeaders("X-Correlation-Id"));
         }
     });
@@ -92,17 +138,33 @@ if (developmentOrigins.Length > 0 || studioOrigins.Length > 0)
             await next();
             if (origin.Length > 0
                 && studioOrigins.Length > 0
-                && context.Request.Path.StartsWithSegments("/api/v1/platform/authoring")
+                && (context.Request.Path.StartsWithSegments("/api/v1/platform/authoring")
+                    || context.Request.Path.StartsWithSegments("/api/v1/platform/catalogue")
+                    || context.Request.Path.StartsWithSegments("/api/v1/platform/payments")
+                    || context.Request.Path.StartsWithSegments("/api/v1/platform/management"))
                 && !context.Response.HasStarted
                 && !context.Response.Headers.ContainsKey("Access-Control-Allow-Origin"))
                 await ApplyCors(context, studioCorsPolicy);
             return;
         }
 
+        var onboarding = context.Request.Path.StartsWithSegments("/api/v1/platform/onboarding");
+        var commerce = context.Request.Path.StartsWithSegments("/api/v1/platform/commerce");
+        var runtime = context.Request.Path.StartsWithSegments("/api/v1/platform/runtime");
+        var access = context.Request.Path.StartsWithSegments("/api/v1/platform/access");
+        var entitlements = context.Request.Path.StartsWithSegments("/api/v1/platform/entitlements");
+        var identity = context.Request.Path.StartsWithSegments("/api/v1/platform/identity");
         var authoring = context.Request.Path.StartsWithSegments("/api/v1/platform/authoring");
-        var policyName = authoring
-            ? (studioOrigins.Length > 0 ? studioCorsPolicy : null)
-            : (developmentOrigins.Length > 0 ? tenantCorsPolicy : null);
+        var catalogue = context.Request.Path.StartsWithSegments("/api/v1/platform/catalogue");
+        var payments = context.Request.Path.StartsWithSegments("/api/v1/platform/payments");
+        var management = context.Request.Path.StartsWithSegments("/api/v1/platform/management");
+        var policyName = identity
+            ? (identityOrigins.Length > 0 ? identityCorsPolicy : null)
+            : onboarding || commerce || runtime || access || entitlements
+            ? (developmentOrigins.Length > 0 ? onboardingCorsPolicy : null)
+            : authoring || catalogue || payments || management
+                ? (studioOrigins.Length > 0 ? studioCorsPolicy : null)
+                : (developmentOrigins.Length > 0 ? tenantCorsPolicy : null);
         if (policyName == null)
         {
             await next();
@@ -140,6 +202,32 @@ if (developmentOrigins.Length > 0)
 
 app.MapDevelopmentApplicationContext(developmentOrigins.Length > 0 ? tenantCorsPolicy : null);
 app.MapPlatformAuthoring(studioOrigins.Length > 0 ? studioCorsPolicy : null);
+app.MapCatalogueModels(studioOrigins.Length > 0 ? studioCorsPolicy : null);
+app.MapPlatformOnboarding(developmentOrigins.Length > 0 ? onboardingCorsPolicy : null);
+app.MapPlatformIdentity(identityOrigins.Length > 0 ? identityCorsPolicy : null);
+app.MapPlatformCommerce(developmentOrigins.Length > 0 ? onboardingCorsPolicy : null);
+app.MapPlatformRuntime(developmentOrigins.Length > 0 ? onboardingCorsPolicy : null);
+app.MapPlatformAccess(developmentOrigins.Length > 0 ? onboardingCorsPolicy : null);
+app.MapEntitlementCatalogue(developmentOrigins.Length > 0 ? onboardingCorsPolicy : null);
+app.MapPlatformPayments(studioOrigins.Length > 0 ? studioCorsPolicy : null);
+app.MapPlatformManagement(studioOrigins.Length > 0 ? studioCorsPolicy : null);
+if (args.Contains("--seed-development-tenants"))
+{
+    if (!app.Environment.IsDevelopment())
+        throw new InvalidOperationException("Development tenant seed runs only in the Development environment.");
+    DevelopmentTenantSeed.Run(app.Services.GetRequiredService<OnboardingService>());
+    return;
+}
+
+if (args.Contains("--provision-development-identities"))
+{
+    var service = app.Services.GetRequiredService<OnboardingService>();
+    var databases = app.Services.GetRequiredService<TenantDatabaseOptions>();
+    foreach (var line in DevelopmentIdentityProvisioner.Run(app.Environment.IsDevelopment(), new TenantSqlDatabase(databases), databases.SmpIdentityDatabase, DevelopmentIdentityProvisioner.TargetsFrom(service)))
+        Console.WriteLine(line);
+    return;
+}
+
 app.Run();
 
 static async Task<bool> ApplyCors(HttpContext context, string policyName)

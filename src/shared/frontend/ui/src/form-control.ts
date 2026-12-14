@@ -45,15 +45,27 @@ export const buttonTextStyle: CSSProperties = {
   fontStyle: "var(--eaos-role-button-text-style, var(--eaos-button-text-style, normal))"
 };
 
-/** Text entry controls. Width follows the container. Focus uses the theme focus token. Type comes from `input-text`. */
+/**
+ * Text entry controls. The border uses muted foreground so the control is visible
+ * before focus. `#d5deea` on white is below the 3:1 boundary target, so the
+ * component border does not use that token as the resting stroke.
+ */
 export const textControlClass =
-  "box-border w-full min-w-0 max-w-full rounded-md border border-input bg-background px-3 py-2 text-inherit shadow-sm outline-none transition-colors placeholder:opacity-60 focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:outline aria-invalid:outline-2 aria-invalid:outline-offset-2";
+  "box-border w-full min-w-0 max-w-full rounded-md border border-solid px-3 py-2 shadow-sm outline-none transition-colors placeholder:text-[var(--color-placeholder-foreground,#475569)] placeholder:opacity-100 focus-visible:border-[var(--color-focus,#2563eb)] focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed read-only:bg-[var(--color-secondary,#e8eef6)] aria-invalid:border-[var(--color-danger,#dc2626)] data-[success=true]:border-[var(--color-success,#117335)]";
+
+export const controlSurfaceStyle: CSSProperties = {
+  border: "1px solid var(--color-muted-foreground, #334155)",
+  background: "var(--color-surface, #ffffff)",
+  color: "var(--color-foreground, #111111)",
+  borderRadius: "6px",
+  minHeight: "36px"
+};
 
 export const choiceControlClass =
-  "size-4 shrink-0 rounded border border-input bg-background text-primary accent-primary outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:outline aria-invalid:outline-2";
+  "size-4 shrink-0 rounded border border-solid border-[var(--color-muted-foreground,#334155)] bg-[var(--color-surface,#ffffff)] text-primary accent-primary outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed aria-invalid:outline aria-invalid:outline-2";
 
 export const switchControlClass =
-  "h-6 w-11 shrink-0 appearance-none rounded-full border border-input bg-background outline-none transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 checked:bg-primary disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:outline aria-invalid:outline-2";
+  "h-6 w-11 shrink-0 appearance-none rounded-full border border-solid border-[var(--color-muted-foreground,#334155)] bg-[var(--color-surface,#ffffff)] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 checked:bg-primary disabled:cursor-not-allowed aria-invalid:outline aria-invalid:outline-2";
 
 export const controlRingStyle = { "--tw-ring-color": "var(--color-focus, currentColor)" } as CSSProperties;
 

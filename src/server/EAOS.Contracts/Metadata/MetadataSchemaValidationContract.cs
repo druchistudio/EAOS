@@ -370,6 +370,7 @@ public static class MetadataSchemaValidator
             ValidateReference(definition, reference, byId, "entity.permissions", payloadRequired: false, diagnostics);
         if (entity.Workflow is not null)
             ValidateReference(definition, entity.Workflow, byId, "entity.workflow", payloadRequired: false, diagnostics);
+        EntityFormPresentationValidator.Validate(entity.FormPresentation, scope, diagnostics);
     }
 
     private static void ValidateField(

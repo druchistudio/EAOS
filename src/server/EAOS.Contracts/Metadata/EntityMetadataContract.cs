@@ -36,5 +36,11 @@ public sealed class EntityPayload
 
     public IReadOnlyList<string>? PresentationDeclarations { get; set; }
 
+    /// <summary>
+    /// Optional Create/Edit/View presentation. Omitted values keep popup behaviour.
+    /// This is not an authorization grant.
+    /// </summary>
+    public EntityFormPresentationMetadata? FormPresentation { get; set; }
+
     public MetadataReference? Workflow { get; set; }
 }

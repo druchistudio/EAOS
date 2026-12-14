@@ -1,4 +1,5 @@
-import { resolveThemeColor, type ThemeAppearanceProfile, type ThemeColor, type ThemeDefinition } from "@eaos/design-tokens";
+import type { ThemeAppearanceProfile, ThemeDefinition } from "@eaos/design-tokens";
+import { adminShellStyle } from "@eaos/ui/runtime";
 import { createDefaultThemeDefinition } from "@eaos/ui/treatment";
 import { cloneTheme, withReadableDarkProfile } from "../theme-builder/theme-edits";
 
@@ -50,29 +51,6 @@ export function withRuntimeTypographyScale(profile: ThemeAppearanceProfile, scal
   return { ...profile, typographyScale: scale };
 }
 
-export function shellStyle(profile: ThemeAppearanceProfile): Record<string, string> {
-  const paint = (color: ThemeColor) => resolveThemeColor(profile, color) ?? "transparent";
-  return {
-    "--color-foreground": paint(profile.semantic.foreground),
-    "--color-muted-foreground": paint(profile.semantic.mutedForeground),
-    "--color-border": paint(profile.semantic.border),
-    "--shell-topbar-bg": paint(profile.navigation.topBar.background),
-    "--shell-topbar-fg": paint(profile.navigation.topBar.foreground),
-    "--shell-topbar-border": paint(profile.navigation.topBar.border),
-    "--shell-sidebar-bg": paint(profile.navigation.sidebar.background),
-    "--shell-sidebar-fg": paint(profile.navigation.sidebar.foreground),
-    "--shell-sidebar-muted": paint(profile.navigation.sidebar.mutedText),
-    "--shell-sidebar-selected-bg": paint(profile.navigation.sidebar.selectedBackground),
-    "--shell-sidebar-selected-fg": paint(profile.navigation.sidebar.selectedForeground),
-    "--shell-panel-bg": paint(profile.navigation.rightPanel.background),
-    "--shell-panel-fg": paint(profile.navigation.rightPanel.foreground),
-    "--shell-panel-border": paint(profile.navigation.rightPanel.border),
-    "--shell-tab-bg": paint(profile.navigation.rightPanelTabBar.background),
-    "--shell-tab-fg": paint(profile.navigation.rightPanelTabBar.unselectedForeground),
-    "--shell-tab-selected-bg": paint(profile.navigation.rightPanelSelectedTab.background),
-    "--shell-tab-selected-fg": paint(profile.navigation.rightPanelSelectedTab.foreground),
-    "--shell-footer-bg": paint(profile.navigation.footer.background),
-    "--shell-footer-fg": paint(profile.navigation.footer.foreground),
-    "--shell-footer-border": paint(profile.navigation.footer.border)
-  };
+export function shellStyle(profile: ThemeAppearanceProfile, appearance: "light" | "dark" = "light"): Record<string, string> {
+  return adminShellStyle(profile, appearance);
 }

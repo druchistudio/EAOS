@@ -36,7 +36,7 @@ describe("Forms preview", () => {
     for (const root of [admin, cms]) {
       const name = within(root).getByRole("textbox", { name: /Given name/ });
       expect(name.className).toContain("focus-visible:ring-2");
-      expect(name.className).toContain("aria-invalid:outline");
+      expect(name.className).toContain("aria-invalid:border");
       expect((name as HTMLInputElement).required).toBe(true);
       expect((within(root).getByLabelText("Locked reference") as HTMLInputElement).disabled).toBe(true);
       expect(within(root).getByText("Given name is clean and untouched.")).toBeTruthy();

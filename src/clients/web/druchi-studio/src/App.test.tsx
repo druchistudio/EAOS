@@ -45,10 +45,12 @@ describe("DruChi Studio shell", () => {
     expect(screen.queryByText("app.displayName")).toBeNull();
     expect(localStorage.getItem(configurationKey)).toBeNull();
 
+    await user.click(screen.getByRole("button", { name: "PLATFORM" }));
     await user.click(screen.getByRole("button", { name: "Components" }));
     expect(screen.getByRole("heading", { name: "Button Preview" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Forms Preview" })).toBeTruthy();
 
+    await user.click(screen.getByRole("button", { name: "WORKSPACE" }));
     await user.click(screen.getByRole("button", { name: "Theme Designer" }));
     expect(screen.getByRole("heading", { name: "Theme Designer" })).toBeTruthy();
     expect(screen.queryByText("Studio shell prototype tokens")).toBeNull();

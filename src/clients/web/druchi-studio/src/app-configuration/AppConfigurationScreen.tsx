@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ApiClientError, isRequestCancelled } from "@eaos/api-client";
 import { Plus, Search, Settings2 } from "lucide-react";
+import { Button, DataTable } from "@eaos/ui";
 import { StatusBanner } from "../components/StatusBanner";
 import {
   createStudioAppConfigurationApi,
@@ -287,22 +288,24 @@ function ConfigurationWorkspace({ api }: { api: AppConfigurationApi }) {
     <div className="table-panel" aria-busy={loading || refreshing}>
       {loading && <div className="empty" role="status">Loading configuration…</div>}
       {!loading && !listError && items.length === 0 && <div className="empty">{filtersActive ? "No configuration entries match your search." : "No platform configuration has been created yet."}{!filtersActive && <div><button className="primary" onClick={openCreate}>Add configuration</button></div>}</div>}
-      {!loading && items.length > 0 && <table>
-        <thead><tr><th>CONFIGURATION</th><th>SCOPE</th><th>TYPE</th><th>STATUS</th><th>VALUE</th><th></th></tr></thead>
-        <tbody>
-          {items.map(item => <tr key={item.id}>
-            <td><button className="config-link" onClick={() => void openDetails(item)}><span className="config-name">{item.label}</span><code>{item.key}</code>{item.description && <small>{item.description}</small>}</button></td>
-            <td><span className="scope-pill">{item.scopeType}{item.scopeId ? ` · ${item.scopeId}` : ""}</span></td>
-            <td><span className="type-label">{item.valueType}</span></td>
-            <td>{item.status}</td>
-            <td><div className="value-cell">{item.valueType === "Boolean" && !item.secretReferenceConfigured ? <span className={`toggle ${item.value === true ? "on" : ""}`}><i /></span> : displayConfigurationValue(item)}</div></td>
-            <td><div className="row-actions">
-              <button onClick={() => openEdit(item)} disabled={item.status !== "Active" || item.secretReferenceConfigured} title={item.secretReferenceConfigured ? "Secret references cannot be edited in this increment" : item.status !== "Active" ? "Deprecated configuration cannot be edited" : "Edit"} aria-label={`Edit ${item.label}`}><Settings2 size={15} /></button>
-              <button onClick={() => { setDeprecateConflict(false); setDeprecateTarget(item); }} disabled={item.status !== "Active"} title={item.status === "Deprecated" ? "This configuration is already deprecated" : "Deprecate"} aria-label={`Deprecate ${item.label}`}>Deprecate</button>
-            </div></td>
-          </tr>)}
-        </tbody>
-      </table>}
+      {!loading && items.length > 0 && <DataTable
+        label="Platform configuration"
+        data={items}
+        getRowId={(item) => item.id}
+        enableGlobalFilter={false}
+        showPagination={false}
+        columns={[
+          { id: "configuration", header: "Configuration", accessor: (item) => item.label, cell: ({ row }) => <button className="config-link" type="button" onClick={() => void openDetails(row)}><span className="config-name">{row.label}</span><code>{row.key}</code>{row.description && <small>{row.description}</small>}</button> },
+          { id: "scope", header: "Scope", accessor: (item) => item.scopeType, cell: ({ row }) => <span className="scope-pill">{row.scopeType}{row.scopeId ? ` · ${row.scopeId}` : ""}</span> },
+          { id: "type", header: "Type", accessor: (item) => item.valueType, cell: ({ row }) => <span className="type-label">{row.valueType}</span> },
+          { id: "status", header: "Status", accessor: (item) => item.status },
+          { id: "value", header: "Value", cell: ({ row }) => <div className="value-cell">{row.valueType === "Boolean" && !row.secretReferenceConfigured ? <span className={`toggle ${row.value === true ? "on" : ""}`}><i /></span> : displayConfigurationValue(row)}</div> },
+          { id: "actions", header: "Actions", cell: ({ row }) => <div className="row-actions">
+            <Button type="button" variant="outline" size="sm" onClick={() => openEdit(row)} disabled={row.status !== "Active" || row.secretReferenceConfigured} title={row.secretReferenceConfigured ? "Secret references cannot be edited in this increment" : row.status !== "Active" ? "Deprecated configuration cannot be edited" : "Edit"} aria-label={`Edit ${row.label}`}><Settings2 size={15} /></Button>
+            <Button type="button" action="delete" size="sm" onClick={() => { setDeprecateConflict(false); setDeprecateTarget(row); }} disabled={row.status !== "Active"} title={row.status === "Deprecated" ? "This configuration is already deprecated" : "Deprecate"} aria-label={`Deprecate ${row.label}`}>Deprecate</Button>
+          </div> }
+        ]}
+      />}
     </div>
     <div className="pager">
       <button className="secondary" type="button" onClick={() => setPage(current => Math.max(1, current - 1))} disabled={page <= 1 || loading}>Previous</button>
@@ -395,8 +398,8 @@ function ConfigurationDialog({ editing, form, setForm, fieldErrors, conflict, su
       <Field label="Category" name="category" error={errorFor(fieldErrors, "category")}><input id="config-category" value={form.category} onChange={event => update("category", event.target.value)} /></Field>
     </div>
     <div className="modal-actions">
-      <button className="secondary" type="button" onClick={onClose} disabled={submitting}>Cancel</button>
-      <button className="primary" type="button" onClick={onSubmit} disabled={submitting || conflict || secretBlocked}>{submitting ? "Saving…" : "Save configuration"}</button>
+      <Button variant="danger" type="button" onClick={onClose} disabled={submitting}>Cancel</Button>
+      <Button variant="success" type="button" onClick={onSubmit} disabled={submitting || conflict || secretBlocked}>{submitting ? "Saving…" : "Save configuration"}</Button>
     </div>
   </div></div>;
 }
@@ -408,7 +411,7 @@ function DeprecateDialog({ record, pending, conflict, onClose, onConfirm }: { re
     <div className="modal-head"><div><h2 id={titleId}>Deprecate {record.label}</h2><p>Key {record.key}. The record stays available for inspection and is not deleted.</p></div></div>
     {conflict && <p role="alert">This configuration changed elsewhere. Refresh the list before trying again.</p>}
     <div className="modal-actions">
-      <button className="secondary" type="button" onClick={onClose} disabled={pending}>Cancel</button>
+      <Button variant="danger" type="button" onClick={onClose} disabled={pending}>Cancel</Button>
       <button className="primary" type="button" onClick={onConfirm} disabled={pending}>{pending ? "Working…" : conflict ? "Refresh" : "Deprecate configuration"}</button>
     </div>
   </div></div>;

@@ -81,7 +81,7 @@ export function ThemeWorkspace() {
               </Select>
             </label>
             <div className="actions">
-              <Button>Save sample</Button>
+              <Button variant="success">Save sample</Button>
               <Button variant="secondary" type="button" onClick={() => setDialogOpen(true)}>Open dialog</Button>
               <Button variant="outline" type="button" onClick={() => setNotesOpen((open) => !open)}>{notesOpen ? "Close notes" : "Open notes"}</Button>
             </div>

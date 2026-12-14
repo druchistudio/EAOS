@@ -38,7 +38,9 @@ describe("DataTable foundation", () => {
     const table = screen.getByRole("table", { name: "People" });
     expect(table.className).toContain("border-collapse");
     expect(container.firstElementChild?.className).toContain("consumer-extra");
-    expect(container.firstElementChild?.className).toContain("overflow-x-auto");
+    expect(container.firstElementChild?.className).toContain("eaos-data-table");
+    expect(table.parentElement?.className).toContain("eaos-data-table-body");
+    expect(table.parentElement?.style.overflow).toBe("auto");
     expect(container.firstElementChild?.getAttribute("data-mode")).toBe("client");
     const body = table.querySelectorAll("tbody tr");
     expect(body).toHaveLength(2);
@@ -234,6 +236,9 @@ describe("DataTable global filter", () => {
         ]}
       />
     );
+    expect(screen.getByRole("columnheader", { name: "Name" }).getAttribute("data-sortable")).toBeNull();
+    expect(screen.getByRole("columnheader", { name: "Code" }).getAttribute("data-sortable")).toBe("true");
+    expect(screen.queryByRole("button", { name: "Name" })).toBeNull();
     await user.type(screen.getByRole("textbox", { name: "Search rows" }), "ada");
     expect(rowText().some((text) => text.includes("Ada"))).toBe(true);
     expect(rowText().some((text) => text.includes("Beryl"))).toBe(false);
@@ -299,7 +304,7 @@ describe("DataTable pagination", () => {
       />
     );
     expect(rowText()).toEqual(["Ada"]);
-    expect(screen.getByText("Page 1 of 3.")).toBeTruthy();
+    expect(screen.getByText("Showing 1–1 of 3 rows | Page 1 of 3")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Previous page" }).hasAttribute("disabled")).toBe(true);
     expect(screen.queryByRole("button", { name: "25" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Next page" }));
@@ -326,7 +331,8 @@ describe("DataTable pagination", () => {
     );
     expect(rowText().map((text) => text.includes("Ada") || text.includes("Beryl")).every(Boolean)).toBe(true);
     expect(rowText()).toHaveLength(2);
-    expect(screen.getByText("Page 1 of 4.")).toBeTruthy();
+    expect(screen.getByText("Showing 1–2 of 4 rows | Page 1 of 4")).toBeTruthy();
+    expect(screen.queryByText("Page 1 of 4.")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Next page" }));
     expect(onPaginationChange).toHaveBeenCalledWith({ page: 2, pageSize: 1 });
     expect(rowText()).toHaveLength(2);
@@ -344,6 +350,7 @@ describe("DataTable pagination", () => {
       />
     );
     expect(screen.getByText("Page 1.")).toBeTruthy();
+    expect(screen.queryByText("Page 1 of 1.")).toBeNull();
     expect(screen.getByRole("button", { name: "Next page" }).hasAttribute("disabled")).toBe(false);
   });
 
@@ -362,7 +369,7 @@ describe("DataTable pagination", () => {
       />
     );
     expect(rowText()).toEqual(["Beryl"]);
-    await user.click(screen.getByRole("button", { name: "2" }));
+    await user.selectOptions(screen.getByRole("combobox", { name: "Rows per page" }), "2");
     expect(onPaginationChange).toHaveBeenCalledWith({ page: 1, pageSize: 2 });
     expect(rowText()).toEqual(["Ada", "Beryl"]);
   });

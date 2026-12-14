@@ -21,10 +21,11 @@ function readEaosHostLaunchUrl(): string {
   }
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss()],
   define: {
-    __EAOS_HOST_LAUNCH_URL__: JSON.stringify(readEaosHostLaunchUrl())
+    __EAOS_HOST_LAUNCH_URL__: JSON.stringify(readEaosHostLaunchUrl()),
+    ...(mode === "smp" ? { "import.meta.env.VITE_EAOS_ENTRY": JSON.stringify("smp") } : {})
   },
   server: { port: 5173, strictPort: true },
   test: {
@@ -36,4 +37,4 @@ export default defineConfig({
       VITE_EAOS_HOST_URL: "http://host.test"
     }
   }
-});
+}));

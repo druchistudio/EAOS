@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { X } from "lucide-react";
+import { Button } from "@eaos/ui";
 import { useDialogBehavior } from "./dialogBehavior";
 
 export function confirmationMatches(expected: string, typed: string) {
@@ -57,9 +58,9 @@ export function DestructiveConfirmationDialog({
     <div className="modal workbench-modal destructive-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={warningId} ref={dialogRef}>
       <div className="destructive-dialog-title">
         <h2 id={titleId}>{title}</h2>
-        <button className="icon-btn" type="button" onClick={onCancel} aria-label={closeLabel}>
+        <Button action="close" size="sm" onClick={onCancel} aria-label={closeLabel} title={closeLabel}>
           <X size={16} aria-hidden="true" />
-        </button>
+        </Button>
       </div>
       <div className="destructive-dialog-body">
         <p id={warningId}>{warning}</p>
@@ -71,8 +72,8 @@ export function DestructiveConfirmationDialog({
             <input id={inputId} aria-label={inputLabel ?? instruction} placeholder={placeholder} value={typed} onChange={event => setTyped(event.target.value)} />
           </label>
           <div className="modal-actions">
-            <button className="secondary" type="button" onClick={onCancel}>{cancelLabel}</button>
-            <button className="danger" type="submit" disabled={busy || !confirmed}>{confirmLabel}</button>
+            <Button action="cancel" onClick={onCancel}>{cancelLabel}</Button>
+            <Button action="delete" type="submit" disabled={busy || !confirmed}>{confirmLabel}</Button>
           </div>
         </form>
       </div>

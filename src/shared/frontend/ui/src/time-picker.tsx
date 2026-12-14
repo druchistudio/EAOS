@@ -4,6 +4,7 @@ import {
   ariaInvalid,
   composeClassNames,
   controlRingStyle,
+  controlSurfaceStyle,
   inputTextStyle,
   isMarkedInvalid,
   joinIds,
@@ -56,7 +57,7 @@ export function TimePicker({
       aria-describedby={joinIds(describedBy, suppliedDescribedBy)}
       aria-busy={pending ? true : suppliedBusy}
       className={composeClassNames(textControlClass, className)}
-      style={{ ...inputTextStyle, ...controlRingStyle, ...style }}
+      style={{ ...inputTextStyle, ...controlSurfaceStyle, ...controlRingStyle, ...style }}
       onChange={(event) => {
         const next = event.currentTarget.value;
         onValueChange?.(next);

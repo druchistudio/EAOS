@@ -194,6 +194,7 @@ describe("Form public types", () => {
       "RadioGroup",
       "RequiredIndicator",
       "Select",
+      "Slider",
       "Switch",
       "Textarea",
       "ThemeProvider",

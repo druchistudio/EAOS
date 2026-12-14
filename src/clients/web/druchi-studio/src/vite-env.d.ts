@@ -3,6 +3,7 @@
 interface ImportMetaEnv {
   readonly VITE_SAAS_MANAGEMENT_API_URL?: string;
   readonly VITE_EAOS_HOST_URL?: string;
+  readonly VITE_EAOS_ENTRY?: "studio" | "smp";
 }
 
 interface ImportMeta {

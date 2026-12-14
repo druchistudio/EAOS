@@ -1,4 +1,5 @@
 import { createContext, useContext, type ReactNode, type RefObject } from "react";
+import type { AdminLayoutTemplateId } from "@eaos/ui/layout";
 import type { AdminThemeId, InfoPanelTab, QuickAction, StudioThemeTokens } from "./admin-preferences";
 import type { RuntimeAppearanceMode } from "./runtime-theme";
 import type { AdminThemeCatalogue } from "../theme-builder/theme-catalogue-state";
@@ -24,6 +25,8 @@ export interface AdminLayoutContextValue {
   toggleNavigation: () => void;
   closeMobileNav: () => void;
   infoOpen: boolean;
+  infoPinned: boolean;
+  toggleInfoPin: () => void;
   infoTab: InfoPanelTab;
   setInfoTab: (tab: InfoPanelTab) => void;
   toggleInfo: () => void;
@@ -38,6 +41,12 @@ export interface AdminLayoutContextValue {
   setThemeDefinitionId: (id: string) => void;
   typographyScale: number;
   setTypographyScale: (typographyScale: number) => void;
+  layoutTemplateId: AdminLayoutTemplateId;
+  publishedTemplateId: AdminLayoutTemplateId;
+  setLayoutTemplateId: (layoutTemplateId: AdminLayoutTemplateId) => void;
+  revertLayoutTemplate: () => void;
+  publishLayoutTemplate: (layoutTemplateId: AdminLayoutTemplateId) => Promise<void>;
+  layoutTemplateMessage: string | null;
   tokens: StudioThemeTokens;
   saved: boolean;
   quickActions: readonly QuickAction[];

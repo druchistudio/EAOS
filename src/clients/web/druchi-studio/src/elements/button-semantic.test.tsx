@@ -15,7 +15,9 @@ describe("Button semantic color and button-text role", () => {
       default: ["var(--color-primary)", "var(--color-primary-foreground)"],
       secondary: ["var(--color-secondary)", "var(--color-secondary-foreground)"],
       outline: ["var(--color-background)", "inherit"],
-      ghost: ["transparent", "inherit"]
+      ghost: ["transparent", "inherit"],
+      success: ["var(--color-success)", "var(--color-success-foreground)"],
+      danger: ["var(--color-danger)", "var(--color-danger-foreground)"]
     } as const;
     for (const [variant, [background, foreground]] of Object.entries(expected)) {
       for (const size of ["sm", "md", "lg"] as const) {

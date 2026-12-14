@@ -170,22 +170,31 @@ describe("typography role consumption", () => {
   });
 
   it("keeps shell geometry independent of the typography scale", () => {
-    const cssPath = [
+    const shellPath = [
+      resolve(process.cwd(), "../../../shared/frontend/ui/src/universal-admin-shell.css"),
+      resolve(process.cwd(), "src/shared/frontend/ui/src/universal-admin-shell.css")
+    ].find((candidate) => existsSync(candidate));
+    const pagePath = [
       resolve(process.cwd(), "src/layout/admin-layout.css"),
       resolve(process.cwd(), "src/clients/web/druchi-studio/src/layout/admin-layout.css")
     ].find((candidate) => existsSync(candidate));
-    if (!cssPath) throw new Error("Missing admin-layout.css");
-    const css = readFileSync(cssPath, "utf8");
-    expect(css).toContain("flex: 0 0 48px");
-    expect(css).toContain("height: 48px");
-    expect(css).toContain("height: 32px");
-    expect(css).toContain("flex: 0 0 28px");
-    expect(css).toContain("height: 28px");
-    expect(css).toContain("width: 320px");
-    expect(css).toContain("var(--eaos-role-navigation-text-size");
-    expect(css).toContain("var(--eaos-role-placeholder-text-size");
-    expect(css).toContain("var(--eaos-role-section-description-text-size");
-    expect(css).not.toMatch(/width:\s*calc\([^)]*eaos-type-scale/);
-    expect(css).not.toMatch(/height:\s*calc\([^)]*eaos-type-scale/);
+    if (!shellPath || !pagePath) throw new Error("Missing shell or page CSS");
+    const shell = readFileSync(shellPath, "utf8");
+    const page = readFileSync(pagePath, "utf8");
+    expect(shell).toContain("flex: 0 0 48px");
+    expect(shell).toContain("height: 48px");
+    expect(shell).toContain("height: 32px");
+    expect(shell).toContain("flex: 0 0 28px");
+    expect(shell).toContain("height: 28px");
+    expect(shell).toContain("width: 320px");
+    expect(shell).toContain("100dvh");
+    expect(shell).toContain("var(--eaos-role-navigation-text-size");
+    expect(shell).toContain("var(--eaos-role-placeholder-text-size");
+    expect(page).toContain("var(--eaos-role-section-description-text-size");
+    expect(page).not.toContain("flex: 0 0 48px");
+    expect(shell).not.toMatch(/width:\s*calc\([^)]*eaos-type-scale/);
+    expect(shell).not.toMatch(/height:\s*calc\([^)]*eaos-type-scale/);
+    expect(page).not.toMatch(/width:\s*calc\([^)]*eaos-type-scale/);
+    expect(page).not.toMatch(/height:\s*calc\([^)]*eaos-type-scale/);
   });
 });

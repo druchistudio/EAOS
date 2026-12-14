@@ -1,5 +1,6 @@
 import type { TokenInputValue } from "@eaos/design-tokens";
 import { isTypographyScale } from "@eaos/design-tokens";
+import { isAdminLayoutTemplateId, type AdminLayoutTemplateId } from "@eaos/ui/layout";
 import { DEFAULT_RUNTIME_THEME_ID, type RuntimeAppearanceMode } from "./runtime-theme";
 
 /**
@@ -75,8 +76,11 @@ export interface AdminLayoutPreferences {
   legacyTypographyId: string | null;
   typographyDiagnostic: "TYPOGRAPHY_SCALE_NOT_ON_STEP" | null;
   infoPanelOpen: boolean;
+  infoPanelPinned: boolean;
   infoPanelTab: InfoPanelTab;
   sidebarCollapsed: boolean;
+  /** Cache of the last resolved or published template. An unsaved draft is not stored here. */
+  layoutTemplateId: AdminLayoutTemplateId;
 }
 
 export const defaultAdminLayoutPreferences: AdminLayoutPreferences = {
@@ -87,8 +91,10 @@ export const defaultAdminLayoutPreferences: AdminLayoutPreferences = {
   legacyTypographyId: null,
   typographyDiagnostic: null,
   infoPanelOpen: false,
+  infoPanelPinned: false,
   infoPanelTab: "actions",
-  sidebarCollapsed: false
+  sidebarCollapsed: false,
+  layoutTemplateId: "classic-sidebar"
 };
 
 export interface QuickAction {
@@ -107,8 +113,11 @@ export interface StatusItem {
 const HEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
 const DARK_SURFACE_OVERRIDES: Record<string, string> = {
-  "color.background": "#0f1724",
-  "color.surface": "#1a2433",
+  "color.background": "#0f172a",
+  "color.surface": "#1e293b",
+  "color.foreground": "#ffffff",
+  "color.mutedForeground": "#cbd5e1",
+  "color.placeholderForeground": "#94a3b8",
   "color.secondary": "#243044",
   "color.secondaryForeground": "#e7eef8",
   "color.input": "#3d4d66"
@@ -145,8 +154,10 @@ export function readAdminLayoutPreferences(): AdminLayoutPreferences {
       legacyTypographyId: typography.legacyId,
       typographyDiagnostic: typography.diagnostic,
       infoPanelOpen: parsed.infoPanelOpen === true,
+      infoPanelPinned: parsed.infoPanelPinned === true,
       infoPanelTab: isInfoTab(parsed.infoPanelTab) ? parsed.infoPanelTab : defaultAdminLayoutPreferences.infoPanelTab,
-      sidebarCollapsed: parsed.sidebarCollapsed === true
+      sidebarCollapsed: parsed.sidebarCollapsed === true,
+      layoutTemplateId: isAdminLayoutTemplateId(parsed.layoutTemplateId) ? parsed.layoutTemplateId : defaultAdminLayoutPreferences.layoutTemplateId
     };
   } catch {
     return defaultAdminLayoutPreferences;
@@ -159,8 +170,10 @@ export function writeAdminLayoutPreferences(preferences: AdminLayoutPreferences)
     appearanceMode: preferences.appearanceMode,
     themeDefinitionId: preferences.themeDefinitionId,
     infoPanelOpen: preferences.infoPanelOpen,
+    infoPanelPinned: preferences.infoPanelPinned,
     infoPanelTab: preferences.infoPanelTab,
-    sidebarCollapsed: preferences.sidebarCollapsed
+    sidebarCollapsed: preferences.sidebarCollapsed,
+    layoutTemplateId: preferences.layoutTemplateId
   };
   if (preferences.legacyTypographyId) {
     payload.typographyId = preferences.legacyTypographyId;

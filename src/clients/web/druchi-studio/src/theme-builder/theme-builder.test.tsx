@@ -41,6 +41,9 @@ describe("theme builder color and contrast", () => {
     expect(kept["500"]).toBe("#336699");
     const dark = withReadableDarkProfile(createDefaultThemeDefinition()).appearances.dark;
     expect(resolvedSemantic(dark, "background")).toBe("#0f172a");
+    expect(resolvedSemantic(dark, "foreground")).toBe("#ffffff");
+    expect(resolvedSemantic(createDefaultThemeDefinition().appearances.light, "foreground")).toBe("#111111");
+    expect(resolvedSemantic(dark, "successBackground")).toBe("#117335");
     expect(dark.components.inputBorder).toEqual({ source: "palette", palette: "neutral", shade: "700" });
     expect(dark.components.inputBackground).not.toEqual(createDefaultThemeDefinition().appearances.light.components.inputBackground);
   });

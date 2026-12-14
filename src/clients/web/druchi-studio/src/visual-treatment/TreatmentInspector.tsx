@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { Button } from "@eaos/ui";
 import {
   ADMIN_BORDER_STYLES,
   ADMIN_HOVER_PRESETS,
@@ -92,7 +93,7 @@ export function TreatmentInspector({
       {rendered.warnings.map((warning) => <p className="vt-warning" key={warning}>{warning}</p>)}
       <details className="vt-section" open>
         <summary>Surface</summary>
-        <button type="button" className="text-action" onClick={() => onResetSection("surface")}>Reset surface</button>
+        <Button type="button" variant="outline" size="sm" onClick={() => onResetSection("surface")}>Reset surface</Button>
         <SelectField label="Surface type" value={treatment.surface.kind} options={surfaceKinds} onPointerDown={start} onChange={(kind) => {
           const gradient = treatment.surface.gradient ?? linearGradient("#2563eb", "#14b8a6");
           commit({ ...treatment, surface: { ...treatment.surface, kind: kind as SurfaceKind, gradient: kind === "gradient" || kind === "layered" ? gradient : treatment.surface.gradient } });
@@ -112,7 +113,7 @@ export function TreatmentInspector({
       </details>
       <details className="vt-section" open>
         <summary>Border</summary>
-        <button type="button" className="text-action" onClick={() => onResetSection("border")}>Reset border</button>
+        <Button type="button" variant="outline" size="sm" onClick={() => onResetSection("border")}>Reset border</Button>
         <SelectField label="Border type" value={treatment.border.style} options={borderStyles} onPointerDown={start} onChange={(style) => {
           const borderStyle = style as BorderStyle;
           const gradient = treatment.border.gradient ?? linearGradient("#22d3ee", "#c084fc");
@@ -155,7 +156,7 @@ export function TreatmentInspector({
       </details>
       <details className="vt-section" open>
         <summary>Shadow and glow</summary>
-        <button type="button" className="text-action" onClick={() => onResetSection("shadow")}>Reset shadow and glow</button>
+        <Button type="button" variant="outline" size="sm" onClick={() => onResetSection("shadow")}>Reset shadow and glow</Button>
         <Slider label="Elevation" min={0} max={maxElevation} step={1} value={Math.min(treatment.surface.elevation, maxElevation)} disabled={maxElevation === 0} reason={maxElevation === 0 ? "This component keeps elevation restrained." : undefined} onPointerDown={start} onChange={(elevation) => commit({ ...treatment, surface: { ...treatment.surface, elevation }, shadow: { ...treatment.shadow, layers: [] } })} />
         {!admin && (
           <>
@@ -195,7 +196,7 @@ export function TreatmentInspector({
       {!admin && (
         <details className="vt-section" open>
           <summary>Decorations</summary>
-          <button type="button" className="text-action" onClick={() => onResetSection("decoration")}>Reset decorations</button>
+          <Button type="button" variant="outline" size="sm" onClick={() => onResetSection("decoration")}>Reset decorations</Button>
           {capability.decoration ? (
             <>
               <Check label="Gradient overlay" checked={treatment.decoration.gradientOverlay !== null} onPointerDown={start} onChange={(enabled) => commit({ ...treatment, decoration: { ...treatment.decoration, gradientOverlay: enabled ? linearGradient("#ffffff", "#93c5fd") : null } })} />
@@ -209,7 +210,7 @@ export function TreatmentInspector({
       )}
       <details className="vt-section" open>
         <summary>Interactions</summary>
-        <button type="button" className="text-action" onClick={() => onResetSection("interaction")}>Reset interactions</button>
+        <Button type="button" variant="outline" size="sm" onClick={() => onResetSection("interaction")}>Reset interactions</Button>
         <SelectField label="Hover preset" value={treatment.interaction.hoverPreset} options={hoverPresets} onPointerDown={start} onChange={(value) => commit({ ...treatment, interaction: hoverFromPreset(treatment, value as HoverPreset) })} />
         <Slider label="Transition duration" min={0} max={600} step={10} value={treatment.interaction.durationMs} unit="ms" onPointerDown={start} onChange={(durationMs) => commit({ ...treatment, interaction: { ...treatment.interaction, durationMs } })} />
         <SelectField label="Easing" value={treatment.interaction.easing} options={["ease", "ease-in", "ease-out", "ease-in-out", "linear"]} onPointerDown={start} onChange={(easing) => commit({ ...treatment, interaction: { ...treatment.interaction, easing: easing as TreatmentDefinition["interaction"]["easing"] } })} />

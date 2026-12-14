@@ -61,6 +61,7 @@ export interface CataloguePlugin {
   declaredCapabilities: string[];
   requiredCapabilities: string[];
   databaseRequirements: string[];
+  ownershipNote?: string | null;
 }
 
 export interface UpsertPluginInput {

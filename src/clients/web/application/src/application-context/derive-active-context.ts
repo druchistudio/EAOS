@@ -12,7 +12,7 @@ export function deriveActiveContext(catalogue: DevelopmentCatalogue, route: AppR
     instance: null,
     instanceProblem: "none"
   };
-  if (route.kind === "launcher" || route.kind === "not-found") return base;
+  if (route.kind === "entry" || route.kind === "host-runtime" || route.kind === "not-found" || route.kind === "onboarding") return base;
 
   const application = catalogue.applications.find((item) => item.code === route.applicationCode) ?? null;
   if (route.kind === "application") {

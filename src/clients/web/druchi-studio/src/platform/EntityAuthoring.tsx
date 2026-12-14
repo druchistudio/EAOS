@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Plus } from "lucide-react";
+import { Button, DataTable } from "@eaos/ui";
 import { formLabelTextStyle } from "../components/formLabelText";
+import "./field-dialog.css";
 import { DestructiveConfirmationDialog } from "../components/DestructiveConfirmationDialog";
 import { useDialogBehavior } from "../components/dialogBehavior";
 import { StatusBanner } from "../components/StatusBanner";
@@ -16,9 +18,16 @@ import {
   entityDescriptionIssue,
   entityNameIssue,
   isStableIdentifier,
+  numericCustomizationFromSaved,
+  numericScaleConstraint,
+  supportedDefaultScale,
   validateField,
-  type FieldDraft
+  withNumericDefaults,
+  type FieldDraft,
+  type NumericCustomization
 } from "./entityFieldState";
+import { StudioAuthoringWorkspace } from "./StudioAuthoringWorkspace";
+import { launchStudioEntityAuthoring, subscribeStudioAuthoringSaved } from "./studioAuthoringLaunch";
 
 type EntityLoad = "idle" | "loading" | "ready" | "unavailable" | "failed";
 
@@ -37,7 +46,7 @@ export function ModelsWorkspace({ plugins, pluginLoad, busy, diagnostics, onList
   const [entities, setEntities] = useState<AuthoringEntity[]>([]);
   const [entityLoad, setEntityLoad] = useState<EntityLoad>("idle");
   const [entityError, setEntityError] = useState("");
-  const [editor, setEditor] = useState<{ mode: "create" | "edit"; entity: EntityForm | null } | null>(null);
+  const [workspaceFallback, setWorkspaceFallback] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<AuthoringEntity | null>(null);
   const selected = plugins.find(plugin => plugin.pluginId === pluginId) ?? null;
   const onListRef = useRef(onList);
@@ -76,6 +85,30 @@ export function ModelsWorkspace({ plugins, pluginLoad, busy, diagnostics, onList
     return () => { cancelled = true; };
   }, [pluginId]);
 
+  useEffect(() => subscribeStudioAuthoringSaved(() => {
+    if (!pluginId) return;
+    void onListRef.current(pluginId).then(items => {
+      setEntities(items);
+      setEntityLoad("ready");
+      setEntityError("");
+    }).catch(() => {
+      setEntities([]);
+      setEntityLoad("failed");
+      setEntityError("The entities for this plugin could not be loaded.");
+    });
+  }), [pluginId]);
+
+  async function openAuthoring(operation: "create" | "edit", entity?: AuthoringEntity) {
+    if (!selected) return;
+    const result = await launchStudioEntityAuthoring({
+      operation,
+      pluginId: selected.pluginId,
+      authoredEntityId: entity?.entityId
+    });
+    if (result.container === "in-app-fallback")
+      setWorkspaceFallback(true);
+  }
+
   return <div>
     <div className="models-toolbar">
       <label style={formLabelTextStyle}>Select plugin
@@ -84,52 +117,39 @@ export function ModelsWorkspace({ plugins, pluginLoad, busy, diagnostics, onList
           {plugins.map(plugin => <option style={formLabelTextStyle} key={plugin.pluginId} value={plugin.pluginId}>{plugin.name} · {plugin.pluginId}</option>)}
         </select>
       </label>
-      <button className="primary" type="button" disabled={!selected} onClick={() => setEditor({ mode: "create", entity: null })}><Plus size={16} aria-hidden="true" /> New Entity</button>
+      <button className="primary" type="button" disabled={!selected} onClick={() => void openAuthoring("create")}><Plus size={16} aria-hidden="true" /> New Entity</button>
     </div>
     {pluginLoad === "loading" && <p className="empty">Loading the plugin catalogue.</p>}
     {pluginLoad === "unavailable" && <p className="empty">EAOS.Host cannot be reached.</p>}
     {pluginLoad === "failed" && <p className="empty">The plugin catalogue could not be loaded.</p>}
     {pluginLoad === "ready" && plugins.length === 0 && <p className="empty">No plugin has been saved in the catalogue. Create one on the Plugins page.</p>}
     {selected && <p className="plugin-context">Plugin: {selected.name}</p>}
+    {selected && selected.supportedApplications.length > 0 && <p className="plugin-context">Applications: {selected.supportedApplications.map(item => item.applicationId).join(", ")}</p>}
+    {selected?.ownershipNote && <p className="plugin-context">{selected.ownershipNote}</p>}
     {selected && entityLoad === "loading" && <p className="empty">Loading entities.</p>}
     {selected && entityLoad === "failed" && <StatusBanner tone="warning" message={entityError} />}
     {selected && entityLoad === "ready" && <div className="table-panel">
-      <table className="entity-table">
-        <thead>
-          <tr><th>Entity Name</th><th>Entity Code</th><th>Definition ID</th><th>Fields</th><th>Actions</th></tr>
-        </thead>
-        <tbody>
-          {entities.length === 0 && <tr><td colSpan={5} className="empty">This plugin does not own any entities.</td></tr>}
-          {entities.map(entity => <tr key={entity.definitionId}>
-            <td>{displayedEntityName(entity)}</td>
-            <td><code>{entity.entityId}</code></td>
-            <td><code>{entity.definitionId}</code></td>
-            <td>{entity.fields.length}</td>
-            <td className="row-actions">
-              <button type="button" onClick={() => setEditor({ mode: "edit", entity: fromEntity(entity) })}>Edit {entity.entityId}</button>
-              <button type="button" onClick={() => setPendingDelete(entity)}>Delete {entity.entityId}</button>
-            </td>
-          </tr>)}
-        </tbody>
-      </table>
+      <DataTable
+        label="Entities"
+        className="entity-table"
+        data={entities}
+        getRowId={(entity) => entity.definitionId}
+        enableGlobalFilter={false}
+        showPagination={false}
+        empty="This plugin does not own any entities."
+        columns={[
+          { id: "name", header: "Entity Name", cell: ({ row }) => displayedEntityName(row) },
+          { id: "code", header: "Entity Code", cell: ({ row }) => <code>{row.entityId}</code> },
+          { id: "definition", header: "Definition ID", cell: ({ row }) => <code>{row.definitionId}</code> },
+          { id: "fields", header: "Fields", accessor: (row) => row.fields.length },
+          { id: "actions", header: "Actions", cell: ({ row }) => <div className="row-actions">
+            <Button type="button" onClick={() => void openAuthoring("edit", row)} aria-label={`Edit ${row.entityId}`}>Edit</Button>
+            <Button type="button" action="delete" onClick={() => setPendingDelete(row)} aria-label={`Delete ${row.entityId}`}>Delete</Button>
+          </div> }
+        ]}
+      />
     </div>}
-    {editor && selected && <EntityDialog
-      mode={editor.mode}
-      plugin={selected}
-      initial={editor.entity}
-      existing={entities}
-      busy={busy}
-      diagnostics={diagnostics}
-      onClose={() => setEditor(null)}
-      onSave={async input => {
-        const saved = await onSave(selected.pluginId, input);
-        if (saved) {
-          setEditor(null);
-          setEntities(await onList(selected.pluginId));
-        }
-        return saved;
-      }}
-    />}
+    {workspaceFallback && <StudioAuthoringWorkspace plugins={plugins} busy={busy} diagnostics={diagnostics} onList={onList} onSave={onSave} />}
     {pendingDelete && <DestructiveConfirmationDialog
       title="Delete Entity"
       warning="This removes the entity and its fields from the owning plugin. The change is saved immediately."
@@ -178,6 +198,10 @@ interface EntityForm {
   fields: FieldDraft[];
 }
 
+export function entityFormFromRecord(entity: AuthoringEntity): EntityForm {
+  return fromEntity(entity);
+}
+
 function displayedEntityName(entity: AuthoringEntity) {
   const name = entity.name?.trim();
   return name ? name : entity.entityId;
@@ -214,17 +238,22 @@ function fromField(field: AuthoringField): FieldDraft {
   };
 }
 
-function EntityDialog({ mode, plugin, initial, existing, busy, diagnostics, onClose, onSave }: {
+export type AuthoringCommitResult = { ok: false } | { ok: true; entityId: string };
+
+export function EntityAuthoringForm({ mode, plugin, initial, existing, busy, diagnostics, onSave, onDirty, onDisplayName, onBindSubmit, onWorkspaceSave }: {
   mode: "create" | "edit";
   plugin: CataloguePlugin;
   initial: EntityForm | null;
   existing: AuthoringEntity[];
   busy: boolean;
   diagnostics: Array<{ code: string; path: string; message: string }>;
-  onClose: () => void;
   onSave: (input: DefineEntityInput) => Promise<boolean>;
+  onDirty?: () => void;
+  onDisplayName?: (name: string) => void;
+  onClose?: () => void;
+  onBindSubmit?: (submit: () => Promise<AuthoringCommitResult>) => void;
+  onWorkspaceSave?: () => void;
 }) {
-  const dialogRef = useDialogBehavior(onClose);
   const [form, setForm] = useState<EntityForm>(initial ?? {
     name: "",
     description: "",
@@ -235,66 +264,92 @@ function EntityDialog({ mode, plugin, initial, existing, busy, diagnostics, onCl
     definitionVersion: "1.0.0",
     fields: []
   });
+  const [persistedId, setPersistedId] = useState(mode === "edit" ? initial?.entityId ?? "" : "");
+  const persistedName = useRef(initial?.name ?? "");
   const [issues, setIssues] = useState<string[]>([]);
   const [fieldEditor, setFieldEditor] = useState<{ index: number | null; field: FieldDraft } | null>(null);
   const [pendingField, setPendingField] = useState<number | null>(null);
-  const title = mode === "create" ? "New Entity" : "Edit Entity";
+  const title = mode === "create" && !persistedId ? "New Entity" : "Edit Entity";
   const namespace = form.namespace.trim() || plugin.pluginId;
+  const identityLocked = mode === "edit" || persistedId.length > 0;
+  const formRef = useRef(form);
+  formRef.current = form;
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function editForm(next: EntityForm) {
+    setForm(next);
+    onDirty?.();
+  }
+
+  async function commit(): Promise<AuthoringCommitResult> {
+    const current = formRef.current;
     const nextIssues: string[] = [];
-    const nameIssue = entityNameIssue(form.name);
-    const descriptionIssue = entityDescriptionIssue(form.description);
+    const nameIssue = entityNameIssue(current.name);
+    const descriptionIssue = entityDescriptionIssue(current.description);
     if (nameIssue)
       nextIssues.push(nameIssue);
     if (descriptionIssue)
       nextIssues.push(descriptionIssue);
-    if (!isStableIdentifier(form.entityId))
+    if (!isStableIdentifier(current.entityId))
       nextIssues.push("Entity code must be a stable identifier of 3 to 64 lowercase letters, digits, or hyphens.");
-    if (!isStableIdentifier(form.definitionId))
+    if (!isStableIdentifier(current.definitionId))
       nextIssues.push("Definition id must be a stable identifier of 3 to 64 lowercase letters, digits, or hyphens.");
-    if (mode === "create" && existing.some(entity => entity.entityId === form.entityId.trim()))
+    const entityId = current.entityId.trim();
+    if (existing.some(entity => entity.entityId === entityId && entity.entityId !== persistedId))
       nextIssues.push("An entity with this code already belongs to the plugin.");
-    if (existing.some(entity => entity.definitionId === form.definitionId.trim() && entity.entityId !== form.entityId.trim()))
+    if (existing.some(entity => entity.definitionId === current.definitionId.trim() && entity.entityId !== entityId))
       nextIssues.push("Definition id already belongs to another entity of this plugin.");
-    if (form.fields.length === 0)
+    if (current.fields.length === 0)
       nextIssues.push("Add at least one field before saving the entity.");
     setIssues(nextIssues);
     if (nextIssues.length > 0)
-      return;
-    void onSave({
-      name: form.name.trim(),
-      description: form.description.trim(),
-      definitionId: form.definitionId.trim(),
-      entityId: form.entityId.trim(),
+      return { ok: false };
+    const saved = await onSave({
+      name: current.name.trim(),
+      description: current.description.trim(),
+      definitionId: current.definitionId.trim(),
+      entityId,
       pluginId: plugin.pluginId,
-      schemaVersion: form.schemaVersion.trim() || "1.0.0",
-      definitionVersion: form.definitionVersion.trim() || "1.0.0",
-      fields: form.fields.map(toFieldInput)
+      schemaVersion: current.schemaVersion.trim() || "1.0.0",
+      definitionVersion: current.definitionVersion.trim() || "1.0.0",
+      fields: current.fields.map(toFieldInput)
     });
+    if (!saved)
+      return { ok: false };
+    setPersistedId(entityId);
+    return { ok: true, entityId };
+  }
+
+  useEffect(() => {
+    if (!onDisplayName) return;
+    onDisplayName(mode === "create" ? form.name : persistedName.current);
+  }, [form.name, mode, onDisplayName]);
+
+  const commitRef = useRef(commit);
+  commitRef.current = commit;
+  useEffect(() => {
+    onBindSubmit?.(() => commitRef.current());
+  }, [onBindSubmit]);
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (onWorkspaceSave) {
+      onWorkspaceSave();
+      return;
+    }
+    void commit();
   }
 
   return <>
-    <div className="modal-backdrop">
-      <div className="modal workbench-modal entity-dialog" role="dialog" aria-modal="true" aria-labelledby="entity-dialog-title" ref={dialogRef}>
-        <div className="modal-head">
-          <div>
-            <h2 id="entity-dialog-title">{title}</h2>
-            <p>Owned by {plugin.name}. Properties, metadata, and fields stay in this form until you save the entity.</p>
-          </div>
-          <button className="icon-btn" type="button" onClick={onClose} aria-label={`Close ${title} dialog`}>Close</button>
-        </div>
-        <form onSubmit={submit}>
+    <form aria-label={title} onSubmit={submit}>
           {issues.length > 0 && <ul className="diagnostic-list" aria-label="Entity validation">{issues.map(issue => <li key={issue}>{issue}</li>)}</ul>}
           {diagnostics.length > 0 && <ul className="diagnostic-list" aria-label="Authoring diagnostics">{diagnostics.map(item => <li key={`${item.code}:${item.path}`}>{item.message}</li>)}</ul>}
           <section className="entity-section">
             <h3>Entity Properties</h3>
             <div className="form-grid">
-              <label>Entity name<input aria-label="Entity name" value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} /></label>
-              <label>Entity code<input aria-label="Entity code" value={form.entityId} disabled={mode === "edit"} onChange={event => setForm({ ...form, entityId: event.target.value })} /></label>
-              <label>Definition id<input aria-label="Definition id" value={form.definitionId} disabled={mode === "edit"} onChange={event => setForm({ ...form, definitionId: event.target.value })} /></label>
-              <label className="full">Description<input aria-label="Description" value={form.description} onChange={event => setForm({ ...form, description: event.target.value })} /></label>
+              <label>Entity name<input aria-label="Entity name" value={form.name} onChange={event => editForm({ ...form, name: event.target.value })} /></label>
+              <label>Entity code<input aria-label="Entity code" value={form.entityId} disabled={identityLocked} onChange={event => editForm({ ...form, entityId: event.target.value })} /></label>
+              <label>Definition id<input aria-label="Definition id" value={form.definitionId} disabled={identityLocked} onChange={event => editForm({ ...form, definitionId: event.target.value })} /></label>
+              <label className="full">Description<input aria-label="Description" value={form.description} onChange={event => editForm({ ...form, description: event.target.value })} /></label>
             </div>
             <p className="section-note">Entity name is the human-readable name. Entity code and definition id stay as entered. Renaming the entity does not change them.</p>
           </section>
@@ -304,8 +359,8 @@ function EntityDialog({ mode, plugin, initial, existing, busy, diagnostics, onCl
             <div className="metadata-group">
               <h4>Advanced Metadata</h4>
               <div className="form-grid">
-                <label>Schema version<input aria-label="Schema version" value={form.schemaVersion} onChange={event => setForm({ ...form, schemaVersion: event.target.value })} /></label>
-                <label>Definition version<input aria-label="Definition version" value={form.definitionVersion} onChange={event => setForm({ ...form, definitionVersion: event.target.value })} /></label>
+                <label>Schema version<input aria-label="Schema version" value={form.schemaVersion} onChange={event => editForm({ ...form, schemaVersion: event.target.value })} /></label>
+                <label>Definition version<input aria-label="Definition version" value={form.definitionVersion} onChange={event => editForm({ ...form, definitionVersion: event.target.value })} /></label>
                 <label>Namespace<input aria-label="Entity namespace" value={namespace} disabled /></label>
                 <label>Owning plugin<input aria-label="Owning plugin" value={plugin.pluginId} disabled /></label>
               </div>
@@ -322,36 +377,33 @@ function EntityDialog({ mode, plugin, initial, existing, busy, diagnostics, onCl
               <button className="secondary" type="button" onClick={() => setFieldEditor({ index: null, field: blankField() })}>Add Field</button>
             </div>
             <div className="table-panel">
-              <table>
-                <thead>
-                  <tr><th>Order</th><th>Field Name</th><th>Display Label</th><th>Data Type</th><th>Required</th><th>Actions</th></tr>
-                </thead>
-                <tbody>
-                  {form.fields.length === 0 && <tr><td colSpan={6} className="empty">No fields yet.</td></tr>}
-                  {form.fields.map((field, index) => <tr key={`${field.declarationId}:${field.fieldId}:${index}`}>
-                    <td>{index + 1}</td>
-                    <td><code>{field.fieldId}</code></td>
-                    <td>{field.displayLabel}</td>
-                    <td>{field.dataType}</td>
-                    <td>{field.required ? "Yes" : "No"}</td>
-                    <td className="row-actions">
-                      <button type="button" title="Edit field" aria-label="Edit field" onClick={() => setFieldEditor({ index, field: { ...field } })}>Edit</button>
-                      <button type="button" title="Clone field" aria-label="Clone field" onClick={() => setFieldEditor({ index: null, field: cloneField(field, form.fields) })}>Clone</button>
-                      <button type="button" title="Delete field" aria-label="Delete field" onClick={() => setPendingField(index)}>Delete</button>
-                    </td>
-                  </tr>)}
-                </tbody>
-              </table>
+              <DataTable
+                label="Entity fields"
+                data={form.fields}
+                getRowId={(field, index) => `${field.declarationId}:${field.fieldId}:${index}`}
+                enableGlobalFilter={false}
+                showPagination={false}
+                empty="No fields yet."
+                columns={[
+                  { id: "order", header: "Order", cell: ({ rowId }) => Number(rowId.split(":").at(-1)) + 1 },
+                  { id: "name", header: "Field Name", cell: ({ row }) => <code>{row.fieldId}</code> },
+                  { id: "label", header: "Display Label", accessor: (row) => row.displayLabel },
+                  { id: "type", header: "Data Type", accessor: (row) => row.dataType },
+                  { id: "required", header: "Required", accessor: (row) => row.required ? "Yes" : "No" },
+                  { id: "actions", header: "Actions", cell: ({ row, rowId }) => {
+                    const index = Number(rowId.split(":").at(-1));
+                    return <div className="row-actions">
+                      <Button type="button" title="Edit field" aria-label="Edit field" onClick={() => setFieldEditor({ index, field: { ...row } })}>Edit</Button>
+                      <Button type="button" variant="outline" title="Clone field" aria-label="Clone field" onClick={() => setFieldEditor({ index: null, field: cloneField(row, form.fields) })}>Clone</Button>
+                      <Button type="button" action="delete" title="Delete field" aria-label="Delete field" onClick={() => setPendingField(index)}>Delete</Button>
+                    </div>;
+                  } }
+                ]}
+              />
             </div>
           </section>
           <EntityDesignPreview form={form} />
-          <div className="modal-actions">
-            <button className="secondary" type="button" onClick={onClose}>Cancel</button>
-            <button className="primary" type="submit" disabled={busy}>Save Entity</button>
-          </div>
         </form>
-      </div>
-    </div>
     {fieldEditor && <FieldDialog
       initial={fieldEditor.field}
       title={fieldEditor.index === null ? "Add Field" : "Edit Field"}
@@ -363,6 +415,7 @@ function EntityDialog({ mode, plugin, initial, existing, busy, diagnostics, onCl
             return { ...current, fields: [...current.fields, field] };
           return { ...current, fields: current.fields.map((item, index) => index === fieldEditor.index ? field : item) };
         });
+        onDirty?.();
         setFieldEditor(null);
       }}
     />}
@@ -380,6 +433,7 @@ function EntityDialog({ mode, plugin, initial, existing, busy, diagnostics, onCl
       onCancel={() => setPendingField(null)}
       onConfirm={() => {
         setForm(current => ({ ...current, fields: current.fields.filter((_, index) => index !== pendingField) }));
+        onDirty?.();
         setPendingField(null);
       }}
     />}
@@ -395,8 +449,10 @@ function FieldDialog({ initial, title, others, onCancel, onSave }: {
 }) {
   const dialogRef = useDialogBehavior(onCancel);
   const [field, setField] = useState<FieldDraft>(initial);
+  const [customization, setCustomization] = useState<NumericCustomization>(() => numericCustomizationFromSaved(initial));
   const [issues, setIssues] = useState<string[]>([]);
   const incompatible = incompatibleFieldProperties(field);
+  const identity = field.displayLabel.trim() || field.fieldId.trim();
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -408,26 +464,51 @@ function FieldDialog({ initial, title, others, onCancel, onSave }: {
     onSave(field);
   }
 
-  return <div className="modal-backdrop stacked">
+  return <div className="modal-backdrop stacked field-dialog-layer">
     <div className="modal workbench-modal field-dialog" role="dialog" aria-modal="true" aria-labelledby="field-dialog-title" ref={dialogRef}>
       <div className="modal-head">
         <div>
           <h2 id="field-dialog-title">{title}</h2>
-          <p>Field and metadata changes stay in this popup until you save the field. Cancel discards only this popup.</p>
+          <p>{identity ? `${identity}. ` : ""}Cancel discards only this popup.</p>
         </div>
-        <button className="icon-btn" type="button" onClick={onCancel} aria-label={`Close ${title} dialog`}>Close</button>
       </div>
-      <form onSubmit={save}>
-        {issues.length > 0 && <ul className="diagnostic-list" aria-label="Field validation">{issues.map(issue => <li key={issue}>{issue}</li>)}</ul>}
-        {incompatible.length > 0 && <div className="field-dialog-note">
-          <p>The data type does not accept these current values:</p>
-          <ul>{incompatible.map(issue => <li key={issue}>{issue}</li>)}</ul>
-          <button className="secondary" type="button" onClick={() => setField(clearIncompatibleProperties(field))}>Clear incompatible values</button>
-        </div>}
-        <FieldMetadataSections field={field} onChange={setField} />
+      <form className="field-dialog-form" onSubmit={save}>
+        <div className="field-dialog-body">
+          {issues.length > 0 && <ul className="diagnostic-list" aria-label="Field validation">{issues.map(issue => <li key={issue}>{issue}</li>)}</ul>}
+          {incompatible.length > 0 && <div className="field-dialog-note">
+            <p>The data type does not accept these current values:</p>
+            <ul>{incompatible.map(issue => <li key={issue}>{issue}</li>)}</ul>
+            <button className="secondary" type="button" onClick={() => {
+              setCustomization({ precision: false, scale: false });
+              setField(clearIncompatibleProperties(field));
+            }}>Clear incompatible values</button>
+          </div>}
+          <FieldMetadataSections
+            field={field}
+            customization={customization}
+            onChange={setField}
+            onTypeChange={dataType => setField(current => withNumericDefaults({ ...current, dataType }, customization))}
+            onPrecisionChange={precision => {
+              setCustomization(current => ({ ...current, precision: true }));
+              setField(current => {
+                const next = { ...current, precision };
+                if (!customization.scale) {
+                  const parsed = Number(precision);
+                  if (Number.isInteger(parsed) && parsed >= 1)
+                    next.scale = String(supportedDefaultScale(parsed));
+                }
+                return next;
+              });
+            }}
+            onScaleChange={scale => {
+              setCustomization(current => ({ ...current, scale: true }));
+              setField(current => ({ ...current, scale }));
+            }}
+          />
+        </div>
         <div className="modal-actions">
-          <button className="secondary" type="button" onClick={onCancel}>Cancel</button>
-          <button className="primary" type="submit" disabled={incompatible.length > 0}>Save Field</button>
+          <Button variant="danger" type="button" onClick={onCancel}>Cancel</Button>
+          <Button variant="success" type="submit" disabled={incompatible.length > 0}>Save Field</Button>
         </div>
       </form>
     </div>
@@ -442,73 +523,82 @@ function EntityDesignPreview({ form }: { form: EntityForm }) {
     <p>{form.description.trim() || "No description"}</p>
     <p className="section-note">Display labels below are the supported field display metadata.</p>
     <div className="table-panel">
-      <table>
-        <thead>
-          <tr><th>Display label</th><th>Data type</th><th>Required</th></tr>
-        </thead>
-        <tbody>
-          {form.fields.length === 0 && <tr><td colSpan={3} className="empty">No fields in the current form.</td></tr>}
-          {form.fields.map((field, index) => <tr key={`${field.declarationId}:${field.fieldId}:${index}`}>
-            <td>{field.displayLabel.trim() || "No display label"}</td>
-            <td>{field.dataType}</td>
-            <td>{field.required ? "Required" : "Optional"}</td>
-          </tr>)}
-        </tbody>
-      </table>
+      <DataTable
+        label="Entity design preview"
+        data={form.fields}
+        getRowId={(field, index) => `${field.declarationId}:${field.fieldId}:${index}`}
+        enableGlobalFilter={false}
+        showPagination={false}
+        empty="No fields in the current form."
+        columns={[
+          { id: "label", header: "Display label", cell: ({ row }) => row.displayLabel.trim() || "No display label" },
+          { id: "type", header: "Data type", accessor: (row) => row.dataType },
+          { id: "required", header: "Required", accessor: (row) => row.required ? "Required" : "Optional" }
+        ]}
+      />
     </div>
   </section>;
 }
 
-function FieldMetadataSections({ field, onChange }: { field: FieldDraft; onChange: (field: FieldDraft) => void }) {
+function FieldMetadataSections({ field, customization, onChange, onTypeChange, onPrecisionChange, onScaleChange }: {
+  field: FieldDraft;
+  customization: NumericCustomization;
+  onChange: (field: FieldDraft) => void;
+  onTypeChange: (dataType: string) => void;
+  onPrecisionChange: (precision: string) => void;
+  onScaleChange: (scale: string) => void;
+}) {
   const profile = fieldMetadataProfile(field.dataType);
+  const scaleConstraint = numericScaleConstraint(field, customization);
   return <div className="field-sections">
-    <section className="entity-section" aria-labelledby="field-general-heading">
+    <section className="entity-section field-group" aria-labelledby="field-general-heading">
       <h3 id="field-general-heading">General</h3>
       <div className="form-grid">
         <label>Field name<input aria-label="Field name" value={field.fieldId} onChange={event => onChange({ ...field, fieldId: event.target.value })} /></label>
-        <label>Declaration id<input aria-label="Declaration id" value={field.declarationId} onChange={event => onChange({ ...field, declarationId: event.target.value })} /></label>
-        <label>Data type<select aria-label="Data type" value={field.dataType} onChange={event => onChange({ ...field, dataType: event.target.value })}>{fieldTypes.map(type => <option key={type}>{type}</option>)}</select></label>
-      </div>
-    </section>
-    <section className="entity-section" aria-labelledby="field-display-heading">
-      <h3 id="field-display-heading">Display</h3>
-      <p className="section-note">Display label is the supported presentation value for this field. It is stored with the field and is not a layout engine.</p>
-      <div className="form-grid">
-        <label className="full">Display label<input aria-label="Display label" value={field.displayLabel} onChange={event => onChange({ ...field, displayLabel: event.target.value })} /></label>
-      </div>
-    </section>
-    <section className="entity-section" aria-labelledby="field-validation-heading">
-      <h3 id="field-validation-heading">Validation</h3>
-      <div className="check-row-group">
-        <StudioCheckbox label="Required" checked={field.required} onChange={required => onChange({ ...field, required })} />
-        <StudioCheckbox label="Nullable" checked={field.nullable} onChange={nullable => onChange({ ...field, nullable })} />
-      </div>
-      <div className="form-grid">
-        <label className="full">Default value<input aria-label="Default value" value={field.defaultDeclaration} onChange={event => onChange({ ...field, defaultDeclaration: event.target.value })} /></label>
+        <label>Display label<input aria-label="Display label" value={field.displayLabel} onChange={event => onChange({ ...field, displayLabel: event.target.value })} /></label>
+        <label>Data type<select aria-label="Data type" value={field.dataType} onChange={event => onTypeChange(event.target.value)}>{fieldTypes.map(type => <option key={type}>{type}</option>)}</select></label>
+        <label>Default value<input aria-label="Default value" value={field.defaultDeclaration} onChange={event => onChange({ ...field, defaultDeclaration: event.target.value })} /></label>
         {profile.numeric && <>
-          <label>Precision<input aria-label="Precision" value={field.precision} onChange={event => onChange({ ...field, precision: event.target.value })} /></label>
-          <label>Scale<input aria-label="Scale" value={field.scale} onChange={event => onChange({ ...field, scale: event.target.value })} /></label>
+          <label>Precision<input aria-label="Precision" inputMode="numeric" value={field.precision} onChange={event => onPrecisionChange(event.target.value)} /></label>
+          <label>Scale<input aria-label="Scale" inputMode="numeric" value={field.scale} onChange={event => onScaleChange(event.target.value)} /></label>
           <label className="full">Rounding policy<select aria-label="Rounding policy" value={field.roundingPolicy} onChange={event => onChange({ ...field, roundingPolicy: event.target.value })}>
             <option value="">Server default</option>
             {roundingPolicies.map(policy => <option key={policy}>{policy}</option>)}
           </select></label>
         </>}
       </div>
+      <div className="check-row-group">
+        <StudioCheckbox label="Required" checked={field.required} onChange={required => onChange({ ...field, required })} />
+        <StudioCheckbox label="Nullable" checked={field.nullable} onChange={nullable => onChange({ ...field, nullable })} />
+        {profile.financial && <StudioCheckbox label="Financial" checked={field.financial} onChange={financial => onChange({ ...field, financial })} />}
+      </div>
       <p className="section-note">{profile.defaultGuidance}</p>
+      {profile.maximumPrecision != null && <p className="section-note">Decimal precision supports 1 through {profile.maximumPrecision} digits. Default scale is 6 and cannot exceed precision.</p>}
+      {scaleConstraint && <p className="section-note">{scaleConstraint}</p>}
     </section>
-    <section className="entity-section" aria-labelledby="field-behavior-heading">
+    <section className="entity-section field-group" aria-labelledby="field-validation-heading">
+      <h3 id="field-validation-heading">Validation</h3>
+      <p className="section-note">Required is stored on the field and is edited under General. Minimum length, maximum length, minimum value, maximum value, range, pattern, unique, and validation references are defined on the metadata contract and are not persisted by this editor.</p>
+    </section>
+    <section className="entity-section field-group" aria-labelledby="field-display-heading">
+      <h3 id="field-display-heading">Display</h3>
+      <p className="section-note">Display label is stored with the field and is edited under General. Placeholder, tooltip, display format, prefix, suffix, alignment, and width are not stored on the plugin entity field.</p>
+    </section>
+    <section className="entity-section field-group" aria-labelledby="field-behavior-heading">
       <h3 id="field-behavior-heading">Behavior</h3>
-      <p className="section-note">These flags are stored on the field. Calculated and read-only together are rejected. Nothing here is executed.</p>
       <div className="check-row-group">
         <StudioCheckbox label="Calculated" checked={field.calculated} onChange={calculated => onChange({ ...field, calculated })} />
         <StudioCheckbox label="Read only" checked={field.readOnly} onChange={readOnly => onChange({ ...field, readOnly })} />
-        {profile.financial && <StudioCheckbox label="Financial" checked={field.financial} onChange={financial => onChange({ ...field, financial })} />}
       </div>
+      <p className="section-note">Calculated and read-only together are rejected. Calculation declarations, visibility, and other interaction settings are not persisted here.</p>
     </section>
-    <details className="advanced-metadata">
-      <summary>Advanced Metadata</summary>
-      <p>No additional advanced metadata is stored for {field.dataType}. Lookup, relationship, validation, calculation, and permission references exist on the field contract and are not persisted by the plugin entity document.</p>
-    </details>
+    <section className="entity-section field-group field-group-wide" aria-labelledby="field-advanced-heading">
+      <h3 id="field-advanced-heading">Advanced Metadata</h3>
+      <div className="form-grid">
+        <label>Declaration id<input aria-label="Declaration id" value={field.declarationId} onChange={event => onChange({ ...field, declarationId: event.target.value })} /></label>
+      </div>
+      <p className="section-note">Declaration id identifies this field declaration. Lookup, relationship, spatial, storage, synchronization, security, and permission references exist on the field contract and are not persisted by the plugin entity document. Float, Double, Time, Longitude, Latitude, and Spatial are catalog types that this editor does not author. Definition and version belong to the entity.</p>
+    </section>
   </div>;
 }
 

@@ -1,55 +1,196 @@
-import { useEffect } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@eaos/ui";
+import { ADMIN_LAYOUT_TEMPLATES, isAdminLayoutTemplateId, type AdminLayoutTemplateId } from "@eaos/ui/layout";
+import { ApplicationRuntimeHost, registrationByCode } from "@eaos/ui/runtime";
+import { NavigationHostProvider } from "./navigation-host";
+import { useApplicationLayout, type ApplicationLayoutState } from "./use-application-layout";
 import { ApplicationThemeRoot, type ApplicationThemeCode } from "@eaos/ui/treatment";
 import { useApplicationContext } from "../application-context/ApplicationContext";
 import { deriveActiveContext } from "../application-context/derive-active-context";
 import type { DevelopmentApplication, DevelopmentCatalogue, TenantApplicationCode } from "../application-context/contracts";
-import { Link, useRouter } from "../router/Router";
-import { applicationPath, instancePath } from "../router/routes";
+import { useRouter } from "../router/Router";
+import { applicationPath, instancePath, runtimePath, workspacePath } from "../router/routes";
+import { RuntimeScreen } from "../runtime/RuntimeScreen";
 import { useApplicationTheme } from "../theme/use-application-theme";
 import { ContextHierarchy } from "./ContextHierarchy";
 import { ThemeWorkspace } from "./ThemeWorkspace";
+import { ApplicationPanelChrome } from "../favourites/ApplicationPanelChrome";
+import { favouriteScope } from "../favourites/store";
+import { readActiveUser, readSessionIdentity } from "../engines/authorization";
+import { ApplicationHomeMenu } from "./ApplicationHomeMenu";
+import { accountDisplayName, accountInitials, contextCrumbs, pageLabel, signOutApplication, subscriptionBranding } from "./application-identity";
+import { EntityWorkspaceScreen } from "../workspace/EntityWorkspaceScreen";
+import { LaunchScreen } from "../onboarding/LaunchScreen";
+import { InstalledEntry } from "../entry/InstalledEntry";
+import { WebEntry } from "../entry/WebEntry";
 
-const launcherEntries: readonly { code: TenantApplicationCode | "studio"; summary: string }[] = [
-  { code: "commerce", summary: "Retail application entry. Catalogue, inventory, purchase, and POS are not part of this increment." },
-  { code: "academy", summary: "Academy business functionality is not implemented. This entry only selects the Academy application context." },
-  { code: "studio", summary: "Opens the existing DruChi Studio application. Studio is not embedded in this tenant application." }
-];
-
-export function Shell({ studioUrl, saasUrl, fetchImpl }: { studioUrl: string; saasUrl: string; fetchImpl?: typeof fetch }) {
+export function Shell({ saasUrl, hostUrl, fetchImpl, platform = "web", clientId = "druchi-commerce-desktop" }: { studioUrl: string; saasUrl: string; hostUrl: string; fetchImpl?: typeof fetch; platform?: "web" | "desktop" | "mobile"; clientId?: string }) {
   const { route, navigate } = useRouter();
   const contextState = useApplicationContext();
-  const applicationCode: ApplicationThemeCode | null = route.kind === "application" || route.kind === "instance" ? route.applicationCode : null;
+  const applicationCode: ApplicationThemeCode | null = route.kind === "application" || route.kind === "instance" || route.kind === "workspace" || route.kind === "commerce" || route.kind === "runtime" ? route.applicationCode : null;
   const theme = useApplicationTheme(applicationCode, saasUrl, fetchImpl);
   const themeDocument = theme.status === "ready" ? theme.document : null;
+  const instanceId = "instanceId" in route ? route.instanceId : null;
+  const layout = useApplicationLayout(applicationCode, instanceId, saasUrl, fetchImpl);
+  const [shellMenu, setShellMenu] = useState<ReactNode>(null);
+  const [compactNav, setCompactNav] = useState(() => typeof window.matchMedia === "function" && window.matchMedia("(max-width: 900px)").matches);
+  const [navOpen, setNavOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(layout.active.sidebar.defaultCollapsed);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const media = window.matchMedia("(max-width: 900px)");
+    const onChange = () => {
+      setCompactNav(media.matches);
+      if (!media.matches) setNavOpen(false);
+    };
+    media.addEventListener?.("change", onChange);
+    return () => media.removeEventListener?.("change", onChange);
+  }, []);
+
+  useEffect(() => {
+    setCollapsed(layout.active.sidebar.defaultCollapsed);
+  }, [layout.active.id, layout.active.sidebar.defaultCollapsed]);
+
+  const routeKey = `${route.kind}:${"instanceId" in route ? route.instanceId : ""}:${"entityKey" in route ? route.entityKey : ""}:${"section" in route ? route.section : ""}`;
+  useEffect(() => {
+    setNavOpen(false);
+  }, [routeKey]);
 
   useEffect(() => {
     document.title = titleFor(route.kind);
   }, [route]);
 
+  if (platform === "web" && (route.kind === "entry" || route.kind === "host-runtime" || route.kind === "onboarding")) {
+    return (
+      <ApplicationThemeRoot document={themeDocument} className="app-shell">
+        <WebEntry route={route} hostUrl={hostUrl} fetchImpl={fetchImpl} saasUrl={saasUrl} />
+      </ApplicationThemeRoot>
+    );
+  }
+  if (platform !== "web" && route.kind === "entry") {
+    return (
+      <ApplicationThemeRoot document={themeDocument} className="app-shell">
+        <InstalledEntry platform={platform} clientId={clientId} hostUrl={hostUrl} fetchImpl={fetchImpl} />
+      </ApplicationThemeRoot>
+    );
+  }
+
+  if (route.kind === "workspace") {
+    return (
+      <ApplicationThemeRoot document={themeDocument} className="app-shell workspace-route">
+        {contextState.status === "loading" ? <p role="status">Loading development application context…</p> : null}
+        {contextState.status === "error" ? <p className="notice error" role="alert">{contextState.message}</p> : null}
+        {contextState.status === "ready" && contextState.catalogue ? (
+          <EntityWorkspaceScreen catalogue={contextState.catalogue} applicationCode={route.applicationCode} instanceId={route.instanceId} search={window.location.search} />
+        ) : null}
+      </ApplicationThemeRoot>
+    );
+  }
+
+  const catalogue = contextState.status === "ready" ? contextState.catalogue : null;
+  const active = catalogue ? deriveActiveContext(catalogue, route) : null;
+  const registration = registrationByCode(applicationCode ?? "eaos");
+  const displayName = active?.application?.name ?? registration.identity.displayName;
+  const mark = registration.identity.mark ?? displayName.slice(0, 1).toUpperCase();
+  const userName = accountDisplayName();
+  const homeHref = applicationCode === "commerce" && instanceId
+    ? runtimePath(applicationCode, instanceId)
+    : instanceId && applicationCode
+      ? instancePath(applicationCode, instanceId)
+      : applicationCode
+        ? applicationPath(applicationCode)
+        : "/";
+  const currentPage = route.kind === "runtime" && route.entityKey
+    ? pageLabel(route.entityKey)
+    : route.kind === "commerce"
+      ? pageLabel(route.section)
+      : route.kind === "launch"
+        ? "Launch"
+        : null;
+  const dashboardHref = applicationCode === "commerce" && instanceId ? runtimePath(applicationCode, instanceId) : null;
+  const panelScope = favouriteScope(readActiveUser(), applicationCode ?? "eaos", instanceId ?? "unassigned");
+  const identity = {
+    tenant: active?.tenant.displayName ?? "Not selected",
+    application: active?.application?.name ?? displayName,
+    firm: active?.firm?.name ?? "Not selected",
+    instance: active?.instance?.label ?? instanceId ?? "Not selected",
+    layoutTemplate: layout.active.name
+  };
   return (
-    <ApplicationThemeRoot document={themeDocument} className="app-shell shell">
-      <nav className="app-nav" aria-label="Application navigation">
-        <strong>EAOS</strong>
-        <Link className="text-link" to="/" current={route.kind === "launcher"}>Applications</Link>
-        {applicationCode ? <Link className="text-link" to={applicationPath(applicationCode)} current={route.kind === "application" || route.kind === "instance"}>{applicationCode === "commerce" ? "DruChi Commerce" : "DruChi Academy"}</Link> : null}
-      </nav>
-      <div className="app-column">
-        <TopBar />
-        <main className="content">
-          <DevelopmentNotice />
+    <ApplicationThemeRoot document={themeDocument} className={`app-shell shell${compactNav && navOpen ? " is-nav-open" : ""}`} layoutTemplate={layout.active.id}>
+      <ApplicationPanelChrome
+        scope={panelScope}
+        identity={identity}
+        layoutTemplateId={layout.active.id}
+        layoutMessage={layout.message}
+        onLayoutTemplate={(templateId) => {
+          if (!isAdminLayoutTemplateId(templateId)) return;
+          layout.setDraft(templateId);
+          void layout.publish(templateId);
+        }}
+      >
+      {(chrome) => (
+      <ApplicationRuntimeHost
+        registration={{
+          ...registration,
+          identity: { code: applicationCode ?? "eaos", displayName, mark },
+          layoutTemplateId: layout.active.id,
+          panel: true
+        }}
+        templateId={layout.active.id}
+        showPanel
+        branding={subscriptionBranding(readSessionIdentity().planName)}
+        breadcrumbs={[{ label: displayName }]}
+        contextTitle={identity.tenant}
+        contextCrumbs={contextCrumbs(homeHref, displayName, currentPage)}
+        onContextNavigate={navigate}
+        workspace={null}
+        profile={{ initials: accountInitials(userName), name: userName }}
+        onSignOut={() => { void signOutApplication(hostUrl, fetchImpl, navigate); }}
+        collapsed={collapsed}
+        compact={compactNav}
+        navOpen={compactNav && navOpen}
+        onToggleNavigation={() => {
+          if (compactNav) setNavOpen((current) => !current);
+          else setCollapsed((current) => !current);
+        }}
+        onDismissNavigation={() => setNavOpen(false)}
+        navigation={shellMenu ?? (dashboardHref ? <ApplicationHomeMenu href={dashboardHref} navigate={navigate} active={route.kind === "runtime" && route.entityKey === null} /> : undefined)}
+        infoPinned={chrome.pinned}
+        onToggleInfoPin={chrome.onTogglePin}
+        panel={chrome.panel}
+        style={chrome.style}
+        markers={chrome.markers}
+        footerItems={[
+          { id: "application", section: "left", label: displayName },
+          { id: "environment", section: "middle", label: "Development" },
+          { id: "platform", section: "right", label: "EAOS" }
+        ]}
+      >
+        <NavigationHostProvider value={setShellMenu}>
           {theme.status === "loading" ? <p role="status">Loading application theme…</p> : null}
           {theme.message ? <p className="notice">{theme.message}</p> : null}
-          {route.kind === "not-found" ? (
+          {route.kind === "launch" ? (
+            <LaunchScreen hostUrl={hostUrl} fetchImpl={fetchImpl} applicationCode={route.applicationCode} instanceId={route.instanceId} />
+          ) : null}
+          {route.kind === "commerce" ? (
+            <RuntimeScreen hostUrl={hostUrl} fetchImpl={fetchImpl} applicationCode={route.applicationCode} instanceId={route.instanceId} entityKey={route.section} operation="list" />
+          ) : null}
+          {route.kind === "runtime" ? (
+            <RuntimeScreen hostUrl={hostUrl} fetchImpl={fetchImpl} applicationCode={route.applicationCode} instanceId={route.instanceId} entityKey={route.entityKey} operation={route.operation} recordId={route.recordId} />
+          ) : null}
+          {route.kind === "onboarding" || route.kind === "entry" || route.kind === "host-runtime" ? null : route.kind === "not-found" ? (
             <section className="page-heading">
               <h1>Page not found</h1>
               <p>That address is not an EAOS application route.</p>
               <div className="actions">
-                <Button onClick={() => navigate("/")}>Back to applications</Button>
+                <Button onClick={() => navigate("/")}>Back</Button>
               </div>
             </section>
           ) : (
             <>
+              {route.kind === "launch" || route.kind === "commerce" || route.kind === "runtime" ? null : (
+                <>
               {contextState.status === "loading" ? <p role="status">Loading development application context…</p> : null}
               {contextState.status === "error" ? (
                 <div className="notice error" role="alert">
@@ -60,27 +201,23 @@ export function Shell({ studioUrl, saasUrl, fetchImpl }: { studioUrl: string; sa
                 </div>
               ) : null}
               {contextState.status === "ready" && contextState.catalogue ? (
-                <ReadyShell catalogue={contextState.catalogue} studioUrl={studioUrl} />
+                <ReadyShell catalogue={contextState.catalogue} layout={layout} />
               ) : null}
+                </>
+              )}
             </>
           )}
-        </main>
-      </div>
+        </NavigationHostProvider>
+      </ApplicationRuntimeHost>
+      )}
+      </ApplicationPanelChrome>
     </ApplicationThemeRoot>
   );
 }
 
-function ReadyShell({ catalogue, studioUrl }: { catalogue: DevelopmentCatalogue; studioUrl: string }) {
+function ReadyShell({ catalogue, layout }: { catalogue: DevelopmentCatalogue; layout: ApplicationLayoutState }) {
   const { route, navigate } = useRouter();
   const active = deriveActiveContext(catalogue, route);
-  if (route.kind === "launcher") {
-    return (
-      <>
-        <ContextHierarchy context={active} />
-        <Launcher catalogue={catalogue} studioUrl={studioUrl} />
-      </>
-    );
-  }
   if (route.kind === "application") {
     return (
       <>
@@ -93,47 +230,8 @@ function ReadyShell({ catalogue, studioUrl }: { catalogue: DevelopmentCatalogue;
   return (
     <>
       <ContextHierarchy context={active} />
-      <InstanceShell activeProblem={active.instanceProblem} applicationName={active.application?.name ?? route.applicationCode} navigate={navigate} applicationCode={route.applicationCode} />
+      <InstanceShell activeProblem={active.instanceProblem} applicationName={active.application?.name ?? route.applicationCode} navigate={navigate} applicationCode={route.applicationCode} instanceId={route.instanceId} layout={layout} />
     </>
-  );
-}
-
-function Launcher({ catalogue, studioUrl }: { catalogue: DevelopmentCatalogue; studioUrl: string }) {
-  const { navigate } = useRouter();
-  const configured = catalogue.applications.length > 0;
-  return (
-    <section className="page-heading">
-      <h1>Applications</h1>
-      <p>Select an application for {catalogue.tenant.displayName}. Instances shown here come from the development server configuration.</p>
-      {!configured ? <p className="notice">No development applications are configured on the EAOS host.</p> : null}
-      <div className="launcher-grid">
-        {launcherEntries.map((entry) => {
-          if (entry.code === "studio") {
-            return (
-              <article className="card" key={entry.code}>
-                <h2>DruChi Studio</h2>
-                <p>{entry.summary}</p>
-                <a className="external-link" href={studioUrl} target="_blank" rel="noreferrer">Open DruChi Studio</a>
-              </article>
-            );
-          }
-          const applicationCode = entry.code;
-          const application = catalogue.applications.find((item) => item.code === applicationCode) ?? null;
-          const available = application !== null && application.instances.length > 0;
-          return (
-            <article className="card" key={applicationCode}>
-              <h2>{application?.name ?? (applicationCode === "commerce" ? "DruChi Commerce" : "DruChi Academy")}</h2>
-              <p>{entry.summary}</p>
-              {application === null ? <p>The development host did not configure this application.</p> : null}
-              {application !== null && application.instances.length === 0 ? <p>No development instances are configured for this application.</p> : null}
-              <Button disabled={!available} onClick={() => navigate(applicationPath(applicationCode))}>
-                {applicationCode === "commerce" ? "Open DruChi Commerce" : "Open DruChi Academy"}
-              </Button>
-            </article>
-          );
-        })}
-      </div>
-    </section>
   );
 }
 
@@ -174,12 +272,16 @@ function InstanceShell({
   activeProblem,
   applicationName,
   applicationCode,
-  navigate
+  instanceId,
+  navigate,
+  layout
 }: {
   activeProblem: "none" | "not-selected" | "unknown" | "different-application";
   applicationName: string;
   applicationCode: TenantApplicationCode;
+  instanceId: string;
   navigate: (path: string) => void;
+  layout: ApplicationLayoutState;
 }) {
   return (
     <section className="panel">
@@ -191,44 +293,56 @@ function InstanceShell({
         <p className="notice error" role="alert">The requested application instance is not part of the server-configured development context.</p>
       ) : null}
       {activeProblem === "none" && applicationCode === "commerce" ? (
-        <p>This is the Commerce application route. Product catalogue, inventory, purchase, POS, payments, and invoicing are later increments and are not available here.</p>
+        <>
+          <p>DruChi Commerce opens on its dashboard. Menus, lists, and forms come from the active plugins. POS and payment collection are not available here.</p>
+          <div className="actions">
+            <Button onClick={() => navigate(runtimePath(applicationCode, instanceId))}>Open application</Button>
+          </div>
+        </>
       ) : null}
       {activeProblem === "none" && applicationCode === "academy" ? (
-        <p>Academy business functionality is not implemented. This screen only confirms the selected Academy application instance.</p>
+        <>
+          <p>Academy business functionality is not implemented beyond the shared menu and form engines. POS and payment collection are not available here.</p>
+          <div className="actions">
+            <Button onClick={() => navigate(runtimePath(applicationCode, instanceId))}>Open application</Button>
+          </div>
+        </>
       ) : null}
       {activeProblem === "none" ? <ThemeWorkspace /> : null}
+      {activeProblem === "none" ? <LayoutChoice layout={layout} /> : null}
       <div className="actions">
+        {activeProblem === "none" ? <Button variant="outline" onClick={() => navigate(workspacePath(applicationCode, instanceId))}>Open entity workspace</Button> : null}
         <Button variant="outline" onClick={() => navigate(applicationPath(applicationCode))}>Change instance</Button>
-        <Button variant="ghost" onClick={() => navigate("/")}>All applications</Button>
       </div>
     </section>
   );
 }
 
-function TopBar() {
+function LayoutChoice({ layout }: { layout: ApplicationLayoutState }) {
+  const preview = layout.active;
+  const published = preview.id === layout.template.id;
   return (
-    <header className="topbar">
-      <div className="brand">
-        <strong>EAOS</strong>
-        <span>Applications</span>
-      </div>
-      <nav className="top-nav" aria-label="Application">
-        <Link className="text-link" to="/">Launcher</Link>
-      </nav>
-    </header>
-  );
-}
-
-function DevelopmentNotice() {
-  return (
-    <p className="banner">
-      Development fixtures from the EAOS host. This is not production data. Production authentication and tenant resolution are not implemented.
-    </p>
+    <form className="panel" onSubmit={(event) => { event.preventDefault(); void layout.publish(preview.id); }}>
+      <h2>Layout template</h2>
+      <label>
+        Published template
+        <select aria-label="Application layout template" value={preview.id} onChange={(event) => layout.setDraft(event.target.value as AdminLayoutTemplateId)}>
+          {ADMIN_LAYOUT_TEMPLATES.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}
+        </select>
+      </label>
+      <p data-layout-preview={preview.id}>Preview {preview.name}. Published {layout.template.name}.</p>
+      <Button type="submit" action="save" disabled={published}>Publish layout</Button>
+      <Button type="button" variant="outline" disabled={published} onClick={layout.revert}>Revert layout</Button>
+      {layout.message ? <p role="alert">{layout.message}</p> : null}
+    </form>
   );
 }
 
 function titleFor(kind: string): string {
   if (kind === "not-found") return "Not found | EAOS";
-  if (kind === "launcher") return "Applications | EAOS";
+  if (kind === "entry" || kind === "host-runtime") return "Workspace | EAOS";
+  if (kind === "onboarding") return "Register | EAOS";
+  if (kind === "launch") return "Application | EAOS";
+  if (kind === "workspace") return "Entity workspace | EAOS";
   return "Application | EAOS";
 }

@@ -1,5 +1,12 @@
 export const fieldTypes = ["Text", "Integer", "Decimal", "Boolean", "Date", "DateTime", "Identifier"] as const;
 
+/** Maximum Decimal precision from NumericFieldDeclaration.DecimalDefaultPrecision. */
+export const decimalMaximumPrecision = 38;
+/** Default scale from NumericFieldDeclaration.DefaultScale. */
+export const numericDefaultScale = 6;
+/** Maximum scale from NumericFieldDeclaration.MaximumScale. */
+export const numericMaximumScale = 38;
+
 export type FieldDataType = (typeof fieldTypes)[number];
 
 export interface FieldDraft {
@@ -98,10 +105,60 @@ export function cloneField(source: FieldDraft, fields: FieldDraft[]): FieldDraft
   };
 }
 
+export interface NumericCustomization {
+  precision: boolean;
+  scale: boolean;
+}
+
+export function numericCustomizationFromSaved(field: FieldDraft): NumericCustomization {
+  return {
+    precision: field.precision.trim().length > 0,
+    scale: field.scale.trim().length > 0
+  };
+}
+
+/** Studio authoring persists precision only for Decimal. Float and Double exist on the contract and are not in this editor. */
+export function maximumNumericPrecision(dataType: string): number | null {
+  return dataType === "Decimal" ? decimalMaximumPrecision : null;
+}
+
+export function supportedDefaultScale(precision: number): number {
+  const bounded = Math.min(Math.max(Math.trunc(precision), 0), numericMaximumScale);
+  return Math.min(numericDefaultScale, bounded);
+}
+
+/**
+ * Fills Decimal precision and scale when the user has not customized them.
+ * Saved or typed values stay in place. Non-numeric types are unchanged.
+ */
+export function withNumericDefaults(field: FieldDraft, customization: NumericCustomization): FieldDraft {
+  const maximum = maximumNumericPrecision(field.dataType);
+  if (maximum == null)
+    return field;
+  const next = { ...field };
+  if (!customization.precision)
+    next.precision = String(maximum);
+  const parsed = Number(next.precision);
+  const precision = Number.isInteger(parsed) && parsed >= 1 ? parsed : maximum;
+  if (!customization.scale)
+    next.scale = String(supportedDefaultScale(precision));
+  return next;
+}
+
+export function numericScaleConstraint(field: FieldDraft, customization: NumericCustomization): string | null {
+  if (maximumNumericPrecision(field.dataType) == null || customization.scale)
+    return null;
+  const precision = Number(field.precision);
+  if (!Number.isInteger(precision) || precision < 1 || precision >= numericDefaultScale)
+    return null;
+  return `Scale cannot exceed precision. Decimal supports scale through ${precision}, so the default of ${numericDefaultScale} is reduced to ${supportedDefaultScale(precision)}.`;
+}
+
 export function fieldMetadataProfile(dataType: string) {
   return {
     numeric: dataType === "Decimal",
     financial: dataType === "Decimal",
+    maximumPrecision: maximumNumericPrecision(dataType),
     defaultGuidance: defaultGuidance(dataType)
   };
 }
@@ -175,10 +232,12 @@ export function validateField(field: FieldDraft, others: FieldDraft[]): string[]
     issues.push("A calculated field cannot be read-only.");
   issues.push(...incompatibleFieldProperties(field));
   if (field.dataType === "Decimal") {
-    if (field.precision.trim() && !isWholeNumber(field.precision, 1, 38))
-      issues.push("Decimal precision must be a whole number from 1 through 38.");
-    if (field.scale.trim() && !isWholeNumber(field.scale, 0, 38))
-      issues.push("Decimal scale must be a whole number from 0 through 38.");
+    if (field.precision.trim() && !isWholeNumber(field.precision, 1, decimalMaximumPrecision))
+      issues.push(`Decimal precision must be a whole number from 1 through ${decimalMaximumPrecision}.`);
+    if (field.scale.trim() && !isWholeNumber(field.scale, 0, numericMaximumScale))
+      issues.push(`Decimal scale must be a whole number from 0 through ${numericMaximumScale}.`);
+    if (field.precision.trim() && field.scale.trim() && isWholeNumber(field.precision, 1, decimalMaximumPrecision) && isWholeNumber(field.scale, 0, numericMaximumScale) && Number(field.scale) > Number(field.precision))
+      issues.push("Decimal scale must not exceed precision.");
   }
   return issues;
 }

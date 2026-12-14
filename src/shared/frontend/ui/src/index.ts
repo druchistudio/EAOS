@@ -1,4 +1,4 @@
-export type DruChiElementVariant = "default" | "secondary" | "outline" | "ghost";
+export type DruChiElementVariant = "default" | "secondary" | "outline" | "ghost" | "success" | "danger";
 
 export interface DruChiElementProps {
   id?: string;
@@ -37,6 +37,8 @@ export { RadioGroup } from "./radio";
 export type { RadioGroupProps, RadioOption } from "./radio";
 export { Switch } from "./switch";
 export type { SwitchProps } from "./switch";
+export { Slider } from "./slider";
+export type { SliderProps } from "./slider";
 export { Label } from "./label";
 export type { LabelProps } from "./label";
 export { Description } from "./description";
@@ -58,9 +60,12 @@ export type { FormSectionProps } from "./form-section";
 export { FormWizard } from "./form-wizard";
 export type { FormWizardApi, FormWizardProps, FormWizardStatus, FormWizardStep } from "./form-wizard";
 export type {
+  DataTableAlign,
   DataTableCellContext,
   DataTableColumn,
   DataTableError,
+  DataTableFilterOption,
+  DataTableFilterVariant,
   DataTableFooterContext,
   DataTableHeaderContext,
   DataTableMode,

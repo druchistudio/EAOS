@@ -1,4 +1,5 @@
 import { ApiClient, ApiClientError } from "@eaos/api-client";
+import { resolveApiBaseUrl } from "@eaos/ui/runtime";
 import type { DevelopmentCatalogue } from "./contracts";
 import { parseDevelopmentCatalogue } from "./parse-development-context";
 
@@ -7,7 +8,7 @@ export async function loadDevelopmentContext(options: {
   fetchImpl?: typeof fetch;
 }): Promise<DevelopmentCatalogue> {
   const client = new ApiClient({
-    baseUrl: options.hostUrl,
+    baseUrl: resolveApiBaseUrl(options.hostUrl, typeof window === "undefined" ? "" : window.location.origin),
     fetch: options.fetchImpl
   });
   try {

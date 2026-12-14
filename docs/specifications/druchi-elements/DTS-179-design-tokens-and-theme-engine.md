@@ -33,6 +33,8 @@ Intent-based values consumed by components:
 - Card/popover.
 - Border/input/ring/focus.
 - Status intent tokens where standardized.
+- `color.success` and `color.successForeground` for persistence-confirmation actions. The canonical background is `#117335` and the foreground is white.
+- `color.danger` and `color.dangerForeground` for Cancel, Close, and Delete actions. The owner-approved background is `#dc2626` and the foreground is white.
 
 ### 2.3 Component tokens
 

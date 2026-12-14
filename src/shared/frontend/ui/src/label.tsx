@@ -19,7 +19,7 @@ export function Label({ required = false, disabled = false, className, style, ch
       data-disabled={disabled ? "true" : undefined}
       className={composeClassNames(
         "inline-flex max-w-full flex-wrap items-center gap-1 text-inherit",
-        disabled ? "cursor-not-allowed opacity-50" : undefined,
+        disabled ? "cursor-not-allowed text-[var(--color-muted-foreground,#334155)]" : undefined,
         className
       )}
       style={{ ...labelTextStyle, ...style }}

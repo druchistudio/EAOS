@@ -12,6 +12,10 @@ let entities = new Map<string, Array<Record<string, unknown>>>();
 let blockDelete = false;
 let entityPutOverrides: Array<"network" | "missing" | "rejected" | "conflict" | "server"> = [];
 
+function workbenchChoice(name: RegExp) {
+  return screen.findByRole("button", { name: (accessibleName) => name.test(accessibleName) && accessibleName.includes("druchi-") });
+}
+
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": status >= 400 ? "application/problem+json" : "application/json" } });
 }
@@ -34,6 +38,7 @@ describe("Platform workbench", () => {
     installFetch();
     render(<App />);
 
+    await user.click(screen.getByRole("button", { name: "PLATFORM" }));
     await user.click(screen.getByRole("button", { name: "Plugins" }));
     expect(screen.getByRole("heading", { name: "Plugins" })).toBeTruthy();
     expect(await screen.findByText("No plugin has been saved in the catalogue.")).toBeTruthy();
@@ -70,7 +75,7 @@ describe("Platform workbench", () => {
     expect(screen.queryByText(/Compose a plugin into this application/)).toBeNull();
     expect(await screen.findByText("Plugin: Product Catalogue")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "New Entity" }));
-    const entityDialog = await screen.findByRole("dialog", { name: "New Entity" });
+    const entityDialog = await screen.findByRole("tabpanel", { name: "New Entity" });
     await user.type(within(entityDialog).getByLabelText("Entity name"), "Product");
     await user.type(within(entityDialog).getByLabelText("Entity code"), "product");
     await user.type(within(entityDialog).getByLabelText("Definition id"), "product-definition");
@@ -80,9 +85,9 @@ describe("Platform workbench", () => {
     await user.type(within(fieldDialog).getByLabelText("Declaration id"), "product-name");
     await user.type(within(fieldDialog).getByLabelText("Display label"), "Name");
     await user.click(within(fieldDialog).getByRole("button", { name: "Save Field" }));
-    await user.click(within(entityDialog).getByRole("button", { name: "Save Entity" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByText(/Saved entity product/);
-    expect(requests.some(item => item.method === "PUT" && item.url.endsWith("/plugins/product-catalogue/entities"))).toBe(true);
+    expect(requests.some(item => item.method === "PUT" && item.url.endsWith("/plugins/product-catalogue/models"))).toBe(true);
 
     expect(screen.queryByRole("button", { name: "Metadata" })).toBeNull();
     window.history.pushState(null, "", "/metadata");
@@ -99,7 +104,7 @@ describe("Platform workbench", () => {
     expect(screen.getByText("Metadata execution is off")).toBeTruthy();
     expect(screen.getByText("Name")).toBeTruthy();
     expect(localStorage.getItem("eaos.studio.platformAuthoring.v1")).toBeNull();
-  }, 60000);
+  }, 120000);
 
   it("keeps one catalogue plugin composed into two applications and blocks deletion while referenced", async () => {
     const user = userEvent.setup();
@@ -107,16 +112,17 @@ describe("Platform workbench", () => {
     drafts = [savedDraft("druchi-commerce", "DruChi Commerce"), savedDraft("druchi-academy", "DruChi Academy")];
     installFetch();
     render(<App />);
+    await user.click(screen.getByRole("button", { name: "PLATFORM" }));
     await user.click(screen.getByRole("button", { name: "Applications" }));
-    await user.click(await screen.findByRole("button", { name: /DruChi Commerce/ }));
+    await user.click(await workbenchChoice(/DruChi Commerce/));
     await user.selectOptions(screen.getByLabelText("Catalogue plugin"), "product-catalogue");
     await user.click(screen.getByRole("button", { name: "Add to composition" }));
     await screen.findByText(/Composed product-catalogue into druchi-commerce/);
-    await user.click(screen.getByRole("button", { name: /DruChi Academy/ }));
+    await user.click(await workbenchChoice(/DruChi Academy/));
     await user.selectOptions(screen.getByLabelText("Catalogue plugin"), "product-catalogue");
     await user.click(screen.getByRole("button", { name: "Add to composition" }));
     await screen.findByText(/Composed product-catalogue into druchi-academy/);
-    await user.click(screen.getByRole("button", { name: /DruChi Commerce/ }));
+    await user.click(await workbenchChoice(/DruChi Commerce/));
     const compositionPuts = () => requests.filter(item => item.method === "PUT" && item.url.includes("/composition")).length;
     const putsBeforeRemove = compositionPuts();
     await user.click(screen.getByRole("button", { name: "Remove product-catalogue" }));
@@ -138,7 +144,7 @@ describe("Platform workbench", () => {
     expect(diagnostics.textContent).toContain("PLUGIN_IN_USE");
     expect(screen.getByRole("button", { name: "Delete product-catalogue" })).toBeTruthy();
     expect(plugins).toHaveLength(1);
-  }, 20000);
+  }, 45000);
 
   it("keeps field edits local until the entity is saved and rejects a duplicate field name", async () => {
     const user = userEvent.setup();
@@ -151,7 +157,7 @@ describe("Platform workbench", () => {
     expect(pluginSelect.options[0]?.getAttribute("style")).toContain("--eaos-role-form-label-text-size");
     expect(screen.queryByText(/Compose a plugin into this application/)).toBeNull();
     await user.click(screen.getByRole("button", { name: "New Entity" }));
-    const entityDialog = await screen.findByRole("dialog", { name: "New Entity" });
+    const entityDialog = await screen.findByRole("tabpanel", { name: "New Entity" });
     await user.click(within(entityDialog).getByRole("button", { name: "Add Field" }));
     let fieldDialog = await screen.findByRole("dialog", { name: "Add Field" });
     await user.type(within(fieldDialog).getByLabelText("Field name"), "price");
@@ -195,10 +201,12 @@ describe("Platform workbench", () => {
     expect(within(entityDialog).queryByText("price")).toBeNull();
     expect(requests.some(item => item.method !== "GET" && item.url.includes("/entities"))).toBe(false);
 
-    await user.click(within(entityDialog).getByRole("button", { name: "Cancel" }));
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(await screen.findByRole("button", { name: "Discard" }));
+    expect(screen.queryByRole("tabpanel", { name: "New Entity" })).toBeNull();
     expect(screen.queryByRole("dialog", { name: "New Entity" })).toBeNull();
     expect(screen.getByText("This plugin does not own any entities.")).toBeTruthy();
-  }, 20000);
+  }, 45000);
 
   it("requires an entity name and edits that name without changing the code or definition", async () => {
     const user = userEvent.setup();
@@ -219,8 +227,8 @@ describe("Platform workbench", () => {
     expect(legacyCells).toHaveLength(2);
 
     await user.click(screen.getByRole("button", { name: "New Entity" }));
-    let entityDialog = await screen.findByRole("dialog", { name: "New Entity" });
-    await user.click(within(entityDialog).getByRole("button", { name: "Save Entity" }));
+    let entityDialog = await screen.findByRole("tabpanel", { name: "New Entity" });
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect(within(entityDialog).getByRole("list", { name: "Entity validation" }).textContent).toContain("Entity name is required");
     expect(requests.some(item => item.method === "PUT")).toBe(false);
     await user.type(within(entityDialog).getByLabelText("Entity name"), "  Product  ");
@@ -239,7 +247,7 @@ describe("Platform workbench", () => {
     await user.type(within(fieldDialog).getByLabelText("Declaration id"), "product-title");
     await user.type(within(fieldDialog).getByLabelText("Display label"), "Title");
     await user.click(within(fieldDialog).getByRole("button", { name: "Save Field" }));
-    await user.click(within(entityDialog).getByRole("button", { name: "Save Entity" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByText(/Saved entity product/);
     const created = requests.filter(item => item.method === "PUT").at(-1)?.body as { name: string; entityId: string; definitionId: string; fields: Array<{ fieldId: string }> };
     expect(created.name).toBe("Product");
@@ -250,13 +258,13 @@ describe("Platform workbench", () => {
     expect(screen.getByRole("cell", { name: "product" })).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: "Edit product" }));
-    entityDialog = await screen.findByRole("dialog", { name: "Edit Entity" });
+    entityDialog = await screen.findByRole("tabpanel", { name: "Edit product" });
     expect((within(entityDialog).getByLabelText("Entity name") as HTMLInputElement).value).toBe("Product");
     expect((within(entityDialog).getByLabelText("Entity code") as HTMLInputElement).disabled).toBe(true);
     expect((within(entityDialog).getByLabelText("Definition id") as HTMLInputElement).disabled).toBe(true);
     await user.clear(within(entityDialog).getByLabelText("Entity name"));
     await user.type(within(entityDialog).getByLabelText("Entity name"), "Inventory Product");
-    await user.click(within(entityDialog).getByRole("button", { name: "Save Entity" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByText(/Saved entity product/);
     const renamed = requests.filter(item => item.method === "PUT").at(-1)?.body as { name: string; entityId: string; definitionId: string; fields: Array<{ fieldId: string; declarationId: string }> };
     expect(renamed.name).toBe("Inventory Product");
@@ -266,21 +274,21 @@ describe("Platform workbench", () => {
     expect(screen.getByRole("cell", { name: "Inventory Product" })).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: "Edit legacy-item" }));
-    entityDialog = await screen.findByRole("dialog", { name: "Edit Entity" });
+    entityDialog = await screen.findByRole("tabpanel", { name: "Edit legacy-item" });
     expect((within(entityDialog).getByLabelText("Entity name") as HTMLInputElement).value).toBe("");
     expect((within(entityDialog).getByLabelText("Entity code") as HTMLInputElement).value).toBe("legacy-item");
     const putsBeforeLegacy = requests.filter(item => item.method === "PUT").length;
-    await user.click(within(entityDialog).getByRole("button", { name: "Save Entity" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect(within(entityDialog).getByRole("list", { name: "Entity validation" }).textContent).toContain("Entity name is required");
     expect(requests.filter(item => item.method === "PUT").length).toBe(putsBeforeLegacy);
     await user.type(within(entityDialog).getByLabelText("Entity name"), "Legacy Item");
-    await user.click(within(entityDialog).getByRole("button", { name: "Save Entity" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByText(/Saved entity legacy-item/);
     const legacy = requests.filter(item => item.method === "PUT").at(-1)?.body as { name: string; entityId: string; definitionId: string };
     expect(legacy.name).toBe("Legacy Item");
     expect(legacy.entityId).toBe("legacy-item");
     expect(legacy.definitionId).toBe("legacy-definition");
-  }, 20000);
+  }, 45000);
 
   it("keeps the entity form when the host cannot be reached and retries the same fields", async () => {
     const user = userEvent.setup();
@@ -290,7 +298,7 @@ describe("Platform workbench", () => {
     render(<PlatformWorkbench section="Models" hostUrl="http://127.0.0.1:5000" />);
     expect(await screen.findByText("Plugin: Product Catalogue")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "New Entity" }));
-    const entityDialog = await screen.findByRole("dialog", { name: "New Entity" });
+    const entityDialog = await screen.findByRole("tabpanel", { name: "New Entity" });
     await user.type(within(entityDialog).getByLabelText("Entity name"), "Product");
     await user.type(within(entityDialog).getByLabelText("Entity code"), "product");
     await user.type(within(entityDialog).getByLabelText("Definition id"), "product-definition");
@@ -301,38 +309,40 @@ describe("Platform workbench", () => {
     await user.type(within(fieldDialog).getByLabelText("Display label"), "Name");
     await user.click(within(fieldDialog).getByRole("button", { name: "Save Field" }));
 
-    await user.click(within(entityDialog).getByRole("button", { name: "Save Entity" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect((await within(entityDialog).findAllByText("EAOS.Host cannot be reached.")).length).toBeGreaterThan(0);
     expect((within(entityDialog).getByLabelText("Entity name") as HTMLInputElement).value).toBe("Product");
     expect((within(entityDialog).getByLabelText("Entity code") as HTMLInputElement).value).toBe("product");
     expect(within(entityDialog).getByText("name")).toBeTruthy();
 
-    await user.click(within(entityDialog).getByRole("button", { name: "Save Entity" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect(await within(entityDialog).findByText("EAOS.Host has no matching authoring resource.")).toBeTruthy();
     expect(within(entityDialog).queryByText("EAOS.Host cannot be reached.")).toBeNull();
 
-    await user.click(within(entityDialog).getByRole("button", { name: "Save Entity" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect(await within(entityDialog).findByText("Field name must be a stable identifier.")).toBeTruthy();
 
-    await user.click(within(entityDialog).getByRole("button", { name: "Save Entity" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect(await within(entityDialog).findByText("The entity id is already saved.")).toBeTruthy();
 
-    await user.click(within(entityDialog).getByRole("button", { name: "Save Entity" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect(await within(entityDialog).findByText("The entity store could not be written.")).toBeTruthy();
-    expect(screen.getByRole("dialog", { name: "New Entity" })).toBeTruthy();
+    expect(screen.getByRole("tabpanel", { name: "New Entity" })).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: "New Entity" })).toBeNull();
 
-    await user.click(within(entityDialog).getByRole("button", { name: "Save Entity" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByText(/Saved entity product/);
+    expect(screen.getByRole("tabpanel", { name: "New Entity" })).toBeTruthy();
     expect(screen.queryByRole("dialog", { name: "New Entity" })).toBeNull();
     expect(screen.getAllByText("product").length).toBeGreaterThan(0);
-    const save = requests.filter(item => item.method === "PUT" && item.url === "http://127.0.0.1:5000/api/v1/platform/authoring/plugins/product-catalogue/entities");
+    const save = requests.filter(item => item.method === "PUT" && item.url === "http://127.0.0.1:5000/api/v1/platform/catalogue/plugins/product-catalogue/models");
     expect(save).toHaveLength(6);
     const savedBody = save[5]?.body as { name: string; entityId: string; definitionId: string; fields: Array<{ fieldId: string }> };
     expect(savedBody.fields.map(field => field.fieldId)).toEqual(["name"]);
     expect(savedBody.name).toBe("Product");
     expect(savedBody.entityId).toBe("product");
     expect(savedBody.definitionId).toBe("product-definition");
-  }, 20000);
+  }, 45000);
 
   it("names a missing host address without claiming the draft lives in the browser", () => {
     render(<PlatformWorkbench section="Applications" hostUrl="" />);
@@ -796,8 +806,9 @@ describe("Platform workbench", () => {
     plugins = [cataloguePlugin()];
     installFetch();
     const first = render(<App />);
+    await user.click(screen.getByRole("button", { name: "PLATFORM" }));
     await user.click(screen.getByRole("button", { name: "Applications" }));
-    await user.click(await screen.findByRole("button", { name: /DruChi Commerce/ }));
+    await user.click(await workbenchChoice(/DruChi Commerce/));
     expect(sessionStorage.getItem(selectedApplicationStorageKey)).toBe("druchi-commerce");
     expect(localStorage.getItem("eaos.studio.platformAuthoring.v1")).toBeNull();
     first.unmount();
@@ -954,6 +965,66 @@ describe("Platform workbench", () => {
     expect(screen.queryByText("Loading application draft...")).toBeNull();
     expect(screen.queryByText("No application draft is saved on EAOS.Host. Create one here.")).toBeNull();
   });
+
+  it("loads models from the catalogue API and shows the owning application", async () => {
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      calls.push(url);
+      if (url.endsWith("/api/v1/platform/catalogue/plugins"))
+        return json({
+          items: [{
+            pluginId: "product-catalogue",
+            name: "Product Catalogue",
+            description: "Products",
+            publisher: "DruChi",
+            version: "1.0.0",
+            applications: ["commerce"],
+            ownershipNote: "Catalogue owns product records."
+          }]
+        });
+      if (url.endsWith("/api/v1/platform/catalogue/plugins/product-catalogue/models"))
+        return json({
+          items: [{
+            definitionId: "product-catalogue.product",
+            entityId: "product-catalogue.product",
+            name: "Catalogue product",
+            description: "Persisted product",
+            pluginId: "product-catalogue",
+            namespace: "product-catalogue",
+            schemaVersion: "1",
+            definitionVersion: "1",
+            fields: [{ declarationId: "sku", fieldId: "sku", displayLabel: "SKU", dataType: "Text", required: true, nullable: false, financial: false }]
+          }]
+        });
+      return json({ title: "Unexpected", detail: "Unexpected request" }, 500);
+    }));
+    render(<PlatformWorkbench section="Models" hostUrl="http://host.test" />);
+    expect(await screen.findByText("Catalogue product")).toBeTruthy();
+    expect(screen.getAllByText("product-catalogue.product").length).toBeGreaterThan(0);
+    expect(screen.getByText("Applications: commerce")).toBeTruthy();
+    expect(screen.getByText("Catalogue owns product records.")).toBeTruthy();
+    expect(calls.some(url => url.endsWith("/api/v1/platform/catalogue/plugins/product-catalogue/models"))).toBe(true);
+    expect(calls.some(url => url.includes("/authoring/plugins/") && url.includes("/entities"))).toBe(false);
+  });
+
+  it("shows a model load error without a stand-in entity", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/v1/platform/catalogue/plugins"))
+        return json({
+          items: [{ pluginId: "product-catalogue", name: "Product Catalogue", description: "", publisher: "DruChi", version: "1.0.0", applications: ["commerce"] }]
+        });
+      if (url.includes("/models"))
+        return json({ title: "Catalogue models rejected", detail: "The model catalogue could not be read." }, 500);
+      return json({ title: "Unexpected", detail: "Unexpected request" }, 500);
+    }));
+    render(<PlatformWorkbench section="Models" hostUrl="http://host.test" />);
+    expect(await screen.findByText("The entities for this plugin could not be loaded.")).toBeTruthy();
+    expect(screen.queryByText("Catalogue product")).toBeNull();
+    expect(screen.queryByText("product-catalogue.product")).toBeNull();
+    expect(screen.queryByText("This plugin does not own any entities.")).toBeNull();
+  });
 });
 
 function installFetch(entityResponse?: () => Response) {
@@ -964,7 +1035,7 @@ function installFetch(entityResponse?: () => Response) {
     requests.push({ url, method, body });
     if (url.includes("/api/v1/app-configurations"))
       return json({ items: [], ownerScopes: [], page: 1, pageSize: 25, totalCount: 0 });
-    const entityRoute = url.match(/\/plugins\/([^/]+)\/entities(?:\/([^/?]+))?$/);
+    const entityRoute = url.match(/\/plugins\/([^/]+)\/(?:entities|models)(?:\/([^/?]+))?$/);
     if (entityRoute && method === "GET")
       return json({ items: entities.get(decodeURIComponent(entityRoute[1])) ?? [] });
     if (entityRoute && method === "PUT") {

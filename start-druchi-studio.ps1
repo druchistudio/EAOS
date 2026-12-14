@@ -1,19 +1,17 @@
-<#
+﻿<#
 .SYNOPSIS
 Starts and stops the DruChi Studio development environment.
 
 .DESCRIPTION
-Starts the EAOS.Host API and the DruChi Studio Vite UI, then waits until each
-one responds. Use -Headless to run both without console windows. Use -Stop to
-stop only the processes this script started.
+Starts the EAOS development processes discovered in this repository: EAOS.Host,
+the SaaS Management host when that project exists, DruChi Studio, the SMP
+frontend, DruChi Commerce, and DruChi Academic. Each process is tracked on its
+own. Use -Headless to hide the windows, -Status to print URLs and readiness,
+and -Stop to stop only processes this script started.
 
-The script reads ports and launch commands from the repository. It does not
-change application configuration. Process ownership is stored under
-.runtime\druchi-studio and is ignored by git.
-
-SaaS Management (EAOS.SaaSManagement.Host on port 5088) is not started. Studio
-can boot without it. Theme Designer and App Configuration call that host only
-when those screens are used.
+The script reads ports and launch commands from launch settings, Vite config,
+package scripts, and ProductDomains. It does not change application
+configuration. Process ownership is stored under .runtime\druchi-studio.
 
 Requires Windows PowerShell 5.1 or PowerShell 7, the .NET SDK, and pnpm.
 Install repository dependencies with pnpm install before the first startup.
@@ -23,10 +21,14 @@ Starts the API and the UI without visible console windows. The script returns
 after the readiness checks. Output is written to the log files.
 
 .PARAMETER Stop
-Stops the API and UI processes started by this script, including their child
-processes, then removes their tracking records. Already exited processes are
-reported and their stale records are removed. -Stop takes precedence over
--Headless and does not start anything.
+Stops the processes started by this script, including their child processes,
+then removes their tracking records. Already exited processes are reported and
+their stale records are removed. -Stop takes precedence and does not start anything.
+
+.PARAMETER Status
+Prints each discovered service URL, readiness, the log directory, and any
+application that has no development entry point. -Status does not start or
+stop processes.
 
 .EXAMPLE
 .\start-druchi-studio.ps1
@@ -88,12 +90,90 @@ Troubleshooting:
 [CmdletBinding()]
 param(
     [switch]$Headless,
-    [switch]$Stop
+    [switch]$Stop,
+    [switch]$Status
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
+
+function Get-LaunchAuthority {
+    param([string]$Path, [string]$ProfileName)
+    $launch = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json
+    $profile = $launch.profiles.$ProfileName
+    if ($null -eq $profile -or [string]::IsNullOrWhiteSpace([string]$profile.applicationUrl)) {
+        throw "$ProfileName launch profile has no applicationUrl."
+    }
+    $urls = @([string]$profile.applicationUrl -split ';' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    $selected = $urls | Where-Object { $_ -match '^https?://' } | Select-Object -First 1
+    if ([string]::IsNullOrWhiteSpace($selected)) {
+        throw "$ProfileName applicationUrl is not an http(s) address: $($profile.applicationUrl)"
+    }
+    return ([Uri]$selected.TrimEnd('/')).GetLeftPart([UriPartial]::Authority)
+}
+
+function Get-VitePort {
+    param([string]$Path)
+    $match = [regex]::Match((Get-Content -LiteralPath $Path -Raw), 'port:\s*(\d+)')
+    if (-not $match.Success) {
+        throw "Could not read the Vite server port from $Path"
+    }
+    return [int]$match.Groups[1].Value
+}
+
+function Get-ProductPort {
+    param([string]$Path, [string]$Code)
+    $match = [regex]::Match((Get-Content -LiteralPath $Path -Raw), "(?m)^\s*(\d+)\s*=>\s*`"$Code`"")
+    if (-not $match.Success) {
+        return $null
+    }
+    return [int]$match.Groups[1].Value
+}
+
+function Get-ScriptPort {
+    param($PackageJson, [string]$ScriptName)
+    $scripts = $PackageJson.scripts
+    if ($null -eq $scripts -or -not ($scripts.PSObject.Properties.Name -contains $ScriptName)) {
+        return $null
+    }
+    $script = [string]$scripts.$ScriptName
+    if ([string]::IsNullOrWhiteSpace($script)) {
+        return $null
+    }
+    $match = [regex]::Match($script, '--port(?:=|\s+)(\d+)')
+    if ($match.Success) {
+        return [int]$match.Groups[1].Value
+    }
+    return $null
+}
+
+function New-DevService {
+    param(
+        [string]$Id, [string]$Label, [string]$Kind, [string]$Url, [int]$Port, [string]$HealthUrl, [string]$HealthMarker,
+        [string]$FilePath, [string]$Arguments, [string]$WorkingDirectory, [string]$CommandMarker, [string]$Title,
+        [int]$Timeout, [string]$EntryNote, [string]$LogDirectory
+    )
+    return [pscustomobject]@{
+        Id               = $Id
+        Label            = $Label
+        Kind             = $Kind
+        Url              = $Url
+        Port             = $Port
+        HealthUrl        = $HealthUrl
+        HealthMarker     = $HealthMarker
+        FilePath         = $FilePath
+        Arguments        = $Arguments
+        WorkingDirectory = $WorkingDirectory
+        StartupCommand   = ("{0} {1}" -f $FilePath, $Arguments)
+        CommandMarker    = $CommandMarker
+        Title            = $Title
+        Timeout          = $Timeout
+        EntryNote        = $EntryNote
+        StdOutLog        = (Join-Path $LogDirectory "$Id.log")
+        StdErrLog        = (Join-Path $LogDirectory "$Id-error.log")
+    }
+}
 
 function Get-RepositoryConfiguration {
     $root = $PSScriptRoot
@@ -102,57 +182,96 @@ function Get-RepositoryConfiguration {
     }
 
     $hostProject = Join-Path $root "src\server\EAOS.Host\EAOS.Host.csproj"
-    $launchSettings = Join-Path $root "src\server\EAOS.Host\Properties\launchSettings.json"
-    $viteConfig = Join-Path $root "src\clients\web\druchi-studio\vite.config.ts"
+    $hostLaunch = Join-Path $root "src\server\EAOS.Host\Properties\launchSettings.json"
+    $saasProject = Join-Path $root "src\server\EAOS.SaaSManagement.Host\EAOS.SaaSManagement.Host.csproj"
+    $saasLaunch = Join-Path $root "src\server\EAOS.SaaSManagement.Host\Properties\launchSettings.json"
+    $studioVite = Join-Path $root "src\clients\web\druchi-studio\vite.config.ts"
+    $studioPackage = Join-Path $root "src\clients\web\druchi-studio\package.json"
+    $applicationVite = Join-Path $root "src\clients\web\application\vite.config.ts"
+    $applicationPackage = Join-Path $root "src\clients\web\application\package.json"
+    $productDomains = Join-Path $root "src\server\EAOS.Host\PlatformFoundation\ProductDomains.cs"
     $rootPackage = Join-Path $root "package.json"
-    foreach ($required in @($hostProject, $launchSettings, $viteConfig, $rootPackage)) {
+    foreach ($required in @($hostProject, $hostLaunch, $studioVite, $studioPackage, $applicationVite, $applicationPackage, $productDomains, $rootPackage)) {
         if (-not (Test-Path -LiteralPath $required)) {
             throw "Required repository file was not found: $required"
         }
     }
-
-    $launch = Get-Content -LiteralPath $launchSettings -Raw | ConvertFrom-Json
-    $profile = $launch.profiles.'EAOS.Host'
-    if ($null -eq $profile -or [string]::IsNullOrWhiteSpace([string]$profile.applicationUrl)) {
-        throw "EAOS.Host launch profile has no applicationUrl."
-    }
-
-    $urls = @([string]$profile.applicationUrl -split ';' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-    $backendUrl = $urls | Where-Object { $_ -match '^https?://' } | Select-Object -First 1
-    if ([string]::IsNullOrWhiteSpace($backendUrl)) {
-        throw "EAOS.Host applicationUrl is not an http(s) address: $($profile.applicationUrl)"
-    }
-    $backendUri = [Uri]$backendUrl.TrimEnd('/')
-
-    $viteText = Get-Content -LiteralPath $viteConfig -Raw
-    $portMatch = [regex]::Match($viteText, 'port:\s*(\d+)')
-    if (-not $portMatch.Success) {
-        throw "Could not read the Vite server port from $viteConfig"
-    }
-    $frontendPort = [int]$portMatch.Groups[1].Value
-    $frontendUrl = "http://localhost:$frontendPort/"
 
     $dotnet = Get-Command -Name dotnet -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     $pnpm = Get-Command -Name pnpm.cmd -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($null -eq $pnpm) {
         $pnpm = Get-Command -Name pnpm -ErrorAction SilentlyContinue | Select-Object -First 1
     }
-
+    $dotnetPath = $(if ($null -eq $dotnet) { "" } else { $dotnet.Source })
+    $pnpmPath = $(if ($null -eq $pnpm) { "" } else { $pnpm.Source })
     $runtime = Join-Path $root ".runtime\druchi-studio"
+    $logs = Join-Path $runtime "logs"
+    $studioPackageJson = Get-Content -LiteralPath $studioPackage -Raw | ConvertFrom-Json
+    $applicationPackageJson = Get-Content -LiteralPath $applicationPackage -Raw | ConvertFrom-Json
+    $studioName = [string]$studioPackageJson.name
+    $applicationName = [string]$applicationPackageJson.name
+    $hostAuthority = Get-LaunchAuthority -Path $hostLaunch -ProfileName "EAOS.Host"
+    $hostUri = [Uri]$hostAuthority
+    $studioPort = Get-VitePort -Path $studioVite
+    $commercePort = Get-VitePort -Path $applicationVite
+    $mappedCommerce = Get-ProductPort -Path $productDomains -Code "commerce"
+    if ($null -ne $mappedCommerce -and $commercePort -ne $mappedCommerce) {
+        throw "Commerce Vite port $commercePort does not match ProductDomains port $mappedCommerce."
+    }
+    $academicPort = Get-ScriptPort -PackageJson $applicationPackageJson -ScriptName "dev:academic"
+    $mappedAcademic = Get-ProductPort -Path $productDomains -Code "academy"
+    $smpPort = Get-ScriptPort -PackageJson $studioPackageJson -ScriptName "dev:smp"
+    $services = @()
+    $unavailable = @()
+
+    $services += New-DevService -Id "eaos-host" -Label "EAOS Host API" -Kind "api" -Url $hostAuthority -Port $hostUri.Port -HealthUrl ($hostAuthority + "/health") -HealthMarker "EAOS.Host" -FilePath $dotnetPath -Arguments ("run --project {0} --launch-profile {1}" -f (Format-CommandArgument $hostProject), (Format-CommandArgument "EAOS.Host")) -WorkingDirectory $root -CommandMarker $hostProject -Title "EAOS Host API" -Timeout 300 -EntryNote "Shared backend API" -LogDirectory $logs
+
+    if ((Test-Path -LiteralPath $saasProject) -and (Test-Path -LiteralPath $saasLaunch)) {
+        $saasAuthority = Get-LaunchAuthority -Path $saasLaunch -ProfileName "EAOS.SaaSManagement.Host"
+        $saasUri = [Uri]$saasAuthority
+        $services += New-DevService -Id "saas-management" -Label "SMP API" -Kind "api" -Url $saasAuthority -Port $saasUri.Port -HealthUrl ($saasAuthority + "/health") -HealthMarker "EAOS.SaaSManagement.Host" -FilePath $dotnetPath -Arguments ("run --project {0} --launch-profile {1}" -f (Format-CommandArgument $saasProject), (Format-CommandArgument "EAOS.SaaSManagement.Host")) -WorkingDirectory $root -CommandMarker $saasProject -Title "SMP API" -Timeout 300 -EntryNote "Separate SaaS Management host" -LogDirectory $logs
+    }
+    else {
+        $unavailable += "EAOS.SaaSManagement.Host was not found. The SMP API was not started."
+    }
+
+    if ($null -eq $smpPort) {
+        $unavailable += "$studioName has no dev:smp script. The SMP frontend was not started."
+    }
+    else {
+        $services += New-DevService -Id "smp" -Label "SMP frontend" -Kind "ui" -Url "http://127.0.0.1:$smpPort/" -Port $smpPort -HealthUrl "http://127.0.0.1:$smpPort/" -HealthMarker "" -FilePath $pnpmPath -Arguments "--filter $studioName dev:smp" -WorkingDirectory $root -CommandMarker "--filter $studioName dev:smp" -Title "SMP frontend" -Timeout 120 -EntryNote "SMP sign-in" -LogDirectory $logs
+    }
+
+    $services += New-DevService -Id "studio" -Label "DruChi Studio" -Kind "ui" -Url "http://127.0.0.1:$studioPort/" -Port $studioPort -HealthUrl "http://127.0.0.1:$studioPort/" -HealthMarker "" -FilePath $pnpmPath -Arguments "--filter $studioName dev" -WorkingDirectory $root -CommandMarker "--filter $studioName dev" -Title "DruChi Studio" -Timeout 120 -EntryNote "Main Studio entry point" -LogDirectory $logs
+    $services += New-DevService -Id "commerce" -Label "DruChi Commerce" -Kind "ui" -Url "http://127.0.0.1:$commercePort/" -Port $commercePort -HealthUrl "http://127.0.0.1:$commercePort/" -HealthMarker "" -FilePath $pnpmPath -Arguments "--filter $applicationName dev" -WorkingDirectory $root -CommandMarker "--filter $applicationName dev" -Title "DruChi Commerce" -Timeout 120 -EntryNote "Commerce application" -LogDirectory $logs
+
+    if ($null -eq $academicPort -or $null -eq $mappedAcademic) {
+        $unavailable += "DruChi Academic has no dev:academic script mapped to the academy development port. It was not started."
+    }
+    elseif ($academicPort -ne $mappedAcademic) {
+        throw "Academic script port $academicPort does not match ProductDomains port $mappedAcademic."
+    }
+    else {
+        $services += New-DevService -Id "academic" -Label "DruChi Academic" -Kind "ui" -Url "http://127.0.0.1:$academicPort/" -Port $academicPort -HealthUrl "http://127.0.0.1:$academicPort/" -HealthMarker "" -FilePath $pnpmPath -Arguments "--filter $applicationName dev:academic" -WorkingDirectory $root -CommandMarker "--filter $applicationName dev:academic" -Title "DruChi Academic" -Timeout 120 -EntryNote "Academic application" -LogDirectory $logs
+    }
+
+    foreach ($code in @("resort", "crm")) {
+        $port = Get-ProductPort -Path $productDomains -Code $code
+        $scriptName = "dev:$code"
+        $scriptPort = Get-ScriptPort -PackageJson $applicationPackageJson -ScriptName $scriptName
+        if ($null -ne $port -and $null -eq $scriptPort) {
+            $unavailable += "Product '$code' is mapped to development port $port and has no $scriptName package script. It was not started."
+        }
+    }
+
     return [pscustomobject]@{
-        RepositoryRoot     = $root
-        RuntimeDirectory   = $runtime
-        LogDirectory       = (Join-Path $runtime "logs")
-        HostProject        = $hostProject
-        BackendUrl         = $backendUri.GetLeftPart([UriPartial]::Authority)
-        BackendPort        = $backendUri.Port
-        BackendHealthUrl   = ($backendUri.GetLeftPart([UriPartial]::Authority) + "/health")
-        FrontendUrl        = $frontendUrl
-        FrontendPort       = $frontendPort
-        DotNetPath         = $(if ($null -eq $dotnet) { "" } else { $dotnet.Source })
-        PnpmPath           = $(if ($null -eq $pnpm) { "" } else { $pnpm.Source })
-        LaunchProfile      = "EAOS.Host"
-        EnvironmentName    = [string]$profile.environmentVariables.ASPNETCORE_ENVIRONMENT
+        RepositoryRoot   = $root
+        RuntimeDirectory = $runtime
+        LogDirectory     = $logs
+        Services         = @($services)
+        Unavailable      = @($unavailable)
+        DotNetPath       = $dotnetPath
+        PnpmPath         = $pnpmPath
     }
 }
 
@@ -256,7 +375,7 @@ function Test-ManagedProcess {
         $recordedLine = [string]$Record.CommandLine
     }
     $nameMatches = [string]$details.Name -eq [string]$Record.ProcessName
-    $markerMatches = -not [string]::IsNullOrWhiteSpace($marker) -and $commandLine.IndexOf($marker, [StringComparison]::OrdinalIgnoreCase) -ge 0
+    $markerMatches = Test-CommandMarker -CommandLine $commandLine -Marker $marker
     $lineMatches = -not [string]::IsNullOrWhiteSpace($recordedLine) -and $commandLine -eq $recordedLine
     if ($nameMatches -and ($markerMatches -or $lineMatches)) {
         return "Running"
@@ -264,10 +383,32 @@ function Test-ManagedProcess {
     return "Reused"
 }
 
+function Test-CommandMarker {
+    param([string]$CommandLine, [string]$Marker)
+    if ([string]::IsNullOrWhiteSpace($Marker)) {
+        return $false
+    }
+    $index = $CommandLine.IndexOf($Marker, [StringComparison]::OrdinalIgnoreCase)
+    if ($index -lt 0) {
+        return $false
+    }
+    $after = $index + $Marker.Length
+    if ($after -ge $CommandLine.Length) {
+        return $true
+    }
+    return ([string]$CommandLine[$after]) -notmatch '^[A-Za-z0-9:_]$'
+}
+
 function Get-ManagedProcesses {
     param($Config)
     $items = @()
-    foreach ($application in @("backend", "frontend")) {
+    $names = @($Config.Services | ForEach-Object { [string]$_.Id }) + @("backend", "frontend")
+    $seen = @{}
+    foreach ($application in $names) {
+        if ($seen.ContainsKey($application)) {
+            continue
+        }
+        $seen[$application] = $true
         $record = Read-ProcessRecord -Config $Config -Application $application
         if ($null -ne $record) {
             $items += [pscustomobject]@{
@@ -362,39 +503,10 @@ function Format-CommandArgument {
     return $Value
 }
 
-function Get-ApplicationLaunch {
-    param($Config, [string]$Application)
-    if ($Application -eq "backend") {
-        $arguments = "run --project {0} --launch-profile {1}" -f (Format-CommandArgument $Config.HostProject), (Format-CommandArgument $Config.LaunchProfile)
-        return [pscustomobject]@{
-            FilePath         = $Config.DotNetPath
-            Arguments        = $arguments
-            ArgumentList     = @("run", "--project", $Config.HostProject, "--launch-profile", $Config.LaunchProfile)
-            WorkingDirectory = $Config.RepositoryRoot
-            StartupCommand   = ("{0} {1}" -f $Config.DotNetPath, $arguments)
-            CommandMarker    = $Config.HostProject
-            Title            = "DruChi Studio backend"
-            StdOutLog        = (Join-Path $Config.LogDirectory "backend.log")
-            StdErrLog        = (Join-Path $Config.LogDirectory "backend-error.log")
-        }
-    }
-
-    return [pscustomobject]@{
-        FilePath         = $Config.PnpmPath
-        Arguments        = "dev"
-        ArgumentList     = @("dev")
-        WorkingDirectory = $Config.RepositoryRoot
-        StartupCommand   = ("{0} dev" -f $Config.PnpmPath)
-        CommandMarker    = $Config.PnpmPath
-        Title            = "DruChi Studio frontend"
-        StdOutLog        = (Join-Path $Config.LogDirectory "frontend.log")
-        StdErrLog        = (Join-Path $Config.LogDirectory "frontend-error.log")
-    }
-}
-
 function Start-TrackedApplication {
-    param($Config, [string]$Application, [bool]$Hidden, [string]$RunnerPath)
-    $launch = Get-ApplicationLaunch -Config $Config -Application $Application
+    param($Config, $Service, [bool]$Hidden, [string]$RunnerPath)
+    $Application = [string]$Service.Id
+    $launch = $Service
     foreach ($log in @($launch.StdOutLog, $launch.StdErrLog)) {
         if (Test-Path -LiteralPath $log) {
             Remove-Item -LiteralPath $log -Force
@@ -478,14 +590,36 @@ function Wait-ForHttpReady {
     return $false
 }
 
-function Wait-ForBackendReady {
-    param($Config)
-    return (Wait-ForHttpReady -Url $Config.BackendHealthUrl -Label "API" -BodyMarker "EAOS.Host" -TimeoutSeconds 180)
+function Get-RunningOwner {
+    param($Managed, $Service)
+    foreach ($item in @($Managed)) {
+        if ($item.State -ne "Running") {
+            continue
+        }
+        if ($item.Application -eq $Service.Id) {
+            return $item
+        }
+        if ($Service.Id -eq "eaos-host" -and $item.Application -eq "backend") {
+            return $item
+        }
+        if ($Service.Id -eq "studio" -and $item.Application -eq "frontend") {
+            return $item
+        }
+    }
+    return $null
 }
 
-function Wait-ForFrontendReady {
-    param($Config)
-    return (Wait-ForHttpReady -Url $Config.FrontendUrl -Label "Frontend" -BodyMarker "" -TimeoutSeconds 90)
+function Test-ServiceReadiness {
+    param($Service)
+    try {
+        $response = Invoke-WebRequest -Uri $Service.HealthUrl -UseBasicParsing -TimeoutSec 5
+        $status = [int]$response.StatusCode
+        $bodyOk = [string]::IsNullOrWhiteSpace([string]$Service.HealthMarker) -or ([string]$response.Content).IndexOf([string]$Service.HealthMarker, [StringComparison]::Ordinal) -ge 0
+        return ($status -ge 200 -and $status -lt 300 -and $bodyOk)
+    }
+    catch {
+        return $false
+    }
 }
 
 function Stop-ManagedProcess {
@@ -567,20 +701,60 @@ function Stop-CurrentAttempt {
 }
 
 function Write-StartupSummary {
-    param($Config, [bool]$Hidden, [bool]$BackendReady, [bool]$FrontendReady)
+    param($Config, [bool]$Hidden)
+    $managed = @(Get-ManagedProcesses -Config $Config)
     Write-Host ""
-    Write-Host "DruChi Studio"
-    Write-Host ("Backend:  {0}  (health {1})" -f $Config.BackendUrl, $Config.BackendHealthUrl)
-    Write-Host ("Frontend: {0}" -f $Config.FrontendUrl)
-    Write-Host ("Mode:     {0}" -f $(if ($Hidden) { "headless" } else { "visible windows" }))
-    Write-Host ("API:      {0}" -f $(if ($BackendReady) { "ready" } else { "failed" }))
-    Write-Host ("Frontend: {0}" -f $(if ($FrontendReady) { "ready" } else { "failed" }))
-    Write-Host ("Logs:     {0}" -f $Config.LogDirectory)
-    foreach ($application in @("backend", "frontend")) {
-        $record = Read-ProcessRecord -Config $Config -Application $application
-        if ($null -ne $record) {
-            Write-Host ("{0} process {1} is recorded." -f $application, $record.ProcessId)
+    Write-Host "EAOS development environment"
+    Write-Host ("Mode: {0}" -f $(if ($Hidden) { "headless" } else { "visible windows" }))
+    Write-Host ("Logs: {0}" -f $Config.LogDirectory)
+    foreach ($service in @($Config.Services)) {
+        $owner = Get-RunningOwner -Managed $managed -Service $service
+        $ready = $false
+        if ($null -ne $owner) {
+            $ready = Test-ServiceReadiness -Service $service
         }
+        $state = if ($ready) { "running" } elseif ($null -ne $owner) { "process started, readiness failed" } else { "not running" }
+        Write-Host ("{0} — {1} — {2}" -f $service.Label, $service.Url, $state)
+        if ($service.Kind -eq "api") {
+            Write-Host ("  health {0}" -f $service.HealthUrl)
+        }
+        else {
+            Write-Host ("  {0}" -f $service.EntryNote)
+        }
+    }
+    foreach ($note in @($Config.Unavailable)) {
+        Write-Host ("Unavailable: {0}" -f $note)
+    }
+    $studio = @($Config.Services) | Where-Object { $_.Id -eq "studio" } | Select-Object -First 1
+    if ($null -ne $studio) {
+        Write-Host ("Main Studio entry point: {0}" -f $studio.Url)
+    }
+}
+
+function Import-LocalIdentityTokenLifetimes {
+    $names = @("IdentityTokens__AccessMinutes", "IdentityTokens__RefreshMinutes")
+    $missing = @($names | Where-Object { [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($_)) })
+    if ($missing.Count -eq 0) {
+        return
+    }
+
+    $local = Join-Path $PSScriptRoot ".runtime\druchi-studio\identity-token-lifetimes.json"
+    if (-not (Test-Path -LiteralPath $local)) {
+        Write-Host "Identity token lifetimes are not configured. SMP sign-in stays unavailable until IdentityTokens__AccessMinutes and IdentityTokens__RefreshMinutes are set."
+        return
+    }
+
+    $document = Get-Content -LiteralPath $local -Raw | ConvertFrom-Json
+    foreach ($name in $missing) {
+        $value = [string]$document.$name
+        if ($value -match '^[1-9][0-9]*$') {
+            [Environment]::SetEnvironmentVariable($name, $value, "Process")
+        }
+    }
+
+    $stillMissing = @($names | Where-Object { [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($_)) })
+    if ($stillMissing.Count -gt 0) {
+        Write-Host "Identity token lifetimes are incomplete. SMP sign-in stays unavailable until both lifetimes are positive whole numbers."
     }
 }
 
@@ -593,25 +767,34 @@ function Start-Studio {
         throw "pnpm was not found on PATH. Install pnpm and run pnpm install from the repository root."
     }
     $managed = @(Get-ManagedProcesses -Config $Config)
-    $running = @($managed | Where-Object { $_.State -eq "Running" })
     foreach ($item in @($managed | Where-Object { $_.State -ne "Running" })) {
         [void](Stop-ManagedProcess -Config $Config -Record $item.Record)
     }
-    if ($running.Count -gt 0) {
-        Write-Host "Managed DruChi Studio processes are already running. No duplicate was started. Run -Stop before starting again."
-        foreach ($item in $running) {
-            Write-Host ("  {0} process {1}" -f $item.Application, $item.Record.ProcessId)
+    $managed = @(Get-ManagedProcesses -Config $Config)
+    $pending = @()
+    foreach ($service in @($Config.Services)) {
+        $owner = Get-RunningOwner -Managed $managed -Service $service
+        if ($null -ne $owner) {
+            Write-Host ("{0} is already running as process {1}. No duplicate was started." -f $service.Label, $owner.Record.ProcessId)
+            continue
         }
+        $pending += $service
+    }
+    if ($pending.Count -eq 0) {
+        Write-Host "Every discovered service is already running. No duplicate was started."
+        Write-StartupSummary -Config $Config -Hidden $Hidden
         return 2
     }
 
-    $ports = @(
-        (Test-PortAvailability -Config $Config -Port $Config.BackendPort -Label "API" -Managed @()),
-        (Test-PortAvailability -Config $Config -Port $Config.FrontendPort -Label "Frontend" -Managed @())
-    )
-    $blocked = @($ports | Where-Object { $_.Status -eq "Unmanaged" })
+    $blocked = @()
+    foreach ($service in @($pending)) {
+        $port = Test-PortAvailability -Config $Config -Port $service.Port -Label $service.Label -Managed $managed
+        if ($port.Status -eq "Unmanaged") {
+            $blocked += $port
+        }
+    }
     if ($blocked.Count -gt 0) {
-        Write-Host "A configured port is already in use by a process this script does not own. Nothing was started or stopped."
+        Write-Host "A configured port is already in use by a process this script does not own. Nothing new was started or stopped."
         foreach ($item in $blocked) {
             Write-Host ("  {0} port {1} is held by {2} process {3}." -f $item.Label, $item.Port, $item.Name, $item.ProcessId)
         }
@@ -620,34 +803,24 @@ function Start-Studio {
 
     $started = New-Object System.Collections.Generic.List[string]
     try {
-        [void](Start-TrackedApplication -Config $Config -Application "backend" -Hidden $Hidden -RunnerPath $RunnerPath)
-        $started.Add("backend")
-        $backendReady = Wait-ForBackendReady -Config $Config
-        if (-not $backendReady) {
-            Write-Host "Backend startup failed. Stopping only the process started by this attempt. Logs were kept."
-            Stop-CurrentAttempt -Config $Config -Applications @($started)
-            Write-StartupSummary -Config $Config -Hidden $Hidden -BackendReady $false -FrontendReady $false
-            return 1
+        foreach ($service in @($pending)) {
+            $port = Test-PortAvailability -Config $Config -Port $service.Port -Label $service.Label -Managed @(Get-ManagedProcesses -Config $Config)
+            if ($port.Status -eq "Unmanaged") {
+                Write-Host ("{0} port {1} became occupied by unmanaged {2} process {3}. It was not stopped." -f $service.Label, $port.Port, $port.Name, $port.ProcessId)
+                Stop-CurrentAttempt -Config $Config -Applications @($started)
+                return 3
+            }
+            [void](Start-TrackedApplication -Config $Config -Service $service -Hidden $Hidden -RunnerPath $RunnerPath)
+            $started.Add([string]$service.Id)
+            $ready = Wait-ForHttpReady -Url $service.HealthUrl -Label $service.Label -BodyMarker ([string]$service.HealthMarker) -TimeoutSeconds ([int]$service.Timeout)
+            if (-not $ready) {
+                Write-Host ("{0} did not become ready. Stopping only the processes started by this attempt. Logs were kept." -f $service.Label)
+                Stop-CurrentAttempt -Config $Config -Applications @($started)
+                Write-StartupSummary -Config $Config -Hidden $Hidden
+                return 1
+            }
         }
-
-        $frontendPort = Test-PortAvailability -Config $Config -Port $Config.FrontendPort -Label "Frontend" -Managed @()
-        if ($frontendPort.Status -eq "Unmanaged") {
-            Write-Host ("Frontend port {0} became occupied by unmanaged {1} process {2}. It was not stopped. Rolling back only this attempt." -f $frontendPort.Port, $frontendPort.Name, $frontendPort.ProcessId)
-            Stop-CurrentAttempt -Config $Config -Applications @($started)
-            return 3
-        }
-
-        [void](Start-TrackedApplication -Config $Config -Application "frontend" -Hidden $Hidden -RunnerPath $RunnerPath)
-        $started.Add("frontend")
-        $frontendReady = Wait-ForFrontendReady -Config $Config
-        if (-not $frontendReady) {
-            Write-Host "Frontend startup failed. Stopping only the processes started by this attempt. Logs were kept."
-            Stop-CurrentAttempt -Config $Config -Applications @($started)
-            Write-StartupSummary -Config $Config -Hidden $Hidden -BackendReady $true -FrontendReady $false
-            return 1
-        }
-
-        Write-StartupSummary -Config $Config -Hidden $Hidden -BackendReady $true -FrontendReady $true
+        Write-StartupSummary -Config $Config -Hidden $Hidden
         return 0
     }
     catch {
@@ -676,6 +849,11 @@ $config = Get-RepositoryConfiguration
 if ($Stop) {
     Complete-Script -Code (Stop-AllApplications -Config $config)
 }
+elseif ($Status) {
+    Write-StartupSummary -Config $config -Hidden $false
+    Complete-Script -Code 0
+}
 else {
+    Import-LocalIdentityTokenLifetimes
     Complete-Script -Code (Start-Studio -Config $config -Hidden ([bool]$Headless) -RunnerPath (Join-Path $config.RuntimeDirectory "visible-runner.ps1"))
 }

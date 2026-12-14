@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Button } from "@eaos/ui";
 import {
   cloneTreatment,
   createStudioDocument,
@@ -186,7 +187,7 @@ export function StudioTreatmentScreen() {
               Preset name
               <input aria-label="Preset name" value={presetName} onChange={(event) => setPresetName(event.target.value)} />
             </label>
-            <button type="button" className="primary full-width" onClick={savePreset}>Save preset</button>
+            <Button variant="success" type="button" className="full-width" onClick={savePreset}>Save preset</Button>
             <button type="button" className="secondary full-width" onClick={() => { remember(); setDocument({ ...document, clipboard: cloneTreatment(selected.treatment) }); setNotice("Treatment copied."); }}>Copy treatment</button>
             <button type="button" className="secondary full-width" disabled={document.clipboard === null} onClick={() => {
               if (!document.clipboard) return;

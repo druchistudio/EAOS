@@ -4,6 +4,31 @@ This consolidated changelog records the key accepted milestones and
 owner clarifications through 4 December 2026. Detailed evidence remains
 in task reports and original governance records.
 
+## 2026-12-12 — EAOS-IMPLEMENTATION-022 Universal Admin Shell closure
+
+- The remaining unscoped Studio shell rules were removed from `styles.css`. `universal-admin-shell.css` is the shell stylesheet. Light and dark, and all four layout templates, were measured in the browser. The shell ancestor chain fills the viewport.
+- Classic Sidebar, Compact Sidebar, Horizontal Navigation, and Workspace Layout now change the shared shell as soon as they are selected. Publish still writes `admin.layout.template`. An unpublished draft is not kept across refresh.
+- Horizontal Navigation submenus open as overlays. The 48px bar and the workspace keep their position and size while a menu is open. Classic Sidebar, Compact Sidebar, and Workspace Layout keep their existing geometry.
+- In Horizontal Navigation the right panel sits beside the workspace. A closed panel leaves the workspace at full width. Below 900px the panel uses the existing overlay.
+- Signed-in SMP and live Commerce and Academy menus remain blocked: the development identity variables are unset, and the three development instances are still `isolated-instance-database-not-provisioned`. Not owner-accepted. Nothing was committed.
+
+## 2026-12-11 — EAOS-IMPLEMENTATION-022 Universal Admin Shell
+
+- An EAOS application is not responsible for implementing its Admin Shell. The EAOS platform provides the Admin Shell, and every application consumes it through the mandatory application runtime contract.
+- Studio, signed-in SMP, Commerce, and Academy mount the shell through `ApplicationRuntimeHost`. The shell fills the viewport (`100dvh`). Shell region geometry comes from `universal-admin-shell.css`. Studio page styles remain in `admin-layout.css`.
+- Evidence: `docs/governance/reports/EAOS-IMPLEMENTATION-022-RESULT.md`. Not owner-accepted. Nothing was committed.
+
+## 2026-12-11 — EAOS-IMPLEMENTATION-021 Shared navigation engine
+
+- Studio, SMP, Commerce, and Academy render menus through `NavigationMenu` in `@eaos/ui/navigation`. Application metadata stays outside the renderer. Tree mode keeps one expanded node, starting collapsed. Accordion mode is unchanged.
+- Evidence: `docs/governance/reports/EAOS-IMPLEMENTATION-021-RESULT.md`. Not owner-accepted. Nothing was committed.
+
+## 2026-12-11 — EAOS-IMPLEMENTATION-020 Admin design system completion
+
+- Owner-approved danger action background `#dc2626` with white foreground. Success, primary, warning, and info were not changed.
+- Layout template selection publishes through the existing AppConfiguration API as `admin.layout.template`. Browser preferences are not the published record.
+- Evidence: `docs/governance/reports/EAOS-IMPLEMENTATION-020-RESULT.md`. Not owner-accepted. Nothing was committed.
+
 ## 2026-11-22 — Initial working project package
 
 - Created the initial monorepo layout from the approved repository
@@ -790,6 +815,106 @@ in task reports and original governance records.
   acceptance. No commit or push was made.
 - Evidence:
   `docs/governance/reports/EAOS-ADMIN-THEME-005-IMPLEMENTATION-REPORT.md`.
+
+## 2026-12-06 — EAOS-DEV-004 entity workspace
+
+- Added optional entity form presentation metadata to the existing
+  metadata contracts and a shared `@eaos/entity-workspace` package.
+  Popup mode does not apply workspace sizing. Web, desktop, and mobile
+  adapters reuse one workspace container. The tenant application gains
+  a workspace route that ignores browser tenant and token query values.
+- Tauri, Capacitor, SQLite, and Commerce production entities are not in
+  the repository, so those checks are partial. This is not owner
+  acceptance. No commit or push was made.
+- Evidence:
+  `docs/implementation/EAOS-DEV-004/EAOS-RPT-DEV-004-FINAL.md`.
+
+## 2026-12-06 — EAOS-GOV-MODELS-WORKSPACE-001 Models workspace policy
+
+- Registered the Models Create and Edit presentation policy on the
+  existing DEV-004 contract. Create and Edit resolve to Workspace,
+  maximized, and Large. Create hides the information bar. Edit uses a
+  compact bar and a collapsible mobile bar. No Models entity payload,
+  fields, or permissions were added. The tenant workspace loads the
+  policy and still denies every operation until a permission catalogue
+  exists.
+- Tauri, Capacitor, and a live browser tab were not verified. This is
+  not owner acceptance. No commit or push was made.
+- Evidence:
+  `docs/implementation/EAOS-DEV-004/EAOS-RPT-MOD-WSP-001-FINAL.md`.
+
+## 2026-12-06 — EAOS-GOV-MODELS-WORKSPACE-001 Studio Models corrective launch
+
+- The first implementation registered the presentation policy and left the Studio Models New Entity and Edit Entity buttons on `EntityDialog`.
+- Both buttons now launch the existing authoring form through the Entity Workspace. The form identity is `studio-entity-authoring`. The legacy entity dialog is no longer used for those two actions. Field, delete, application, and plugin dialogs are unchanged.
+- No production Models entity or permission catalogue was added. Web, desktop, and mobile use the existing adapters. Live browser, measured viewport, Tauri, and device checks remain partial. This is not owner acceptance. No commit or push was made.
+- Evidence:
+  `docs/implementation/EAOS-DEV-004/MOD-WSP-CORRECTIVE-INSPECTION.md`
+  and `docs/implementation/EAOS-DEV-004/EAOS-RPT-MOD-WSP-001-FINAL.md`.
+
+## 2026-12-06 — EAOS-DEV-004 workspace UX correction
+
+- The shared Entity Workspace no longer renders the workspace title, breadcrumb, tab strip, operation caption, or information-bar identity string in the form body. Metadata contracts remain. A switcher keeps multiple forms independent.
+- The form region scrolls and Save, Save and Close, Save and New, and Cancel stay in a shared footer. Save and New replaces the completed create form with a fresh create in the same workspace.
+- DruChi Elements Button gains `success` and `danger` variants from `color.success` and `color.danger`. Save-related actions use success. Cancel uses danger.
+- Not owner-accepted. No commit or push was made.
+- Evidence: `docs/implementation/EAOS-DEV-004/EAOS-RPT-DEV-004-WORKSPACE-UX-CORRECTION.md`.
+
+## 2026-12-07 — EAOS-IMPLEMENTATION-005 metadata-driven core engines
+
+- Shared Menu, List View, and Form View engines now render Commerce and Academy from the active application-instance plugin metadata. Product Catalogue Create, Edit, and View use the existing Entity Workspace and the existing catalogue services. Inventory uses the same engines and does not write catalogue tables. Purchase, Sales, and Accounts are registered as foundations only.
+- Purchase owns supplier records until a shared party plugin exists. Sales and Accounts do not own customer or supplier masters. Accounts stays one optional plugin id. No payment gateway was added. No tenant database was recreated.
+- Not owner-accepted. No commit or push was made.
+- Evidence: host runtime metadata tests and `@eaos/application` engine tests.
+
+## 2026-12-08 — EAOS-IMPLEMENTATION-006 authorization and entitlements
+
+- Runtime operations now require an authenticated membership, an active plugin, an enabled feature, a satisfied subscription threshold, and the named permission. Explicit user denial overrides role and user grants. Development bootstraps one operator role with the catalogue ids. A non-development host returns 401 until an identity provider is connected.
+- Entitlement snapshots are signed with ECDSA P-256. The private key stays in the host foundation directory. The application verifies the snapshot before offline use. Expiry follows the application policy and does not delete tenant data. Plan prices and existing databases were not changed.
+- Not owner-accepted. No commit or push was made.
+- Evidence: host authorization tests, shared conformance vectors, and `@eaos/application` engine tests. Host tests: 53 passed. Application tests: 26 passed.
+
+## 2026-12-08 — EAOS-IMPLEMENTATION-007 identity and offline user authorization
+
+- The host validates OpenID Connect bearer tokens with the platform JWT handler. Authority, audience, and client id are configuration. No client secret is stored. The development subject header is rejected outside Development. An empty development header does not authenticate.
+- Membership, roles, grants, and denials are stored in the control-plane access file and apply to one application instance. Schema 2 entitlement snapshots bind that user and membership. Queued commands are reauthorized on the server before execution. Rejected payloads are kept. Commerce and Academic offline windows were not changed.
+- Web offline writes stay disabled because browser storage is unprotected. Tauri and Android secure storage are not installed. The authorization-code token exchange is not implemented because no identity provider is configured. Not owner-accepted. No commit or push was made.
+- Evidence: `docs/governance/plugins/report/EAOS-IMPLEMENTATION-007-Report.md`. Host tests: 57 passed. Application tests: 28 passed. Typecheck passed.
+
+## 2026-12-08 — EAOS-IMPLEMENTATION-008 SMP management console
+
+- DruChi Studio now shows the registered plugin and application catalogues beside the existing authoring workbench. Subscription plan revisions, tenants, application instances, database names, provisioning state, and migration history are read from the existing control plane and provisioning services.
+- A plan revision does not rewrite an existing unpaid invoice until that checkout is quoted again, and it does not change a paid invoice. Completed databases are not created again. RecoveryRequired is inspected and not repaired by deleting the database. No payment gateway was added.
+- Not owner-accepted. IMPLEMENTATION-006 and IMPLEMENTATION-007 remain pending owner review. No commit or push was made.
+- Evidence: `docs/governance/plugins/report/EAOS-IMPLEMENTATION-008-Report.md`. Host tests: 58 passed. Studio typecheck passed.
+
+## 2026-12-08 — EAOS-IMPLEMENTATION-009 SQL control plane and instance isolation
+
+- Critical onboarding records now persist in `SaaSManagementDB` schema `control` when the SaaS Management connection is configured. `control-plane.json` is imported once and is no longer the authority. Memberships remain in `access-control.json`.
+- One tenant can hold Commerce and Academic instances. Each instance has its own subdomain, subscription, plugin set, and SQL Server database. Hostnames are lookup keys. The browser does not choose the database.
+- `PreCreatedDatabase` does not create a database. `AutomaticDatabase` uses the existing provisioning pipeline. A completed instance whose database is missing becomes `RecoveryRequired` and is not recreated.
+- DruChi Studio (`VITE_EAOS_ENTRY=studio`, port 5173) and SMP (`pnpm dev:smp`, port 5178) use separate navigation. The customer application stays on port 5174.
+- The 11 disposable development databases named in the specification were dropped by exact name after a fresh Commerce and Academic provision. `SaaSManagementDB` was kept.
+- Not owner-accepted. IMPLEMENTATION-006, 007, and 008 remain pending owner review. No commit or push was made.
+- Evidence: `docs/governance/plugins/report/EAOS-IMPLEMENTATION-009-Report.md`. Host tests: 63 passed. Application instance-database tests: 2 passed. Studio routing, layout, management, and shell tests run for this change: 39 passed.
+
+## 2026-12-08 — EAOS-IMPLEMENTATION-010 universal list view
+
+- Runtime entity lists now share one List View Engine. Wider screens use the existing DruChi Elements DataTable. Screens at or below 800px use compact cards from the same metadata, records, and actions.
+- List metadata can declare available columns, default columns, mobile card fields, grouping, clone, and delete. Product delete archives the product and requires `product.archive`. Other entities do not gain a delete implementation.
+- User table preferences are stored in `list-preferences.json` beside the access file. They are keyed by the server-resolved user, instance, and entity. They do not change entity metadata.
+- The Studio Models page still uses its authoring table. Detail grids inside forms were left in place. Not owner-accepted. IMPLEMENTATION-006, 007, 008, and 009 remain pending owner review. No commit or push was made. No tenant database was reset.
+- The same List View Engine now renders the SMP management lists: registered applications, plugins, payments, subscription plans, feature entitlements, tenants, application instances, databases, provisioning, and migration history. There is no separate page named SaaS Management List. Plugin authoring, payment verification, plan revision, and the existing server rules for tenant status, provisioning retry, and migration history remain. List preferences for these pages are stored for the platform actor under instance id `platform`.
+- Evidence: `docs/governance/plugins/report/EAOS-IMPLEMENTATION-010-Report.md`. Host tests: 67 passed. `@eaos/application` tests: 39 passed. `@eaos/druchi-studio` tests: 356 passed. Typechecks and both frontend builds passed. No commit or push was made. No tenant database was reset.
+
+## 2026-12-09 — EAOS-IMPLEMENTATION-012-A Commerce application and runtime plugin validation
+
+- DruChi Commerce now opens on a dashboard fed by the instance catalogue, inventory valuation, and purchase and sales records. Sidebar entities open the existing List View Engine. Create, edit, and view stay on Entity Workspace.
+- Goods receipts, purchase returns, sales invoices, and sales returns post stock through the inventory service when a product, location, and quantity are supplied. Other purchase and sales documents remain foundations.
+- Warehouse Management can be activated on a compatible instance. Its warehouse and location records then appear through the generic runtime route. Deactivation hides them and keeps the schema. Reactivation does not duplicate migration history.
+- POS was not built. A POS Transaction Engine proposal is in the report and awaits owner approval. Promotion rules, a customer master, and GST settings forms were not added.
+- Not owner-accepted. IMPLEMENTATION-006, 007, 008, 009, and 010 remain pending owner review. No commit or push was made. The hosts on ports 5000 and 5055 were not replaced.
+- Evidence: `docs/governance/plugins/report/EAOS-IMPLEMENTATION-009-Report-012-A.md`. Serial host tests: 69 passed. `@eaos/application` tests: 40 passed. `@eaos/druchi-studio` tests: 356 passed.
 
 ## Record maintenance
 

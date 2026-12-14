@@ -104,6 +104,7 @@ describe("DataTable public types", () => {
       "RadioGroup",
       "RequiredIndicator",
       "Select",
+      "Slider",
       "Switch",
       "Textarea",
       "ThemeProvider",

@@ -1,10 +1,15 @@
-import React, { useId, type FieldsetHTMLAttributes, type ReactNode } from "react";
+import React, { useId, useState, type FieldsetHTMLAttributes, type ReactNode } from "react";
 import { composeClassNames, helperTextStyle, joinIds, labelTextStyle } from "./form-control";
 
 /** Groups related controls. Disabled is the native fieldset disabled state. */
 export interface FieldGroupProps extends FieldsetHTMLAttributes<HTMLFieldSetElement> {
   legend: ReactNode;
   description?: ReactNode;
+  collapsible?: boolean;
+  defaultExpanded?: boolean;
+  expanded?: boolean;
+  onExpandedChange?: (expanded: boolean) => void;
+  invalid?: boolean;
 }
 
 export function FieldGroup({
@@ -13,25 +18,47 @@ export function FieldGroup({
   className,
   children,
   id,
+  collapsible = false,
+  defaultExpanded = true,
+  expanded,
+  onExpandedChange,
+  invalid = false,
   "aria-describedby": describedBy,
   ...props
 }: FieldGroupProps) {
   const generatedId = useId();
   const descriptionId = description != null && description !== false && description !== "" ? `${id ?? generatedId}-description` : undefined;
+  const [uncontrolledExpanded, setUncontrolledExpanded] = useState(defaultExpanded);
+  const isExpanded = expanded ?? uncontrolledExpanded;
+  function toggle() {
+    const next = !isExpanded;
+    if (expanded === undefined) setUncontrolledExpanded(next);
+    onExpandedChange?.(next);
+  }
   return (
     <fieldset
       {...props}
       id={id}
+      data-expanded={collapsible ? String(isExpanded) : undefined}
+      data-invalid={invalid ? "true" : undefined}
       aria-describedby={joinIds(descriptionId, describedBy)}
       className={composeClassNames("m-0 min-w-0 max-w-full border-0 p-0", className)}
     >
-      <legend className="text-inherit" style={labelTextStyle}>{legend}</legend>
-      {descriptionId !== undefined ? (
+      <legend className="text-inherit" style={{ ...labelTextStyle, background: "var(--color-secondary, #e8eef6)", color: "var(--color-secondary-foreground, #243044)", borderRadius: 6, padding: "4px 8px" }}>
+        {collapsible ? (
+          <button type="button" aria-expanded={isExpanded} onClick={toggle} style={{ border: 0, background: "transparent", color: "inherit", font: "inherit", cursor: "pointer" }}>
+            <span aria-hidden="true">{isExpanded ? "▾" : "▸"} </span>
+            {legend}
+          </button>
+        ) : legend}
+        {invalid ? <span role="status"> Contains invalid fields</span> : null}
+      </legend>
+      {descriptionId !== undefined && (!collapsible || isExpanded) ? (
         <p id={descriptionId} className="m-0 max-w-full text-inherit" style={helperTextStyle}>
           {description}
         </p>
       ) : null}
-      {children}
+      {!collapsible || isExpanded ? children : null}
     </fieldset>
   );
 }

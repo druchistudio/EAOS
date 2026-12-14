@@ -21,7 +21,7 @@ const LOCKED_FAMILY = {
 const STATUS_BACKGROUNDS = {
   success: "#117335",
   warning: "#fbbf24",
-  error: "#fb0404",
+  error: "#dc2626",
   info: "#4d53cc"
 } as const;
 

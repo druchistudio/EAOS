@@ -1,6 +1,6 @@
-import { useSyncExternalStore, type KeyboardEvent } from "react";
-import { X } from "lucide-react";
-import { Button, RadioGroup } from "@eaos/ui";
+import { useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { Button, Select, Slider } from "@eaos/ui";
+import { ADMIN_LAYOUT_TEMPLATES, layoutTemplateById, type AdminLayoutTemplateId } from "@eaos/ui/layout";
 import {
   STUDIO_RELEASE,
   getRegisteredQuickActions,
@@ -22,14 +22,8 @@ function themeSelectionOptions(catalogue: AdminThemeCatalogue) {
   return RUNTIME_THEMES.map((theme) => ({ themeKey: theme.id, name: theme.name }));
 }
 
-function themeSelectionNote(catalogue: AdminThemeCatalogue) {
-  if (publishedThemes(catalogue).length > 0) return "Published themes from the theme catalogue.";
-  if (catalogue.online) return "No published theme is available yet. The shell is using the built-in EAOS Admin Default.";
-  return RUNTIME_THEMES[0]?.description ?? "";
-}
-
 const tabs: readonly { id: InfoPanelTab; label: string }[] = [
-  { id: "actions", label: "Quick Actions" },
+  { id: "actions", label: "Favourites" },
   { id: "settings", label: "Settings" },
   { id: "info", label: "Info" }
 ];
@@ -58,25 +52,7 @@ export function AdminInfoPanel() {
   }
 
   return (
-    <aside
-      id="admin-info-panel"
-      className={`admin-info-panel ${layout.infoOpen ? "is-open" : ""}`}
-      data-region="info-panel"
-      hidden={!layout.infoOpen}
-      aria-labelledby="info-panel-title"
-    >
-      <div className="info-panel-header">
-        <h2 id="info-panel-title">Info Panel</h2>
-        <button
-          ref={layout.infoCloseRef}
-          type="button"
-          className="icon-btn"
-          aria-label="Close info panel"
-          onClick={layout.closeInfo}
-        >
-          <X size={18} />
-        </button>
-      </div>
+    <>
       <div className="info-panel-tabs" role="tablist" aria-label="Info Panel" onKeyDown={onTabKey}>
         {tabs.map((tab) => {
           const selected = layout.infoTab === tab.id;
@@ -107,14 +83,13 @@ export function AdminInfoPanel() {
         {layout.infoTab === "settings" && <SettingsTab />}
         {layout.infoTab === "info" && <InfoTab />}
       </div>
-    </aside>
+    </>
   );
 }
 
 function QuickActions({ actions }: { actions: ReadonlyArray<{ id: string; label: string; description: string; onSelect: () => void }> }) {
   return (
     <div className="info-panel-section">
-      <h3>Quick Actions</h3>
       {actions.length === 0 && <p className="info-note">No admin actions are registered.</p>}
       <div className="quick-action-grid">
         {actions.map((action) => (
@@ -130,43 +105,79 @@ function QuickActions({ actions }: { actions: ReadonlyArray<{ id: string; label:
 
 function SettingsTab() {
   const layout = useAdminLayout();
+  const [publishing, setPublishing] = useState(false);
+  const preview = layoutTemplateById(layout.layoutTemplateId);
+  const published = layout.layoutTemplateId === layout.publishedTemplateId;
   return (
     <div className="info-panel-section">
-      <h3>Appearance</h3>
-      <RadioGroup
-        name="admin-runtime-mode"
-        label="Theme Mode"
-        value={layout.appearanceMode}
-        onValueChange={(value) => layout.setAppearanceMode(value as RuntimeAppearanceMode)}
-        options={[
-          { value: "light", label: "Light" },
-          { value: "dark", label: "Dark" },
-          { value: "system", label: "System" }
-        ]}
+      <div className="info-setting">
+        <label htmlFor="admin-runtime-mode">Theme Mode</label>
+        <Select
+          id="admin-runtime-mode"
+          value={layout.appearanceMode}
+          style={{ width: "100%" }}
+          onValueChange={(value) => layout.setAppearanceMode(value as RuntimeAppearanceMode)}
+        >
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+          <option value="system">System</option>
+        </Select>
+      </div>
+      <div className="info-setting">
+        <label htmlFor="admin-runtime-theme">Theme</label>
+        <Select
+          id="admin-runtime-theme"
+          value={layout.themeDefinitionId}
+          style={{ width: "100%" }}
+          onValueChange={(value) => layout.setThemeDefinitionId(value)}
+        >
+          {themeSelectionOptions(layout.themeCatalogue).map((theme) => <option key={theme.themeKey} value={theme.themeKey}>{theme.name}</option>)}
+        </Select>
+      </div>
+      <Slider
+        id="admin-layout-typography-scale"
+        label="Typography"
+        min={0.6}
+        max={3}
+        step={0.1}
+        value={layout.typographyScale}
+        onValueChange={(value) => layout.setTypographyScale(value)}
       />
-      <label className="info-note" htmlFor="admin-runtime-theme">Admin Theme</label>
-      <p className="info-note">{layout.activeThemeLabel}. {themeSelectionNote(layout.themeCatalogue)}</p>
+      <h3>Layout template</h3>
+      <label className="info-note" htmlFor="admin-layout-template">Layout template</label>
       <select
-        id="admin-runtime-theme"
-        value={layout.themeDefinitionId}
-        onChange={(event) => layout.setThemeDefinitionId(event.currentTarget.value)}
+        id="admin-layout-template"
+        aria-label="Layout template"
+        value={layout.layoutTemplateId}
+        onChange={(event) => layout.setLayoutTemplateId(event.currentTarget.value as AdminLayoutTemplateId)}
       >
-        {themeSelectionOptions(layout.themeCatalogue).map((theme) => <option key={theme.themeKey} value={theme.themeKey}>{theme.name}</option>)}
+        {ADMIN_LAYOUT_TEMPLATES.map((template) => (
+          <option key={template.id} value={template.id}>{template.name}</option>
+        ))}
       </select>
-      <h3>Page typography</h3>
-      <p className="info-note">Active typography: {layout.activeTypographyLabel}. This scales type only.</p>
-      <label className="info-note" htmlFor="admin-layout-typography-scale">
-        Typography scale
-        <input
-          id="admin-layout-typography-scale"
-          type="number"
-          min={0.6}
-          max={3}
-          step={0.1}
-          value={layout.typographyScale}
-          onChange={(event) => layout.setTypographyScale(Number(event.currentTarget.value))}
-        />
-      </label>
+      <div className="layout-template-preview" data-layout-template={preview.id} aria-label={`${preview.name} preview`}>
+        <span className="preview-top" />
+        <span className={preview.navigation === "horizontal" ? "preview-nav preview-nav-horizontal" : `preview-nav${preview.sidebar.defaultCollapsed ? " preview-nav-compact" : ""}`} />
+        <span className="preview-main" />
+        {preview.rightPanel.visible ? <span className="preview-side" /> : null}
+        <span className="preview-foot" />
+      </div>
+      <p className="info-note">{published ? "This preview matches the published layout." : "This preview is a draft. Publish it to store admin.layout.template."}</p>
+      <Button
+        type="button"
+        action="save"
+        disabled={publishing || published}
+        onClick={() => {
+          setPublishing(true);
+          void layout.publishLayoutTemplate(layout.layoutTemplateId).finally(() => setPublishing(false));
+        }}
+      >
+        {publishing ? "Publishing layout" : "Publish layout"}
+      </Button>
+      <Button type="button" variant="outline" disabled={published} onClick={layout.revertLayoutTemplate}>
+        Revert layout
+      </Button>
+      {layout.layoutTemplateMessage ? <p className="info-note" role="alert">{layout.layoutTemplateMessage}</p> : null}
       <h3>Layout</h3>
       <Button type="button" variant="secondary" onClick={layout.toggleNavigation}>
         {layout.collapsed ? "Expand sidebar" : "Collapse sidebar"}
@@ -205,6 +216,14 @@ function InfoTab() {
         <div>
           <dt>Active typography</dt>
           <dd>{typographyLabel(layout.typographyScale)}</dd>
+        </div>
+        <div>
+          <dt>Layout template</dt>
+          <dd>{layout.layoutTemplateId}</dd>
+        </div>
+        <div>
+          <dt>Published layout</dt>
+          <dd>{layout.publishedTemplateId}</dd>
         </div>
         <div>
           <dt>Sidebar</dt>
