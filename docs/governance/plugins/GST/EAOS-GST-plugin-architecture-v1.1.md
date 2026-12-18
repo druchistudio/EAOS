@@ -236,7 +236,7 @@ cross-plugin database access.
 | GRN, dispatch and inventory movement                | Application Inventory/Operations plugin |
 | Product and service master                          | Relevant application domain             |
 | HSN/SAC statutory classification reference          | GST domain (applications reference it)  |
-| GST registration and GST configuration              | GST domain                              |
+| GST registration, including e-invoice and e-way bill capability flags | GST domain                              |
 | Tax rates, conditions and statutory rule versions   | GST domain                              |
 | Tax determination and calculation snapshot          | GST domain                              |
 | IRN, signed QR data and e-invoice lifecycle         | GST domain                              |
@@ -377,6 +377,12 @@ Configuration areas:
 
 The two settings are independent. Enabling one must not enable the
 other.
+
+Public runtime metadata exposes the capability choices as independent
+`EnableEinvoice` and `EnableEwayBill` fields on `gst.registration`.
+There is no separate public `gst.configuration` entity. An enabled
+capability flag does not start IRN or e-way bill generation and does
+not replace the internal automation settings.
 
 Automatic generation must use the same validation, idempotency, retry,
 audit and provider handling as manual generation.
@@ -1413,7 +1419,7 @@ are read models/cache only.
 | `GstRegistrationAddress`      | Registration places                                               |
 | `GstRegistrationApplication`  | Registration-to-application mapping                               |
 | `GstRegistrationSeries`       | Registration/document-series mapping                              |
-| `GstConfiguration`            | GST configuration                                                 |
+| `GstConfiguration`            | Internal registration currency and rounding; not a public runtime entity |
 | `GstAutomationConfiguration`  | Auto-generation settings                                          |
 | `GstClassification`           | HSN/SAC classification                                            |
 | `GstClassificationVersion`    | Classification history                                            |

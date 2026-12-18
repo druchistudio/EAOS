@@ -35,7 +35,8 @@ describe("Forms preview", () => {
 
     for (const root of [admin, cms]) {
       const name = within(root).getByRole("textbox", { name: /Given name/ });
-      expect(name.className).toContain("focus-visible:ring-2");
+      expect(name.className).toContain("focus-visible:border-[var(--color-focus");
+      expect(name.className).not.toContain("focus-visible:ring-2");
       expect(name.className).toContain("aria-invalid:border");
       expect((name as HTMLInputElement).required).toBe(true);
       expect((within(root).getByLabelText("Locked reference") as HTMLInputElement).disabled).toBe(true);
@@ -208,7 +209,8 @@ describe("Forms preview", () => {
     const name = within(cms).getByRole("textbox", { name: /Given name/ }) as HTMLInputElement;
     await user.type(name, "Ada");
     expect(name.value).toBe("Ada");
-    expect(name.className).toContain("focus-visible:ring-2");
+    expect(name.className).toContain("focus-visible:border-[var(--color-focus");
+    expect(name.className).not.toContain("focus-visible:ring-2");
     expect(cms.style.getPropertyValue("--color-focus").trim()).toBe("#7c3aed");
     expect(themeRoot("admin").style.getPropertyValue("--color-focus").trim()).toBe("#2563eb");
   });

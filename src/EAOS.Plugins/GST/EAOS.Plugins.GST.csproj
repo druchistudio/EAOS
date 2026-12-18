@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>EAOS.Plugins.GST</RootNamespace>
+    <AssemblyName>EAOS.Plugins.GST</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\server\EAOS.Contracts\EAOS.Contracts.csproj" />
+    <ProjectReference Include="..\..\server\EAOS.PluginPlatform\EAOS.PluginPlatform.csproj" />
+  </ItemGroup>
+</Project>

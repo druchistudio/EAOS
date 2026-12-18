@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { Button } from "@eaos/ui";
 import { isAdminLayoutTemplateId } from "@eaos/ui/layout";
 import { ApplicationRuntimeHost, registrationByCode } from "@eaos/ui/runtime";
 import { NavigationHostProvider } from "../shell/navigation-host";
@@ -8,18 +9,18 @@ import { hostRuntimePath, type AppRoute } from "../router/routes";
 import { useRouter } from "../router/Router";
 import { ApplicationPanelChrome } from "../favourites/ApplicationPanelChrome";
 import { favouriteScope } from "../favourites/store";
-import { readActiveUser, readSessionIdentity } from "../engines/authorization";
+import { readSessionIdentity } from "../engines/authorization";
 import { ApplicationHomeMenu } from "../shell/ApplicationHomeMenu";
 import { useApplicationLayout } from "../shell/use-application-layout";
-import { accountDisplayName, accountInitials, contextCrumbs, pageLabel, signOutApplication, subscriptionBranding, takeSignOutNotice } from "../shell/application-identity";
+import { accountDisplayName, accountInitials, contextCrumbs, pageLabel, settingsUserId, signOutApplication, subscriptionBranding, takeSignOutNotice } from "../shell/application-identity";
 import { RuntimeScreen } from "../runtime/RuntimeScreen";
 import { LoginKit, type LoginClient } from "@eaos/identity-ui-kit";
 import { CustomerEntryProvider } from "./customerEntry";
-import { changeIdentityPassword, LaunchApiError, openIdentitySession, readIdentityAccess, readRestrictedToken, requestIdentityRecovery, resetIdentityPassword, resolveHost, signInWithPassword, signOutIdentity, type OpenedWorkspace, type PublicHost } from "./discoveryApi";
+import { changeIdentityPassword, clearIdentitySession, LaunchApiError, openIdentitySession, readIdentityAccess, readRestrictedToken, requestIdentityRecovery, resetIdentityPassword, resolveHost, signInWithPassword, signOutIdentity, type OpenedWorkspace, type PublicHost } from "./discoveryApi";
+import { captureReturnPath, dismissSessionExpired, subscribeSessionExpiry, takeReturnPath } from "./sessionExpiry";
 import { bindLocalInstances, grantVerifiedAccess, reconcileAuthentication } from "../runtime/authenticationReconciliation";
 import { InstanceDatabaseSet } from "../runtime/instanceDatabase";
 import { productName } from "./productIdentity";
-
 function isRuntimeCode(code: string): code is TenantApplicationCode {
   return code === "commerce" || code === "academy";
 }
@@ -48,9 +49,20 @@ export function WebEntry({
   const [restricted, setRestricted] = useState(() => readRestrictedToken() !== null);
   const [shellMenu, setShellMenu] = useState<ReactNode>(null);
   const [signOutNotice] = useState(() => takeSignOutNotice());
+  const [sessionExpiredOpen, setSessionExpiredOpen] = useState(false);
   const { navigate } = useRouter();
   const layoutApplication = workspace && isRuntimeCode(workspace.applicationCode) ? workspace.applicationCode : null;
   const layout = useApplicationLayout(layoutApplication, workspace?.instanceId ?? null, saasUrl, fetchImpl);
+
+  function clearAuthenticatedSurface(): void {
+    setWorkspace(null);
+    setAuthenticated(false);
+    setRestricted(false);
+    setShellMenu(null);
+    setError(null);
+  }
+
+  useEffect(() => subscribeSessionExpiry(setSessionExpiredOpen), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -135,9 +147,25 @@ export function WebEntry({
             hostUrl={hostUrl}
             fetchImpl={fetchImpl}
             restricted={restricted}
-            onAuthenticated={() => { setRestricted(false); setAuthenticated(true); }}
+            onAuthenticated={() => {
+              setRestricted(false);
+              setAuthenticated(true);
+              const returnPath = takeReturnPath();
+              if (returnPath) navigate(returnPath);
+            }}
           />
         )}
+        <SessionExpiredDialog
+          open={sessionExpiredOpen}
+          onCancel={() => dismissSessionExpired()}
+          onConfirm={() => {
+            captureReturnPath();
+            clearIdentitySession();
+            dismissSessionExpired();
+            clearAuthenticatedSurface();
+            navigate("/");
+          }}
+        />
       </div>
     );
   }
@@ -156,7 +184,7 @@ export function WebEntry({
   return (
     <CustomerEntryProvider value={{ applicationCode, instanceId: workspace.instanceId }}>
       <ApplicationPanelChrome
-        scope={favouriteScope(readActiveUser(), applicationCode, workspace.instanceId)}
+        scope={favouriteScope(settingsUserId(), applicationCode, workspace.instanceId)}
         identity={{
           tenant: workspace.organizationName,
           application: workspace.applicationName,
@@ -164,6 +192,8 @@ export function WebEntry({
           instance: workspace.instanceId,
           layoutTemplate: layout.active.name
         }}
+        hostUrl={hostUrl}
+        fetchImpl={fetchImpl}
         layoutTemplateId={layout.active.id}
         layoutMessage={layout.message}
         onLayoutTemplate={(templateId) => {
@@ -181,6 +211,7 @@ export function WebEntry({
           panel: true
         }}
         templateId={layout.active.id}
+        interfaceZoom={chrome.interfaceZoom}
         showPanel
         branding={subscriptionBranding(readSessionIdentity().planName)}
         breadcrumbs={[{ label: name }]}
@@ -189,7 +220,12 @@ export function WebEntry({
         onContextNavigate={navigate}
         workspace={null}
         profile={{ initials: accountInitials(userName), name: userName }}
-        onSignOut={() => { void signOutApplication(hostUrl, fetchImpl, navigate); }}
+        onSignOut={() => {
+          void signOutApplication(hostUrl, fetchImpl, (path) => {
+            clearAuthenticatedSurface();
+            navigate(path);
+          });
+        }}
         navigation={shellMenu ?? (applicationCode === "commerce" ? <ApplicationHomeMenu href={homeHref} navigate={navigate} active={entityKey === null} /> : undefined)}
         infoPinned={chrome.pinned}
         onToggleInfoPin={chrome.onTogglePin}
@@ -203,7 +239,34 @@ export function WebEntry({
       </ApplicationRuntimeHost>
       )}
       </ApplicationPanelChrome>
+      <SessionExpiredDialog
+        open={sessionExpiredOpen}
+        onCancel={() => dismissSessionExpired()}
+        onConfirm={() => {
+          captureReturnPath();
+          clearIdentitySession();
+          dismissSessionExpired();
+          clearAuthenticatedSurface();
+          navigate("/");
+        }}
+      />
     </CustomerEntryProvider>
+  );
+}
+
+function SessionExpiredDialog({ open, onCancel, onConfirm }: { open: boolean; onCancel: () => void; onConfirm: () => void }) {
+  if (!open) return null;
+  return (
+    <div className="runtime-backdrop">
+      <div className="runtime-popup" role="dialog" aria-modal="true" aria-label="Session expired">
+        <h2>Session expired</h2>
+        <p>Your session has expired. Please sign in again to continue.</p>
+        <div className="actions">
+          <Button type="button" onClick={onConfirm}>OK</Button>
+          <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+        </div>
+      </div>
+    </div>
   );
 }
 

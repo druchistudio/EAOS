@@ -27,6 +27,7 @@ internal static class CatalogueDatabase
             EnsureCatalogueSchema(connection);
             if (Count(connection, "SELECT COUNT(*) FROM [control].[Plugin]") == 0)
                 Seed(connection);
+            EnsureGstCatalogue(connection);
             var snapshot = Load(connection);
             if (snapshot.Plugins.Count == 0 || snapshot.Contributions.Count == 0)
                 throw new InvalidOperationException("The platform catalogue is empty. Refusing to fall back to a compiled catalogue.");
@@ -47,6 +48,7 @@ internal static class CatalogueDatabase
         EnsureCatalogueSchema(connection);
         if (Count(connection, "SELECT COUNT(*) FROM [control].[Plugin]") == 0)
             Seed(connection);
+        EnsureGstCatalogue(connection);
         var snapshot = Load(connection);
         if (snapshot.Plugins.Count == 0 || snapshot.Contributions.Count == 0)
             throw new InvalidOperationException("The platform catalogue is empty. Refusing to fall back to a compiled catalogue.");
@@ -388,6 +390,112 @@ internal static class CatalogueDatabase
                 }
             }
         }
+
+        transaction.Commit();
+    }
+
+    /// <summary>
+    /// Inserts the GST catalogue rows when an existing catalogue was seeded before GST.
+    /// Existing plugin, plan, feature, and tenant rows are left in place.
+    /// </summary>
+    private static void EnsureGstCatalogue(SqlConnection connection)
+    {
+        var plugin = CatalogueSeed.Plugins.Single(item => item.Id == "gst");
+        var contribution = RuntimePluginMetadata.Create().Single(item => item.PluginId == plugin.Id);
+        using var transaction = connection.BeginTransaction();
+        Execute(connection, transaction, """
+            IF NOT EXISTS (SELECT 1 FROM [control].[Plugin] WHERE Id = @id)
+            INSERT INTO [control].[Plugin]
+                (Id, Name, Description, Publisher, Version, Applications, Mandatory, Price, IncludedFromLevel, RequiredConfigurationId, EntitlementId, MigrationId)
+            VALUES
+                (@id, @name, @description, @publisher, @version, @applications, @mandatory, @price, @level, @configuration, @entitlement, @migration)
+            """,
+            Text("@id", plugin.Id, 64), Text("@name", plugin.Name, 200), Text("@description", plugin.Description, 2000),
+            Text("@publisher", plugin.Publisher, 64), Text("@version", plugin.Version, 32), Text("@applications", plugin.Applications, 32),
+            Bool("@mandatory", plugin.Mandatory), Money("@price", plugin.Price), IntNull("@level", plugin.IncludedFromLevel),
+            Text("@configuration", plugin.RequiredConfigurationId, 80), Text("@entitlement", plugin.EntitlementId, 80), Text("@migration", plugin.MigrationId, 80));
+
+        var position = 0;
+        foreach (var label in plugin.Features)
+        {
+            Execute(connection, transaction, """
+                IF NOT EXISTS (SELECT 1 FROM [control].[PluginFeatureLabel] WHERE PluginId = @plugin AND Position = @position)
+                INSERT INTO [control].[PluginFeatureLabel] (PluginId, Position, Label) VALUES (@plugin, @position, @label)
+                """,
+                Text("@plugin", plugin.Id, 64), Int("@position", position), Text("@label", label, 200));
+            position++;
+        }
+
+        foreach (var dependency in plugin.Dependencies)
+        {
+            Execute(connection, transaction, """
+                IF NOT EXISTS (SELECT 1 FROM [control].[PluginDependency] WHERE PluginId = @plugin AND DependsOnPluginId = @depends)
+                INSERT INTO [control].[PluginDependency] (PluginId, DependsOnPluginId) VALUES (@plugin, @depends)
+                """,
+                Text("@plugin", plugin.Id, 64), Text("@depends", dependency, 64));
+        }
+
+        foreach (var applicationCode in CatalogueSeed.ApplicationCodes(plugin))
+        {
+            Execute(connection, transaction, """
+                IF NOT EXISTS (SELECT 1 FROM [control].[PluginApplication] WHERE PluginId = @plugin AND ApplicationCode = @application)
+                INSERT INTO [control].[PluginApplication] (PluginId, ApplicationCode) VALUES (@plugin, @application)
+                """,
+                Text("@plugin", plugin.Id, 64), Text("@application", applicationCode, 32));
+        }
+
+        foreach (var plan in CatalogueSeed.Plans.Where(plan => PlatformCatalogue.IncludedByLevel(plugin, plan.ApplicationCode, plan.NumericLevel)))
+        {
+            Execute(connection, transaction, """
+                IF NOT EXISTS (SELECT 1 FROM [control].[PlatformPlanPlugin] WHERE PlanId = @plan AND PluginId = @plugin)
+                INSERT INTO [control].[PlatformPlanPlugin] (PlanId, PluginId) VALUES (@plan, @plugin)
+                """,
+                Text("@plan", plan.Id, 64), Text("@plugin", plugin.Id, 64));
+        }
+
+        var document = JsonSerializer.Serialize(contribution, JsonOptions);
+        Execute(connection, transaction, """
+            IF NOT EXISTS (SELECT 1 FROM [control].[PluginMetadata] WHERE PluginId = @plugin)
+            INSERT INTO [control].[PluginMetadata] (PluginId, OwnershipNote, Document) VALUES (@plugin, @note, @document)
+            """,
+            Text("@plugin", contribution.PluginId, 64), Text("@note", contribution.OwnershipNote, 2000), Text("@document", document, -1));
+        foreach (var entity in contribution.Entities)
+        {
+            Execute(connection, transaction, """
+                IF NOT EXISTS (SELECT 1 FROM [control].[PluginModel] WHERE PluginId = @plugin AND EntityId = @entity)
+                INSERT INTO [control].[PluginModel] (PluginId, EntityId, Name, RecordKind, Persistence, Completeness)
+                VALUES (@plugin, @entity, @name, @kind, @persistence, @completeness)
+                """,
+                Text("@plugin", contribution.PluginId, 64), Text("@entity", entity.Id, 128), Text("@name", entity.Name, 200),
+                Text("@kind", entity.RecordKind, 64), Text("@persistence", entity.Persistence, 32), Text("@completeness", entity.Completeness, 32));
+            var fieldPosition = 0;
+            foreach (var field in entity.Fields)
+            {
+                Execute(connection, transaction, """
+                    IF NOT EXISTS (SELECT 1 FROM [control].[PluginField] WHERE PluginId = @plugin AND EntityId = @entity AND FieldId = @field)
+                    INSERT INTO [control].[PluginField] (PluginId, EntityId, FieldId, Position, Label, Component, Required)
+                    VALUES (@plugin, @entity, @field, @position, @label, @component, @required)
+                    """,
+                    Text("@plugin", contribution.PluginId, 64), Text("@entity", entity.Id, 128), Text("@field", field.Id, 128),
+                    Int("@position", fieldPosition), Text("@label", field.Label, 200), Text("@component", field.Component, 32), Bool("@required", field.Required));
+                fieldPosition++;
+            }
+        }
+
+        Execute(connection, transaction, """
+            UPDATE [control].[PluginMetadata]
+            SET OwnershipNote = @note, Document = @document
+            WHERE PluginId = @plugin
+            """,
+            Text("@plugin", contribution.PluginId, 64), Text("@note", contribution.OwnershipNote, 2000), Text("@document", document, -1));
+        Execute(connection, transaction, """
+            DELETE FROM [control].[PluginField] WHERE PluginId = @plugin AND EntityId = @entity
+            """,
+            Text("@plugin", contribution.PluginId, 64), Text("@entity", "gst.configuration", 128));
+        Execute(connection, transaction, """
+            DELETE FROM [control].[PluginModel] WHERE PluginId = @plugin AND EntityId = @entity
+            """,
+            Text("@plugin", contribution.PluginId, 64), Text("@entity", "gst.configuration", 128));
 
         transaction.Commit();
     }

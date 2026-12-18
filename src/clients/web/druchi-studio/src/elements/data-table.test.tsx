@@ -276,6 +276,71 @@ describe("DataTable global filter", () => {
     expect(onGlobalFilterChange).toHaveBeenLastCalledWith("z");
     expect(onPaginationChange).toHaveBeenLastCalledWith({ page: 1, pageSize: 25 });
   });
+
+  it("keeps rapid typed characters when a frozen controlled globalFilter does not echo", async () => {
+    const user = userEvent.setup();
+    const onGlobalFilterChange = vi.fn();
+    const { rerender } = render(
+      <DataTable
+        label="Items"
+        mode="server"
+        data={items}
+        getRowId={(row) => row.id}
+        globalFilter=""
+        onGlobalFilterChange={onGlobalFilterChange}
+        loading={false}
+        columns={[{ id: "name", header: "Name", accessor: (row: Item) => row.name }]}
+      />
+    );
+    const search = screen.getByRole("textbox", { name: "Search rows" });
+    expect(search.tagName).toBe("INPUT");
+    expect(search.closest(".eaos-data-table")).toBeTruthy();
+    await user.type(search, "ada");
+    expect((search as HTMLInputElement).value).toBe("ada");
+    rerender(
+      <DataTable
+        label="Items"
+        mode="server"
+        data={items}
+        getRowId={(row) => row.id}
+        globalFilter=""
+        onGlobalFilterChange={onGlobalFilterChange}
+        loading={true}
+        columns={[{ id: "name", header: "Name", accessor: (row: Item) => row.name }]}
+      />
+    );
+    expect((screen.getByRole("textbox", { name: "Search rows" }) as HTMLInputElement).value).toBe("ada");
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Search rows" }));
+    expect(onGlobalFilterChange).toHaveBeenLastCalledWith("ada");
+  });
+
+  it("syncs the search draft when the parent intentionally changes globalFilter", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <DataTable
+        label="Items"
+        data={items}
+        getRowId={(row) => row.id}
+        globalFilter="ad"
+        onGlobalFilterChange={() => undefined}
+        columns={[{ id: "name", header: "Name", accessor: (row: Item) => row.name }]}
+      />
+    );
+    expect((screen.getByRole("textbox", { name: "Search rows" }) as HTMLInputElement).value).toBe("ad");
+    await user.type(screen.getByRole("textbox", { name: "Search rows" }), "a");
+    expect((screen.getByRole("textbox", { name: "Search rows" }) as HTMLInputElement).value).toBe("ada");
+    rerender(
+      <DataTable
+        label="Items"
+        data={items}
+        getRowId={(row) => row.id}
+        globalFilter=""
+        onGlobalFilterChange={() => undefined}
+        columns={[{ id: "name", header: "Name", accessor: (row: Item) => row.name }]}
+      />
+    );
+    expect((screen.getByRole("textbox", { name: "Search rows" }) as HTMLInputElement).value).toBe("");
+  });
 });
 
 describe("DataTable pagination", () => {
@@ -461,5 +526,65 @@ describe("DataTable row selection", () => {
     expect(onSelectionChange).toHaveBeenLastCalledWith({ "1": true, "2": true, "9": true });
     await user.click(screen.getByRole("checkbox", { name: "Select all rows on this page" }));
     expect(onSelectionChange).toHaveBeenLastCalledWith({ "9": true });
+  });
+});
+
+describe("DataTable spacing and identifier type", () => {
+  it("uses 2px header and filter padding, 3px pagination top padding, and no extra body padding", () => {
+    renderTable({ enableColumnFilters: true });
+    const header = screen.getByRole("columnheader", { name: "Name" });
+    const headerStyle = getComputedStyle(header);
+    expect(headerStyle.paddingTop).toBe("2px");
+    expect(headerStyle.paddingBottom).toBe("2px");
+    expect(header.className).toContain("px-3");
+    const filterCell = header.closest("table")?.querySelector("thead tr:nth-child(2) td");
+    if (!(filterCell instanceof HTMLElement)) throw new Error("Missing filter cell");
+    const filterStyle = getComputedStyle(filterCell);
+    expect(filterStyle.paddingTop).toBe("2px");
+    expect(filterStyle.paddingBottom).toBe("2px");
+    expect(filterCell.className).toContain("px-3");
+    const filterInput = filterCell.querySelector("input");
+    expect(filterInput?.className).toContain("eaos-header-filter");
+    const body = screen.getByRole("cell", { name: "Ada" });
+    const bodyStyle = getComputedStyle(body);
+    expect(bodyStyle.paddingTop).toBe("0px");
+    expect(bodyStyle.paddingBottom).toBe("0px");
+    const pager = screen.getByRole("navigation", { name: "Pagination" });
+    const pagerStyle = getComputedStyle(pager);
+    expect(pagerStyle.paddingTop).toBe("3px");
+    expect(pagerStyle.paddingBottom).toBe("0px");
+    expect(pagerStyle.paddingLeft).toBe("8px");
+    expect(pagerStyle.paddingRight).toBe("8px");
+    const sheet = document.querySelector("style")?.textContent ?? "";
+    expect(sheet).toContain("max-width: 800px");
+    expect(sheet).toContain("min-width: 801px");
+  });
+
+  it("renders a field identifier at the same size as an ordinary cell", () => {
+    const legacy = document.createElement("style");
+    legacy.textContent = ".table-panel code { font-size: 9px; color: #96a1b1; }";
+    document.head.appendChild(legacy);
+    render(
+      <div className="table-panel">
+        <DataTable
+          label="Fields"
+          data={[{ id: "configurationCode", label: "Configuration code" }]}
+          getRowId={(row) => row.id}
+          columns={[
+            { id: "name", header: "Field Name", accessor: (row: { id: string }) => row.id, cell: ({ row }: { row: { id: string } }) => <code>{row.id}</code> },
+            { id: "label", header: "Display Label", accessor: (row: { label: string }) => row.label }
+          ]}
+        />
+      </div>
+    );
+    const identifier = screen.getByText("configurationCode");
+    const ordinary = screen.getByText("Configuration code");
+    const sheet = [...document.querySelectorAll("style")].map((node) => node.textContent ?? "").join("\n");
+    expect(sheet).toContain(".eaos-data-table td code");
+    expect(sheet).toContain("font-size: var(--eaos-role-table-cell-text-size, 1em)");
+    expect(ordinary.closest("td")?.getAttribute("style")).toContain("--eaos-role-table-cell-text-size");
+    expect(getComputedStyle(identifier).fontSize).not.toBe("9px");
+    expect(getComputedStyle(identifier).fontSize).toContain("--eaos-role-table-cell-text-size");
+    legacy.remove();
   });
 });

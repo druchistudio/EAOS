@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { layoutTemplateScopeId } from "@eaos/ui/layout";
+import { createDefaultThemeDefinition } from "@eaos/ui/treatment";
 import App from "../App";
 import { createMemoryHistory } from "../router/history";
 
@@ -169,7 +170,7 @@ describe("tenant application shell", () => {
     await waitFor(() => expect(document.querySelector(".eaos-admin-shell")?.getAttribute("data-layout-template")).toBe("classic-sidebar"));
     await user.click(screen.getByRole("button", { name: "Info panel" }));
     await user.click(screen.getByRole("tab", { name: "Settings" }));
-    const layoutTemplate = screen.getByRole("combobox", { name: "Layout Template" });
+    const layoutTemplate = screen.getByRole("combobox", { name: "Admin Layout" });
     expect((layoutTemplate as HTMLSelectElement).value).toBe("classic-sidebar");
     await user.selectOptions(layoutTemplate, "compact-sidebar");
     await waitFor(() => expect(document.querySelector(".eaos-admin-shell")?.getAttribute("data-layout-template")).toBe("compact-sidebar"));
@@ -226,7 +227,16 @@ describe("tenant application shell", () => {
     expect(slider.getAttribute("min")).toBe("0.6");
     expect(slider.getAttribute("max")).toBe("3");
     expect(slider.getAttribute("step")).toBe("0.1");
-    const layoutTemplate = screen.getByRole("combobox", { name: "Layout Template" });
+    const zoom = screen.getByRole("slider", { name: /Interface Zoom/ });
+    expect(zoom.getAttribute("min")).toBe("50");
+    expect(zoom.getAttribute("max")).toBe("200");
+    expect(zoom.getAttribute("step")).toBe("5");
+    expect(zoom.getAttribute("aria-valuenow")).toBe("100");
+    expect(screen.getByText("Adjust the overall application interface size.")).toBeTruthy();
+    const resetZoom = screen.getByRole("button", { name: "Reset to 100%" });
+    expect(resetZoom).toBeTruthy();
+    expect(resetZoom.getAttribute("data-variant")).toBe("info");
+    const layoutTemplate = screen.getByRole("combobox", { name: "Admin Layout" });
     expect(Array.from(layoutTemplate.querySelectorAll("option")).map((option) => option.textContent)).toEqual([
       "Classic Sidebar",
       "Compact Sidebar",
@@ -234,7 +244,7 @@ describe("tenant application shell", () => {
       "Workspace Layout"
     ]);
     const settingLabels = Array.from(document.querySelectorAll(".info-panel-section label")).map((label) => label.textContent);
-    expect(settingLabels).toEqual(["Theme Mode", "Theme", "Typography", "Layout Template"]);
+    expect(settingLabels).toEqual(["Admin Layout", "Theme Mode", "Theme", "Typography", "Interface Zoom (100%)"]);
     expect(screen.queryByRole("heading", { name: "Appearance" })).toBeNull();
     expect(screen.queryByText("Page typography")).toBeNull();
     await user.click(screen.getByRole("tab", { name: "Info" }));
@@ -245,6 +255,94 @@ describe("tenant application shell", () => {
     expect(info?.textContent).toContain("North Trading instance");
     await user.click(screen.getByRole("tab", { name: "Favourites" }));
     expect(screen.getByRole("button", { name: "Tasks" })).toBeTruthy();
+  });
+
+  it("does not render the Admin Experience settings form in application page content", async () => {
+    const user = userEvent.setup();
+    const adminExperience = {
+      applicationCode: "commerce",
+      tenantId: "dev-tenant",
+      capabilities: {
+        templateSelection: true,
+        themeSelection: true,
+        themeCustomization: false,
+        treatmentCustomization: true,
+        userOverride: false
+      },
+      selection: null,
+      eTag: "\"etag\"",
+      effective: {
+        template: {
+          assetType: "Template",
+          assetKey: "classic",
+          versionId: "11111111-1111-1111-1111-111111111111",
+          version: "1.0.0",
+          source: "application-default",
+          document: { layoutTemplateId: "classic-sidebar" }
+        },
+        layoutTemplateId: "classic-sidebar",
+        theme: {
+          assetType: "Theme",
+          assetKey: "harbor",
+          versionId: "22222222-2222-2222-2222-222222222222",
+          version: "1.0.0",
+          source: "application-default",
+          document: createDefaultThemeDefinition() as unknown as Record<string, unknown>
+        },
+        treatment: null,
+        themeOverrides: null,
+        treatmentOverrides: null,
+        diagnostics: []
+      },
+      available: { templates: [], themes: [], treatments: [] },
+      upgrades: [],
+      catalogueETag: "\"cat\"",
+      resolvedAtUtc: "2026-12-18T00:00:00Z"
+    };
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/admin-experience")) return json(adminExperience);
+      return json(catalogue);
+    });
+    render(<App history={createMemoryHistory("/applications/commerce/instances/dev-commerce-north")} fetchImpl={fetchImpl as typeof fetch} studioUrl="http://localhost:5173" hostUrl="http://localhost:5000" />);
+    await waitFor(() => expect(document.querySelector(".eaos-admin-shell")).toBeTruthy());
+    expect(screen.queryByRole("heading", { name: "Admin experience" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Restore application defaults" })).toBeNull();
+    expect(screen.queryByLabelText("Visual treatment")).toBeNull();
+    await user.click(await screen.findByRole("button", { name: "Info panel" }));
+    await user.click(screen.getByRole("tab", { name: "Settings" }));
+    expect(screen.getByRole("combobox", { name: "Admin Layout" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "Theme Mode" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "Theme" })).toBeTruthy();
+    expect(screen.getByRole("slider", { name: "Typography" })).toBeTruthy();
+    expect(screen.getByRole("slider", { name: /Interface Zoom/ })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Admin experience" })).toBeNull();
+  });
+
+  it("applies interface zoom immediately, resets to 100%, and keeps typography independent", async () => {
+    const user = userEvent.setup();
+    localStorage.removeItem("eaos.application.favourites.v1");
+    localStorage.removeItem("eaos.user-settings.cache.v1");
+    render(<App history={createMemoryHistory("/applications/commerce/instances/dev-commerce-north")} fetchImpl={fetchOk(catalogue)} studioUrl="http://localhost:5173" hostUrl="http://localhost:5000" />);
+    await user.click(await screen.findByRole("button", { name: "Info panel" }));
+    await user.click(screen.getByRole("tab", { name: "Settings" }));
+    const shell = document.querySelector(".eaos-admin-shell") as HTMLElement;
+    expect(shell.getAttribute("data-interface-zoom")).toBe("100");
+    expect(shell.style.zoom || shell.style.getPropertyValue("zoom")).toBeTruthy();
+
+    const zoom = screen.getByRole("slider", { name: /Interface Zoom/ });
+    fireEvent.change(zoom, { target: { value: "150" } });
+    await waitFor(() => expect(shell.getAttribute("data-interface-zoom")).toBe("150"));
+    expect(screen.getByRole("slider", { name: /Interface Zoom \(150%\)/ })).toBeTruthy();
+
+    const typography = screen.getByRole("slider", { name: "Typography" });
+    fireEvent.change(typography, { target: { value: "1.5" } });
+    await waitFor(() => expect(shell.getAttribute("data-typography")).toBe("1.5"));
+    expect(shell.getAttribute("data-interface-zoom")).toBe("150");
+
+    await user.click(screen.getByRole("button", { name: "Reset to 100%" }));
+    await waitFor(() => expect(shell.getAttribute("data-interface-zoom")).toBe("100"));
+    expect(shell.getAttribute("data-typography")).toBe("1.5");
   });
 
   it("shows the application name, tenant context, subscription, and a working sign out", async () => {
@@ -364,9 +462,9 @@ describe("tenant application shell", () => {
     const infoPanel = screen.getByRole("button", { name: "Info panel" });
     if (infoPanel.getAttribute("aria-expanded") !== "true") fireEvent.click(infoPanel);
     await user.click(await screen.findByRole("tab", { name: "Settings" }));
-    const labels = Array.from(document.querySelectorAll(".info-panel-section label, .info-panel-section .eaos-slider label")).map((label) => label.textContent);
-    expect(labels).toEqual(["Theme Mode", "Theme", "Typography", "Layout Template"]);
-    const layoutTemplate = screen.getByRole("combobox", { name: "Layout Template" });
+    const labels = Array.from(document.querySelectorAll(".info-panel-section label")).map((label) => label.textContent);
+    expect(labels).toEqual(["Admin Layout", "Theme Mode", "Theme", "Typography", "Interface Zoom (100%)"]);
+    const layoutTemplate = screen.getByRole("combobox", { name: "Admin Layout" });
     expect(Array.from(layoutTemplate.querySelectorAll("option")).map((option) => option.textContent)).toEqual([
       "Classic Sidebar",
       "Compact Sidebar",
@@ -475,7 +573,32 @@ function fixture(instanceId: string, firmId: string, firmName: string) {
 }
 
 function fetchOk(body: unknown): typeof fetch {
-  return vi.fn(async () => json(body)) as typeof fetch;
+  return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => userSettingsOr(body, input, init)) as typeof fetch;
+}
+
+function userSettingsOr(fallback: unknown, input: RequestInfo | URL, init?: RequestInit): Response {
+  const url = String(input);
+  if (!url.includes("/user-settings")) return json(fallback);
+  const method = (init?.method ?? "GET").toUpperCase();
+  if (method === "PUT") {
+    const parts = url.split("/user-settings/")[1]?.split("?")[0]?.split("/") ?? [];
+    const category = decodeURIComponent(parts[0] ?? "appearance");
+    const settingKey = decodeURIComponent(parts[1] ?? "unknown");
+    const payload = JSON.parse(String(init?.body ?? "{}")) as { settingValue?: unknown };
+    return json({
+      id: 1,
+      userId: "dev-operator",
+      category,
+      settingKey,
+      settingValue: payload.settingValue,
+      schemaVersion: 1,
+      createdAt: "2026-12-18T00:00:00.000Z",
+      updatedAt: "2026-12-18T00:00:00.000Z",
+      rowVersion: "AAAA"
+    });
+  }
+  if (method === "DELETE") return new Response(null, { status: 204 });
+  return json({ settings: [] });
 }
 
 function json(body: unknown, status = 200): Response {

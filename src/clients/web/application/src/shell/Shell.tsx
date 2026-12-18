@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@eaos/ui";
-import { ADMIN_LAYOUT_TEMPLATES, isAdminLayoutTemplateId, type AdminLayoutTemplateId } from "@eaos/ui/layout";
+import { ADMIN_LAYOUT_TEMPLATES, isAdminLayoutTemplateId, layoutTemplateById, type AdminLayoutTemplateId } from "@eaos/ui/layout";
 import { ApplicationRuntimeHost, registrationByCode } from "@eaos/ui/runtime";
 import { NavigationHostProvider } from "./navigation-host";
 import { useApplicationLayout, type ApplicationLayoutState } from "./use-application-layout";
@@ -14,11 +14,12 @@ import { RuntimeScreen } from "../runtime/RuntimeScreen";
 import { useApplicationTheme } from "../theme/use-application-theme";
 import { ContextHierarchy } from "./ContextHierarchy";
 import { ThemeWorkspace } from "./ThemeWorkspace";
+import { useTenantAdminExperience } from "../admin-experience/use-tenant-admin-experience";
 import { ApplicationPanelChrome } from "../favourites/ApplicationPanelChrome";
 import { favouriteScope } from "../favourites/store";
-import { readActiveUser, readSessionIdentity } from "../engines/authorization";
+import { readSessionIdentity } from "../engines/authorization";
 import { ApplicationHomeMenu } from "./ApplicationHomeMenu";
-import { accountDisplayName, accountInitials, contextCrumbs, pageLabel, signOutApplication, subscriptionBranding } from "./application-identity";
+import { accountDisplayName, accountInitials, contextCrumbs, pageLabel, settingsUserId, signOutApplication, subscriptionBranding } from "./application-identity";
 import { EntityWorkspaceScreen } from "../workspace/EntityWorkspaceScreen";
 import { LaunchScreen } from "../onboarding/LaunchScreen";
 import { InstalledEntry } from "../entry/InstalledEntry";
@@ -29,13 +30,17 @@ export function Shell({ saasUrl, hostUrl, fetchImpl, platform = "web", clientId 
   const contextState = useApplicationContext();
   const applicationCode: ApplicationThemeCode | null = route.kind === "application" || route.kind === "instance" || route.kind === "workspace" || route.kind === "commerce" || route.kind === "runtime" ? route.applicationCode : null;
   const theme = useApplicationTheme(applicationCode, saasUrl, fetchImpl);
-  const themeDocument = theme.status === "ready" ? theme.document : null;
   const instanceId = "instanceId" in route ? route.instanceId : null;
+  // Additive: a governed Admin Experience (when the platform publishes one for this instance) takes precedence. Otherwise nothing changes.
+  const experience = useTenantAdminExperience({ hostUrl, tenantId: contextState.catalogue?.tenant.id ?? null, applicationCode, instanceId, fetchImpl });
+  const themeDocument = experience.applied.treatment ?? (theme.status === "ready" ? theme.document : null);
   const layout = useApplicationLayout(applicationCode, instanceId, saasUrl, fetchImpl);
+  const governedLayout = experience.state && experience.state.effective.template.source !== "platform-fallback" ? layoutTemplateById(experience.applied.layoutTemplateId) : null;
+  const activeLayout = governedLayout ?? layout.active;
   const [shellMenu, setShellMenu] = useState<ReactNode>(null);
   const [compactNav, setCompactNav] = useState(() => typeof window.matchMedia === "function" && window.matchMedia("(max-width: 900px)").matches);
   const [navOpen, setNavOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(layout.active.sidebar.defaultCollapsed);
+  const [collapsed, setCollapsed] = useState(activeLayout.sidebar.defaultCollapsed);
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
     const media = window.matchMedia("(max-width: 900px)");
@@ -48,8 +53,8 @@ export function Shell({ saasUrl, hostUrl, fetchImpl, platform = "web", clientId 
   }, []);
 
   useEffect(() => {
-    setCollapsed(layout.active.sidebar.defaultCollapsed);
-  }, [layout.active.id, layout.active.sidebar.defaultCollapsed]);
+    setCollapsed(activeLayout.sidebar.defaultCollapsed);
+  }, [activeLayout.id, activeLayout.sidebar.defaultCollapsed]);
 
   const routeKey = `${route.kind}:${"instanceId" in route ? route.instanceId : ""}:${"entityKey" in route ? route.entityKey : ""}:${"section" in route ? route.section : ""}`;
   useEffect(() => {
@@ -108,22 +113,28 @@ export function Shell({ saasUrl, hostUrl, fetchImpl, platform = "web", clientId 
         ? "Launch"
         : null;
   const dashboardHref = applicationCode === "commerce" && instanceId ? runtimePath(applicationCode, instanceId) : null;
-  const panelScope = favouriteScope(readActiveUser(), applicationCode ?? "eaos", instanceId ?? "unassigned");
+  const panelScope = favouriteScope(settingsUserId(), applicationCode ?? "eaos", instanceId ?? "unassigned");
   const identity = {
     tenant: active?.tenant.displayName ?? "Not selected",
     application: active?.application?.name ?? displayName,
     firm: active?.firm?.name ?? "Not selected",
     instance: active?.instance?.label ?? instanceId ?? "Not selected",
-    layoutTemplate: layout.active.name
+    layoutTemplate: activeLayout.name
   };
+  const layoutPolicyMessage = governedLayout
+    ? "A platform or tenant Admin Experience layout is in effect. Personal layout changes cannot override it."
+    : null;
+  const layoutPanelMessage = layout.message ?? layoutPolicyMessage;
   return (
-    <ApplicationThemeRoot document={themeDocument} className={`app-shell shell${compactNav && navOpen ? " is-nav-open" : ""}`} layoutTemplate={layout.active.id}>
+    <ApplicationThemeRoot document={themeDocument} className={`app-shell shell${compactNav && navOpen ? " is-nav-open" : ""}`} layoutTemplate={activeLayout.id}>
       <ApplicationPanelChrome
         scope={panelScope}
         identity={identity}
-        layoutTemplateId={layout.active.id}
-        layoutMessage={layout.message}
-        onLayoutTemplate={(templateId) => {
+        hostUrl={hostUrl}
+        fetchImpl={fetchImpl}
+        layoutTemplateId={activeLayout.id}
+        layoutMessage={layoutPanelMessage}
+        onLayoutTemplate={governedLayout ? undefined : (templateId) => {
           if (!isAdminLayoutTemplateId(templateId)) return;
           layout.setDraft(templateId);
           void layout.publish(templateId);
@@ -134,10 +145,11 @@ export function Shell({ saasUrl, hostUrl, fetchImpl, platform = "web", clientId 
         registration={{
           ...registration,
           identity: { code: applicationCode ?? "eaos", displayName, mark },
-          layoutTemplateId: layout.active.id,
+          layoutTemplateId: activeLayout.id,
           panel: true
         }}
-        templateId={layout.active.id}
+        templateId={activeLayout.id}
+        interfaceZoom={chrome.interfaceZoom}
         showPanel
         branding={subscriptionBranding(readSessionIdentity().planName)}
         breadcrumbs={[{ label: displayName }]}
@@ -201,7 +213,7 @@ export function Shell({ saasUrl, hostUrl, fetchImpl, platform = "web", clientId 
                 </div>
               ) : null}
               {contextState.status === "ready" && contextState.catalogue ? (
-                <ReadyShell catalogue={contextState.catalogue} layout={layout} />
+                <ReadyShell catalogue={contextState.catalogue} layout={layout} governedLayout={governedLayout !== null} />
               ) : null}
                 </>
               )}
@@ -215,7 +227,7 @@ export function Shell({ saasUrl, hostUrl, fetchImpl, platform = "web", clientId 
   );
 }
 
-function ReadyShell({ catalogue, layout }: { catalogue: DevelopmentCatalogue; layout: ApplicationLayoutState }) {
+function ReadyShell({ catalogue, layout, governedLayout }: { catalogue: DevelopmentCatalogue; layout: ApplicationLayoutState; governedLayout: boolean }) {
   const { route, navigate } = useRouter();
   const active = deriveActiveContext(catalogue, route);
   if (route.kind === "application") {
@@ -230,7 +242,7 @@ function ReadyShell({ catalogue, layout }: { catalogue: DevelopmentCatalogue; la
   return (
     <>
       <ContextHierarchy context={active} />
-      <InstanceShell activeProblem={active.instanceProblem} applicationName={active.application?.name ?? route.applicationCode} navigate={navigate} applicationCode={route.applicationCode} instanceId={route.instanceId} layout={layout} />
+      <InstanceShell activeProblem={active.instanceProblem} applicationName={active.application?.name ?? route.applicationCode} navigate={navigate} applicationCode={route.applicationCode} instanceId={route.instanceId} layout={layout} governedLayout={governedLayout} />
     </>
   );
 }
@@ -274,7 +286,8 @@ function InstanceShell({
   applicationCode,
   instanceId,
   navigate,
-  layout
+  layout,
+  governedLayout
 }: {
   activeProblem: "none" | "not-selected" | "unknown" | "different-application";
   applicationName: string;
@@ -282,6 +295,7 @@ function InstanceShell({
   instanceId: string;
   navigate: (path: string) => void;
   layout: ApplicationLayoutState;
+  governedLayout: boolean;
 }) {
   return (
     <section className="panel">
@@ -309,7 +323,7 @@ function InstanceShell({
         </>
       ) : null}
       {activeProblem === "none" ? <ThemeWorkspace /> : null}
-      {activeProblem === "none" ? <LayoutChoice layout={layout} /> : null}
+      {activeProblem === "none" && !governedLayout ? <LayoutChoice layout={layout} /> : null}
       <div className="actions">
         {activeProblem === "none" ? <Button variant="outline" onClick={() => navigate(workspacePath(applicationCode, instanceId))}>Open entity workspace</Button> : null}
         <Button variant="outline" onClick={() => navigate(applicationPath(applicationCode))}>Change instance</Button>

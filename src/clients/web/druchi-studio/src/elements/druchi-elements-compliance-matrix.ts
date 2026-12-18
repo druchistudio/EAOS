@@ -137,6 +137,23 @@ export const complianceMatrix: readonly ComplianceRow[] = [
     gaps: "No profile radius, density, or elevation. Hover, Active/Pressed, Loading, Read-only, and Success are not supported. Contrast is Not Verified."
   },
   {
+    id: "Lookup",
+    element: "Lookup",
+    entryPoint: entry,
+    source: "src/shared/frontend/ui/src/lookup.tsx",
+    semanticColors: "Trigger uses `textControlClass` and surface tokens. Popover/Command surfaces use `--color-surface`, `--color-foreground`, and `--color-muted-foreground`. Selected option tint mixes `--color-primary`.",
+    typography: bodyType,
+    density: noDensity,
+    radius: "Trigger uses Tailwind `rounded-md`. Popover uses 6px radius aligned with `controlSurfaceStyle`. Profile radius tokens are not read.",
+    elevation: "Trigger uses `shadow-sm`. Open panel uses a soft surface shadow. No profile elevation token.",
+    motion: transitionMotion,
+    states: "Supported: Default, Focus, Disabled, Read-only, Error (`invalid` / `aria-invalid`), Pending (`aria-busy`), Selected option highlight. Not supported: Hover as a theme state, Success.",
+    accessibility: "Combobox trigger with integrated CommandInput search inside the open Popover. Keyboard selection via cmdk. WCAG conformance was not evaluated.",
+    evidence: "Source inspection. Studio tests: `lookup.test.tsx`. Architecture compliance: `lookup-architecture.test.ts`.",
+    status: "Partial",
+    gaps: "No profile radius, density, or elevation. Contrast and full WCAG evaluation are Not Verified."
+  },
+  {
     id: "Checkbox",
     element: "Checkbox",
     entryPoint: entry,
@@ -568,6 +585,8 @@ export function renderComplianceMatrixMarkdown(): string {
     "Non-element value exports, recorded so the inventory stays complete, are `BUTTON_COMPATIBILITY`, `BUTTON_TOKEN_REQUIREMENTS`, `DATA_TABLE_COMPATIBILITY`, `DRUCHI_ELEMENTS_PACKAGE`, and `FORMS_COMPATIBILITY`.",
     "",
     "Initial inventory names that are public exports beyond that first list: `useTheme`, `useFormState`, `RequiredIndicator`, `FormField`, `Form`, `FieldGroup`, `FieldArray`, `FormSection`, and `FormWizard`. Navigation and Footer are excluded. Card, Dialog, Tabs, Badge, Alert, Dropdown, and Tooltip are not exported and were not created.",
+    "",
+    "**Canonical Lookup governance:** EAOS has exactly one public Lookup (`@eaos/ui` `Lookup`). Combobox Popover/Command primitives are internal foundation adapters only. See `docs/architecture/governance/EAOS-Canonical-DruChi-Lookup-Governance.md`.",
     "",
     `| ${headings.join(" | ")} |`,
     `| ${headings.map(() => "---").join(" | ")} |`,

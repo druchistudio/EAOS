@@ -41,6 +41,9 @@ public sealed class SmpAuthorizationTests : IDisposable
         Assert.Equal("management-forbidden", Assert.Throws<OnboardingException>(() => _auth.RequireSmpAdministrator(userSession.AccessToken)).Code);
         Assert.Equal("management-forbidden", Assert.Throws<OnboardingException>(() => _service.ManagementPlugins(user.UserId, ManagementAuthorization.Permission)).Code);
         Assert.False(_sql.IdentityUserHasRole(smp, user.UserId, "ADMIN"));
+        // The SMP session reports the approved roles only. The Admin Experience catalogue maps these claims on its own side.
+        Assert.Contains("ADMIN", _auth.SmpOperatorRoles(admin.UserId));
+        Assert.Equal(["USER"], _auth.SmpOperatorRoles(user.UserId));
 
         var commerce = OpenCommerce();
         _auth.Users.CreateTenantUser(commerce, new IdentityAdministrator(true, [IdentityApplicationService.MembershipAdministration]), "platform.admin", "Tenant1!", null, null);

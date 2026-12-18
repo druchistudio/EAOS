@@ -583,6 +583,7 @@ describe("Form composition", () => {
     expect(admin).not.toBe(cms);
     expect(admin?.querySelector("form")?.className).toContain("grid");
     expect(admin?.querySelector("input")?.className).toContain("border-solid");
-    expect(cms?.querySelector("input")?.className).toContain("focus-visible:ring-2");
+    expect(cms?.querySelector("input")?.className).toContain("focus-visible:border-[var(--color-focus");
+    expect(cms?.querySelector("input")?.className).not.toContain("focus-visible:ring-2");
   });
 });

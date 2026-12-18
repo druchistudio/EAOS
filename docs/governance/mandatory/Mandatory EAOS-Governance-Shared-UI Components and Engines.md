@@ -64,6 +64,10 @@ It must consume existing shared EAOS capabilities, including:
 
 Before implementing any UI requirement, inspect the existing shared packages and engines.
 
+#### Canonical DruChi Lookup
+
+EAOS has exactly one canonical Lookup: `@eaos/ui` `Lookup`. Applications and plugins must not implement parallel Lookup controls. Combobox Popover/Command primitives are internal foundation adapters only. Authoritative policy: `docs/architecture/governance/EAOS-Canonical-DruChi-Lookup-Governance.md`.
+
 ### 5. Missing Shared Capability — Owner Approval Required
 
 This is a strict governance rule.

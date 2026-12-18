@@ -19,7 +19,8 @@ internal static class RuntimePluginMetadata
         Sales(),
         Accounts(),
         Academic(),
-        Warehouse()
+        Warehouse(),
+        Gst()
     ];
 
     private static RuntimeContribution Catalogue() => new()
@@ -185,6 +186,31 @@ internal static class RuntimePluginMetadata
                 Text("locationCode", "Location code", true, 40),
                 Text("locationName", "Location name", true, 160),
                 Lookup("warehouseId", "Warehouse", "warehouse-management.warehouse", true),
+                ActiveFlag()
+            ])
+        ]
+    };
+
+    private static RuntimeContribution Gst() => new()
+    {
+        PluginId = "gst",
+        Applications = ["commerce", "academy"],
+        OwnershipNote = "Owns GST registration records for the application instance, including e-invoice and e-way bill capability flags. Does not own invoices, ledgers, or provider credentials.",
+        Menus =
+        [
+            Menu("gst", "gst", "GST", null, 80),
+            Menu("gst-registrations", "gst", "Registrations", "gst", 81, "gst-registrations", "gst.registration")
+        ],
+        Entities =
+        [
+            GstDocument("gst.registration", "GST registration", "gst-registrations", "gst-registration", "GST registration and capability flags for this application instance.", "registrationCode", "registrationName",
+            [
+                Text("registrationCode", "Registration code", true, 40),
+                Text("registrationName", "Registration name", true, 160),
+                Text("gstin", "GSTIN", false, 15),
+                Text("stateCode", "State code", false, 2),
+                Bool("enableEinvoice", "Enable E-Invoice"),
+                Bool("enableEwayBill", "Enable E-Way Bill"),
                 ActiveFlag()
             ])
         ]
@@ -592,6 +618,39 @@ internal static class RuntimePluginMetadata
             [
                 new RuntimeAction { Id = "deactivate", Label = "Deactivate", CommandId = "warehouse-management.deactivate", Placement = "form", Modes = ["edit"], Permission = "warehouse.update", Confirm = true }
             ],
+            Fields = withVersion,
+            List = new RuntimeList
+            {
+                Columns = withVersion.Select(field => field.Id).Where(field => field != "version").ToArray(),
+                PrimaryField = nameField,
+                MobileSecondary = [codeField],
+                MobileStatus = ["isActive"],
+                DefaultSort = nameField,
+                Search = true,
+                Filter = true,
+                AllowClone = true,
+                CloneOmit = [codeField]
+            },
+            Sections = [Section("main", name, null, withVersion.Select(field => field.Id).Where(field => field != "version").ToArray())]
+        };
+    }
+
+    private static RuntimeEntity GstDocument(string id, string name, string route, string kind, string description, string codeField, string nameField, IReadOnlyList<RuntimeField> fields)
+    {
+        var withVersion = fields.Append(Version()).ToArray();
+        return new RuntimeEntity
+        {
+            Id = id,
+            PluginId = "gst",
+            Name = name,
+            Description = description,
+            RouteKeys = [route],
+            Completeness = "operational",
+            Persistence = "service",
+            RecordKind = kind,
+            Permission = "gst.read",
+            CreatePermission = "gst.create",
+            UpdatePermission = "gst.update",
             Fields = withVersion,
             List = new RuntimeList
             {

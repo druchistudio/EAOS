@@ -188,11 +188,15 @@ public static class PermissionCatalogue
         Permit("warehouse.read", "warehouse-management", "Read warehouses", "warehouse", "read"),
         Permit("warehouse.create", "warehouse-management", "Create warehouses", "warehouse", "create"),
         Permit("warehouse.update", "warehouse-management", "Update warehouses", "warehouse", "update"),
+        Permit("gst.read", "gst", "Read GST records", "gst", "read"),
+        Permit("gst.create", "gst", "Create GST records", "gst", "create"),
+        Permit("gst.update", "gst", "Update GST records", "gst", "update"),
         Permit("access.role.manage", "access", "Create and update roles", "role", "manage"),
         Permit("access.role.assign", "access", "Assign and revoke membership roles", "role", "assign"),
         Permit("access.permission.grant", "access", "Grant and deny user permissions", "permission", "grant"),
         Permit("access.membership.manage", "access", "Invite, suspend, and revoke membership", "membership", "manage"),
-        Permit("access.audit.read", "access", "Read authorization audit history", "audit", "read")
+        Permit("access.audit.read", "access", "Read authorization audit history", "audit", "read"),
+        Permit("admin-experience.customize", "access", "Customize the Admin Experience for the application instance", "admin-experience", "customize")
     ];
 
     public static IReadOnlySet<string> Ids { get; } = All.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
@@ -202,6 +206,7 @@ public static class PermissionCatalogue
         "product-catalogue" => "product.read",
         "academic-structure" => "class.read",
         "warehouse-management" => "warehouse.read",
+        "gst" => "gst.read",
         _ => pluginId + ".read"
     };
 

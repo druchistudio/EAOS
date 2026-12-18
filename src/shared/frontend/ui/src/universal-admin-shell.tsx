@@ -17,11 +17,14 @@ import {
   type AdminShellWorkspaceOption
 } from "./admin-shell";
 import "./universal-admin-shell.css";
+import { INTERFACE_ZOOM, interfaceZoomStyle, normalizeInterfaceZoom } from "./user-settings/contracts";
 
 export interface UniversalAdminShellProps {
   applicationCode: string;
   displayName: string;
   templateId: string;
+  /** Interface zoom percent (50–200, step 5). Independent of typography scale. Default 100. */
+  interfaceZoom?: number;
   branding: AdminShellBranding;
   breadcrumbs?: readonly AdminShellCrumb[];
   contextTitle?: string;
@@ -69,6 +72,7 @@ export function UniversalAdminShell({
   applicationCode,
   displayName,
   templateId,
+  interfaceZoom = INTERFACE_ZOOM.defaultValue,
   branding,
   breadcrumbs,
   contextTitle,
@@ -173,6 +177,8 @@ export function UniversalAdminShell({
   const menuPlacement = placement === "rail" && collapsed && !compact ? "rail" : placement === "horizontal" ? "horizontal" : "sidebar";
   const showLabels = placement === "horizontal" || !(collapsed && !compact);
   const crumbs = breadcrumbs ?? [{ label: "EAOS" }, { label: displayName }];
+  const zoomPercent = normalizeInterfaceZoom(interfaceZoom);
+  const zoomStyle = interfaceZoomStyle(zoomPercent);
 
   useEffect(() => {
     const node = sidebarRef.current;
@@ -187,6 +193,20 @@ export function UniversalAdminShell({
       window.removeEventListener("resize", measure);
     };
   }, [collapsed, compact, showLabels]);
+
+  useEffect(() => {
+    // Publish zoom for portal-hosted overlays without changing browser zoom or devicePixelRatio.
+    const root = document.documentElement;
+    root.style.setProperty("--eaos-interface-zoom", String(zoomPercent / 100));
+    root.setAttribute("data-eaos-interface-zoom", String(zoomPercent));
+    return () => {
+      if (root.getAttribute("data-eaos-interface-zoom") === String(zoomPercent)) {
+        root.style.removeProperty("--eaos-interface-zoom");
+        root.removeAttribute("data-eaos-interface-zoom");
+      }
+    };
+  }, [zoomPercent]);
+
   const footer = footerItems ?? [
     { id: "application", section: "left" as const, label: displayName },
     { id: "environment", section: "middle" as const, label: "Development" },
@@ -202,6 +222,7 @@ export function UniversalAdminShell({
       data-application={applicationCode}
       data-layout-template={templateId}
       data-navigation-placement={placement}
+      data-interface-zoom={String(zoomPercent)}
       data-region="shell"
       {...markers}
       style={{
@@ -212,6 +233,7 @@ export function UniversalAdminShell({
         ["--admin-content-padding" as string]: `${ADMIN_SHELL_GEOMETRY.contentPadding}px`,
         ["--admin-panel-width" as string]: `${ADMIN_SHELL_GEOMETRY.rightPanelReference}px`,
         ["--admin-context-inset" as string]: `${contextInset}px`,
+        ...zoomStyle,
         ...panelHeaderStyle(markers?.["data-appearance"] === "dark" ? "dark" : "light"),
         ...style
       }}

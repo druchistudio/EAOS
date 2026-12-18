@@ -191,6 +191,7 @@ describe("Form public types", () => {
       "FormWizard",
       "Input",
       "Label",
+      "Lookup",
       "RadioGroup",
       "RequiredIndicator",
       "Select",

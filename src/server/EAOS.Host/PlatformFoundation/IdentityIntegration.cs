@@ -287,11 +287,76 @@ public static class RequestIdentity
 
         var identity = service.IdentityConfigured ? service.ValidateBearer(token) : null;
         identity ??= service.ValidateDiscoverySession(token);
-        if (identity is null)
-            throw new OnboardingException(401, "Unauthenticated", "Sign in is required.");
-        if (service.IsTokenRevoked(identity.TokenId))
-            throw new OnboardingException(401, "SessionEnded", "The session has ended.");
-        return service.BindIdentity(identity);
+        if (identity is not null)
+        {
+            if (service.IsTokenRevoked(identity.TokenId))
+                throw new OnboardingException(401, "SessionEnded", "The session has ended.");
+            return service.BindIdentity(identity);
+        }
+
+        var opaque = TryBindOpaqueTenantAccess(http, service, token);
+        if (opaque is not null)
+            return opaque;
+
+        throw new OnboardingException(401, "Unauthenticated", "Sign in is required.");
+    }
+
+    /// <summary>
+    /// Accepts the existing EAOS tenant opaque access token issued by <see cref="IdentityAuthenticationService"/>.
+    /// Validation is local SQL session lookup (hash of the secret). Identity is never taken from the unvalidated payload.
+    /// Host resolution selects the tenant identity boundary; a token from another instance does not match.
+    /// </summary>
+    private static AccessActor? TryBindOpaqueTenantAccess(HttpContext http, OnboardingService service, string token)
+    {
+        var authentication = http.RequestServices.GetService(typeof(IdentityAuthenticationService)) as IdentityAuthenticationService;
+        if (authentication is null)
+            return null;
+
+        HostResolution host;
+        try
+        {
+            host = service.ResolveRequest(
+                http.Request.Host.Value,
+                http.Request.Headers["X-Forwarded-Host"].ToString(),
+                http.Connection.RemoteIpAddress?.ToString());
+        }
+        catch (OnboardingException)
+        {
+            return null;
+        }
+
+        if (!string.Equals(host.Kind, "instance", StringComparison.Ordinal)
+            || string.IsNullOrWhiteSpace(host.ApplicationCode)
+            || string.IsNullOrWhiteSpace(host.TenantId)
+            || string.IsNullOrWhiteSpace(host.InstanceId))
+            return null;
+
+        IdentitySessionMatch? session;
+        try
+        {
+            var scope = authentication.OpenTenant(host.ApplicationCode, host.TenantId, host.InstanceId);
+            session = authentication.FindAccessSession(scope, token);
+        }
+        catch (Exception exception) when (exception is not OnboardingException)
+        {
+            throw new OnboardingException(503, "IdentityUnavailable", "The identity service could not be reached.");
+        }
+
+        if (session is null)
+            return null;
+        if (!session.Active)
+            throw new OnboardingException(403, "account-inactive", "This account is not active.");
+        if (session.Kind != "access" || session.ChangePasswordAtFirstLogin)
+            throw new OnboardingException(403, "password-change-required", "A password change is required before this action.");
+
+        return new AccessActor(session.UserId, true)
+        {
+            ProviderId = "eaos-identity",
+            Issuer = "eaos-identity",
+            Subject = session.UserId,
+            TokenValidated = true,
+            TokenId = IdentityTokenProtector.Hash(token)
+        };
     }
 
     private static string? ReadBearer(HttpContext http)

@@ -134,6 +134,39 @@ describe("Input", () => {
     expect((zero as HTMLInputElement).value).toBe("0");
   });
 
+  it("keeps rapid multi-field edits across unrelated rerenders", async () => {
+    const user = userEvent.setup();
+    function MultiField({ marker }: { marker: number }) {
+      const form = useFormState({ initialValues: { code: "", kind: "" } });
+      return (
+        <>
+          <span data-testid="marker">{marker}</span>
+          <label htmlFor="code">Code</label>
+          <Input id="code" binding={form.register("code")} />
+          <label htmlFor="kind">Kind</label>
+          <Select id="kind" binding={form.register("kind")}>
+            <option value="">Select</option>
+            <option value="open">Open</option>
+            <option value="closed">Closed</option>
+          </Select>
+          <output data-testid="code-out">{String(form.getField("code").value)}</output>
+          <output data-testid="kind-out">{String(form.getField("kind").value)}</output>
+        </>
+      );
+    }
+    const view = render(<MultiField marker={1} />);
+    await user.type(screen.getByLabelText("Code"), "SKU-99");
+    await user.selectOptions(screen.getByLabelText("Kind"), "open");
+    view.rerender(<MultiField marker={2} />);
+    expect(screen.getByTestId("marker").textContent).toBe("2");
+    expect((screen.getByLabelText("Code") as HTMLInputElement).value).toBe("SKU-99");
+    expect((screen.getByLabelText("Kind") as HTMLSelectElement).value).toBe("open");
+    expect(screen.getByTestId("code-out").textContent).toBe("SKU-99");
+    expect(screen.getByTestId("kind-out").textContent).toBe("open");
+    await user.selectOptions(screen.getByLabelText("Kind"), "");
+    expect((screen.getByLabelText("Kind") as HTMLSelectElement).value).toBe("");
+  });
+
   it("binds to the form, blurs through the binding, and does not coerce the value", async () => {
     const user = userEvent.setup();
     function EmailForm() {
@@ -499,7 +532,8 @@ describe("form control themes", () => {
     expect(admin?.querySelector("input")?.getAttribute("aria-label")).toBe("Admin email");
     expect(cms?.querySelector("input")?.getAttribute("aria-label")).toBe("CMS email");
     expect(admin?.querySelector("input")?.className).toContain("border-solid");
-    expect(cms?.querySelector("input")?.className).toContain("focus-visible:ring-2");
+    expect(cms?.querySelector("input")?.className).toContain("focus-visible:border-[var(--color-focus");
+    expect(cms?.querySelector("input")?.className).not.toContain("focus-visible:ring-2");
     expect(admin).not.toBe(cms);
   });
 });

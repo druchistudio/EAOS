@@ -13,6 +13,15 @@ export function smpIdentityAuthenticated(): boolean {
   }
 }
 
+/** The signed-in operator's access token, sent as a bearer token. The server verifies it. It is never trusted as a claim in the browser. */
+export function smpAccessToken(): string | null {
+  try {
+    return sessionStorage.getItem(accessKey);
+  } catch {
+    return null;
+  }
+}
+
 export function clearSmpSession(): void {
   sessionStorage.removeItem(accessKey);
   sessionStorage.removeItem(restrictedKey);

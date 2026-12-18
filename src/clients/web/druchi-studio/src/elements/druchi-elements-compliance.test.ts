@@ -44,7 +44,16 @@ describe("DruChi Elements compliance matrix", () => {
         "../../../../src/shared/frontend/ui/package.json"
       )
     ) as { exports: Record<string, string> };
-    expect(Object.keys(packageJson.exports).sort()).toEqual([".", "./layout", "./navigation", "./pagination", "./runtime", "./treatment"]);
+    expect(Object.keys(packageJson.exports).sort()).toEqual([
+      ".",
+      "./admin-experience",
+      "./layout",
+      "./navigation",
+      "./pagination",
+      "./runtime",
+      "./treatment",
+      "./user-settings"
+    ]);
     expect(EXCLUDED_PACKAGE_EXPORTS.map((item) => item.entry)).toEqual(["./treatment"]);
   });
 

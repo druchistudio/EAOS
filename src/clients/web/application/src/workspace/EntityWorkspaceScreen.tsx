@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { FavouriteButton } from "../favourites/FavouriteButton";
 import { favouriteScope } from "../favourites/store";
-import { readActiveUser } from "../engines/authorization";
+import { settingsUserId } from "../shell/application-identity";
 import { runtimePath } from "../router/routes";
 import {
   EntityFormService,
@@ -70,7 +70,7 @@ function ReadyWorkspace({
   const active = snapshot.forms.find((form) => form.formInstanceId === snapshot.activeFormId) ?? null;
   const titleActions = active ? (
     <FavouriteButton
-      scope={favouriteScope(readActiveUser(), applicationCode, instance.instanceId)}
+      scope={favouriteScope(settingsUserId(), applicationCode, instance.instanceId)}
       entityId={active.entityId}
       entityName={active.displayName || active.title || active.entityId}
       operation={active.operation}

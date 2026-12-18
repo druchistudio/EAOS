@@ -58,7 +58,10 @@ const sortButtonClass = "eaos-sort-button rounded-sm outline-none focus-visible:
 const tableLayoutStyle = `
 .eaos-data-table { padding: 2px 3px 0; --eaos-table-row-height: calc(var(--eaos-role-table-cell-text-size, var(--eaos-font-body, 1rem)) * var(--eaos-role-table-cell-text-line-height, 1.5) + 8px); }
 .eaos-data-table[data-density="compact"] { --eaos-table-row-height: calc(var(--eaos-role-table-cell-text-size, var(--eaos-font-body, 1rem)) * var(--eaos-role-table-cell-text-line-height, 1.5) + 4px); }
-.eaos-data-table thead th, .eaos-data-table thead td, .eaos-data-table tbody td, .eaos-data-table tfoot td { height: var(--eaos-table-row-height); padding-top: 0; padding-bottom: 0; vertical-align: middle; box-sizing: border-box; color: var(--color-foreground, #111111); }
+.eaos-data-table thead th, .eaos-data-table thead td, .eaos-data-table tbody td, .eaos-data-table tfoot td { height: var(--eaos-table-row-height); vertical-align: middle; box-sizing: border-box; color: var(--color-foreground, #111111); }
+.eaos-data-table thead th, .eaos-data-table thead td { padding-top: 2px; padding-bottom: 2px; }
+.eaos-data-table tbody td, .eaos-data-table tfoot td { padding-top: 0; padding-bottom: 0; }
+.eaos-data-table td code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size: var(--eaos-role-table-cell-text-size, 1em); font-weight: var(--eaos-role-table-cell-text-weight, inherit); line-height: var(--eaos-role-table-cell-text-line-height, inherit); letter-spacing: var(--eaos-role-table-cell-text-spacing, inherit); color: inherit; }
 .eaos-data-table thead th { position: sticky; top: 0; z-index: 2; background: var(--color-background, #f5f7fb); font-weight: 600; }
 .eaos-data-table thead td { position: sticky; top: var(--eaos-table-row-height); z-index: 1; background: var(--color-background, #f5f7fb); }
 .eaos-data-table tbody tr:hover td { background: color-mix(in srgb, var(--color-primary, #2563eb) 7%, var(--color-surface, #ffffff)); }
@@ -70,10 +73,10 @@ const tableLayoutStyle = `
 .eaos-data-table .eaos-sort-mark { display: inline-flex; flex: 0 0 0.875rem; width: 0.875rem; justify-content: center; }
 .eaos-data-table .eaos-col-resize { position: absolute; top: 0; right: 0; bottom: 0; width: 8px; cursor: col-resize; touch-action: none; }
 .eaos-data-table .eaos-col-resize::after { content: ""; position: absolute; top: 20%; bottom: 20%; left: 3px; width: 1px; background: var(--color-input, #d5deea); }
-.eaos-data-table .eaos-table-pager { height: var(--eaos-table-row-height); min-height: var(--eaos-table-row-height); max-height: var(--eaos-table-row-height); box-sizing: border-box; align-items: center; overflow-x: auto; padding-top: 0; padding-bottom: 0; }
+.eaos-data-table .eaos-table-pager { height: var(--eaos-table-row-height); min-height: var(--eaos-table-row-height); max-height: var(--eaos-table-row-height); box-sizing: border-box; align-items: center; overflow-x: auto; padding-top: 3px; padding-bottom: 0; }
 .eaos-data-table .eaos-table-toolbar { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; min-height: var(--eaos-table-row-height); }
 .eaos-data-table .eaos-table-heading { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.eaos-data-table .eaos-table-title { flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: var(--eaos-role-section-header-text-size, 1.125rem); line-height: 1.3; }
+.eaos-data-table .eaos-table-title { flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--eaos-role-section-header-text-family, inherit); font-weight: var(--eaos-role-section-header-text-weight, 600); font-size: var(--eaos-role-section-header-text-size, 1.125rem); line-height: var(--eaos-role-section-header-text-line-height, 1.3); letter-spacing: var(--eaos-role-section-header-text-spacing, 0em); }
 .eaos-data-table .eaos-table-actions { display: flex; flex: 1 1 auto; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; overflow-x: auto; }
 .eaos-data-table table { width: max-content; min-width: 100%; }
 .eaos-data-table .eaos-header-filter { width: 100%; min-height: 0; height: 24px; padding: 0 4px; }
@@ -160,7 +163,18 @@ export function DataTable<TData>({
   const sortingState = sorting ?? uncontrolledSorting;
   const activeSort = sortingState[0] ?? null;
   const [uncontrolledFilter, setUncontrolledFilter] = useState(defaultGlobalFilter);
-  const filterState = globalFilter ?? uncontrolledFilter;
+  // Controlled search keeps a local draft so keystrokes survive when a parent
+  // freezes `globalFilter` (for example an empty string with a no-op onChange).
+  // The draft syncs only when the prop changes from outside this table.
+  const [controlledDraft, setControlledDraft] = useState(globalFilter ?? "");
+  const lastControlledProp = React.useRef(globalFilter);
+  React.useEffect(() => {
+    if (globalFilter === undefined) return;
+    if (globalFilter === lastControlledProp.current) return;
+    lastControlledProp.current = globalFilter;
+    setControlledDraft(globalFilter);
+  }, [globalFilter]);
+  const filterState = globalFilter === undefined ? uncontrolledFilter : controlledDraft;
   const [uncontrolledPagination, setUncontrolledPagination] = useState<DataTablePaginationState>(defaultPagination);
   const paginationState = normalizePagination(pagination ?? uncontrolledPagination);
   const [uncontrolledSelection, setUncontrolledSelection] = useState<DataTableRowSelectionState>(defaultSelection);
@@ -420,6 +434,7 @@ export function DataTable<TData>({
                 style={{ width: "11rem", maxWidth: "36vw", minHeight: 0, height: 24, padding: "4px" }}
                 onValueChange={(next) => {
                   if (globalFilter === undefined) setUncontrolledFilter(next);
+                  else setControlledDraft(next);
                   onGlobalFilterChange?.(next);
                   const nextPage = { page: 1, pageSize: paginationState.pageSize };
                   if (pagination === undefined) setUncontrolledPagination(nextPage);

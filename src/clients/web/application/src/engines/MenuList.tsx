@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button, DataTable, DatePicker, Input, Select, type DataTableColumn, type DataTableSortingState } from "@eaos/ui";
 import { conciseRowActionLabel } from "@eaos/ui/layout";
 import { NavigationMenu, type NavigationItem } from "@eaos/ui/navigation";
@@ -386,7 +386,7 @@ function CardList({
         {heading ? <h2 className="eaos-card-title">{entity.name}</h2> : null}
         <div className="eaos-card-actions">
           {titleAction}
-          {entity.list.search ? <label className="field">Search<input aria-label="Search rows" value={search} onChange={(event) => onSearch(event.target.value)} /></label> : null}
+          {entity.list.search ? <label className="field">Search<Input aria-label="Search rows" value={search} onValueChange={onSearch} /></label> : null}
       {sortable.length > 0 ? (
         <label className="field">Sort
           <select
@@ -470,12 +470,56 @@ function CardList({
   );
 }
 
+const rowMenuEvent = "eaos-row-action-menu-open";
+
 function RowActionMenu({ actions }: { actions: readonly RowAction[] }) {
+  const menuId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    function onPeer(event: Event) {
+      if ((event as CustomEvent<string>).detail !== menuId) setOpen(false);
+    }
+    document.addEventListener(rowMenuEvent, onPeer);
+    return () => document.removeEventListener(rowMenuEvent, onPeer);
+  }, [menuId]);
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointerDown(event: PointerEvent) {
+      const target = event.target;
+      if (target instanceof Node && rootRef.current?.contains(target)) return;
+      setOpen(false);
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      setOpen(false);
+      rootRef.current?.querySelector<HTMLButtonElement>("[aria-haspopup='menu']")?.focus();
+    }
+    function onRoute() {
+      setOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    window.addEventListener("popstate", onRoute);
+    document.dispatchEvent(new CustomEvent(rowMenuEvent, { detail: menuId }));
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("popstate", onRoute);
+    };
+  }, [open, menuId]);
+
+  useEffect(() => {
+    if (actions.length === 0) setOpen(false);
+  }, [actions]);
+
   if (actions.length === 0) return null;
   const icons = actions.filter((action) => action.id === "view" || action.id === "edit" || action.id === "delete");
   return (
-    <div className="list-actions">
+    <div className="list-actions" ref={rootRef} onClick={(event) => event.stopPropagation()}>
       {icons.map((action) => (
         <Button key={action.id} size="sm" variant={action.id === "delete" ? "danger" : "ghost"} aria-label={action.id === "delete" ? "Delete record" : action.label} title={action.label} onClick={action.run}>{rowActionIcon(action.id)}</Button>
       ))}

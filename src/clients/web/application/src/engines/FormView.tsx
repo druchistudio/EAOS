@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button, FormSection } from "@eaos/ui";
-import { blankValues, conditionMatches, detailsFrom, fieldMode, resolveFieldComponent, validateRecord, valuesFrom } from "./engine";
+import { Button, FormSection, Lookup, Select } from "@eaos/ui";
+import { applyListQuery, blankValues, conditionMatches, detailsFrom, fieldMode, resolveFieldComponent, validateRecord, valuesFrom } from "./engine";
 import { ListViewEngine } from "./MenuList";
 import type { DetailRow, FormMode, RuntimeEntity, RuntimeField, RuntimeLookup, RuntimeRecord, SaveBody } from "./types";
 
@@ -13,11 +13,35 @@ export interface FormServices {
 }
 
 type Popup =
-  | { key: string; kind: "detail"; title: string; entity: RuntimeEntity; row: DetailRow; onCommit: (row: DetailRow) => void }
-  | { key: string; kind: "pick"; title: string; entity: RuntimeEntity; rows: RuntimeRecord[]; onPick: (id: string) => void }
+  | { key: string; kind: "detail"; title: string; entity: RuntimeEntity; row: DetailRow; record: RuntimeRecord; onCommit: (row: DetailRow) => void }
+  | { key: string; kind: "pick"; title: string; entity: RuntimeEntity; rows: RuntimeRecord[]; search: string; onPick: (id: string) => void }
   | { key: string; kind: "create"; title: string; entity: RuntimeEntity; onCommit: (record: RuntimeRecord) => void };
 
 let popupSequence = 0;
+
+/**
+ * Semantic seed for create/edit hydration. Parent renders often pass a new
+ * `defaults` or `record` object with the same content (for example after
+ * markDirty). Object identity must not wipe in-progress edits.
+ */
+function formSeedKey(
+  entity: RuntimeEntity,
+  mode: FormMode,
+  record: RuntimeRecord | null,
+  defaults: Record<string, string> | undefined
+): string {
+  return JSON.stringify({
+    entityId: entity.id,
+    mode,
+    fields: entity.fields.map((field) => [field.id, field.defaultValue ?? null]),
+    detailIds: entity.details.map((detail) => detail.id),
+    recordId: record?.id ?? "",
+    recordVersion: record?.version ?? 0,
+    recordValues: record?.values ?? null,
+    recordDetails: record?.details ?? null,
+    defaults: defaults ?? null
+  });
+}
 
 export function FormViewEngine({
   entity,
@@ -46,8 +70,9 @@ export function FormViewEngine({
   onCommit?: (row: DetailRow) => void;
   onCancel?: () => void;
 }) {
-  const initialValues = useMemo(() => valuesFrom(record, entity, defaults), [record, entity, defaults]);
-  const initialDetails = useMemo(() => detailsFrom(record, entity), [record, entity]);
+  const seedKey = useMemo(() => formSeedKey(entity, mode, record, defaults), [entity, mode, record, defaults]);
+  const initialValues = useMemo(() => valuesFrom(record, entity, defaults), [seedKey, record, entity, defaults]);
+  const initialDetails = useMemo(() => detailsFrom(record, entity), [seedKey, record, entity]);
   const [values, setValues] = useState(initialValues);
   const [details, setDetails] = useState(initialDetails);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -59,10 +84,20 @@ export function FormViewEngine({
   const dirty = JSON.stringify({ values, details }) !== JSON.stringify({ values: initialValues, details: initialDetails });
   const onDirtyRef = useRef(onDirty);
   const onBindRef = useRef(onBind);
+  const appliedSeedRef = useRef<string | null>(null);
+  const dirtyRef = useRef(dirty);
   onDirtyRef.current = onDirty;
   onBindRef.current = onBind;
+  dirtyRef.current = dirty;
 
-  useEffect(() => { setValues(initialValues); setDetails(initialDetails); setErrors({}); }, [initialValues, initialDetails]);
+  useEffect(() => {
+    if (appliedSeedRef.current === seedKey) return;
+    if (dirtyRef.current && appliedSeedRef.current !== null) return;
+    appliedSeedRef.current = seedKey;
+    setValues(initialValues);
+    setDetails(initialDetails);
+    setErrors({});
+  }, [seedKey, initialValues, initialDetails]);
   useEffect(() => {
     setCollapsedSections((current) => {
       let changed = false;
@@ -137,12 +172,14 @@ export function FormViewEngine({
     const child = entities.find((item) => item.id === detail?.childEntityId);
     if (!detail || !child) return;
     const blank = blankRow(child);
+    const detailRow = row ?? blank;
     setStack((current) => [...current, {
       key: `popup-${++popupSequence}`,
       kind: "detail",
       title: detail.label,
       entity: child,
-      row: row ?? blank,
+      row: detailRow,
+      record: detailRecord(detailRow),
       onCommit: (next) => {
         setDetails((currentDetails) => ({
           ...currentDetails,
@@ -254,7 +291,7 @@ export function FormViewEngine({
               entity={popup.entity}
               entities={entities}
               mode={popup.row.id ? "edit" : "create"}
-              record={detailRecord(popup.row)}
+              record={popup.record}
               services={services}
               host="popup"
               onCommit={popup.onCommit}
@@ -262,27 +299,12 @@ export function FormViewEngine({
             />
           ) : null}
           {popup.kind === "pick" ? (
-            <ListViewEngine
+            <PickListView
               entity={popup.entity}
               rows={popup.rows}
-              total={popup.rows.length}
-              page={1}
-              pageSize={popup.rows.length || 1}
-              search=""
-              sort=""
-              direction="asc"
-              filters={{}}
-              selected={[]}
-              status="ready"
-              onSearch={() => undefined}
-              onSort={() => undefined}
-              onFilter={() => undefined}
-              onPage={() => undefined}
-              onToggle={() => undefined}
-              onToggleAll={() => undefined}
-              onOpen={(_action, row) => { popup.onPick(row.id); setStack((current) => current.slice(0, -1)); }}
-              onUse={(row) => { popup.onPick(row.id); setStack((current) => current.slice(0, -1)); }}
-              onAction={() => undefined}
+              search={popup.search}
+              onSearch={(value) => setStack((current) => current.map((item) => item.key === popup.key && item.kind === "pick" ? { ...item, search: value } : item))}
+              onPick={(id) => { popup.onPick(id); setStack((current) => current.slice(0, -1)); }}
             />
           ) : null}
           {popup.kind === "create" ? (
@@ -328,6 +350,7 @@ export function FormViewEngine({
         title: target.name,
         entity: target,
         rows,
+        search: "",
         onPick: (id) => setValues((currentValues) => ({ ...currentValues, [field.id]: id }))
       }]);
     }).catch((reason) => setFormError(reason instanceof Error ? reason.message : "The lookup could not be opened."));
@@ -341,10 +364,71 @@ export function FormViewEngine({
       entity: popup.entity,
       onCommit: (saved) => {
         services.ensureLookup(popup.entity.id, popup.entity.fields[0]?.id ?? "");
+        setStack((current) => current.map((item) => {
+          if (item.key !== popup.key || item.kind !== "pick") return item;
+          const rows = [saved, ...item.rows.filter((row) => row.id !== saved.id)];
+          return { ...item, rows };
+        }));
+        const routeKey = popup.entity.routeKeys[0];
+        if (routeKey) {
+          void services.query(routeKey).then((rows) => {
+            setStack((current) => current.map((item) => item.key === popup.key && item.kind === "pick" ? { ...item, rows } : item));
+          }).catch(() => undefined);
+        }
         popup.onPick(saved.id);
       }
     }]);
   }
+}
+
+function PickListView({
+  entity,
+  rows,
+  search,
+  onSearch,
+  onPick
+}: {
+  entity: RuntimeEntity;
+  rows: RuntimeRecord[];
+  search: string;
+  onSearch: (value: string) => void;
+  onPick: (id: string) => void;
+}) {
+  const pageSize = Math.min(Math.max(rows.length, 1), 100);
+  const filtered = useMemo(() => {
+    try {
+      return applyListQuery(entity, rows, { search, page: 1, pageSize });
+    } catch {
+      const needle = search.trim().toLowerCase();
+      if (!needle) return { items: rows, total: rows.length };
+      const items = rows.filter((row) => Object.values(row.values).some((value) => String(value ?? "").toLowerCase().includes(needle)));
+      return { items, total: items.length };
+    }
+  }, [entity, rows, search, pageSize]);
+  return (
+    <ListViewEngine
+      entity={entity}
+      rows={filtered.items}
+      total={filtered.total}
+      page={1}
+      pageSize={pageSize}
+      search={search}
+      sort=""
+      direction="asc"
+      filters={{}}
+      selected={[]}
+      status="ready"
+      onSearch={onSearch}
+      onSort={() => undefined}
+      onFilter={() => undefined}
+      onPage={() => undefined}
+      onToggle={() => undefined}
+      onToggleAll={() => undefined}
+      onOpen={(_action, row) => onPick(row.id)}
+      onUse={(row) => onPick(row.id)}
+      onAction={() => undefined}
+    />
+  );
 }
 
 function FieldControl({ field, value, error, enabled, options, onChange, onChoose }: {
@@ -364,19 +448,22 @@ function FieldControl({ field, value, error, enabled, options, onChange, onChoos
       {component === "multiline" ? <textarea value={value} disabled={!enabled} onChange={(event) => onChange(event.target.value)} /> : null}
       {component === "boolean" ? <input type="checkbox" checked={value === "true"} disabled={!enabled} onChange={(event) => onChange(event.target.checked ? "true" : "false")} /> : null}
       {component === "select" ? (
-        <select value={value} disabled={!enabled} onChange={(event) => onChange(event.target.value)}>
+        <Select value={value} disabled={!enabled} onValueChange={onChange} aria-label={field.label}>
           <option value="">Select</option>
           {field.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-        </select>
+        </Select>
       ) : null}
       {component === "lookup" ? (
-        <span className="actions">
-          <select value={value} disabled={!enabled} onChange={(event) => onChange(event.target.value)}>
-            <option value="">Select</option>
-            {options.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
-          </select>
-          {enabled && onChoose ? <Button type="button" variant="outline" onClick={onChoose}>Choose</Button> : null}
-        </span>
+        <Lookup
+          className="actions"
+          aria-label={field.label}
+          value={value}
+          options={options}
+          disabled={!enabled}
+          invalid={Boolean(error)}
+          onValueChange={onChange}
+          chooseAction={enabled && onChoose ? <Button type="button" variant="outline" onClick={onChoose}>Choose</Button> : null}
+        />
       ) : null}
       {component && component !== "multiline" && component !== "boolean" && component !== "select" && component !== "lookup" ? (
         <input type={component === "date" ? "date" : component === "number" || component === "decimal" ? "text" : "text"} inputMode={component === "number" || component === "decimal" ? "decimal" : undefined} value={value} disabled={!enabled} onChange={(event) => onChange(event.target.value)} />

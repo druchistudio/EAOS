@@ -10,7 +10,10 @@ const studioSections = new Set([
   "Models",
   "Metadata",
   "Preview",
-  "Components"
+  "Components",
+  "Admin Templates",
+  "Admin Themes",
+  "Visual Treatments"
 ]);
 
 const smpSections = new Set([
@@ -25,7 +28,13 @@ const smpSections = new Set([
   "Instances",
   "Databases",
   "Provisioning",
-  "Migrations"
+  "Migrations",
+  "Admin Templates",
+  "Admin Themes",
+  "Visual Treatments",
+  "Publication",
+  "Application Defaults",
+  "Admin Audit"
 ]);
 
 export function normalizeEntry(value: string | undefined): RuntimeEntry {

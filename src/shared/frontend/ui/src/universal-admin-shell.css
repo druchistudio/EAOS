@@ -20,14 +20,20 @@ body:has(.eaos-admin-shell) {
 .eaos-admin-shell {
   --admin-muted: var(--color-muted-foreground, #334155);
   --admin-line: var(--color-input, #d5deea);
+  --eaos-interface-zoom: 1;
+  /* CSS zoom scales the used box. Size the layout box by 1/zoom so the visual
+     footprint remains exactly the viewport at every Interface Zoom level.
+     Use vw/dvh (not %) so width does not resolve against a flex parent that
+     already tracks the zoomed child — that left a side gap above 100%. */
   flex: 1 1 auto;
+  box-sizing: border-box;
   min-width: 0;
-  min-height: 100vh;
-  min-height: 100dvh;
-  height: 100vh;
-  height: 100dvh;
-  max-height: 100dvh;
-  max-width: none;
+  width: calc(100vw / var(--eaos-interface-zoom, 1));
+  max-width: calc(100vw / var(--eaos-interface-zoom, 1));
+  min-height: calc(100dvh / var(--eaos-interface-zoom, 1));
+  height: calc(100dvh / var(--eaos-interface-zoom, 1));
+  max-height: calc(100dvh / var(--eaos-interface-zoom, 1));
+  transform-origin: top left;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -76,8 +82,11 @@ body:has(.eaos-admin-shell) {
 }
 
 .eaos-admin-shell .app-title {
-  font-weight: 600;
-  font-size: 1rem;
+  font-family: var(--eaos-role-application-name-text-family, inherit);
+  font-size: var(--eaos-role-application-name-text-size, 1.25rem);
+  font-weight: var(--eaos-role-application-name-text-weight, 600);
+  line-height: var(--eaos-role-application-name-text-line-height, 1.25);
+  letter-spacing: var(--eaos-role-application-name-text-spacing, 0em);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -180,7 +189,11 @@ body:has(.eaos-admin-shell) {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.8125rem;
+  font-family: var(--eaos-role-breadcrumb-text-family, inherit);
+  font-size: var(--eaos-role-breadcrumb-text-size, 0.875rem);
+  font-weight: var(--eaos-role-breadcrumb-text-weight, 400);
+  line-height: var(--eaos-role-breadcrumb-text-line-height, 1.5);
+  letter-spacing: var(--eaos-role-breadcrumb-text-spacing, 0em);
 }
 .eaos-admin-shell .admin-context-crumbs li {
   display: inline-flex;
@@ -507,7 +520,11 @@ body:has(.eaos-admin-shell) {
 }
 
 .eaos-admin-shell .nav-label {
+  font-family: var(--eaos-role-navigation-group-text-family, inherit);
   font-size: var(--eaos-role-navigation-group-text-size, 0.875rem);
+  font-weight: var(--eaos-role-navigation-group-text-weight, 500);
+  line-height: var(--eaos-role-navigation-group-text-line-height, 1.4);
+  letter-spacing: var(--eaos-role-navigation-group-text-spacing, 0em);
 }
 
 .eaos-admin-shell .nav-group {
@@ -688,6 +705,18 @@ body:has(.eaos-admin-shell) {
 .eaos-admin-shell .eaos-slider label {
   color: var(--admin-muted, var(--color-muted-foreground, #334155));
   font-size: var(--eaos-role-form-label-text-size, 0.875rem);
+}
+
+.eaos-admin-shell .info-setting-help {
+  margin: 0;
+  color: var(--admin-muted, var(--color-muted-foreground, #334155));
+  font-size: var(--eaos-role-helper-text-size, 0.875rem);
+}
+
+.eaos-admin-shell .info-setting-action {
+  display: flex;
+  justify-content: center;
+  margin-top: 4px;
 }
 
 .eaos-admin-shell .info-list {

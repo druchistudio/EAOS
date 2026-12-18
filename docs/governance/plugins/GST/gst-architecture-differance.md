@@ -542,5 +542,11 @@ and an authoritative response.
 
 ---
 
+## Public runtime registration capabilities
+
+The public runtime entity is `gst.registration`. `EnableEinvoice` and `EnableEwayBill` are independent boolean fields on that registration. `gst.configuration` is not a public runtime entity. The internal `GstConfiguration` record remains for registration currency and rounding, and its physical table is retained. A configuration flag value is copied onto a registration only when that configuration identifies exactly one registration. Unmatched configuration records stay stored and are not assigned to an arbitrary registration. Registrations without a matching configuration keep both flags false. An enabled flag does not by itself authorize e-invoice or e-way bill generation.
+
+---
+
 ## Formatting Note (Sections 0–23)
 In addition to the content additions above, all existing multiline/grid tables across Sections 0–23 were converted into standard Markdown pipe-table syntax in accordance with `GST-REQ-067`.

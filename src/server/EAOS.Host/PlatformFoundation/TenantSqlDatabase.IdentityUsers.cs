@@ -76,6 +76,64 @@ internal sealed partial class TenantSqlDatabase
         return true;
     }
 
+    /// <summary>
+    /// Ensures the initial application administrator in a tenant identity boundary.
+    /// Username is always <c>Admin</c> for new accounts. An existing account with the registered email is reused without renaming.
+    /// Passwords of existing accounts are never reset.
+    /// </summary>
+    internal IdentityAdministratorEnsureResult EnsureInitialTenantAdministrator(
+        IdentityBoundaryScope scope,
+        string email,
+        string? phoneNumber,
+        string? password)
+    {
+        if (scope.IsSmp)
+            throw new OnboardingException(500, "identity-boundary", "Initial application administrators belong to a tenant identity boundary.");
+        var emailValue = string.IsNullOrWhiteSpace(email) ? null : email.Trim();
+        if (emailValue is null)
+            throw new OnboardingException(400, "invalid-identity", "The registered administrator email is required.");
+
+        var byUserName = FindIdentityUser(scope, null, ApplicationAdministratorIdentity.UserName);
+        if (byUserName is not null)
+        {
+            AssignIdentityRole(scope.DatabaseName, scope.Schema, byUserName.UserId, "USER");
+            AssignIdentityRole(scope.DatabaseName, scope.Schema, byUserName.UserId, "ADMIN");
+            return new IdentityAdministratorEnsureResult(byUserName, Created: false, ReusedExisting: true);
+        }
+
+        var byEmail = FindIdentityUserByEmail(scope, emailValue);
+        if (byEmail is not null)
+        {
+            AssignIdentityRole(scope.DatabaseName, scope.Schema, byEmail.UserId, "USER");
+            AssignIdentityRole(scope.DatabaseName, scope.Schema, byEmail.UserId, "ADMIN");
+            return new IdentityAdministratorEnsureResult(byEmail, Created: false, ReusedExisting: true);
+        }
+
+        if (string.IsNullOrWhiteSpace(password))
+            return new IdentityAdministratorEnsureResult(null, Created: false, ReusedExisting: false);
+
+        IdentityPasswordPolicy.Require(password);
+        var created = InsertIdentityUser(scope, ApplicationAdministratorIdentity.UserName, password, emailValue, phoneNumber, null);
+        if (SetFlag(scope, created.UserId, "ChangePasswordAtFirstLogin", true) != 1)
+            throw new OnboardingException(500, "identity-boundary", "The administrator could not be marked for a first-login password change.");
+        AssignIdentityRole(scope.DatabaseName, scope.Schema, created.UserId, "ADMIN");
+        return new IdentityAdministratorEnsureResult(created, Created: true, ReusedExisting: false);
+    }
+
+    internal IdentityUserAccount? FindIdentityUserByEmail(IdentityBoundaryScope scope, string email)
+    {
+        var normalized = Normalize(email);
+        if (normalized is null)
+            return null;
+        foreach (var account in ListIdentityUsers(scope))
+        {
+            if (string.Equals(Normalize(account.Email), normalized, StringComparison.Ordinal))
+                return account;
+        }
+
+        return null;
+    }
+
     internal IdentityUserAccount InsertIdentityUser(IdentityBoundaryScope scope, string userName, string password, string? email, string? phoneNumber, string? userId)
     {
         if (string.IsNullOrWhiteSpace(userName))

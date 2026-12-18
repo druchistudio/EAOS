@@ -30,6 +30,8 @@ export interface PanelPreferences {
   readonly appearanceMode: PanelAppearanceMode;
   readonly themeId: string;
   readonly typographyScale: number;
+  /** Interface zoom percent 50–200 step 5. Independent of typographyScale. */
+  readonly interfaceZoom: number;
 }
 
 export interface FavouriteDocument {
@@ -46,7 +48,8 @@ export const DEFAULT_PANEL_PREFERENCES: PanelPreferences = {
   tab: "actions",
   appearanceMode: "light",
   themeId: "eaos-admin-default",
-  typographyScale: 1
+  typographyScale: 1,
+  interfaceZoom: 100
 };
 
 const emptyDocument: FavouriteDocument = { tasks: [], reports: [], pinned: false, panel: DEFAULT_PANEL_PREFERENCES };
@@ -109,7 +112,10 @@ export function updatePanel(scope: FavouriteScope, patch: Partial<PanelPreferenc
   const typographyScale = patch.typographyScale !== undefined && isPanelScale(patch.typographyScale)
     ? patch.typographyScale
     : current.panel.typographyScale;
-  const next = { ...panel, typographyScale };
+  const interfaceZoom = patch.interfaceZoom !== undefined && isInterfaceZoom(patch.interfaceZoom)
+    ? patch.interfaceZoom
+    : current.panel.interfaceZoom;
+  const next = { ...panel, typographyScale, interfaceZoom };
   writeScope(scope, { ...current, panel: next });
   return next;
 }
@@ -156,14 +162,22 @@ function normalizePanel(value: unknown): PanelPreferences {
   const scale = typeof record.typographyScale === "number" && isPanelScale(record.typographyScale)
     ? record.typographyScale
     : DEFAULT_PANEL_PREFERENCES.typographyScale;
+  const zoom = typeof record.interfaceZoom === "number" && isInterfaceZoom(record.interfaceZoom)
+    ? record.interfaceZoom
+    : DEFAULT_PANEL_PREFERENCES.interfaceZoom;
   return {
     tab: record.tab === "settings" || record.tab === "info" || record.tab === "actions" ? record.tab : DEFAULT_PANEL_PREFERENCES.tab,
     appearanceMode: record.appearanceMode === "dark" || record.appearanceMode === "system" || record.appearanceMode === "light"
       ? record.appearanceMode
       : DEFAULT_PANEL_PREFERENCES.appearanceMode,
     themeId: typeof record.themeId === "string" && record.themeId.trim().length > 0 ? record.themeId : DEFAULT_PANEL_PREFERENCES.themeId,
-    typographyScale: scale
+    typographyScale: scale,
+    interfaceZoom: zoom
   };
+}
+
+function isInterfaceZoom(value: number): boolean {
+  return Number.isInteger(value) && value >= 50 && value <= 200 && value % 5 === 0;
 }
 
 function isPanelScale(value: number): boolean {

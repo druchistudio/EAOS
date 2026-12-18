@@ -51,7 +51,8 @@ const buttonVariantClass: Record<DruChiElementVariant, string> = {
   outline: "border border-[var(--eaos-button-border)] bg-[var(--eaos-button-background)] text-[var(--eaos-button-foreground)] shadow-sm hover:bg-accent hover:text-accent-foreground",
   ghost: "bg-[var(--eaos-button-background)] text-[var(--eaos-button-foreground)] hover:bg-accent hover:text-accent-foreground",
   success: "bg-[var(--eaos-button-background)] text-[var(--eaos-button-foreground)] shadow-sm hover:bg-[color-mix(in_srgb,var(--color-success)_85%,black)] active:bg-[color-mix(in_srgb,var(--color-success)_75%,black)]",
-  danger: "bg-[var(--eaos-button-background)] text-[var(--eaos-button-foreground)] shadow-sm hover:bg-[color-mix(in_srgb,var(--color-danger)_85%,black)] active:bg-[color-mix(in_srgb,var(--color-danger)_75%,black)]"
+  danger: "bg-[var(--eaos-button-background)] text-[var(--eaos-button-foreground)] shadow-sm hover:bg-[color-mix(in_srgb,var(--color-danger)_85%,black)] active:bg-[color-mix(in_srgb,var(--color-danger)_75%,black)]",
+  info: "bg-[var(--eaos-button-background)] text-[var(--eaos-button-foreground)] shadow-sm hover:bg-[color-mix(in_srgb,var(--eaos-button-background)_85%,black)] active:bg-[color-mix(in_srgb,var(--eaos-button-background)_75%,black)]"
 };
 
 const buttonSizeClass: Record<ButtonSize, string> = {
@@ -101,6 +102,11 @@ const buttonVariantStyle: Record<DruChiElementVariant, CSSProperties> = {
     "--eaos-button-background": "var(--color-danger)",
     "--eaos-button-foreground": "var(--color-danger-foreground)",
     "--eaos-button-border": "var(--color-danger)"
+  } as CSSProperties,
+  info: {
+    "--eaos-button-background": "var(--color-info, #4d53cc)",
+    "--eaos-button-foreground": "var(--color-info-foreground, #ffffff)",
+    "--eaos-button-border": "var(--color-info-border, #7f83da)"
   } as CSSProperties
 };
 

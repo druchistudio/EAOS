@@ -1,0 +1,16 @@
+{
+  "documentKind": "eaos.platform.authoring.draft",
+  "documentSchema": 2,
+  "lifecycle": "Draft",
+  "revision": 11,
+  "savedAtUtc": "2026-12-05T15:41:23.6371372+00:00",
+  "applicationId": "druchi-academy",
+  "applicationCode": "academy",
+  "name": "DruChi Academy",
+  "description": "",
+  "version": "1.0.0",
+  "status": "Active",
+  "metadataNamespace": "druchi-academy",
+  "plugins": [],
+  "entities": []
+}

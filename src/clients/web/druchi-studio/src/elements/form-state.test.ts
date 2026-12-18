@@ -199,6 +199,23 @@ describe("useFormState", () => {
     expect(result.current.submitted).toBe(false);
   });
 
+  it("ignores later initialValues prop changes so typed values are not overwritten", () => {
+    const { result, rerender } = renderHook(
+      ({ initialValues }) => useFormState({ initialValues }),
+      { initialProps: { initialValues: { email: "", person: "ada" } } }
+    );
+
+    act(() => {
+      result.current.setValue("email", "grace@example.com");
+      result.current.setValue("person", "grace");
+    });
+    expect(result.current.values).toEqual({ email: "grace@example.com", person: "grace" });
+
+    rerender({ initialValues: { email: "", person: "ada" } });
+    expect(result.current.values).toEqual({ email: "grace@example.com", person: "grace" });
+    expect(result.current.dirty).toBe(true);
+  });
+
   it("submits valid values and does not let the callback mutate form state", async () => {
     let received = "";
     const onSubmit = vi.fn((values: { email: string }) => {

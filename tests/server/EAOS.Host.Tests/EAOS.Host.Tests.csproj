@@ -18,6 +18,10 @@
     <ProjectReference Include="..\..\..\src\server\EAOS.Host\EAOS.Host.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Shared catalogue fixtures. The tenant Admin Experience tests build a real catalogue in memory with them. -->
+    <Compile Include="..\EAOS.AppConfiguration.UnitTests\AdminExperienceTestSupport.cs" Link="AdminExperience\AdminExperienceTestSupport.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
 </Project>

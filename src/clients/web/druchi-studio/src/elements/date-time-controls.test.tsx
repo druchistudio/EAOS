@@ -341,6 +341,7 @@ describe("date and time themes", () => {
     expect(admin).not.toBe(cms);
     expect((admin?.querySelector("input") as HTMLInputElement | null)?.value).toBe("2026-06-15");
     expect(admin?.querySelector("input")?.className).toContain("border-solid");
-    expect(cms?.querySelector("input")?.className).toContain("focus-visible:ring-2");
+    expect(cms?.querySelector("input")?.className).toContain("focus-visible:border-[var(--color-focus");
+    expect(cms?.querySelector("input")?.className).not.toContain("focus-visible:ring-2");
   });
 });

@@ -13,6 +13,7 @@ internal sealed record DevelopmentAdministratorTarget(
 /// Creates the first SMP administrator and one administrator in each completed tenant boundary.
 /// Passwords are read from the process environment and are never written back or logged.
 /// A second run does not change an existing password.
+/// Tenant administrators use username <c>Admin</c> with the registered email in the Email field.
 /// </summary>
 internal static class DevelopmentIdentityProvisioner
 {
@@ -38,7 +39,7 @@ internal static class DevelopmentIdentityProvisioner
                     instance.ApplicationCode,
                     instance.TenantId,
                     instance.Id,
-                    detail.Summary.Email,
+                    ApplicationAdministratorIdentity.UserName,
                     detail.Summary.Email,
                     detail.Summary.MobileNumber));
             }
@@ -47,7 +48,7 @@ internal static class DevelopmentIdentityProvisioner
         return targets;
     }
 
-    public static IReadOnlyList<string> Run(bool isDevelopment, TenantSqlDatabase sql, string? smpDatabase, IReadOnlyList<DevelopmentAdministratorTarget> tenants)
+    public static IReadOnlyList<string> Run(bool isDevelopment, TenantSqlDatabase sql, string? smpDatabase, IReadOnlyList<DevelopmentAdministratorTarget> tenants, OnboardingService? memberships = null)
     {
         if (!isDevelopment)
             throw new InvalidOperationException("Development identity provisioning is rejected outside the Development environment.");
@@ -73,7 +74,18 @@ internal static class DevelopmentIdentityProvisioner
                 continue;
             sql.EnsureTenantIdentity(tenant.DatabaseName, tenant.TenantId, tenant.InstanceId);
             var scope = IdentityBoundaryScope.Tenant(tenant.DatabaseName, tenant.ApplicationCode, tenant.TenantId, tenant.InstanceId);
-            lines.Add(Describe(tenant.ApplicationCode, tenant.UserName, sql.EnsureDevelopmentAdministrator(scope, tenant.UserName, tenantPassword, tenant.Email ?? tenant.UserName, tenant.PhoneNumber)));
+            var email = tenant.Email ?? throw new InvalidOperationException("The registered administrator email is required for tenant identity provisioning.");
+            var ensured = sql.EnsureInitialTenantAdministrator(scope, email, tenant.PhoneNumber, tenantPassword);
+            if (ensured.Account is null)
+                throw new InvalidOperationException("The tenant administrator could not be created.");
+            lines.Add(Describe(tenant.ApplicationCode, ensured.Account.UserName, ensured.Created));
+            if (memberships is not null)
+            {
+                var membership = memberships.EnsureInitialApplicationAdministrator(tenant.InstanceId, tenantPassword);
+                lines.Add(membership.MembershipCreated
+                    ? $"{tenant.ApplicationCode} membership {membership.MembershipId} created for {membership.UserName}."
+                    : $"{tenant.ApplicationCode} membership {membership.MembershipId} already present for {membership.UserName}.");
+            }
         }
 
         return lines;

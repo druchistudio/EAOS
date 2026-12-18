@@ -17,7 +17,13 @@ export const studioPaths = {
   Instances: "/instances",
   Databases: "/databases",
   Provisioning: "/provisioning",
-  Migrations: "/migrations"
+  Migrations: "/migrations",
+  "Admin Templates": "/admin-experience/templates",
+  "Admin Themes": "/admin-experience/themes",
+  "Visual Treatments": "/admin-experience/treatments",
+  Publication: "/admin-experience/publication",
+  "Application Defaults": "/admin-experience/defaults",
+  "Admin Audit": "/admin-experience/audit"
 } as const;
 
 export type StudioSection = keyof typeof studioPaths;

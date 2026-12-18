@@ -207,6 +207,9 @@ app.MapPlatformOnboarding(developmentOrigins.Length > 0 ? onboardingCorsPolicy :
 app.MapPlatformIdentity(identityOrigins.Length > 0 ? identityCorsPolicy : null);
 app.MapPlatformCommerce(developmentOrigins.Length > 0 ? onboardingCorsPolicy : null);
 app.MapPlatformRuntime(developmentOrigins.Length > 0 ? onboardingCorsPolicy : null);
+app.MapPlatformUserSettings(developmentOrigins.Length > 0 ? onboardingCorsPolicy : null);
+app.Services.GetRequiredService<OnboardingService>().ConfigureAdminExperience(app.Configuration["AdminExperience:PlatformOwnerId"]);
+app.MapPlatformAdminExperience(developmentOrigins.Length > 0 ? onboardingCorsPolicy : null);
 app.MapPlatformAccess(developmentOrigins.Length > 0 ? onboardingCorsPolicy : null);
 app.MapEntitlementCatalogue(developmentOrigins.Length > 0 ? onboardingCorsPolicy : null);
 app.MapPlatformPayments(studioOrigins.Length > 0 ? studioCorsPolicy : null);
@@ -223,8 +226,19 @@ if (args.Contains("--provision-development-identities"))
 {
     var service = app.Services.GetRequiredService<OnboardingService>();
     var databases = app.Services.GetRequiredService<TenantDatabaseOptions>();
-    foreach (var line in DevelopmentIdentityProvisioner.Run(app.Environment.IsDevelopment(), new TenantSqlDatabase(databases), databases.SmpIdentityDatabase, DevelopmentIdentityProvisioner.TargetsFrom(service)))
+    foreach (var line in DevelopmentIdentityProvisioner.Run(app.Environment.IsDevelopment(), new TenantSqlDatabase(databases), databases.SmpIdentityDatabase, DevelopmentIdentityProvisioner.TargetsFrom(service), service))
         Console.WriteLine(line);
+    return;
+}
+
+if (args.Contains("--remediate-application-administrators"))
+{
+    var service = app.Services.GetRequiredService<OnboardingService>();
+    foreach (var target in DevelopmentIdentityProvisioner.TargetsFrom(service))
+    {
+        var result = service.EnsureInitialApplicationAdministrator(target.InstanceId);
+        Console.WriteLine($"{result.InstanceId}: {result.Outcome}; user={result.UserName}; membership={result.MembershipId}; identityCreated={result.IdentityCreated}; membershipCreated={result.MembershipCreated}");
+    }
     return;
 }
 

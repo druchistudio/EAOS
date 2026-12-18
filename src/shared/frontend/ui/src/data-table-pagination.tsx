@@ -52,7 +52,10 @@ const pagerStyle: CSSProperties = {
   alignItems: "center",
   gap: 8,
   justifyContent: "space-between",
-  padding: "0 8px",
+  paddingTop: 3,
+  paddingRight: 8,
+  paddingBottom: 0,
+  paddingLeft: 8,
   marginTop: 4,
   minWidth: 0
 };

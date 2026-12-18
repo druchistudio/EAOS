@@ -399,7 +399,31 @@ public sealed partial class OnboardingService
     {
         var id = ManagementListCatalogue.Require(listId);
         RequireListActor(actor, permission, id);
-        return _listPreferences.Read(actor!.Trim(), ManagementListCatalogue.Scope, id);
+        var userId = actor!.Trim();
+        try
+        {
+            var fromSql = ReadListPreferenceFromUserSetting(SmpDatabaseName(), userId, id);
+            if (fromSql is not null)
+                return fromSql;
+        }
+        catch (OnboardingException)
+        {
+            // Fall back to the file store when the SMP database is unavailable in this process.
+        }
+
+        var fromFile = _listPreferences.Read(userId, ManagementListCatalogue.Scope, id);
+        if (fromFile is not null)
+        {
+            try
+            {
+                MirrorListPreferenceToUserSetting(SmpDatabaseName(), userId, id, fromFile);
+            }
+            catch (OnboardingException)
+            {
+            }
+        }
+
+        return fromFile;
     }
 
     public ListViewPreference SaveManagementListPreference(string? actor, string? permission, string? listId, ListViewPreference? preference)
@@ -417,7 +441,17 @@ public sealed partial class OnboardingService
             throw new OnboardingException(400, exception.Code, exception.Message);
         }
 
-        _listPreferences.Write(actor!.Trim(), ManagementListCatalogue.Scope, id, preference);
+        var userId = actor!.Trim();
+        try
+        {
+            MirrorListPreferenceToUserSetting(SmpDatabaseName(), userId, id, preference);
+        }
+        catch (OnboardingException)
+        {
+            // File store remains authoritative when the SMP database is unavailable in this process.
+        }
+
+        _listPreferences.Write(userId, ManagementListCatalogue.Scope, id, preference);
         return preference;
     }
 

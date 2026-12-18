@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { applyListQuery } from "./engine";
@@ -179,6 +179,124 @@ describe("responsive list view", () => {
     await user.click(screen.getByRole("button", { name: "Actions" }));
     expect(screen.queryByRole("menuitem", { name: "Clone" })).toBeNull();
     expect(screen.queryByRole("menuitem", { name: "Delete" })).toBeNull();
+  });
+});
+
+describe("row action menu dismissal", () => {
+  const rows = [
+    record("prd-1", { sku: "SKU-1", name: "Red saree", categoryId: "Apparel", brandId: "Loom", mrp: "10.00", status: "active", description: "Silk" }),
+    record("prd-2", { sku: "SKU-2", name: "Blue saree", categoryId: "Apparel", brandId: "Loom", mrp: "12.00", status: "active", description: "Cotton" })
+  ];
+
+  function renderMenus(handlers: { onOpen?: (action: "view" | "edit", row: RuntimeRecord) => void } = {}, nextRows = rows) {
+    return render(
+      <ListViewEngine
+        entity={product}
+        rows={nextRows}
+        total={nextRows.length}
+        page={1}
+        pageSize={25}
+        search=""
+        sort="name"
+        direction="asc"
+        filters={{}}
+        selected={[]}
+        status="ready"
+        presentation="table"
+        onSearch={() => undefined}
+        onSort={() => undefined}
+        onFilter={() => undefined}
+        onPage={() => undefined}
+        onToggle={() => undefined}
+        onToggleAll={() => undefined}
+        onOpen={handlers.onOpen ?? (() => undefined)}
+        onAction={() => undefined}
+      />
+    );
+  }
+
+  it("closes on an outside click without running an action, and toggles from the trigger", async () => {
+    const user = userEvent.setup();
+    const onOpen = vi.fn();
+    renderMenus({ onOpen });
+    const trigger = screen.getAllByRole("button", { name: "Actions" })[0]!;
+    await user.click(trigger);
+    expect(screen.getByRole("menu")).toBeTruthy();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(onOpen).not.toHaveBeenCalled();
+    await user.click(trigger);
+    expect(screen.getByRole("menu")).toBeTruthy();
+    await user.click(trigger);
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("closes on Escape and returns focus to the trigger", async () => {
+    const user = userEvent.setup();
+    renderMenus();
+    const trigger = screen.getAllByRole("button", { name: "Actions" })[0]!;
+    await user.click(trigger);
+    expect(screen.getByRole("menu")).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("keeps the menu open for a pointer inside it, then runs the chosen action once", async () => {
+    const user = userEvent.setup();
+    const onOpen = vi.fn();
+    renderMenus({ onOpen });
+    await user.click(screen.getAllByRole("button", { name: "Actions" })[0]!);
+    fireEvent.pointerDown(screen.getByRole("menu"));
+    expect(screen.getByRole("menu")).toBeTruthy();
+    await user.click(screen.getByRole("menuitem", { name: "View" }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("closes the previous menu when another row opens", async () => {
+    const user = userEvent.setup();
+    renderMenus();
+    const triggers = screen.getAllByRole("button", { name: "Actions" });
+    await user.click(triggers[0]!);
+    await user.click(triggers[1]!);
+    expect(screen.getAllByRole("menu")).toHaveLength(1);
+  });
+
+  it("closes on a route change and when the row is removed", async () => {
+    const user = userEvent.setup();
+    const view = renderMenus();
+    await user.click(screen.getAllByRole("button", { name: "Actions" })[0]!);
+    expect(screen.getByRole("menu")).toBeTruthy();
+    fireEvent(window, new PopStateEvent("popstate"));
+    expect(screen.queryByRole("menu")).toBeNull();
+    await user.click(screen.getAllByRole("button", { name: "Actions" })[0]!);
+    view.rerender(
+      <ListViewEngine
+        entity={product}
+        rows={[]}
+        total={0}
+        page={1}
+        pageSize={25}
+        search=""
+        sort="name"
+        direction="asc"
+        filters={{}}
+        selected={[]}
+        status="ready"
+        presentation="table"
+        onSearch={() => undefined}
+        onSort={() => undefined}
+        onFilter={() => undefined}
+        onPage={() => undefined}
+        onToggle={() => undefined}
+        onToggleAll={() => undefined}
+        onOpen={() => undefined}
+        onAction={() => undefined}
+      />
+    );
+    expect(screen.queryByRole("button", { name: "Actions" })).toBeNull();
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 });
 

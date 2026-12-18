@@ -20,6 +20,7 @@ import type { QuickAction, StudioThemeTokens } from "./layout/admin-preferences"
 import { PaymentVerificationScreen } from "./payments/PaymentVerificationScreen";
 import { ManagementConsole, RegisteredCatalogue, type ManagementSection } from "./management/ManagementConsole";
 import { Button } from "@eaos/ui";
+import { AdminExperienceScreen, type AdminExperienceSection } from "./admin-experience/AdminExperienceScreens";
 import { createStudioAppConfigurationApi, type AppConfigurationRecord } from "./services/appConfigurationApi";
 import { restoreSmpSession, signOutSmp, SmpSignIn } from "./auth/SmpSignIn";
 import { studioHostConfig } from "./platform/eaosHostConfig";
@@ -48,6 +49,17 @@ const navigation: readonly AdminNavGroup[] = [
       { id: "Preview", label: "Preview", icon: <Eye size={18} /> },
       { id: "Components", label: "Components", icon: <Blocks size={18} /> },
       { id: "Payments", label: "Payments", icon: <Receipt size={18} /> }
+    ]
+  },
+  {
+    label: "ADMIN EXPERIENCE",
+    items: [
+      { id: "Admin Templates", label: "Admin Templates", icon: <LayoutGrid size={18} /> },
+      { id: "Admin Themes", label: "Admin Themes", icon: <Palette size={18} /> },
+      { id: "Visual Treatments", label: "Visual Treatments", icon: <Brush size={18} /> },
+      { id: "Publication", label: "Publication", icon: <Activity size={18} /> },
+      { id: "Application Defaults", label: "Application Defaults", icon: <SlidersHorizontal size={18} /> },
+      { id: "Admin Audit", label: "Audit History", icon: <FileCog size={18} /> }
     ]
   },
   {
@@ -172,8 +184,13 @@ export default function App() {
       {(section === "Applications" || section === "Plugins" || section === "Models" || section === "Metadata" || section === "Preview") && <PlatformWorkbench section={section} onOpenModels={() => openSection("Models")} />}
       {section === "Payments" && <PaymentVerificationScreen />}
       {isManagementSection(section) && <ManagementConsole section={section} />}
+      {isAdminExperienceSection(section) && <AdminExperienceScreen section={section} />}
     </AdminLayout>
   );
+}
+
+function isAdminExperienceSection(section: Section | null): section is AdminExperienceSection {
+  return section === "Admin Templates" || section === "Admin Themes" || section === "Visual Treatments" || section === "Publication" || section === "Application Defaults" || section === "Admin Audit";
 }
 
 function isManagementSection(section: Section | null): section is ManagementSection {

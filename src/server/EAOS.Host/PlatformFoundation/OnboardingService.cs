@@ -224,6 +224,7 @@ public sealed partial class OnboardingService
             if (existing is { Status: "ready" })
             {
                 PrepareDatabase(state, existing);
+                EnsureInitialApplicationAdministratorLocked(state, existing, null);
                 return LaunchLocked(state, existing);
             }
 
@@ -297,6 +298,7 @@ public sealed partial class OnboardingService
 
                 PrepareDatabase(state, instance);
                 Activate(instance, composition.Result);
+                EnsureInitialApplicationAdministratorLocked(state, instance, null);
                 instance.ProvisioningState = "Completed";
                 instance.ProvisioningError = null;
                 instance.ProvisioningOwner = null;
@@ -339,6 +341,7 @@ public sealed partial class OnboardingService
             var checkout = state.Checkouts.Single(item => item.Id == instance.CheckoutId);
             var composition = Resolve(plan, checkout.SelectedPluginIds, checkout.ApprovedDependencyIds);
             Activate(instance, composition.Result);
+            EnsureInitialApplicationAdministratorLocked(state, instance, null);
             if (instance.ProvisioningState != "Completed")
             {
                 instance.ProvisioningState = "Completed";
@@ -584,6 +587,7 @@ public sealed partial class OnboardingService
 
             _sql.EnsurePlatform(databaseName);
             _sql.EnsureTenantIdentity(databaseName, instance.TenantId, instance.Id);
+            _sql.EnsureUserSetting(databaseName);
             _sql.Apply(databaseName, MigrationsFor(instance));
             if (!upgrade)
                 SetProvisioning(state, instance, "Initializing");
@@ -639,12 +643,21 @@ public sealed partial class OnboardingService
             var plugin = PlatformCatalogue.FindPlugin(pluginId)
                 ?? throw new OnboardingException(500, "plugin-missing", $"Plugin '{pluginId}' is not in the catalogue.");
             var schema = TenantDatabaseNames.SchemaForPlugin(plugin.Id);
-            migrations.Add(new TenantMigration(plugin.Migration, plugin.Id, "1.0.0", schema, TenantMigrationScripts.Ownership(schema)));
+            var ownershipId = plugin.Migration;
+            if (plugin.Id == "gst" && ownershipId == EAOS.Plugins.GST.GstSchemaMigration.Id)
+                ownershipId = "20261214145700_GstOwnership";
+            migrations.Add(new TenantMigration(ownershipId, plugin.Id, "1.0.0", schema, TenantMigrationScripts.Ownership(schema)));
             migrations.Add(new TenantMigration(plugin.PayloadMigration, plugin.Id, "1.0.0", schema, TenantMigrationScripts.RecordPayload(schema)));
             if (plugin.Id == "product-catalogue")
                 migrations.Add(new TenantMigration(TenantMigrationScripts.CatalogueMasterId, plugin.Id, "1.0.0", schema, TenantMigrationScripts.CatalogueMaster(schema)));
             if (plugin.Id == "inventory")
                 migrations.Add(new TenantMigration(TenantMigrationScripts.InventoryLedgerId, plugin.Id, "1.0.0", schema, TenantMigrationScripts.InventoryLedger(schema)));
+            if (plugin.Id == "gst")
+            {
+                migrations.Add(new TenantMigration(EAOS.Plugins.GST.GstSchemaMigration.Id, plugin.Id, "1.0.0", schema, EAOS.Plugins.GST.GstSchemaMigration.Script(schema)));
+                migrations.Add(new TenantMigration(EAOS.Plugins.GST.GstRegistrationCapabilityMigration.Id, plugin.Id, "1.0.0", schema, EAOS.Plugins.GST.GstRegistrationCapabilityMigration.Script(schema)));
+                migrations.Add(new TenantMigration(EAOS.Plugins.GST.GstRegistrationCapabilityMigration.ValuesId, plugin.Id, "1.0.0", schema, EAOS.Plugins.GST.GstRegistrationCapabilityMigration.ValuesOnlyScript(schema)));
+            }
         }
 
         return migrations;
@@ -691,6 +704,7 @@ public sealed partial class OnboardingService
             case "jobwork:job":
             case "academic-structure:class":
             case "warehouse-management:warehouse":
+            case "gst:gst-registration":
                 return;
             case "warehouse-management:warehouse-location":
                 RequireReference(instance, "warehouse-management", "warehouse", input.ReferenceId, "A location requires a warehouse.");

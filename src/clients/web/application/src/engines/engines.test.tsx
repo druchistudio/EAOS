@@ -80,6 +80,155 @@ describe("metadata engines", () => {
     expect(screen.getByRole("dialog", { name: "Lines" })).toBeTruthy();
     expect(screen.getByLabelText(/Value/)).toBeTruthy();
   });
+
+  it("keeps typed text and select values when parent passes a new defaults object of the same content", async () => {
+    const user = userEvent.setup();
+    const sample = entity("sample.unit", "sample", "Unit", ["units"], [
+      field("code", "Code", "text", true),
+      field("kind", "Kind", "select", true),
+      field("notes", "Notes", "text", false)
+    ]);
+    sample.fields[1]?.options.push({ value: "open", label: "Open" }, { value: "closed", label: "Closed" });
+    let dirtySignals = 0;
+    const view = render(
+      <FormViewEngine
+        entity={sample}
+        entities={[sample]}
+        mode="create"
+        record={null}
+        defaults={{ code: "" }}
+        services={services()}
+        onDirty={() => { dirtySignals += 1; }}
+      />
+    );
+
+    const code = screen.getByLabelText(/Code/);
+    await user.type(code, "SKU-1");
+    await user.selectOptions(screen.getByLabelText(/Kind/), "open");
+    expect((code as HTMLInputElement).value).toBe("SKU-1");
+    expect((screen.getByLabelText(/Kind/) as HTMLSelectElement).value).toBe("open");
+    expect(dirtySignals).toBeGreaterThan(0);
+
+    view.rerender(
+      <FormViewEngine
+        entity={sample}
+        entities={[sample]}
+        mode="create"
+        record={null}
+        defaults={{ code: "" }}
+        services={services()}
+        onDirty={() => { dirtySignals += 1; }}
+      />
+    );
+
+    expect((screen.getByLabelText(/Code/) as HTMLInputElement).value).toBe("SKU-1");
+    expect((screen.getByLabelText(/Kind/) as HTMLSelectElement).value).toBe("open");
+    await user.type(screen.getByLabelText(/Notes/), "keep");
+    expect((screen.getByLabelText(/Code/) as HTMLInputElement).value).toBe("SKU-1");
+    expect((screen.getByLabelText(/Kind/) as HTMLSelectElement).value).toBe("open");
+    expect((screen.getByLabelText(/Notes/) as HTMLInputElement).value).toBe("keep");
+  });
+
+  it("keeps edit-mode values across unrelated rerenders and does not clear an intentional select", async () => {
+    const user = userEvent.setup();
+    const sample = entity("sample.unit", "sample", "Unit", ["units"], [
+      field("code", "Code", "text", true),
+      field("kind", "Kind", "select", true)
+    ]);
+    sample.fields[1]?.options.push({ value: "open", label: "Open" }, { value: "closed", label: "Closed" });
+    const loaded = record("row-1", { code: "A1", kind: "open" });
+    const view = render(
+      <FormViewEngine entity={sample} entities={[sample]} mode="edit" record={loaded} services={services()} onDirty={() => undefined} />
+    );
+
+    await user.clear(screen.getByLabelText(/Code/));
+    await user.type(screen.getByLabelText(/Code/), "B2");
+    await user.selectOptions(screen.getByLabelText(/Kind/), "closed");
+
+    view.rerender(
+      <FormViewEngine entity={sample} entities={[sample]} mode="edit" record={{ ...loaded }} services={services()} onDirty={() => undefined} />
+    );
+
+    expect((screen.getByLabelText(/Code/) as HTMLInputElement).value).toBe("B2");
+    expect((screen.getByLabelText(/Kind/) as HTMLSelectElement).value).toBe("closed");
+
+    await user.selectOptions(screen.getByLabelText(/Kind/), "");
+    expect((screen.getByLabelText(/Kind/) as HTMLSelectElement).value).toBe("");
+  });
+
+  it("preserves popup field edits when the parent form rerenders with a new defaults object", async () => {
+    const user = userEvent.setup();
+    const child = entity("sample.child", "sample", "Child", ["children"], [field("value", "Value", "text", true)], "parent");
+    const parent = entity("sample.parent", "sample", "Parent", ["parents"], [field("title", "Title", "text", true)], "service", [child]);
+    parent.details = [{ id: "lines", label: "Lines", childEntityId: child.id, presentation: "popup", columns: ["value"], allowAdd: true, allowEdit: true, allowDelete: true }];
+    const view = render(
+      <FormViewEngine entity={parent} entities={[parent, child]} mode="create" record={null} defaults={{}} services={services()} onDirty={() => undefined} />
+    );
+
+    await user.click(screen.getByRole("button", { name: "Add Lines" }));
+    await user.type(screen.getByLabelText(/Value/), "line-1");
+
+    view.rerender(
+      <FormViewEngine entity={parent} entities={[parent, child]} mode="create" record={null} defaults={{}} services={services()} onDirty={() => undefined} />
+    );
+
+    expect((screen.getByLabelText(/Value/) as HTMLInputElement).value).toBe("line-1");
+  });
+
+  it("uses the canonical Lookup Combobox and keeps Choose with authenticated query results", async () => {
+    const user = userEvent.setup();
+    const product = entity("commerce.product", "commerce", "Product", ["products"], [
+      field("name", "Name", "text", true),
+      field("sku", "SKU", "text", true)
+    ]);
+    const order = entity("commerce.order", "commerce", "Order", ["orders"], [
+      { ...field("productId", "Product", "lookup", true), lookupEntityId: product.id }
+    ]);
+    let ensured: string[] = [];
+    const formServices: FormServices = {
+      lookups: {
+        [product.id]: [
+          { id: "p1", label: "Red saree" },
+          { id: "p2", label: "Blue shirt" },
+          { id: "p3", label: "Green scarf" }
+        ]
+      },
+      ensureLookup: (entityId) => { ensured.push(entityId); },
+      query: async () => [
+        record("p1", { name: "Red saree", sku: "R1" }),
+        record("p2", { name: "Blue shirt", sku: "B1" }),
+        record("p-new", { name: "New product", sku: "N1" })
+      ],
+      save: async (_entity, body) => record("p-new", body.values),
+      command: async () => record("saved", {})
+    };
+
+    render(<FormViewEngine entity={order} entities={[order, product]} mode="create" record={null} services={formServices} onDirty={() => undefined} />);
+    expect(document.querySelector("[data-lookup='true']")).toBeTruthy();
+    expect(screen.queryByPlaceholderText("Search…")).toBeNull();
+    await user.click(document.querySelector(".eaos-lookup-trigger") as HTMLButtonElement);
+    const search = await screen.findByPlaceholderText("Search…");
+    expect(search.closest("[cmdk-input-wrapper]")).toBeTruthy();
+    await user.type(search, "blue");
+    expect((search as HTMLInputElement).value).toBe("blue");
+    expect(screen.getByRole("option", { name: "Blue shirt" })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: "Red saree" })).toBeNull();
+    await user.click(screen.getByRole("option", { name: "Blue shirt" }));
+    expect((document.querySelector(".eaos-lookup-trigger") as HTMLButtonElement).textContent).toContain("Blue shirt");
+
+    await user.click(screen.getByRole("button", { name: "Choose" }));
+    const pickDialog = await screen.findByRole("dialog", { name: "Product" });
+    const listSearch = screen.getByRole("textbox", { name: "Search rows" });
+    await user.type(listSearch, "New");
+    expect((listSearch as HTMLInputElement).value).toBe("New");
+    expect(pickDialog.textContent).toContain("New product");
+    expect(pickDialog.textContent).not.toContain("Red saree");
+    await user.click(screen.getByRole("button", { name: "Create" }));
+    await user.type(screen.getByLabelText(/Name/), "Created later");
+    await user.type(screen.getByLabelText(/SKU/), "CL-1");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(ensured).toContain(product.id);
+  });
 });
 
 function entity(id: string, pluginId: string, name: string, routeKeys: string[], fields: RuntimeEntity["fields"], persistence: RuntimeEntity["persistence"] = "service", children: RuntimeEntity[] = []): RuntimeEntity {

@@ -18,6 +18,7 @@ import { guardStoredEntitlement, readActiveUser, storeEntitlement, verifySnapsho
 import { FavouriteButton } from "../favourites/FavouriteButton";
 import { favouriteScope } from "../favourites/store";
 import { MenuEngine, ListViewEngine } from "../engines/MenuList";
+import { settingsUserId } from "../shell/application-identity";
 import { useShellNavigation } from "../shell/navigation-host";
 import { FormViewEngine, type FormServices } from "../engines/FormView";
 import { cloneValues, defaultPreference, mergePreference, stageClone, takeClone } from "../engines/listPresentation";
@@ -111,6 +112,10 @@ export function RuntimeScreen({
   const menuItem = documentState?.menus.find((item) => item.routeKey === entityKey) ?? null;
   const effective = operation === "list" && menuItem?.open === "create" ? "create" : operation;
   const defaults = entity && entityKey ? entity.routeDefaults[entityKey] : undefined;
+  const createDefaults = useMemo(
+    () => (effective === "create" ? { ...(defaults ?? {}), ...cloneDefaults } : undefined),
+    [effective, defaults, cloneDefaults]
+  );
 
   useEffect(() => {
     if (applicationCode !== "commerce" || entityKey) return;
@@ -263,27 +268,42 @@ export function RuntimeScreen({
     }
   }, [formReady, effective, snapshot.forms.length, navigate, applicationCode, instanceId, entityKey]);
 
-  const services = useMemo<FormServices>(() => ({
-    lookups,
-    ensureLookup: (entityId) => {
-      const source = documentRef.current?.entities.find((item) => item.id === entityId);
-      const field = source?.fields.find((item) => item.lookupEntityId);
-      if (!source || !field) return;
-      void loadLookups(hostUrl, fetchImpl, instanceId, applicationCode, source.routeKeys[0] ?? "", field.id).then((items) => {
-        if (field.lookupEntityId) setLookups((current) => ({ ...current, [field.lookupEntityId!]: items }));
-      }).catch(() => undefined);
-    },
-    query: async (routeKey) => (await loadRecords(hostUrl, fetchImpl, instanceId, applicationCode, routeKey, { pageSize: 100 })).items,
-    save: async (target, body, id) => {
-      await guardStoredEntitlement(instanceId, target.entitlement ?? null, "write", target.permission);
-      return saveRecord(hostUrl, fetchImpl, instanceId, applicationCode, target.routeKeys[0] ?? "", body, id);
-    },
-    command: async (target, commandId, body) => {
-      const action = target.actions.find((item) => item.commandId === commandId);
-      await guardStoredEntitlement(instanceId, action?.entitlement ?? target.entitlement ?? null, "admin", action?.permission ?? target.permission);
-      return runCommand(hostUrl, fetchImpl, instanceId, applicationCode, target.routeKeys[0] ?? "", commandId, body);
+  const services = useMemo<FormServices>(() => {
+    function refreshLookupOptions(lookupEntityId: string) {
+      const document = documentRef.current;
+      if (!document) return;
+      for (const source of document.entities) {
+        for (const field of source.fields) {
+          if (field.lookupEntityId !== lookupEntityId) continue;
+          void loadLookups(hostUrl, fetchImpl, instanceId, applicationCode, source.routeKeys[0] ?? "", field.id).then((items) => {
+            setLookups((current) => ({ ...current, [lookupEntityId]: items }));
+          }).catch(() => undefined);
+        }
+      }
     }
-  }), [lookups, hostUrl, fetchImpl, instanceId, applicationCode]);
+    return {
+      lookups,
+      ensureLookup: (lookupEntityId) => {
+        refreshLookupOptions(lookupEntityId);
+      },
+      query: async (routeKey) => (await loadRecords(hostUrl, fetchImpl, instanceId, applicationCode, routeKey, { pageSize: 100 })).items,
+      save: async (target, body, id) => {
+        await guardStoredEntitlement(instanceId, target.entitlement ?? null, "write", target.permission);
+        const saved = await saveRecord(hostUrl, fetchImpl, instanceId, applicationCode, target.routeKeys[0] ?? "", body, id);
+        refreshLookupOptions(target.id);
+        setReloadKey((current) => current + 1);
+        return saved;
+      },
+      command: async (target, commandId, body) => {
+        const action = target.actions.find((item) => item.commandId === commandId);
+        await guardStoredEntitlement(instanceId, action?.entitlement ?? target.entitlement ?? null, "admin", action?.permission ?? target.permission);
+        const saved = await runCommand(hostUrl, fetchImpl, instanceId, applicationCode, target.routeKeys[0] ?? "", commandId, body);
+        refreshLookupOptions(target.id);
+        setReloadKey((current) => current + 1);
+        return saved;
+      }
+    };
+  }, [lookups, hostUrl, fetchImpl, instanceId, applicationCode]);
 
   async function openMenu(menu: RuntimeMenu) {
     const path = address(menu.routeKey ?? undefined, menu.open === "create" ? "create" : undefined);
@@ -311,7 +331,7 @@ export function RuntimeScreen({
 
   const favourite = entity && entityKey ? (
     <FavouriteButton
-      scope={favouriteScope(readActiveUser(), applicationCode, instanceId)}
+      scope={favouriteScope(settingsUserId(), applicationCode, instanceId)}
       entityId={entityKey}
       entityName={entity.name}
       operation={effective}
@@ -386,7 +406,7 @@ export function RuntimeScreen({
                 entities={documentState?.entities ?? []}
                 mode={form.operation}
                 record={form.recordId && loaded?.id === form.recordId ? loaded : null}
-                defaults={form.operation === "create" ? { ...defaults, ...cloneDefaults } : undefined}
+                defaults={form.operation === "create" ? createDefaults : undefined}
                 services={services}
                 onDirty={(dirty) => service.manager.markDirty(form.formInstanceId, dirty)}
                 onBind={(submit) => { submitRef.current = submit; }}

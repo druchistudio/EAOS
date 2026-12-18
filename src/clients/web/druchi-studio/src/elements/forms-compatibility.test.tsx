@@ -21,6 +21,7 @@ describe("Forms compatibility", () => {
       "Input",
       "Textarea",
       "Select",
+      "Lookup",
       "Checkbox",
       "RadioGroup",
       "Switch",

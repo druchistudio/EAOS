@@ -97,7 +97,12 @@ describe("shared control appearance", () => {
   it("gives inputs a visible border before focus", () => {
     render(<Input aria-label="Name" value="" onValueChange={() => undefined} />);
     const input = screen.getByRole("textbox", { name: "Name" });
-    expect(input.style.border).toContain("1px solid");
+    // Resting 1px border comes from the Tailwind `border` utility; inline width is
+    // intentionally unset so focus can thicken to 2px.
+    expect(input.className).toMatch(/(?:^|\s)border(?:\s|$)/);
+    expect(input.style.borderWidth).toBe("");
+    expect(input.style.borderStyle).toBe("solid");
+    expect(input.className).toContain("border-[var(--color-muted-foreground");
     expect(input.style.background).toContain("--color-surface");
     expect(input.style.minHeight).toBe("36px");
   });

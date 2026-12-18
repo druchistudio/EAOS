@@ -315,6 +315,7 @@ const workspaceCss = `
 .eaos-form-host h2, .eaos-form-host h3 { font-size: var(--eaos-role-section-header-text-size, 1.125rem); line-height: var(--eaos-role-section-header-text-line-height, 1.4); font-weight: var(--eaos-role-section-header-text-weight, 600); }
 .eaos-form-host h4 { font-size: var(--eaos-role-section-header-text-size, 1rem); line-height: var(--eaos-role-section-header-text-line-height, 1.4); }
 .eaos-form-host label, .eaos-form-host .section-note, .eaos-form-host .diagnostic-list, .eaos-form-host .diagnostic-list li { font-size: var(--eaos-role-form-label-text-size, var(--eaos-font-body, 1rem)); line-height: var(--eaos-role-form-label-text-line-height, 1.4); }
+.eaos-form-host label { font-family: var(--eaos-role-form-label-text-family, inherit); font-weight: var(--eaos-role-form-label-text-weight, 500); letter-spacing: var(--eaos-role-form-label-text-spacing, 0em); }
 .eaos-form-host input, .eaos-form-host select, .eaos-form-host textarea { font-size: var(--eaos-role-input-text-size, var(--eaos-font-body, 1rem)); line-height: var(--eaos-role-input-text-line-height, 1.5); }
 .eaos-form-host th { font-size: var(--eaos-role-table-header-text-size, 0.875rem); }
 .eaos-form-host td { font-size: var(--eaos-role-table-cell-text-size, 1rem); }

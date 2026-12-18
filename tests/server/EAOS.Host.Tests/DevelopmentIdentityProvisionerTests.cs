@@ -46,18 +46,20 @@ public sealed class DevelopmentIdentityProvisionerTests : IDisposable
 
                 var smp = IdentityBoundaryScope.Smp(_options.SmpIdentityDatabase!);
                 Assert.True(_sql.VerifyIdentityPassword(smp.DatabaseName, smp.Schema, null, null, "smp.admin@example.com", "SmpInit1!"));
-                Assert.False(_sql.VerifyIdentityPassword(commerceA, TenantSqlDatabase.TenantIdentitySchema, "tenant-prova0001", "commerce-prova0001", "dev.commerce.silver@example.com", "SmpInit1!"));
-                Assert.False(_sql.VerifyIdentityPassword(smp.DatabaseName, smp.Schema, null, null, "dev.commerce.silver@example.com", "TenantInit1!"));
+                Assert.False(_sql.VerifyIdentityPassword(commerceA, TenantSqlDatabase.TenantIdentitySchema, "tenant-prova0001", "commerce-prova0001", ApplicationAdministratorIdentity.UserName, "SmpInit1!"));
+                Assert.False(_sql.VerifyIdentityPassword(smp.DatabaseName, smp.Schema, null, null, ApplicationAdministratorIdentity.UserName, "TenantInit1!"));
                 Assert.Equal(["Admin", "User"], _sql.IdentityUserRoleNames(smp, "smp.admin@example.com"));
                 foreach (var target in targets)
                 {
                     var scope = IdentityBoundaryScope.Tenant(target.DatabaseName, target.ApplicationCode, target.TenantId, target.InstanceId);
-                    var account = _sql.FindIdentityUser(scope, null, target.UserName);
+                    var account = _sql.FindIdentityUser(scope, null, ApplicationAdministratorIdentity.UserName);
                     Assert.NotNull(account);
                     Assert.True(account.ChangePasswordAtFirstLogin);
-                    Assert.Equal(target.UserName, account.Email);
-                    Assert.Equal(["Admin", "User"], _sql.IdentityUserRoleNames(scope, target.UserName));
-                    Assert.True(_sql.VerifyIdentityPassword(scope.DatabaseName, scope.Schema, scope.TenantId, scope.InstanceId, target.UserName, "TenantInit1!"));
+                    Assert.Equal(ApplicationAdministratorIdentity.UserName, account.UserName);
+                    Assert.Equal(target.Email, account.Email);
+                    Assert.NotEqual(account.Email, account.UserName);
+                    Assert.Equal(["Admin", "User"], _sql.IdentityUserRoleNames(scope, ApplicationAdministratorIdentity.UserName));
+                    Assert.True(_sql.VerifyIdentityPassword(scope.DatabaseName, scope.Schema, scope.TenantId, scope.InstanceId, ApplicationAdministratorIdentity.UserName, "TenantInit1!"));
                     Assert.False(_sql.IdentityPasswordStoredAsPlaintext(scope, account.UserId, "TenantInit1!"));
                 }
 
@@ -69,8 +71,8 @@ public sealed class DevelopmentIdentityProvisionerTests : IDisposable
                 Assert.All(second, line => Assert.Contains("already present", line));
                 Assert.True(_sql.VerifyIdentityPassword(smp.DatabaseName, smp.Schema, null, null, "smp.admin@example.com", "SmpInit1!"));
                 Assert.False(_sql.VerifyIdentityPassword(smp.DatabaseName, smp.Schema, null, null, "smp.admin@example.com", "Changed1!"));
-                Assert.True(_sql.VerifyIdentityPassword(commerceA, TenantSqlDatabase.TenantIdentitySchema, "tenant-prova0001", "commerce-prova0001", "dev.commerce.silver@example.com", "TenantInit1!"));
-                Assert.True(_sql.VerifyIdentityPassword(commerceB, TenantSqlDatabase.TenantIdentitySchema, "tenant-provb0001", "commerce-provb0001", "dev.commerce.gold@example.com", "TenantInit1!"));
+                Assert.True(_sql.VerifyIdentityPassword(commerceA, TenantSqlDatabase.TenantIdentitySchema, "tenant-prova0001", "commerce-prova0001", ApplicationAdministratorIdentity.UserName, "TenantInit1!"));
+                Assert.True(_sql.VerifyIdentityPassword(commerceB, TenantSqlDatabase.TenantIdentitySchema, "tenant-provb0001", "commerce-provb0001", ApplicationAdministratorIdentity.UserName, "TenantInit1!"));
                 Assert.Single(_sql.ListIdentityUsers(silver));
                 Assert.Single(_sql.ListIdentityUsers(smp));
             }
@@ -128,5 +130,5 @@ public sealed class DevelopmentIdentityProvisionerTests : IDisposable
     }
 
     private static DevelopmentAdministratorTarget Target(string database, string application, string tenantId, string instanceId, string email) =>
-        new(database, application, tenantId, instanceId, email, email, "+919800000001");
+        new(database, application, tenantId, instanceId, ApplicationAdministratorIdentity.UserName, email, "+919800000001");
 }

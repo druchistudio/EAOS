@@ -87,6 +87,14 @@ export function readIdentityAccess(): string | null {
   }
 }
 
+export function readIdentityRefresh(): string | null {
+  try {
+    return sessionStorage.getItem(identityKey(identityRefreshKey));
+  } catch {
+    return null;
+  }
+}
+
 export function readRestrictedToken(): string | null {
   try {
     return sessionStorage.getItem(identityKey(identityRestrictedKey));
@@ -248,6 +256,21 @@ export async function signOutIdentity(hostUrl: string, fetchImpl: typeof fetch |
     await send(hostUrl, "/api/v1/platform/identity/logout", fetchImpl, { method: "POST", headers: bearer() });
   } finally {
     clearIdentitySession();
+  }
+}
+
+export async function refreshIdentitySession(hostUrl: string, fetchImpl?: typeof fetch): Promise<boolean> {
+  const refreshToken = readIdentityRefresh();
+  if (!refreshToken) return false;
+  try {
+    const body = await send<IdentityCredential>(hostUrl, "/api/v1/platform/identity/refresh", fetchImpl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refreshToken })
+    });
+    return storeCredential(body).status === "authenticated";
+  } catch {
+    return false;
   }
 }
 

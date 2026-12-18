@@ -23,6 +23,7 @@ import {
   FormWizard,
   Input,
   Label,
+  Lookup,
   RadioGroup,
   RequiredIndicator,
   Select,
@@ -37,7 +38,7 @@ import {
 } from "@eaos/ui";
 
 type ValueExport = keyof typeof import("@eaos/ui");
-type ExpectedValueExport = "BUTTON_COMPATIBILITY" | "BUTTON_TOKEN_REQUIREMENTS" | "Button" | "Checkbox" | "DATA_TABLE_COMPATIBILITY" | "DRUCHI_ELEMENTS_PACKAGE" | "DataTable" | "DatePicker" | "DateRangePicker" | "Description" | "ErrorMessage" | "FORMS_COMPATIBILITY" | "FieldArray" | "FieldGroup" | "FileUpload" | "Form" | "FormField" | "FormSection" | "FormWizard" | "Input" | "Label" | "RadioGroup" | "RequiredIndicator" | "Select" | "Slider" | "Switch" | "Textarea" | "ThemeProvider" | "TimePicker" | "useFormState" | "useTheme";
+type ExpectedValueExport = "BUTTON_COMPATIBILITY" | "BUTTON_TOKEN_REQUIREMENTS" | "Button" | "Checkbox" | "DATA_TABLE_COMPATIBILITY" | "DRUCHI_ELEMENTS_PACKAGE" | "DataTable" | "DatePicker" | "DateRangePicker" | "Description" | "ErrorMessage" | "FORMS_COMPATIBILITY" | "FieldArray" | "FieldGroup" | "FileUpload" | "Form" | "FormField" | "FormSection" | "FormWizard" | "Input" | "Label" | "Lookup" | "RadioGroup" | "RequiredIndicator" | "Select" | "Slider" | "Switch" | "Textarea" | "ThemeProvider" | "TimePicker" | "useFormState" | "useTheme";
 type ValueSurfaceIsExact = [Exclude<ValueExport, ExpectedValueExport>, Exclude<ExpectedValueExport, ValueExport>] extends [never, never]
   ? true
   : false;
@@ -69,7 +70,7 @@ void sizeMatches;
 void propsUseNativeButton;
 void unknownVariantRejected;
 
-const variants = ["default", "secondary", "outline", "ghost", "success", "danger"] as const satisfies readonly DruChiElementVariant[];
+const variants = ["default", "secondary", "outline", "ghost", "success", "danger", "info"] as const satisfies readonly DruChiElementVariant[];
 const sizes = ["sm", "md", "lg"] as const satisfies readonly NonNullable<ButtonProps["size"]>[];
 
 describe("DruChi Elements Button boundary", () => {
@@ -97,6 +98,7 @@ describe("DruChi Elements Button boundary", () => {
       "FormWizard",
       "Input",
       "Label",
+      "Lookup",
       "RadioGroup",
       "RequiredIndicator",
       "Select",
@@ -124,6 +126,7 @@ describe("DruChi Elements Button boundary", () => {
     expect(elements.FormWizard).toBe(FormWizard);
     expect(elements.Input).toBe(Input);
     expect(elements.Label).toBe(Label);
+    expect(elements.Lookup).toBe(Lookup);
     expect(elements.RadioGroup).toBe(RadioGroup);
     expect(elements.RequiredIndicator).toBe(RequiredIndicator);
     expect(elements.Select).toBe(Select);

@@ -1,0 +1,564 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Button, DataTable, Input, Select, Switch, Textarea } from "@eaos/ui";
+import {
+  AdminExperienceError,
+  createPlatformCatalogueClient,
+  type AdminApplicationPolicy,
+  type AdminAssetDetail,
+  type AdminAssetRef,
+  type AdminAssetSegment,
+  type AdminAssetSummary,
+  type AdminAuditEntry,
+  type AdminFieldError,
+  type AdminValidationReport,
+  type AdminVersionDto,
+  type PlatformCatalogueClient,
+  type PolicyInput
+} from "@eaos/ui/admin-experience";
+import { smpAccessToken } from "../auth/SmpSignIn";
+
+export type AdminExperienceSection = "Admin Templates" | "Admin Themes" | "Visual Treatments" | "Publication" | "Application Defaults" | "Admin Audit";
+
+const segmentOf: Record<"Admin Templates" | "Admin Themes" | "Visual Treatments", { segment: AdminAssetSegment; type: "Template" | "Theme" | "VisualTreatment"; singular: string; starter: string }> = {
+  "Admin Templates": { segment: "templates", type: "Template", singular: "template", starter: JSON.stringify({ schemaVersion: 1, layoutTemplateId: "classic-sidebar" }, null, 2) },
+  "Admin Themes": { segment: "themes", type: "Theme", singular: "theme", starter: "{\n  \n}" },
+  "Visual Treatments": { segment: "treatments", type: "VisualTreatment", singular: "visual treatment", starter: "{\n  \n}" }
+};
+
+const segmentForType = (type: string): AdminAssetSegment => (type === "Template" ? "templates" : type === "Theme" ? "themes" : "treatments");
+
+/** The platform catalogue lives on the SaaS Management API. Identity is decided by the server. */
+function useCatalogueClient(): PlatformCatalogueClient | null {
+  return useMemo(() => {
+    const baseUrl = import.meta.env.VITE_SAAS_MANAGEMENT_API_URL?.trim();
+    return baseUrl ? createPlatformCatalogueClient({ baseUrl, headers: (): Record<string, string> => { const token = smpAccessToken(); return token ? { Authorization: `Bearer ${token}` } : {}; } }) : null;
+  }, []);
+}
+
+interface Problem {
+  readonly title: string;
+  readonly detail: string;
+  readonly errors: readonly AdminFieldError[];
+}
+
+function toProblem(reason: unknown): Problem {
+  if (reason instanceof AdminExperienceError)
+    return { title: reason.problem.title, detail: reason.status === 412 ? "Someone else changed this. Reload and try again." : reason.problem.detail, errors: reason.problem.errors };
+  return { title: "Request failed", detail: reason instanceof Error ? reason.message : "The platform catalogue is unavailable.", errors: [] };
+}
+
+function ProblemNotice({ problem }: { problem: Problem | null }) {
+  if (!problem) return null;
+  return (
+    <div role="alert" className="panel">
+      <strong>{problem.title}</strong>
+      {problem.detail ? <p>{problem.detail}</p> : null}
+      {problem.errors.length > 0 ? <ul>{problem.errors.map((error, index) => <li key={`${error.field}-${index}`}><code>{error.field}</code> {error.message}</li>)}</ul> : null}
+    </div>
+  );
+}
+
+function Heading({ eyebrow, title, description }: { eyebrow: string; title: string; description: string }) {
+  return <div className="page-heading"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p></div></div>;
+}
+
+function formatTime(value?: string | null): string {
+  return value ? new Date(value).toLocaleString() : "";
+}
+
+export function AdminExperienceScreen({ section }: { section: AdminExperienceSection }) {
+  const client = useCatalogueClient();
+  if (!client)
+    return <Heading eyebrow="ADMIN EXPERIENCE" title={section} description="Set VITE_SAAS_MANAGEMENT_API_URL to the SaaS Management API address to manage the Admin Experience catalogue." />;
+  if (section === "Publication") return <PublicationQueue client={client} />;
+  if (section === "Application Defaults") return <ApplicationDefaults client={client} />;
+  if (section === "Admin Audit") return <AuditHistory client={client} />;
+  return <AssetCatalogue client={client} section={section} />;
+}
+
+// -- Catalogue and version history ------------------------------------------------------------------------------------
+
+function AssetCatalogue({ client, section }: { client: PlatformCatalogueClient; section: "Admin Templates" | "Admin Themes" | "Visual Treatments" }) {
+  const kind = segmentOf[section];
+  const [items, setItems] = useState<AdminAssetSummary[]>([]);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [permissions, setPermissions] = useState<readonly string[]>([]);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [list, perms] = await Promise.all([client.listAssets(kind.segment), client.permissions()]);
+      setItems(list);
+      setPermissions(perms.permissions);
+      setProblem(null);
+    } catch (reason) {
+      setProblem(toProblem(reason));
+    } finally {
+      setLoading(false);
+    }
+  }, [client, kind.segment]);
+
+  useEffect(() => { setSelected(null); void load(); }, [load]);
+
+  return (
+    <>
+      <Heading eyebrow="ADMIN EXPERIENCE" title={section} description={`Governed ${kind.singular} versions. Published versions are immutable. Publishing never changes an application default or an existing tenant.`} />
+      <ProblemNotice problem={problem} />
+      <section className="panel">
+        <div className="panel-head">
+          <div><h3>{section}</h3><p>{items.length} in the catalogue</p></div>
+          {permissions.includes("admin-experience.draft.write") ? <Button type="button" action="add" onClick={() => setCreating(true)}>New {kind.singular}</Button> : null}
+        </div>
+        <DataTable<AdminAssetSummary>
+          label={`${section} catalogue`}
+          data={items}
+          loading={loading}
+          getRowId={(row) => row.assetKey}
+          empty={<p className="empty">Nothing here yet.</p>}
+          columns={[
+            { id: "name", header: "Name", accessor: (row) => row.name },
+            { id: "key", header: "Key", accessor: (row) => row.assetKey },
+            { id: "latest", header: "Latest published", accessor: (row) => row.latestPublished?.version ?? "None" },
+            { id: "draft", header: "Open draft", accessor: (row) => (row.openDraft ? `${row.openDraft.version} (${row.openDraft.status})` : "") },
+            { id: "versions", header: "Versions", accessor: (row) => row.versionCount },
+            { id: "updated", header: "Updated", accessor: (row) => formatTime(row.updatedAtUtc) },
+            { id: "open", header: "", enableSorting: false, enableFiltering: false, cell: ({ row }) => <Button type="button" size="sm" variant="outline" onClick={() => setSelected(row.assetKey)}>Version history</Button> }
+          ]}
+        />
+      </section>
+      {creating ? <CreateAsset client={client} kind={kind} onClose={() => setCreating(false)} onCreated={(key) => { setCreating(false); setSelected(key); void load(); }} /> : null}
+      {selected ? <VersionHistory client={client} segment={kind.segment} assetKey={selected} permissions={permissions} onChanged={load} /> : null}
+    </>
+  );
+}
+
+function CreateAsset({ client, kind, onClose, onCreated }: { client: PlatformCatalogueClient; kind: (typeof segmentOf)[keyof typeof segmentOf]; onClose: () => void; onCreated: (key: string) => void }) {
+  const [assetKey, setAssetKey] = useState("");
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [document, setDocument] = useState(kind.starter);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit() {
+    let parsed: Record<string, unknown>;
+    try {
+      parsed = JSON.parse(document) as Record<string, unknown>;
+    } catch {
+      setProblem({ title: "The document is not valid JSON", detail: "Fix the JSON and try again.", errors: [] });
+      return;
+    }
+    setBusy(true);
+    try {
+      const created = await client.createAsset({ assetType: kind.type, assetKey, name, description, document: parsed });
+      onCreated(created.value.assetKey);
+    } catch (reason) {
+      setProblem(toProblem(reason));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="panel" aria-label={`New ${kind.singular}`}>
+      <div className="panel-head"><div><h3>New {kind.singular}</h3><p>The draft is saved on the server. It becomes available to applications only after it is validated and published.</p></div></div>
+      <ProblemNotice problem={problem} />
+      <label>Key<Input value={assetKey} onValueChange={setAssetKey} placeholder="finance-classic" /></label>
+      <label>Name<Input value={name} onValueChange={setName} /></label>
+      <label>Description<Input value={description} onValueChange={setDescription} /></label>
+      <label>Document (JSON)<Textarea value={document} onValueChange={setDocument} rows={12} spellCheck={false} /></label>
+      <div className="panel-actions">
+        <Button type="button" onClick={() => void submit()} loading={busy}>Save draft</Button>
+        <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+      </div>
+    </section>
+  );
+}
+
+function VersionHistory({ client, segment, assetKey, permissions, onChanged }: { client: PlatformCatalogueClient; segment: AdminAssetSegment; assetKey: string; permissions: readonly string[]; onChanged: () => Promise<void> }) {
+  const [detail, setDetail] = useState<AdminAssetDetail | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [report, setReport] = useState<AdminValidationReport | null>(null);
+  const [bump, setBump] = useState("minor");
+  const [editing, setEditing] = useState<AdminVersionDto | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      setDetail((await client.getAsset(segment, assetKey)).value);
+      setProblem(null);
+    } catch (reason) {
+      setProblem(toProblem(reason));
+    }
+  }, [client, segment, assetKey]);
+  useEffect(() => { setReport(null); setEditing(null); void load(); }, [load]);
+
+  async function changed() {
+    setEditing(null);
+    await load();
+    await onChanged();
+  }
+
+  const canWrite = permissions.includes("admin-experience.draft.write");
+  const hasOpenDraft = detail?.versions.some((version) => ["Draft", "Submitted", "ValidationFailed", "Validated"].includes(version.status)) ?? false;
+
+  return (
+    <section className="panel" aria-label="Version history">
+      <div className="panel-head">
+        <div><h3>Version history: {detail?.name ?? assetKey}</h3><p>{detail?.description}</p></div>
+        {canWrite && !hasOpenDraft && detail?.versions.some((version) => version.status === "Published") ? (
+          <span className="panel-actions">
+            <Select aria-label="Version bump" value={bump} onValueChange={setBump}><option value="patch">Patch</option><option value="minor">Minor</option><option value="major">Major</option></Select>
+            <Button type="button" onClick={() => void client.createVersion(segment, assetKey, bump as "patch" | "minor" | "major").then(changed, (reason) => setProblem(toProblem(reason)))}>New version</Button>
+          </span>
+        ) : null}
+      </div>
+      <ProblemNotice problem={problem} />
+      {report ? <ValidationReport report={report} /> : null}
+      <DataTable<AdminVersionDto>
+        label="Versions"
+        data={detail?.versions ?? []}
+        getRowId={(row) => row.versionId}
+        columns={[
+          { id: "version", header: "Version", accessor: (row) => row.version },
+          { id: "status", header: "Status", accessor: (row) => (row.status === "ValidationFailed" && row.validationSummary ? `${row.status}: ${row.validationSummary}` : row.status) },
+          { id: "scope", header: "Published to", accessor: (row) => (row.scope ? `${row.scope.kind}${row.scope.values.length ? `: ${row.scope.values.join(", ")}` : ""}` : "") },
+          { id: "by", header: "Author", accessor: (row) => row.createdBy },
+          { id: "published", header: "Published", accessor: (row) => formatTime(row.publishedAtUtc) },
+          { id: "actions", header: "Actions", enableSorting: false, enableFiltering: false, cell: ({ row }) => <VersionActions client={client} segment={segment} version={row} permissions={permissions} onChanged={changed} onReport={setReport} onProblem={setProblem} onEdit={setEditing} /> }
+        ]}
+      />
+      {editing ? <EditDraft client={client} segment={segment} version={editing} onClose={() => setEditing(null)} onSaved={changed} /> : null}
+    </section>
+  );
+}
+
+function ValidationReport({ report }: { report: AdminValidationReport }) {
+  return (
+    <div role="status" className="panel">
+      <strong>{report.ok ? "Validation passed" : "Validation found problems"}</strong>
+      {report.issues.length > 0 ? <ul>{report.issues.map((issue, index) => <li key={`${issue.path}-${index}`}>[{issue.severity}] <code>{issue.path}</code> {issue.message}</li>)}</ul> : null}
+    </div>
+  );
+}
+
+/** Edits one open draft in place. A published, submitted or validated version is never edited. */
+function EditDraft({ client, segment, version, onClose, onSaved }: { client: PlatformCatalogueClient; segment: AdminAssetSegment; version: AdminVersionDto; onClose: () => void; onSaved: () => Promise<void> }) {
+  const [name, setName] = useState(version.name);
+  const [description, setDescription] = useState(version.description);
+  const [document, setDocument] = useState("");
+  const [eTag, setETag] = useState(version.eTag);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    client.getVersion(segment, version.assetKey, version.versionId).then(
+      (loaded) => { if (!cancelled) { setDocument(JSON.stringify(loaded.value.document ?? {}, null, 2)); if (loaded.eTag) setETag(loaded.eTag); } },
+      (reason) => { if (!cancelled) setProblem(toProblem(reason)); }
+    );
+    return () => { cancelled = true; };
+  }, [client, segment, version.assetKey, version.versionId]);
+
+  async function save() {
+    let parsed: Record<string, unknown>;
+    try {
+      parsed = JSON.parse(document) as Record<string, unknown>;
+    } catch {
+      setProblem({ title: "The document is not valid JSON", detail: "Fix the JSON and try again.", errors: [] });
+      return;
+    }
+    setBusy(true);
+    try {
+      await client.updateDraft(segment, version.assetKey, version.versionId, eTag, { name, description, document: parsed });
+      await onSaved();
+    } catch (reason) {
+      setProblem(toProblem(reason));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="panel" aria-label={`Edit draft ${version.version}`}>
+      <div className="panel-head"><div><h3>Edit draft {version.version}</h3><p>Only the draft changes. Saving never publishes it and never changes an application or a tenant.</p></div></div>
+      <ProblemNotice problem={problem} />
+      <label>Name<Input value={name} onValueChange={setName} /></label>
+      <label>Description<Input value={description} onValueChange={setDescription} /></label>
+      <label>Document (JSON)<Textarea value={document} onValueChange={setDocument} rows={12} spellCheck={false} /></label>
+      <div className="panel-actions">
+        <Button type="button" onClick={() => void save()} loading={busy}>Save changes</Button>
+        <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+      </div>
+    </section>
+  );
+}
+
+function VersionActions({ client, segment, version, permissions, onChanged, onReport, onProblem, onEdit }: {
+  client: PlatformCatalogueClient;
+  segment: AdminAssetSegment;
+  version: AdminVersionDto;
+  permissions: readonly string[];
+  onChanged: () => Promise<void>;
+  onReport: (report: AdminValidationReport | null) => void;
+  onProblem: (problem: Problem | null) => void;
+  onEdit?: (version: AdminVersionDto) => void;
+}) {
+  const [scopeKind, setScopeKind] = useState<"Platform" | "Applications" | "Restricted">("Platform");
+  const [scopeValues, setScopeValues] = useState("");
+  const [busy, setBusy] = useState(false);
+  const can = (permission: string) => permissions.includes(`admin-experience.${permission}`);
+
+  async function run(action: () => Promise<unknown>) {
+    setBusy(true);
+    onProblem(null);
+    try {
+      await action();
+      await onChanged();
+    } catch (reason) {
+      onProblem(toProblem(reason));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const status = version.status;
+  const open = status === "Draft" || status === "ValidationFailed";
+  const buttons: React.ReactNode[] = [];
+  if (open && can("submit")) buttons.push(<Button key="submit" type="button" size="sm" disabled={busy} onClick={() => void run(() => client.submit(segment, version.assetKey, version.versionId, version.eTag))}>Submit</Button>);
+  if (open && onEdit && can("draft.write")) buttons.push(<Button key="edit" type="button" size="sm" variant="outline" disabled={busy} onClick={() => onEdit(version)}>Edit</Button>);
+  if (open && can("draft.write")) buttons.push(<Button key="delete" type="button" size="sm" variant="outline" disabled={busy} onClick={() => void run(() => client.deleteDraft(segment, version.assetKey, version.versionId, version.eTag))}>Delete</Button>);
+  if ((status === "Submitted" || status === "Validated") && (can("validate") || can("draft.write")))
+    buttons.push(<Button key="return" type="button" size="sm" variant="outline" disabled={busy} onClick={() => void run(() => client.returnToDraft(segment, version.assetKey, version.versionId, version.eTag))}>Return to draft</Button>);
+  if ((status === "Submitted" || status === "Draft") && can("validate"))
+    buttons.push(<Button key="validate" type="button" size="sm" disabled={busy} onClick={() => void run(async () => onReport((await client.validate(segment, version.assetKey, version.versionId, version.eTag)).value))}>Validate</Button>);
+  if (status === "Validated" && can("publish")) {
+    buttons.push(
+      <span key="scope">
+        <Select aria-label="Publication scope" value={scopeKind} onValueChange={(value) => setScopeKind(value as typeof scopeKind)}>
+          <option value="Platform">All applications</option><option value="Applications">Named applications</option><option value="Restricted">Named tenants</option>
+        </Select>
+        {scopeKind !== "Platform" ? <Input aria-label="Scope values" value={scopeValues} onValueChange={setScopeValues} placeholder={scopeKind === "Applications" ? "commerce, academy" : "tenant ids"} /> : null}
+        <Button type="button" size="sm" action="add" disabled={busy} onClick={() => void run(() => client.publish(segment, version.assetKey, version.versionId, version.eTag, { scopeKind, scopeValues: scopeKind === "Platform" ? [] : scopeValues.split(",").map((item) => item.trim()).filter(Boolean) }))}>Publish</Button>
+      </span>
+    );
+  }
+  if (status === "Published" && can("deprecate")) buttons.push(<Button key="deprecate" type="button" size="sm" variant="outline" disabled={busy} onClick={() => void run(() => client.deprecate(segment, version.assetKey, version.versionId, version.eTag))}>Deprecate</Button>);
+  if ((status === "Published" || status === "Deprecated") && can("retire")) buttons.push(<Button key="retire" type="button" size="sm" variant="danger" disabled={busy} onClick={() => void run(() => client.retire(segment, version.assetKey, version.versionId, version.eTag))}>Retire</Button>);
+  return <span className="panel-actions">{buttons.length > 0 ? buttons : <span className="muted">No actions</span>}</span>;
+}
+
+// -- Publication management ------------------------------------------------------------------------------------------
+
+function PublicationQueue({ client }: { client: PlatformCatalogueClient }) {
+  const [drafts, setDrafts] = useState<AdminVersionDto[]>([]);
+  const [permissions, setPermissions] = useState<readonly string[]>([]);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [report, setReport] = useState<AdminValidationReport | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [items, perms] = await Promise.all([client.listDrafts(), client.permissions()]);
+      setDrafts(items);
+      setPermissions(perms.permissions);
+      setProblem(null);
+    } catch (reason) {
+      setProblem(toProblem(reason));
+    } finally {
+      setLoading(false);
+    }
+  }, [client]);
+  useEffect(() => { void load(); }, [load]);
+
+  return (
+    <>
+      <Heading eyebrow="ADMIN EXPERIENCE" title="Publication Management" description="Open drafts waiting to be submitted, validated, or published. Publication chooses who can use a version. It never changes an application default and never moves an existing tenant." />
+      <ProblemNotice problem={problem} />
+      {report ? <ValidationReport report={report} /> : null}
+      <section className="panel">
+        <DataTable<AdminVersionDto>
+          label="Open drafts"
+          data={drafts}
+          loading={loading}
+          getRowId={(row) => row.versionId}
+          empty={<p className="empty">No open drafts.</p>}
+          columns={[
+            { id: "type", header: "Type", accessor: (row) => row.assetType },
+            { id: "key", header: "Key", accessor: (row) => row.assetKey },
+            { id: "version", header: "Version", accessor: (row) => row.version },
+            { id: "status", header: "Status", accessor: (row) => row.status },
+            { id: "author", header: "Author", accessor: (row) => row.createdBy },
+            { id: "updated", header: "Updated", accessor: (row) => formatTime(row.updatedAtUtc) },
+            { id: "actions", header: "Actions", enableSorting: false, enableFiltering: false, cell: ({ row }) => <VersionActions client={client} segment={segmentForType(row.assetType)} version={row} permissions={permissions} onChanged={load} onReport={setReport} onProblem={setProblem} /> }
+          ]}
+        />
+      </section>
+    </>
+  );
+}
+
+// -- Application defaults and tenant availability --------------------------------------------------------------------
+
+const emptyPolicy: PolicyInput = {
+  defaultTemplate: null,
+  defaultTheme: null,
+  allowedTemplates: [],
+  allowedThemes: [],
+  allowedTreatments: [],
+  allowTenantTemplateSelection: false,
+  allowTenantThemeSelection: false,
+  allowTenantThemeCustomization: false,
+  allowTenantTreatmentCustomization: false,
+  allowUserOverride: false
+};
+
+function ApplicationDefaults({ client }: { client: PlatformCatalogueClient }) {
+  const [applications, setApplications] = useState<AdminApplicationPolicy[]>([]);
+  const [applicationCode, setApplicationCode] = useState("");
+  const [policy, setPolicy] = useState<PolicyInput>(emptyPolicy);
+  const [eTag, setETag] = useState<string | null>(null);
+  const [assets, setAssets] = useState<AdminAssetSummary[]>([]);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    void Promise.all([client.listApplications(), client.listAssets()]).then(([apps, list]) => { setApplications(apps); setAssets(list); }, (reason) => setProblem(toProblem(reason)));
+  }, [client]);
+
+  async function open(code: string) {
+    setApplicationCode(code);
+    setNotice(null);
+    if (!code) return;
+    try {
+      const loaded = await client.getPolicy(code);
+      const { eTag: tag, applicationCode: _code, ...rest } = loaded.value;
+      void _code;
+      setPolicy({ ...emptyPolicy, ...rest });
+      setETag(tag ?? loaded.eTag);
+      setProblem(null);
+    } catch (reason) {
+      if (reason instanceof AdminExperienceError && reason.status === 404) { setPolicy(emptyPolicy); setETag(null); setProblem(null); return; }
+      setProblem(toProblem(reason));
+    }
+  }
+
+  async function save() {
+    setBusy(true);
+    try {
+      const saved = await client.putPolicy(applicationCode, eTag, policy);
+      setETag(saved.value.eTag ?? saved.eTag);
+      setNotice("Saved. Existing tenants keep their current selection.");
+      setProblem(null);
+      setApplications(await client.listApplications());
+    } catch (reason) {
+      setProblem(toProblem(reason));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const published = (type: "Template" | "Theme" | "VisualTreatment") => assets.filter((asset) => asset.assetType === type && asset.latestPublished);
+  const refValue = (ref?: AdminAssetRef | null) => (ref ? `${ref.assetKey}|${ref.versionId ?? ""}` : "");
+  const parseRef = (value: string): AdminAssetRef | null => { const [assetKey, versionId] = value.split("|"); return assetKey ? { assetKey, versionId: versionId || null } : null; };
+  const toggleKey = (list: readonly AdminAssetRef[], key: string, on: boolean): AdminAssetRef[] => (on ? [...list.filter((item) => item.assetKey !== key), { assetKey: key, versionId: null }] : list.filter((item) => item.assetKey !== key));
+
+  return (
+    <>
+      <Heading eyebrow="ADMIN EXPERIENCE" title="Application Defaults and Tenant Availability" description="Choose the default template and theme for an application, which published assets tenants may choose from, and what a tenant may customize. Changing a default does not move tenants who already chose." />
+      <ProblemNotice problem={problem} />
+      {notice ? <p role="status">{notice}</p> : null}
+      <section className="panel">
+        <label>Application
+          <Select value={applicationCode} onValueChange={(code) => void open(code)}>
+            <option value="">Choose an application</option>
+            {["commerce", "academy", ...applications.map((item) => item.applicationCode)].filter((code, index, all) => all.indexOf(code) === index).map((code) => <option key={code} value={code}>{code}</option>)}
+          </Select>
+        </label>
+        {applicationCode ? (
+          <>
+            <label>Default template
+              <Select value={refValue(policy.defaultTemplate)} onValueChange={(value) => setPolicy({ ...policy, defaultTemplate: parseRef(value) })}>
+                <option value="">Platform fallback</option>
+                {published("Template").map((asset) => <option key={asset.assetKey} value={`${asset.assetKey}|${asset.latestPublished!.versionId}`}>{asset.name} {asset.latestPublished!.version}</option>)}
+              </Select>
+            </label>
+            <label>Default theme
+              <Select value={refValue(policy.defaultTheme)} onValueChange={(value) => setPolicy({ ...policy, defaultTheme: parseRef(value) })}>
+                <option value="">Platform fallback</option>
+                {published("Theme").map((asset) => <option key={asset.assetKey} value={`${asset.assetKey}|${asset.latestPublished!.versionId}`}>{asset.name} {asset.latestPublished!.version}</option>)}
+              </Select>
+            </label>
+            {([["Templates tenants may choose", "Template", "allowedTemplates"], ["Themes tenants may choose", "Theme", "allowedThemes"], ["Visual treatments tenants may choose", "VisualTreatment", "allowedTreatments"]] as const).map(([label, type, field]) => (
+              <fieldset key={field}>
+                <legend>{label}</legend>
+                {published(type).map((asset) => (
+                  <label key={asset.assetKey}>
+                    <input type="checkbox" checked={policy[field].some((item) => item.assetKey === asset.assetKey)} onChange={(event) => setPolicy({ ...policy, [field]: toggleKey(policy[field], asset.assetKey, event.target.checked) })} /> {asset.name}
+                  </label>
+                ))}
+              </fieldset>
+            ))}
+            <label>Tenants may select a template <Switch value={policy.allowTenantTemplateSelection} onValueChange={(value) => setPolicy({ ...policy, allowTenantTemplateSelection: value })} /></label>
+            <label>Tenants may choose a theme <Switch value={policy.allowTenantThemeSelection} onValueChange={(value) => setPolicy({ ...policy, allowTenantThemeSelection: value })} /></label>
+            <label>Tenants may customize the theme (typography scale, density, primary and accent colors) <Switch value={policy.allowTenantThemeCustomization} onValueChange={(value) => setPolicy({ ...policy, allowTenantThemeCustomization: value })} /></label>
+            <label>Tenants may customize the visual treatment (light or dark mode, slot) <Switch value={policy.allowTenantTreatmentCustomization} onValueChange={(value) => setPolicy({ ...policy, allowTenantTreatmentCustomization: value })} /></label>
+            <p role="note">Individual-user overrides are not available yet. They need a per-user preference store.</p>
+            <div className="panel-actions"><Button type="button" onClick={() => void save()} loading={busy}>Save application policy</Button></div>
+          </>
+        ) : null}
+      </section>
+    </>
+  );
+}
+
+// -- Audit history ---------------------------------------------------------------------------------------------------
+
+function AuditHistory({ client }: { client: PlatformCatalogueClient }) {
+  const [entries, setEntries] = useState<AdminAuditEntry[]>([]);
+  const [total, setTotal] = useState(0);
+  const [type, setType] = useState("");
+  const [key, setKey] = useState("");
+  const [problem, setProblem] = useState<Problem | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const page = await client.readAudit({ type: type || undefined, key: key || undefined, pageSize: 100 });
+      setEntries(page.items);
+      setTotal(page.total);
+      setProblem(null);
+    } catch (reason) {
+      setProblem(toProblem(reason));
+    }
+  }, [client, type, key]);
+  useEffect(() => { void load(); }, [load]);
+
+  return (
+    <>
+      <Heading eyebrow="ADMIN EXPERIENCE" title="Audit History" description="Every catalogue change and every denied attempt. Entries are append-only." />
+      <ProblemNotice problem={problem} />
+      <section className="panel">
+        <div className="panel-actions">
+          <Select aria-label="Asset type" value={type} onValueChange={setType}><option value="">All types</option><option value="templates">Templates</option><option value="themes">Themes</option><option value="treatments">Visual treatments</option></Select>
+          <Input aria-label="Asset key" value={key} onValueChange={setKey} placeholder="Asset key" />
+        </div>
+        <DataTable<AdminAuditEntry>
+          label={`Audit history (${total})`}
+          data={entries}
+          getRowId={(row) => String(row.id)}
+          columns={[
+            { id: "when", header: "When", accessor: (row) => formatTime(row.occurredAtUtc) },
+            { id: "actor", header: "Actor", accessor: (row) => row.actorId },
+            { id: "action", header: "Action", accessor: (row) => row.action },
+            { id: "asset", header: "Asset", accessor: (row) => [row.assetType, row.assetKey].filter(Boolean).join(" ") },
+            { id: "detail", header: "Detail", accessor: (row) => row.detail ?? "" }
+          ]}
+        />
+      </section>
+    </>
+  );
+}

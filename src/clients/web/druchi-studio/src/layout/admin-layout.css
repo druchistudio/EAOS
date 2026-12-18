@@ -592,8 +592,7 @@
 .admin-layout .preview-top,
 .admin-layout .preview-top > span,
 .admin-layout .preview-main button,
-.admin-layout .color-field code,
-.admin-layout .table-panel code {
+.admin-layout .color-field code {
   font-family: var(--eaos-role-helper-text-family, inherit);
   font-size: var(--eaos-role-helper-text-size, 0.875rem);
   font-weight: var(--eaos-role-helper-text-weight, 400);

@@ -1,0 +1,63 @@
+{
+  "documentKind": "eaos.platform.authoring.draft",
+  "documentSchema": 2,
+  "lifecycle": "Draft",
+  "revision": 7,
+  "savedAtUtc": "2026-12-05T16:16:04.1599241+00:00",
+  "applicationId": "druchi-commerce",
+  "applicationCode": "commerce",
+  "name": "DruChi Commerce",
+  "description": "Live authoring check",
+  "version": "1.0.0",
+  "status": "Active",
+  "metadataNamespace": "druchi-commerce",
+  "plugins": [
+    {
+      "pluginId": "product-catalogue",
+      "requirement": "Mandatory",
+      "versionRange": "^1.0.0"
+    }
+  ],
+  "entities": [
+    {
+      "definitionId": "product-definition",
+      "entityId": "product",
+      "pluginId": "product-catalogue",
+      "namespace": "product-catalogue",
+      "schemaVersion": "1.0.0",
+      "definitionVersion": "1.0.0",
+      "fields": [
+        {
+          "declarationId": "product-name",
+          "fieldId": "name",
+          "displayLabel": "Name",
+          "dataType": "Text",
+          "required": true,
+          "nullable": false,
+          "defaultDeclaration": null,
+          "calculated": false,
+          "readOnly": false,
+          "financial": false,
+          "precision": null,
+          "scale": null,
+          "roundingPolicy": null
+        },
+        {
+          "declarationId": "product-price",
+          "fieldId": "price",
+          "displayLabel": "Price",
+          "dataType": "Decimal",
+          "required": true,
+          "nullable": false,
+          "defaultDeclaration": null,
+          "calculated": false,
+          "readOnly": false,
+          "financial": true,
+          "precision": 38,
+          "scale": 6,
+          "roundingPolicy": "AwayFromZero"
+        }
+      ]
+    }
+  ]
+}

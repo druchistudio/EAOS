@@ -1,9 +1,22 @@
 import type { AdminShellBranding, AdminShellCrumb } from "@eaos/ui/runtime";
+import { clearUserSettingsCache } from "@eaos/ui/runtime";
 import { signOutIdentity } from "../entry/discoveryApi";
 import { developmentIdentitySubject } from "../engines/api";
-import { readSessionIdentity, signOutLocal } from "../engines/authorization";
+import { readActiveUser, readSessionIdentity, signOutLocal } from "../engines/authorization";
 
 const SIGN_OUT_NOTICE = "eaos.session.sign-out-notice";
+
+/**
+ * User id for favourites / UserSettings scope. Matches the identity sent on API calls:
+ * authenticated session subject when present, otherwise the development identity subject
+ * (never "anonymous" in development so UserSetting persistence stays enabled).
+ */
+export function settingsUserId(): string {
+  const active = readActiveUser()?.trim();
+  if (active) return active;
+  if (import.meta.env.PROD) return "anonymous";
+  return developmentIdentitySubject();
+}
 
 export function accountDisplayName(): string {
   return readSessionIdentity().userName ?? developmentIdentitySubject();
@@ -38,6 +51,7 @@ export async function signOutApplication(hostUrl: string, fetchImpl: typeof fetc
     const message = reason instanceof Error && reason.message ? reason.message : "Sign out did not complete.";
     try { sessionStorage.setItem(SIGN_OUT_NOTICE, message); } catch { /* session storage can be unavailable */ }
   } finally {
+    clearUserSettingsCache();
     signOutLocal();
     navigate("/");
   }

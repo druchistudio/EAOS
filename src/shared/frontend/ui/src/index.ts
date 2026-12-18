@@ -1,4 +1,4 @@
-export type DruChiElementVariant = "default" | "secondary" | "outline" | "ghost" | "success" | "danger";
+export type DruChiElementVariant = "default" | "secondary" | "outline" | "ghost" | "success" | "danger" | "info";
 
 export interface DruChiElementProps {
   id?: string;
@@ -31,6 +31,8 @@ export { Textarea } from "./textarea";
 export type { TextareaProps } from "./textarea";
 export { Select } from "./select";
 export type { SelectProps } from "./select";
+export { Lookup } from "./lookup";
+export type { LookupOption, LookupProps } from "./lookup";
 export { Checkbox } from "./checkbox";
 export type { CheckboxProps } from "./checkbox";
 export { RadioGroup } from "./radio";

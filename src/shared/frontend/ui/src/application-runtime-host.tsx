@@ -28,6 +28,7 @@ export interface ApplicationRuntimeHostProps {
   onNotifications?: () => void;
   branding?: AdminShellBranding;
   templateId?: string;
+  interfaceZoom?: number;
   showPanel?: boolean;
   style?: UniversalAdminShellProps["style"];
   markers?: UniversalAdminShellProps["markers"];
@@ -65,6 +66,7 @@ export function ApplicationRuntimeHost({
   onNotifications,
   branding,
   templateId,
+  interfaceZoom,
   showPanel,
   style,
   markers,
@@ -113,6 +115,7 @@ export function ApplicationRuntimeHost({
       profile={profile ?? { initials: mark, name: resolved.identity.displayName, role: "Application" }}
       showPanel={showPanel ?? resolved.panel}
       templateId={templateId ?? resolved.layoutTemplateId}
+      interfaceZoom={interfaceZoom}
       navigation={menu}
       panel={panel}
       footerItems={footerItems}

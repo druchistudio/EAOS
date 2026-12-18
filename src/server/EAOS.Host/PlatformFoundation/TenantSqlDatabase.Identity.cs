@@ -82,6 +82,8 @@ internal sealed partial class TenantSqlDatabase
                 ReleaseIdentityInitialization(connection, databaseName);
             }
         }
+
+        EnsureUserSetting(databaseName);
     }
 
     private static void HoldIdentityInitialization(SqlConnection connection, string databaseName)

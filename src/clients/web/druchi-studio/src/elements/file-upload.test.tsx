@@ -73,7 +73,8 @@ describe("FileUpload", () => {
     expect(input.value).toBe("");
     expect(screen.getByText("No file selected")).toBeTruthy();
     expect(input.className).toContain("border-solid");
-    expect(input.className).toContain("focus-visible:ring-2");
+    expect(input.className).toContain("focus-visible:border-[var(--color-focus");
+    expect(input.className).not.toContain("focus-visible:ring-2");
     expect(input.parentElement?.className).toContain("caller-file");
     await user.upload(input, notes);
     expect(seen.at(-1)).toBe(notes);
@@ -329,7 +330,8 @@ describe("file upload themes", () => {
     const cmsInput = cms?.querySelector("input");
     expect(adminInput?.getAttribute("type")).toBe("file");
     expect(adminInput?.className).toContain("border-solid");
-    expect(cmsInput?.className).toContain("focus-visible:ring-2");
+    expect(cmsInput?.className).toContain("focus-visible:border-[var(--color-focus");
+    expect(cmsInput?.className).not.toContain("focus-visible:ring-2");
     expect((adminInput as HTMLInputElement | null)?.value).toBe("");
   });
 });

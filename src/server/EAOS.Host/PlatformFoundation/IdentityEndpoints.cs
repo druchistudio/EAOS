@@ -73,7 +73,7 @@ public static class IdentityEndpoints
             {
                 var scope = authentication.OpenSmp();
                 var session = authentication.RequireAccess(scope, Bearer(http));
-                return Results.Ok(new { status = "authenticated", userId = session.UserId, applicationCode = scope.ApplicationCode });
+                return Results.Ok(new { status = "authenticated", userId = session.UserId, applicationCode = scope.ApplicationCode, roles = authentication.SmpOperatorRoles(session.UserId) });
             }));
     }
 

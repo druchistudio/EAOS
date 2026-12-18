@@ -11,11 +11,15 @@
     "./layout": "./src/layout-templates.ts",
     "./pagination": "./src/data-table-pagination.tsx",
     "./navigation": "./src/navigation.tsx",
-    "./runtime": "./src/runtime.ts"
+    "./runtime": "./src/runtime.ts",
+    "./admin-experience": "./src/admin-experience/index.ts",
+    "./user-settings": "./src/user-settings/index.ts"
   },
   "dependencies": {
     "@eaos/design-tokens": "workspace:*",
+    "@radix-ui/react-popover": "1.1.15",
     "@tanstack/react-table": "9.3.1",
+    "cmdk": "1.1.1",
     "react-dom": "19.3.1"
   },
   "peerDependencies": {

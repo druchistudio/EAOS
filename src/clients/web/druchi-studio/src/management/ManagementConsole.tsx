@@ -193,12 +193,17 @@ async function postJson<T>(host: string, path: string, body: unknown): Promise<T
   return send<T>(host, path, { method: "POST", body: JSON.stringify(body) });
 }
 
+let smpSessionRedirectStarted = false;
+
 async function send<T>(host: string, path: string, init: RequestInit): Promise<T> {
   const response = await fetch(`${host}/api/v1/platform/management${path}`, { ...init, headers: { ...headers(), ...init.headers } });
   if (response.status === 401) {
     sessionStorage.removeItem("eaos.smp.identity.access");
     sessionStorage.removeItem("eaos.smp.identity.restricted");
-    window.location.assign("/");
+    if (!smpSessionRedirectStarted) {
+      smpSessionRedirectStarted = true;
+      window.location.assign("/");
+    }
   }
   const body: unknown = await response.json().catch(() => ({}));
   if (!response.ok) {

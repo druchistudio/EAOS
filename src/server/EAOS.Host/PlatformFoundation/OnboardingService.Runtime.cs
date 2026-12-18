@@ -97,7 +97,24 @@ public sealed partial class OnboardingService
         var user = Normalize(actor);
         var entity = RequireEntity(instanceId, applicationCode, routeKey, user, "read");
         var instance = Ready(instanceId, applicationCode);
-        return _listPreferences.Read(user.UserId, instance.Id, entity.Id);
+        var database = DatabaseName(instance);
+        var fromSql = ReadListPreferenceFromUserSetting(database, user.UserId, entity.Id);
+        if (fromSql is not null)
+            return fromSql;
+        var fromFile = _listPreferences.Read(user.UserId, instance.Id, entity.Id);
+        if (fromFile is not null)
+        {
+            try
+            {
+                MirrorListPreferenceToUserSetting(database, user.UserId, entity.Id, fromFile);
+            }
+            catch (OnboardingException)
+            {
+                // Compatibility read still returns the file-backed preference.
+            }
+        }
+
+        return fromFile;
     }
 
     public ListViewPreference SaveListPreference(string? instanceId, string? applicationCode, string? routeKey, ListViewPreference preference, AccessActor? actor = null)
@@ -107,6 +124,8 @@ public sealed partial class OnboardingService
         var entity = RequireEntity(instanceId, applicationCode, routeKey, user, "read");
         ListPreferenceStore.Validate(entity, preference);
         var instance = Ready(instanceId, applicationCode);
+        var database = DatabaseName(instance);
+        MirrorListPreferenceToUserSetting(database, user.UserId, entity.Id, preference);
         _listPreferences.Write(user.UserId, instance.Id, entity.Id, preference);
         return preference;
     }

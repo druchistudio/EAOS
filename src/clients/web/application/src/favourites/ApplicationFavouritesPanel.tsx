@@ -1,11 +1,12 @@
 import { useState, type KeyboardEvent } from "react";
-import { Select, Slider } from "@eaos/ui";
+import { Button, Select, Slider } from "@eaos/ui";
 import { ADMIN_LAYOUT_TEMPLATES, isAdminLayoutTemplateId, type AdminLayoutTemplateId } from "@eaos/ui/layout";
+import { INTERFACE_ZOOM } from "@eaos/ui/runtime";
 import { createDefaultThemeDefinition } from "@eaos/ui/treatment";
 import { useRouter } from "../router/Router";
 import {
-  updatePanel,
   removeFavourite,
+  updatePanel,
   type FavouriteEntry,
   type FavouriteGroup,
   type FavouriteScope,
@@ -36,13 +37,27 @@ export function ApplicationFavouritesPanel({
   identity,
   layoutTemplateId,
   onLayoutTemplate,
-  layoutMessage
+  layoutMessage,
+  appearanceMode,
+  themeId,
+  typographyScale,
+  interfaceZoom,
+  appearanceSaving = false,
+  appearanceError = null,
+  onAppearanceChange
 }: {
   scope: FavouriteScope;
   identity: ApplicationPanelIdentity;
   layoutTemplateId?: string;
   onLayoutTemplate?: (templateId: AdminLayoutTemplateId) => void;
   layoutMessage?: string | null;
+  appearanceMode: PanelAppearanceMode;
+  themeId: string;
+  typographyScale: number;
+  interfaceZoom: number;
+  appearanceSaving?: boolean;
+  appearanceError?: string | null;
+  onAppearanceChange: (patch: Partial<PanelPreferences>) => void | Promise<void>;
 }) {
   const document = useFavouriteDocument(scope);
   const { navigate } = useRouter();
@@ -134,17 +149,25 @@ export function ApplicationFavouritesPanel({
         ) : null}
         {tab === "settings" ? (
           <ApplicationSettings
-            scope={scope}
-            appearanceMode={document.panel.appearanceMode}
-            themeId={document.panel.themeId}
-            typographyScale={document.panel.typographyScale}
+            appearanceMode={appearanceMode}
+            themeId={themeId}
+            typographyScale={typographyScale}
+            interfaceZoom={interfaceZoom}
             layoutTemplateId={layoutTemplateId}
             onLayoutTemplate={onLayoutTemplate}
             layoutMessage={layoutMessage}
+            appearanceSaving={appearanceSaving}
+            appearanceError={appearanceError}
+            onAppearanceChange={onAppearanceChange}
           />
         ) : null}
         {tab === "info" ? (
-          <ApplicationInfo identity={identity} appearanceMode={document.panel.appearanceMode} typographyScale={document.panel.typographyScale} />
+          <ApplicationInfo
+            identity={identity}
+            appearanceMode={appearanceMode}
+            typographyScale={typographyScale}
+            interfaceZoom={interfaceZoom}
+          />
         ) : null}
       </div>
     </>
@@ -152,42 +175,66 @@ export function ApplicationFavouritesPanel({
 }
 
 function ApplicationSettings({
-  scope,
   appearanceMode,
   themeId,
   typographyScale,
+  interfaceZoom,
   layoutTemplateId,
   onLayoutTemplate,
-  layoutMessage
+  layoutMessage,
+  appearanceSaving,
+  appearanceError,
+  onAppearanceChange
 }: {
-  scope: FavouriteScope;
   appearanceMode: PanelAppearanceMode;
   themeId: string;
   typographyScale: number;
+  interfaceZoom: number;
   layoutTemplateId?: string;
   onLayoutTemplate?: (templateId: AdminLayoutTemplateId) => void;
   layoutMessage?: string | null;
+  appearanceSaving: boolean;
+  appearanceError: string | null;
+  onAppearanceChange: (patch: Partial<PanelPreferences>) => void | Promise<void>;
 }) {
   const selectedTheme = themeId === themeDefinition.themeId ? themeId : themeDefinition.themeId;
   const [saveError, setSaveError] = useState<string | null>(null);
-  function save(patch: Partial<PanelPreferences>) {
+  const feedback = saveError ?? appearanceError;
+  async function save(patch: Partial<PanelPreferences>) {
     try {
       setSaveError(null);
-      updatePanel(scope, patch);
+      await onAppearanceChange(patch);
     } catch (reason) {
       setSaveError(reason instanceof Error ? reason.message : "The setting could not be saved.");
     }
   }
   return (
     <div className="info-panel-section">
-      {saveError ? <p className="notice error" role="alert">{saveError}</p> : null}
+      <h3 className="info-setting-heading">Application Appearance</h3>
+      {appearanceSaving ? <p className="notice" role="status">Saving…</p> : null}
+      {feedback ? <p className="notice error" role="alert">{feedback}</p> : null}
+      <div className="info-setting">
+        <label htmlFor="application-layout-template">Admin Layout</label>
+        <Select
+          id="application-layout-template"
+          value={layoutTemplateId && isAdminLayoutTemplateId(layoutTemplateId) ? layoutTemplateId : ADMIN_LAYOUT_TEMPLATES[0].id}
+          style={{ width: "100%" }}
+          disabled={!onLayoutTemplate}
+          onValueChange={(value) => {
+            if (onLayoutTemplate && isAdminLayoutTemplateId(value)) onLayoutTemplate(value);
+          }}
+        >
+          {ADMIN_LAYOUT_TEMPLATES.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}
+        </Select>
+        {layoutMessage ? <p className="notice error" role="alert">{layoutMessage}</p> : null}
+      </div>
       <div className="info-setting">
         <label htmlFor="application-theme-mode">Theme Mode</label>
         <Select
           id="application-theme-mode"
           value={appearanceMode}
           style={{ width: "100%" }}
-          onValueChange={(value) => save({ appearanceMode: value as PanelAppearanceMode })}
+          onValueChange={(value) => void save({ appearanceMode: value as PanelAppearanceMode })}
         >
           <option value="light">Light</option>
           <option value="dark">Dark</option>
@@ -200,7 +247,7 @@ function ApplicationSettings({
           id="application-theme"
           value={selectedTheme}
           style={{ width: "100%" }}
-          onValueChange={(value) => save({ themeId: value })}
+          onValueChange={(value) => void save({ themeId: value })}
         >
           <option value={themeDefinition.themeId}>{themeDefinition.themeName}</option>
         </Select>
@@ -212,21 +259,30 @@ function ApplicationSettings({
         max={3}
         step={0.1}
         value={typographyScale}
-        onValueChange={(value) => save({ typographyScale: value })}
+        onValueChange={(value) => void save({ typographyScale: value })}
       />
       <div className="info-setting">
-        <label htmlFor="application-layout-template">Layout Template</label>
-        <Select
-          id="application-layout-template"
-          value={layoutTemplateId && isAdminLayoutTemplateId(layoutTemplateId) ? layoutTemplateId : ADMIN_LAYOUT_TEMPLATES[0].id}
-          style={{ width: "100%" }}
-          onValueChange={(value) => {
-            if (onLayoutTemplate && isAdminLayoutTemplateId(value)) onLayoutTemplate(value);
-          }}
-        >
-          {ADMIN_LAYOUT_TEMPLATES.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}
-        </Select>
-        {layoutMessage ? <p className="notice error" role="alert">{layoutMessage}</p> : null}
+        <Slider
+          id="application-interface-zoom"
+          label={`Interface Zoom (${interfaceZoom}%)`}
+          min={INTERFACE_ZOOM.minimum}
+          max={INTERFACE_ZOOM.maximum}
+          step={INTERFACE_ZOOM.increment}
+          value={interfaceZoom}
+          onValueChange={(value) => void save({ interfaceZoom: value })}
+        />
+        <p className="info-setting-help">Adjust the overall application interface size.</p>
+        <div className="info-setting-action">
+          <Button
+            type="button"
+            variant="info"
+            size="sm"
+            loading={appearanceSaving && interfaceZoom === INTERFACE_ZOOM.defaultValue}
+            onClick={() => void save({ interfaceZoom: INTERFACE_ZOOM.defaultValue })}
+          >
+            Reset to {INTERFACE_ZOOM.defaultValue}%
+          </Button>
+        </div>
       </div>
     </div>
   );
@@ -235,11 +291,13 @@ function ApplicationSettings({
 function ApplicationInfo({
   identity,
   appearanceMode,
-  typographyScale
+  typographyScale,
+  interfaceZoom
 }: {
   identity: ApplicationPanelIdentity;
   appearanceMode: PanelAppearanceMode;
   typographyScale: number;
+  interfaceZoom: number;
 }) {
   return (
     <div className="info-panel-section">
@@ -274,6 +332,10 @@ function ApplicationInfo({
           <dt>Active typography</dt>
           <dd>{`${typographyScale}x`}</dd>
         </div>
+        <div>
+          <dt>Interface zoom</dt>
+          <dd>{`${interfaceZoom}%`}</dd>
+        </div>
         {identity.layoutTemplate ? (
           <div>
             <dt>Layout template</dt>
@@ -286,7 +348,7 @@ function ApplicationInfo({
         </div>
         <div>
           <dt>Preference storage</dt>
-          <dd>This browser only</dd>
+          <dd>Per-user UserSetting (server) with browser cache</dd>
         </div>
       </dl>
     </div>

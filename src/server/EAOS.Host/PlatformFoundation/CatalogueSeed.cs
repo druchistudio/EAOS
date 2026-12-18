@@ -49,7 +49,8 @@ internal static class CatalogueSeed
         Plugin("examination", "Examination", "Record an examination result.", ["Result"], PlatformCatalogue.Academy, false, 18.00m, 2, ["student-admission"], null, "examination-use"),
         Plugin("fees", "Fees", "Raise a fee demand. Posts the charge to Accounts in the same application instance.", ["Fee demand"], PlatformCatalogue.Academy, false, 22.00m, 2, ["student-admission", "accounts"], null, "fees-use"),
         Plugin("timetable", "Timetable", "Class periods.", ["Period"], PlatformCatalogue.Academy, false, 12.00m, 3, ["academic-structure"], null, "timetable-use"),
-        Plugin("warehouse-management", "Warehouse Management", "Warehouses and locations for any application that activates the plugin.", ["Warehouse register", "Warehouse locations"], "both", false, null, null, [], null, "warehouse-use")
+        Plugin("warehouse-management", "Warehouse Management", "Warehouses and locations for any application that activates the plugin.", ["Warehouse register", "Warehouse locations"], "both", false, null, null, [], null, "warehouse-use"),
+        Plugin("gst", "GST", "GST registrations and configuration for Commerce and Academy. Each application instance keeps its own GST records.", ["GST registration"], "both", false, null, null, [], null, "gst-use")
     ];
 
     public static readonly FeatureSeed[] Features =
@@ -110,6 +111,7 @@ internal static class CatalogueSeed
         "fees" => "20261207121200_FeesOwnership",
         "timetable" => "20261207121300_TimetableOwnership",
         "warehouse-management" => "20261209120000_WarehouseManagementOwnership",
+        "gst" => EAOS.Plugins.GST.GstSchemaMigration.Id,
         _ => throw new InvalidOperationException($"Migration is not defined for '{id}'.")
     };
 }

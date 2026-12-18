@@ -206,6 +206,12 @@ internal sealed class IdentityAuthenticationService
         return session;
     }
 
+    /// <summary>
+    /// Looks up an opaque access session in the tenant identity boundary. Returns null when the token is missing, unknown,
+    /// expired, or revoked. Does not invent claims from the raw secret — only the hashed session row is authoritative.
+    /// </summary>
+    public IdentitySessionMatch? FindAccessSession(IdentityBoundaryScope scope, string? rawToken) => Find(scope, rawToken);
+
     public void RequireAuthorized(IdentityBoundaryScope scope, string? rawToken, AuthorizationInput authorization)
     {
         RequireAccess(scope, rawToken);
@@ -225,6 +231,20 @@ internal sealed class IdentityAuthenticationService
         if (!_sql.IdentityUserHasRole(OpenSmp(), session.UserId, "ADMIN"))
             throw new OnboardingException(403, "management-forbidden", "SMP administration requires the Admin role.");
         return session;
+    }
+
+    /// <summary>
+    /// The approved SMP identity roles (USER, ADMIN) of an operator whose session was already verified. Other services read this
+    /// through GET /smp/session and map it to their own permissions. It adds no role and no second identity store.
+    /// </summary>
+    public IReadOnlyList<string> SmpOperatorRoles(string userId)
+    {
+        var scope = OpenSmp();
+        var roles = new List<string>();
+        foreach (var role in new[] { "ADMIN", "USER" })
+            if (_sql.IdentityUserHasRole(scope, userId, role))
+                roles.Add(role);
+        return roles;
     }
 
     public IdentityBoundaryScope OpenSmp() => _resolver.OpenSmp();

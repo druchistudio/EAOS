@@ -6,15 +6,33 @@ export interface HistoryAdapter {
   subscribe(listener: () => void): () => void;
 }
 
+function splitLocation(input: string): { pathname: string; search: string; hash: string } {
+  const hashIndex = input.indexOf("#");
+  const withoutHash = hashIndex >= 0 ? input.slice(0, hashIndex) : input;
+  const hash = hashIndex >= 0 ? input.slice(hashIndex) : "";
+  const queryIndex = withoutHash.indexOf("?");
+  const pathPart = queryIndex >= 0 ? withoutHash.slice(0, queryIndex) : withoutHash;
+  const search = queryIndex >= 0 ? withoutHash.slice(queryIndex) : "";
+  return { pathname: normalizePath(pathPart), search, hash };
+}
+
 export function createMemoryHistory(initialPath = "/"): HistoryAdapter {
   let path = normalizePath(initialPath);
+  let search = "";
+  let hash = "";
+  const initial = splitLocation(initialPath);
+  path = initial.pathname;
+  search = initial.search;
+  hash = initial.hash;
   const listeners = new Set<() => void>();
   return {
     getPath: () => path,
     push(next) {
-      const normalized = normalizePath(next);
-      if (normalized === path) return;
-      path = normalized;
+      const parsed = splitLocation(next);
+      if (parsed.pathname === path && parsed.search === search && parsed.hash === hash) return;
+      path = parsed.pathname;
+      search = parsed.search;
+      hash = parsed.hash;
       listeners.forEach((listener) => listener());
     },
     subscribe(listener) {
@@ -30,9 +48,11 @@ export function createBrowserHistory(): HistoryAdapter {
   return {
     getPath: () => normalizePath(window.location.pathname),
     push(next) {
-      const normalized = normalizePath(next);
-      if (normalized === normalizePath(window.location.pathname)) return;
-      window.history.pushState({}, "", normalized);
+      const parsed = splitLocation(next);
+      const target = `${parsed.pathname}${parsed.search}${parsed.hash}`;
+      const current = `${normalizePath(window.location.pathname)}${window.location.search}${window.location.hash}`;
+      if (target === current) return;
+      window.history.pushState({}, "", target);
       listeners.forEach((listener) => listener());
     },
     subscribe(listener) {

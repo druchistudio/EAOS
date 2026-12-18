@@ -24,6 +24,7 @@ export const FORMS_COMPATIBILITY = {
     "Input",
     "Textarea",
     "Select",
+    "Lookup",
     "Checkbox",
     "RadioGroup",
     "Switch",
@@ -56,7 +57,7 @@ export const FORMS_COMPATIBILITY = {
     "fieldset",
     "button"
   ],
-  themeProvider: "Form controls do not call useTheme. Focus uses var(--color-focus) from an ancestor ThemeProvider. Admin and CMS are separate provider roots.",
+  themeProvider: "Form controls do not call useTheme. Text-entry focus uses a 2px var(--color-focus) border from an ancestor ThemeProvider (no extra ring). Choice controls keep a focus-visible ring. Admin and CMS are separate provider roots.",
   contexts: ["admin", "cms"],
   minimumTokenContract: TOKEN_CONTRACT_VERSION,
   requiredTokenKeys: ["color.background", "color.input", "color.focus", "color.primary"],

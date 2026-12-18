@@ -1,0 +1,141 @@
+{
+  "entries": [
+    {
+      "userId": "user-b8849658f1b34d50",
+      "instanceId": "platform",
+      "entityId": "smp.migrations",
+      "preference": {
+        "schemaVersion": 1,
+        "visibleColumns": [
+          "pluginId",
+          "migrationId",
+          "instanceId",
+          "status",
+          "startedAtUtc",
+          "finishedAtUtc",
+          "error"
+        ],
+        "columnOrder": [
+          "pluginId",
+          "migrationId",
+          "instanceId",
+          "status",
+          "startedAtUtc",
+          "finishedAtUtc",
+          "error",
+          "applicationCode",
+          "tenantId"
+        ],
+        "columnWidths": {},
+        "sorts": [
+          {
+            "id": "startedAtUtc",
+            "direction": "desc"
+          }
+        ],
+        "grouping": [
+          "pluginId"
+        ],
+        "pageSize": 25
+      }
+    },
+    {
+      "userId": "user-b8849658f1b34d50",
+      "instanceId": "platform",
+      "entityId": "smp.applications",
+      "preference": {
+        "schemaVersion": 1,
+        "visibleColumns": [
+          "name",
+          "code",
+          "version",
+          "status"
+        ],
+        "columnOrder": [
+          "name",
+          "code",
+          "version",
+          "status",
+          "summary"
+        ],
+        "columnWidths": {},
+        "sorts": [],
+        "grouping": [],
+        "pageSize": 25
+      }
+    },
+    {
+      "userId": "dev-operator",
+      "instanceId": "commerce-186bd46b",
+      "entityId": "product-catalogue.product",
+      "preference": {
+        "schemaVersion": 1,
+        "visibleColumns": [
+          "name",
+          "sku",
+          "categoryId",
+          "brandId",
+          "mrp",
+          "status"
+        ],
+        "columnOrder": [
+          "name",
+          "sku",
+          "categoryId",
+          "brandId",
+          "mrp",
+          "status",
+          "description",
+          "productType"
+        ],
+        "columnWidths": {},
+        "sorts": [
+          {
+            "id": "name",
+            "direction": "asc"
+          }
+        ],
+        "grouping": [],
+        "pageSize": 25
+      }
+    },
+    {
+      "userId": "user-b8849658f1b34d50",
+      "instanceId": "platform",
+      "entityId": "smp.entitlements",
+      "preference": {
+        "schemaVersion": 1,
+        "visibleColumns": [
+          "name",
+          "applicationCode",
+          "pluginId",
+          "planName",
+          "minimumLevel",
+          "status",
+          "revision"
+        ],
+        "columnOrder": [
+          "name",
+          "applicationCode",
+          "pluginId",
+          "planName",
+          "minimumLevel",
+          "status",
+          "revision",
+          "customerUpgrade"
+        ],
+        "columnWidths": {},
+        "sorts": [
+          {
+            "id": "name",
+            "direction": "asc"
+          }
+        ],
+        "grouping": [
+          "applicationCode"
+        ],
+        "pageSize": 10
+      }
+    }
+  ]
+}

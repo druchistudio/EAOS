@@ -49,24 +49,38 @@ export const buttonTextStyle: CSSProperties = {
  * Text entry controls. The border uses muted foreground so the control is visible
  * before focus. `#d5deea` on white is below the 3:1 boundary target, so the
  * component border does not use that token as the resting stroke.
+ *
+ * Focus uses a 2px `--color-focus` border (no outer ring / focus box-shadow).
+ * Both `:focus` and `:focus-visible` apply so pointer and keyboard focus are
+ * equally visible. Padding shrinks by 1px per side when the border thickens so
+ * outer dimensions stay stable under `box-border`. Error and success borders
+ * stay authoritative while focused. Choice controls keep a ring treatment.
  */
 export const textControlClass =
-  "box-border w-full min-w-0 max-w-full rounded-md border border-solid px-3 py-2 shadow-sm outline-none transition-colors placeholder:text-[var(--color-placeholder-foreground,#475569)] placeholder:opacity-100 focus-visible:border-[var(--color-focus,#2563eb)] focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed read-only:bg-[var(--color-secondary,#e8eef6)] aria-invalid:border-[var(--color-danger,#dc2626)] data-[success=true]:border-[var(--color-success,#117335)]";
+  "box-border w-full min-w-0 max-w-full rounded-md border border-solid border-[var(--color-muted-foreground,#334155)] px-3 py-2 shadow-sm outline-none transition-[border-color,border-width,padding] placeholder:text-[var(--color-placeholder-foreground,#475569)] placeholder:opacity-100 focus:border-2 focus:border-[var(--color-focus,#2563eb)] focus:px-[11px] focus:py-[7px] focus-visible:border-2 focus-visible:border-[var(--color-focus,#2563eb)] focus-visible:px-[11px] focus-visible:py-[7px] disabled:cursor-not-allowed disabled:focus:border disabled:focus:border-[var(--color-muted-foreground,#334155)] disabled:focus:px-3 disabled:focus:py-2 disabled:focus-visible:border disabled:focus-visible:border-[var(--color-muted-foreground,#334155)] disabled:focus-visible:px-3 disabled:focus-visible:py-2 read-only:bg-[var(--color-secondary,#e8eef6)] aria-invalid:border-[var(--color-danger,#dc2626)] aria-invalid:focus:border-2 aria-invalid:focus:border-[var(--color-danger,#dc2626)] aria-invalid:focus-visible:border-2 aria-invalid:focus-visible:border-[var(--color-danger,#dc2626)] data-[success=true]:border-[var(--color-success,#117335)] data-[success=true]:focus:border-2 data-[success=true]:focus:border-[var(--color-success,#117335)] data-[success=true]:focus-visible:border-2 data-[success=true]:focus-visible:border-[var(--color-success,#117335)]";
 
+/**
+ * Shared surface metrics for text entry controls. Border width and color live on
+ * `textControlClass` so focus can thicken to 2px without fighting an inline
+ * `borderWidth`. Do not set `borderWidth` here.
+ */
 export const controlSurfaceStyle: CSSProperties = {
-  border: "1px solid var(--color-muted-foreground, #334155)",
+  borderStyle: "solid",
   background: "var(--color-surface, #ffffff)",
   color: "var(--color-foreground, #111111)",
   borderRadius: "6px",
   minHeight: "36px"
 };
 
+/** Checkbox and radio. Focus uses a ring because these controls are not a conventional bordered field. */
 export const choiceControlClass =
   "size-4 shrink-0 rounded border border-solid border-[var(--color-muted-foreground,#334155)] bg-[var(--color-surface,#ffffff)] text-primary accent-primary outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed aria-invalid:outline aria-invalid:outline-2";
 
+/** Switch track. Same ring focus treatment as other choice controls. */
 export const switchControlClass =
   "h-6 w-11 shrink-0 appearance-none rounded-full border border-solid border-[var(--color-muted-foreground,#334155)] bg-[var(--color-surface,#ffffff)] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 checked:bg-primary disabled:cursor-not-allowed aria-invalid:outline aria-invalid:outline-2";
 
+/** Ring color for choice controls and buttons that still use `focus-visible:ring-*`. */
 export const controlRingStyle = { "--tw-ring-color": "var(--color-focus, currentColor)" } as CSSProperties;
 
 /**

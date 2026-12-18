@@ -1,3 +1,5 @@
+import { readIdentityAccess, refreshIdentitySession } from "../entry/discoveryApi";
+import { isSessionAuthFailure, notifySessionExpired } from "../entry/sessionExpiry";
 import { instanceIdFromRuntimePath, reconcileBoundInstance } from "../runtime/authenticationReconciliation";
 import type { ListViewPreference, RuntimeDocument, RuntimeLookup, RuntimePage, RuntimeRecord, SaveBody } from "./types";
 
@@ -11,6 +13,16 @@ export class RuntimeApiError extends Error {
     this.code = code;
     this.fields = fields;
   }
+}
+
+let refreshInFlight: Promise<boolean> | null = null;
+
+async function tryRefreshIdentity(hostUrl: string, fetchImpl: typeof fetch | undefined): Promise<boolean> {
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = refreshIdentitySession(hostUrl, fetchImpl).finally(() => {
+    refreshInFlight = null;
+  });
+  return refreshInFlight;
 }
 
 export function runtimeBase(instanceId: string, applicationCode: string): string {
@@ -41,12 +53,8 @@ export function developmentIdentitySubject(): string {
 }
 
 function requestIdentity(): Record<string, string> {
-  let stored: string | undefined;
-  try {
-    stored = sessionStorage.getItem("eaos.session.access-token") ?? undefined;
-  } catch {
-    stored = undefined;
-  }
+  // Host-scoped identity only. Do not pick an arbitrary access key from another host.
+  const stored = readIdentityAccess() ?? undefined;
   return identityHeaders({
     mode: import.meta.env.PROD ? "production" : "development",
     developmentSubject: developmentIdentitySubject(),
@@ -54,7 +62,7 @@ function requestIdentity(): Record<string, string> {
   });
 }
 
-export async function runtimeRequest<T>(hostUrl: string, path: string, fetchImpl: typeof fetch | undefined, init?: RequestInit): Promise<T> {
+export async function runtimeRequest<T>(hostUrl: string, path: string, fetchImpl: typeof fetch | undefined, init?: RequestInit, retried = false): Promise<T> {
   const response = await (fetchImpl ?? fetch)(`${hostUrl.replace(/\/$/, "")}${path}`, {
     ...init,
     headers: { Accept: "application/json", ...requestIdentity(), ...init?.headers }
@@ -64,6 +72,12 @@ export async function runtimeRequest<T>(hostUrl: string, path: string, fetchImpl
     const record = typeof body === "object" && body !== null ? body as { code?: string; detail?: string; title?: string; fields?: { fieldId?: string; message?: string }[] } : {};
     const fields = (record.fields ?? []).flatMap((field) => field.fieldId && field.message ? [{ fieldId: field.fieldId, message: field.message }] : []);
     const code = record.code ?? "request-failed";
+    if (isSessionAuthFailure(response.status, code)) {
+      if (!retried && await tryRefreshIdentity(hostUrl, fetchImpl)) {
+        return runtimeRequest<T>(hostUrl, path, fetchImpl, init, true);
+      }
+      notifySessionExpired();
+    }
     const instanceId = instanceIdFromRuntimePath(path);
     if (instanceId) reconcileBoundInstance(instanceId, code);
     throw new RuntimeApiError(code, record.detail ?? record.title ?? "The request was rejected.", fields);

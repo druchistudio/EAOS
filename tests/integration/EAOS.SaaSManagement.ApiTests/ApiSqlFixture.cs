@@ -15,6 +15,10 @@ public sealed class ApiSqlFixture : IAsyncLifetime
         "ThemeVersion",
         "ThemeAssignment",
         "ThemeAudit",
+        "AdminExperienceAsset",
+        "AdminExperienceVersion",
+        "AdminExperienceApplicationPolicy",
+        "AdminExperienceAudit",
         "__SaaSManagementMigrations"
     };
 

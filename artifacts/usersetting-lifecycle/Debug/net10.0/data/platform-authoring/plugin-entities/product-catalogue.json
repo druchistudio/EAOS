@@ -1,0 +1,49 @@
+{
+  "documentKind": "eaos.platform.plugin.entities",
+  "documentSchema": 1,
+  "pluginId": "product-catalogue",
+  "entities": [
+    {
+      "definitionId": "commerce-product",
+      "entityId": "product",
+      "name": "Product",
+      "description": "Commerce Products catalogue",
+      "pluginId": "product-catalogue",
+      "namespace": "product-catalogue",
+      "schemaVersion": "1.0.0",
+      "definitionVersion": "1.0.0",
+      "fields": [
+        {
+          "declarationId": "product-name",
+          "fieldId": "name",
+          "displayLabel": "Name",
+          "dataType": "Text",
+          "required": true,
+          "nullable": false,
+          "defaultDeclaration": null,
+          "calculated": false,
+          "readOnly": false,
+          "financial": false,
+          "precision": null,
+          "scale": null,
+          "roundingPolicy": null
+        },
+        {
+          "declarationId": "mrp",
+          "fieldId": "mrp",
+          "displayLabel": "MRP",
+          "dataType": "Text",
+          "required": false,
+          "nullable": false,
+          "defaultDeclaration": null,
+          "calculated": false,
+          "readOnly": false,
+          "financial": false,
+          "precision": null,
+          "scale": null,
+          "roundingPolicy": null
+        }
+      ]
+    }
+  ]
+}
