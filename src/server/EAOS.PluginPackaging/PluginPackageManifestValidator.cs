@@ -82,8 +82,8 @@ public static class PluginPackageManifestValidator
             var contractManifest = PluginManifest.Create(identity, dependencies, declared, required, migrations);
             PluginManifestRules.EnsureDistinctDeclarations([contractManifest]);
 
-            if (manifest.Artifacts is null || manifest.Artifacts.Count == 0)
-                throw new PluginPackageException("At least one package artifact is required.");
+            if (manifest.Artifacts is null || manifest.Artifacts.Count is < 1 or > PluginPackageValidator.MaximumEntries - 2)
+                throw new PluginPackageException("A package must declare between 1 and 510 artifacts.");
 
             var artifactIds = new HashSet<string>(StringComparer.Ordinal);
             var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
