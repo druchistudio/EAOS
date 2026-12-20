@@ -33,8 +33,9 @@ export function PluginInstallationConsole() {
       window.location.assign("/");
     }
     if (!response.ok) {
-      const payload = await response.json().catch(() => ({})) as { detail?: string };
-      throw new Error(payload.detail ?? "The plugin installation request was rejected.");
+      const payload = await response.json().catch(() => ({})) as { detail?: string; title?: string; code?: string };
+      const message = payload.detail ?? payload.title ?? payload.code;
+      throw new Error(message ? `${message} (HTTP ${response.status})` : `The plugin installation request was rejected. (HTTP ${response.status})`);
     }
     return response.status === 204 ? undefined as T : await response.json() as T;
   }, [host.baseUrl, host.problem]);
