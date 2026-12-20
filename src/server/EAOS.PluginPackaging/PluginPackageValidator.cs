@@ -68,6 +68,10 @@ public static class PluginPackageValidator
         PluginPackageSignatureDocument signature;
         try
         {
+            using var signatureDocument = JsonDocument.Parse(signatureBytes);
+            PluginPackageJsonValidation.EnsureNoDuplicateProperties(signatureDocument.RootElement, "signature envelope");
+            PluginPackageJsonValidation.RequireObjectProperties(signatureDocument.RootElement, "Signature envelope",
+                "formatVersion", "algorithm", "keyId", "signedManifestSha256", "signature");
             signature = JsonSerializer.Deserialize<PluginPackageSignatureDocument>(signatureBytes, SignatureJsonOptions)
                 ?? throw new PluginPackageException("Signature envelope is empty.");
         }
