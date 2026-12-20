@@ -17,9 +17,12 @@ public static class PluginPackageManifestValidator
     public static PluginPackageManifestDocument ParseAndValidate(ReadOnlySpan<byte> json)
     {
         PluginPackageManifestDocument manifest;
+        var jsonPayload = json.Length >= 3 && json[0] == 0xEF && json[1] == 0xBB && json[2] == 0xBF
+            ? json[3..]
+            : json;
         try
         {
-            using var document = JsonDocument.Parse(json.ToArray());
+            using var document = JsonDocument.Parse(jsonPayload.ToArray());
             var root = document.RootElement;
             PluginPackageJsonValidation.EnsureNoDuplicateProperties(root, "plugin manifest");
             PluginPackageJsonValidation.RequireObjectProperties(root, "Plugin manifest",
@@ -41,7 +44,7 @@ public static class PluginPackageManifestValidator
                 PluginPackageJsonValidation.RequireObjectProperties(artifact, "Package artifact",
                     "id", "kind", "target", "path", "mediaType", "sizeBytes", "sha256");
 
-            manifest = JsonSerializer.Deserialize<PluginPackageManifestDocument>(json, JsonOptions)
+            manifest = JsonSerializer.Deserialize<PluginPackageManifestDocument>(jsonPayload, JsonOptions)
                 ?? throw new PluginPackageException("Package manifest is empty.");
         }
         catch (JsonException ex)
