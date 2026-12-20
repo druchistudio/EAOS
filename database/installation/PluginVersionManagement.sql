@@ -114,11 +114,33 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'installatio
       ON installation.PluginVersionMigrationCheckpoint(OperationId,Watermark,OccurredAt);
 GO
 
-CREATE OR ALTER TRIGGER installation.TR_PluginInstallationVersion_NoMutation
+CREATE OR ALTER TRIGGER installation.TR_PluginInstallationVersion_IdentityImmutable
 ON installation.PluginInstallationVersion
-INSTEAD OF UPDATE, DELETE
+AFTER UPDATE
 AS
-    THROW 51201, 'Plugin version history is immutable; append a new version record.', 1;
+BEGIN
+    SET NOCOUNT ON;
+    IF UPDATE(VersionRecordId) OR UPDATE(InstallationId) OR UPDATE(PluginId) OR UPDATE(PluginVersion)
+       OR UPDATE(RegistryReleaseId) OR UPDATE(PackageSha256) OR UPDATE(TrustedProviderId)
+       OR UPDATE(MigrationWatermark) OR UPDATE(RecordedAt) OR UPDATE(Actor)
+        THROW 51201, 'Plugin version identity and provenance are immutable.', 1;
+    IF EXISTS
+    (
+        SELECT 1 FROM inserted i JOIN deleted d ON d.VersionRecordId=i.VersionRecordId
+        WHERE NOT (
+            (d.State='Current' AND i.State IN('Previous','Retained'))
+            OR (d.State='Previous' AND i.State IN('Current','Retained','Retired'))
+            OR (d.State='Retained' AND i.State IN('Current','Previous','Retired'))
+        )
+    )
+        THROW 51204, 'Plugin version state transition is not permitted.', 1;
+END;
+GO
+CREATE OR ALTER TRIGGER installation.TR_PluginInstallationVersion_NoDelete
+ON installation.PluginInstallationVersion
+INSTEAD OF DELETE
+AS
+    THROW 51205, 'Plugin version history is retained for audit and recovery.', 1;
 GO
 CREATE OR ALTER TRIGGER installation.TR_PluginVersionOperationEvent_NoMutation
 ON installation.PluginVersionOperationEvent
