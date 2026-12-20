@@ -133,6 +133,7 @@ public sealed class RuntimeList
 public sealed class RuntimeEntity
 {
     public string Id { get; init; } = "";
+    public string? MetadataEntityId { get; init; }
     public string PluginId { get; init; } = "";
     public string Name { get; init; } = "";
     public string Description { get; init; } = "";
@@ -621,6 +622,7 @@ internal static class RuntimeMetadataResolver
         return new RuntimeEntity
         {
             Id = entity.Id,
+            MetadataEntityId = entity.MetadataEntityId,
             PluginId = entity.PluginId,
             Name = entity.Name,
             Description = entity.Description,
@@ -825,7 +827,7 @@ internal static class RuntimeMetadataProjector
             item.Scope == MetadataScope.PluginBase &&
             item.Owner.IsPlugin &&
             item.Owner.Plugin.Value == runtimeEntity.PluginId &&
-            item.Entity?.Id.Value == runtimeEntity.Id);
+            item.Entity?.Id.Value == (string.IsNullOrWhiteSpace(runtimeEntity.MetadataEntityId) ? runtimeEntity.Id : runtimeEntity.MetadataEntityId));
         if (entityDefinition?.Entity is not { } entity)
             return runtimeEntity;
 
@@ -872,6 +874,7 @@ internal static class RuntimeMetadataProjector
         return new RuntimeEntity
         {
             Id = runtimeEntity.Id,
+            MetadataEntityId = runtimeEntity.MetadataEntityId,
             PluginId = runtimeEntity.PluginId,
             Name = string.IsNullOrWhiteSpace(entity.Name) ? runtimeEntity.Name : entity.Name,
             Description = string.IsNullOrWhiteSpace(entity.Description) ? runtimeEntity.Description : entity.Description,
