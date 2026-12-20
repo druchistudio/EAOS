@@ -1,6 +1,6 @@
 # EAOS Plugin Package Tooling — Phase 6B
 
-**Status:** Implementation added; automated validation pending CI execution.  
+**Status:** Implementation and GitHub Actions validation passed.  
 **Branch:** feature/EAOS-PLUGIN-PACKAGE-VALIDATION-PHASE6B
 
 ## 1. Deliverables
@@ -98,9 +98,21 @@ Those operations require later, separately governed registry, discovery, composi
 - [x] Unit tests for round-trip, untrusted key, undeclared payload, traversal and tampered manifest.
 - [x] Projects added to EAOS.sln.
 - [x] Dedicated GitHub Actions workflow added.
-- [ ] CI restore/build/test run completed successfully.
+- [x] CI restore/build/test run completed successfully (GitHub Actions run 50640260229).
 - [ ] Owner's local Windows/.NET 10 verification completed.
 
 ## 8. Next phase
 
 Phase 6C should implement the package registry boundary: publisher trust records, immutable release persistence, package upload/download, package digest uniqueness, release status and audit events. Registry acceptance must call this validator before storing a release. It must still remain separate from plugin installation, composition and runtime loading.
+
+
+## 9. CI evidence
+
+GitHub Actions run: https://github.com/druchistudio/EAOS/actions/runs/50640260229
+
+- Restore: succeeded.
+- Full solution Release build: succeeded.
+- Plugin package tests: 10 passed, 0 failed, 0 skipped.
+- Existing unrelated repository analyzer/compiler warnings remain; no Phase 6B build errors remain.
+
+The CI run validates the repository snapshot on this branch. Owner-side Windows/.NET 10 execution remains a separate verification step.
