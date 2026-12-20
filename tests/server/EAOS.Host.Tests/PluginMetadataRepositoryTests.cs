@@ -45,12 +45,9 @@ public sealed class PluginMetadataRepositoryTests : IDisposable
     public void Repository_rejects_a_file_claiming_another_plugin_identity()
     {
         Directory.CreateDirectory(_directory);
-        var document = new PluginMetadataDefinitionDocument
-        {
-            PluginId = "gst",
-            Definitions = [Definition("gst", "invoice")]
-        };
-        File.WriteAllText(Path.Combine(_directory, "catalogue.json"), System.Text.Json.JsonSerializer.Serialize(document));
+        File.WriteAllText(
+            Path.Combine(_directory, "catalogue.json"),
+            "{\"documentKind\":\"eaos.metadata.plugin-definitions\",\"documentSchema\":1,\"pluginId\":\"gst\",\"definitions\":[]}");
         var repository = new FilePluginMetadataRepository(_directory);
         Assert.Throws<InvalidDataException>(() => repository.List("catalogue"));
     }

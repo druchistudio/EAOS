@@ -48,7 +48,7 @@ public sealed class PluginEntityStore
         lock (_gate)
         {
             var path = PathFor(pluginId);
-            ValidateOwnership(pluginId, entities, nameof(entities));
+            ValidateOwnership(pluginId, entities);
             var document = new PluginEntityDocument
             {
                 PluginId = pluginId,
@@ -108,7 +108,7 @@ public sealed class PluginEntityStore
             throw new InvalidDataException("Plugin entity document identity does not match the requested plugin.");
 
         document.Entities ??= [];
-        ValidateOwnership(expectedPluginId, document.Entities, path);
+        ValidateOwnership(expectedPluginId, document.Entities);
         foreach (var entity in document.Entities)
             entity.Fields ??= [];
         return document;
@@ -116,8 +116,7 @@ public sealed class PluginEntityStore
 
     private static void ValidateOwnership(
         string pluginId,
-        IReadOnlyList<AuthoringEntityDocument> entities,
-        string parameterName)
+        IReadOnlyList<AuthoringEntityDocument> entities)
     {
         for (var index = 0; index < entities.Count; index++)
         {
