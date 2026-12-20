@@ -33,6 +33,11 @@ public sealed class FilePluginMetadataRepository : IPluginMetadataRepository
 
     public event Action? Changed;
 
+    public static JsonSerializerOptions CreateSerializerOptions() => CreateJsonOptions();
+
+    public static void ValidateDocument(string pluginId, IReadOnlyList<MetadataDefinitionRecord> definitions) =>
+        Validate(pluginId, definitions);
+
     public FilePluginMetadataRepository(string directory)
     {
         if (string.IsNullOrWhiteSpace(directory))
