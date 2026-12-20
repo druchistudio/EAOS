@@ -17,8 +17,31 @@ internal static class CatalogueDatabase
     private static readonly object Gate = new();
     private static IPluginMetadataRepository? _metadataRepository;
 
-    internal static void ConfigureMetadataRepository(IPluginMetadataRepository? repository) =>
+    internal static void ConfigureMetadataRepository(IPluginMetadataRepository? repository)
+    {
+        if (_metadataRepository is not null)
+            _metadataRepository.Changed -= RefreshCanonicalMetadata;
         _metadataRepository = repository;
+        if (_metadataRepository is not null)
+            _metadataRepository.Changed += RefreshCanonicalMetadata;
+    }
+
+    private static void RefreshCanonicalMetadata()
+    {
+        lock (Gate)
+        {
+            if (_metadataRepository is null)
+                return;
+            try
+            {
+                RuntimeMetadataCatalogue.SetCanonicalDefinitions(CanonicalMetadataDefinitions(PlatformCatalogue.Plugins));
+            }
+            catch (InvalidOperationException)
+            {
+                // Repository configuration can precede the initial platform catalogue bind.
+            }
+        }
+    }
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true
