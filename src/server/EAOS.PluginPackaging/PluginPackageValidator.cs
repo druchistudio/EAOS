@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace EAOS.PluginPackaging;
 
@@ -11,6 +12,12 @@ public static class PluginPackageValidator
     public const long MaximumExpandedBytes = 512L * 1024 * 1024;
     public const long MaximumArtifactBytes = 128L * 1024 * 1024;
     public const double MaximumCompressionRatio = 1000d;
+
+    private static readonly JsonSerializerOptions SignatureJsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = false,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
+    };
 
     public static PluginPackageValidationResult Validate(
         string packagePath,
@@ -40,8 +47,8 @@ public static class PluginPackageValidator
             if (!entries.TryAdd(entry.FullName, entry) || !caseInsensitiveNames.Add(entry.FullName))
                 throw new PluginPackageException($"Duplicate or case-colliding archive entry '{entry.FullName}'.");
             var unixType = (entry.ExternalAttributes >> 16) & 0xF000;
-            if (unixType == 0xA000)
-                throw new PluginPackageException($"Symbolic link entry '{entry.FullName}' is not permitted.");
+            if (unixType != 0 && unixType != 0x8000)
+                throw new PluginPackageException($"Non-regular archive entry '{entry.FullName}' is not permitted.");
             if (entry.Length < 0 || entry.Length > MaximumArtifactBytes)
                 throw new PluginPackageException($"Archive entry '{entry.FullName}' exceeds the per-entry size limit.");
             expandedBytes = checked(expandedBytes + entry.Length);
@@ -61,10 +68,10 @@ public static class PluginPackageValidator
         PluginPackageSignatureDocument signature;
         try
         {
-            signature = JsonSerializer.Deserialize<PluginPackageSignatureDocument>(signatureBytes)
+            signature = JsonSerializer.Deserialize<PluginPackageSignatureDocument>(signatureBytes, SignatureJsonOptions)
                 ?? throw new PluginPackageException("Signature envelope is empty.");
         }
-        catch (JsonException ex) { throw new PluginPackageException("Signature envelope JSON is invalid.", ex); }
+        catch (JsonException ex) { throw new PluginPackageException("Signature envelope JSON is invalid or contains unsupported properties.", ex); }
 
         if (!trustedKeys.TryResolve(manifest.Plugin.PublisherId, signature.KeyId, signature.Algorithm, out var publicKeyPem))
             throw new PluginPackageException("Publisher signing key is not trusted, active, or authorized for this plugin.");
@@ -86,9 +93,7 @@ public static class PluginPackageValidator
                 throw new PluginPackageException($"Artifact '{artifact.Path}' size does not match the manifest.");
             var bytes = ReadBounded(entry, MaximumArtifactBytes);
             var actualHash = SHA256.HashData(bytes);
-            byte[] expectedHash;
-            try { expectedHash = Convert.FromHexString(artifact.Sha256); }
-            catch (FormatException ex) { throw new PluginPackageException($"Artifact '{artifact.Path}' has an invalid digest.", ex); }
+            var expectedHash = Convert.FromHexString(artifact.Sha256);
             if (!CryptographicOperations.FixedTimeEquals(actualHash, expectedHash))
                 throw new PluginPackageException($"Artifact '{artifact.Path}' SHA-256 does not match the manifest.");
         }
@@ -118,7 +123,14 @@ public static class PluginPackageValidator
             throw new PluginPackageException($"Archive entry '{entry.FullName}' exceeds its read limit.");
         using var input = entry.Open();
         using var output = new MemoryStream((int)entry.Length);
-        input.CopyTo(output);
+        var buffer = new byte[64 * 1024];
+        int read;
+        while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+        {
+            if (output.Length + read > maximum || output.Length + read > entry.Length)
+                throw new PluginPackageException($"Archive entry '{entry.FullName}' expands beyond its declared size.");
+            output.Write(buffer, 0, read);
+        }
         if (output.Length != entry.Length)
             throw new PluginPackageException($"Archive entry '{entry.FullName}' has an inconsistent expanded length.");
         return output.ToArray();
