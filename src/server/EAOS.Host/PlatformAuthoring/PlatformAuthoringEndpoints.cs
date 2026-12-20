@@ -32,6 +32,8 @@ public static class PlatformAuthoringEndpoints
         group.MapGet("/plugins/{pluginId}/entities", ListPluginEntities);
         group.MapPut("/plugins/{pluginId}/entities", SavePluginEntity);
         group.MapDelete("/plugins/{pluginId}/entities/{entityId}", DeletePluginEntity);
+        group.MapGet("/plugins/{pluginId}/forms", ListPluginForms);
+        group.MapGet("/plugins/{pluginId}/lists", ListPluginLists);
         group.MapPut("/plugins/{pluginId}/forms", SavePluginForm);
         group.MapPut("/plugins/{pluginId}/lists", SavePluginListTable);
     }
@@ -96,6 +98,12 @@ public static class PlatformAuthoringEndpoints
 
     private static IResult DeletePluginEntity(HttpContext http, PlatformAuthoringService service, string pluginId, string entityId) =>
         Execute(http, () => Entities(http, service.DeletePluginEntity(pluginId, entityId), StatusCodes.Status204NoContent));
+
+    private static IResult ListPluginForms(HttpContext http, PlatformAuthoringService service, string pluginId) =>
+        Execute(http, () => Metadata(http, service.ListPluginForms(pluginId), StatusCodes.Status200OK));
+
+    private static IResult ListPluginLists(HttpContext http, PlatformAuthoringService service, string pluginId) =>
+        Execute(http, () => Metadata(http, service.ListPluginLists(pluginId), StatusCodes.Status200OK));
 
     private static IResult SavePluginForm(HttpContext http, PlatformAuthoringService service, string pluginId, SaveFormMetadataRequest? request) =>
         Execute(http, () => Metadata(http, service.SavePluginForm(pluginId, request ?? new SaveFormMetadataRequest()), StatusCodes.Status200OK));
