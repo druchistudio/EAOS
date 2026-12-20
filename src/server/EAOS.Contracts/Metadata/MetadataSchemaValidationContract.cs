@@ -282,6 +282,15 @@ public static class MetadataSchemaValidator
         List<MetadataDiagnostic> diagnostics)
     {
         var payloadCategory = definition.Category is MetadataCategory.Entity or MetadataCategory.Field or MetadataCategory.Relationship or MetadataCategory.Form or MetadataCategory.ListTable;
+        var matchingPayload = definition.Category switch
+        {
+            MetadataCategory.Entity => definition.Entity is not null && definition.Field is null && definition.Relationship is null && definition.Form is null && definition.ListTable is null,
+            MetadataCategory.Field => definition.Field is not null && definition.Entity is null && definition.Relationship is null && definition.Form is null && definition.ListTable is null,
+            MetadataCategory.Relationship => definition.Relationship is not null && definition.Entity is null && definition.Field is null && definition.Form is null && definition.ListTable is null,
+            MetadataCategory.Form => definition.Form is not null && definition.Entity is null && definition.Field is null && definition.Relationship is null && definition.ListTable is null,
+            MetadataCategory.ListTable => definition.ListTable is not null && definition.Entity is null && definition.Field is null && definition.Relationship is null && definition.Form is null,
+            _ => false
+        };
         if (!Enum.IsDefined(definition.Category))
             return;
         if (definition.Scope == MetadataScope.InstanceCustomization)
@@ -293,6 +302,8 @@ public static class MetadataSchemaValidator
 
         if (payloadCategory)
         {
+            if (!matchingPayload)
+                Add(diagnostics, MetadataDiagnosticCode.InvalidCategory, Scope(definition), "payload", "A metadata definition must carry exactly one payload matching its category.");
             if (!HasPayload(definition))
                 Add(diagnostics, MetadataDiagnosticCode.MissingMember, Scope(definition), "payload", "Entity, field, and relationship definitions require a payload.");
         }
