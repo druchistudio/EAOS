@@ -8,6 +8,7 @@ using EAOS.Host.PlatformFoundation;
 using EAOS.Infrastructure.AppConfiguration;
 using Microsoft.Data.SqlClient;
 using EAOS.Metadata;
+using EAOS.PluginRegistry;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.Extensions.Configuration;
 
@@ -41,6 +42,8 @@ builder.Services.AddSingleton(serviceProvider => new PlatformAuthoringService(
     serviceProvider.GetRequiredService<PluginCatalogueStore>(),
     metadataRepository));
 builder.Services.AddProblemDetails();
+builder.Services.AddSingleton<IPluginRegistryStore>(_ => new SqlPluginRegistryStore(SaaSManagementConnection.Resolve()));
+builder.Services.AddSingleton<PluginRegistryService>();
 var foundationDirectory = builder.Configuration["PlatformFoundation:Directory"];
 if (string.IsNullOrWhiteSpace(foundationDirectory))
     foundationDirectory = Path.Combine(builder.Environment.ContentRootPath, "data", "platform-foundation");
@@ -149,7 +152,8 @@ if (developmentOrigins.Length > 0 || studioOrigins.Length > 0)
                 && (context.Request.Path.StartsWithSegments("/api/v1/platform/authoring")
                     || context.Request.Path.StartsWithSegments("/api/v1/platform/catalogue")
                     || context.Request.Path.StartsWithSegments("/api/v1/platform/payments")
-                    || context.Request.Path.StartsWithSegments("/api/v1/platform/management"))
+                    || context.Request.Path.StartsWithSegments("/api/v1/platform/management")
+                    || context.Request.Path.StartsWithSegments("/api/v1/platform/registry"))
                 && !context.Response.HasStarted
                 && !context.Response.Headers.ContainsKey("Access-Control-Allow-Origin"))
                 await ApplyCors(context, studioCorsPolicy);
@@ -166,11 +170,12 @@ if (developmentOrigins.Length > 0 || studioOrigins.Length > 0)
         var catalogue = context.Request.Path.StartsWithSegments("/api/v1/platform/catalogue");
         var payments = context.Request.Path.StartsWithSegments("/api/v1/platform/payments");
         var management = context.Request.Path.StartsWithSegments("/api/v1/platform/management");
+        var registry = context.Request.Path.StartsWithSegments("/api/v1/platform/registry");
         var policyName = identity
             ? (identityOrigins.Length > 0 ? identityCorsPolicy : null)
             : onboarding || commerce || runtime || access || entitlements
             ? (developmentOrigins.Length > 0 ? onboardingCorsPolicy : null)
-            : authoring || catalogue || payments || management
+            : authoring || catalogue || payments || management || registry
                 ? (studioOrigins.Length > 0 ? studioCorsPolicy : null)
                 : (developmentOrigins.Length > 0 ? tenantCorsPolicy : null);
         if (policyName == null)
@@ -221,6 +226,7 @@ app.MapPlatformAccess(developmentOrigins.Length > 0 ? onboardingCorsPolicy : nul
 app.MapEntitlementCatalogue(developmentOrigins.Length > 0 ? onboardingCorsPolicy : null);
 app.MapPlatformPayments(studioOrigins.Length > 0 ? studioCorsPolicy : null);
 app.MapPlatformManagement(studioOrigins.Length > 0 ? studioCorsPolicy : null);
+app.MapPlatformPluginRegistry(studioOrigins.Length > 0 ? studioCorsPolicy : null);
 if (args.Contains("--seed-development-tenants"))
 {
     if (!app.Environment.IsDevelopment())
