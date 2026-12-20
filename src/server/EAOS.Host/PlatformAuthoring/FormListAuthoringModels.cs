@@ -77,6 +77,7 @@ public sealed class PluginMetadataOutcome
     public IReadOnlyList<AuthoringDiagnostic> Diagnostics { get; }
 
     public static PluginMetadataOutcome Saved(IReadOnlyList<MetadataDefinitionRecord> definitions) => new(AuthoringOutcomeKind.Saved, "", definitions, []);
+    public static PluginMetadataOutcome Opened(IReadOnlyList<MetadataDefinitionRecord> definitions) => new(AuthoringOutcomeKind.Opened, "", definitions, []);
     public static PluginMetadataOutcome NotFound(string code) => new(AuthoringOutcomeKind.NotFound, code, [], []);
     public static PluginMetadataOutcome Rejected(IReadOnlyList<AuthoringDiagnostic> diagnostics) => new(AuthoringOutcomeKind.Rejected, "AUTHORING_REJECTED", [], AuthoringOutcome.OrderDiagnostics(diagnostics));
 }
