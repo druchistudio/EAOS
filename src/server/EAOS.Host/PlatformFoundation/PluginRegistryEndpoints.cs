@@ -49,7 +49,7 @@ public static class PluginRegistryEndpoints
                 var release = registry.SubmitPackage(buffer.ToArray(), Actor(http));
                 return Results.Created($"/api/v1/platform/registry/releases/{release.ReleaseId:D}", new
                 {
-                    release.ReleaseId, release.PluginId, release.Version, release.PackageSha256, release.Status
+                    release.ReleaseId, release.PluginId, release.Version, release.PackageSha256, status = release.Status.ToString()
                 });
             }));
 
@@ -78,7 +78,7 @@ public static class PluginRegistryEndpoints
                 if (store.GetPublisher(publisherId) is null) throw new PluginRegistryException("Publisher was not found.");
                 return Results.Ok(new { items = store.GetKeys(publisherId).Select(key => new
                 {
-                    key.PublisherId, key.KeyId, key.Algorithm, key.AuthorizedPluginIds, key.Status, key.CreatedAt, key.NotBefore, key.ExpiresAt
+                    key.PublisherId, key.KeyId, key.Algorithm, key.AuthorizedPluginIds, status = key.Status.ToString(), key.CreatedAt, key.NotBefore, key.ExpiresAt
                 }) });
             }));
 
