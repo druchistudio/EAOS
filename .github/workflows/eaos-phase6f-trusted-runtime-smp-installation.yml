@@ -1,0 +1,62 @@
+name: EAOS Phase 6F Trusted Runtime and SMP Installation
+
+on:
+  push:
+    branches:
+      - feature/EAOS-PLUGIN-RUNTIME-SMP-PHASE6F
+  pull_request:
+    branches:
+      - feature/EAOS-CORE-METADATA-PHASE5
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eaos-phase6f-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  phase6f-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore solution
+        run: dotnet restore EAOS.sln
+
+      - name: Build solution
+        run: dotnet build EAOS.sln --no-restore --configuration Release
+
+      - name: Run package, registry and installation tests
+        run: |
+          dotnet test tests/server/EAOS.PluginPackaging.Tests/EAOS.PluginPackaging.Tests.csproj --no-build --no-restore --configuration Release
+          dotnet test tests/server/EAOS.PluginRegistry.Tests/EAOS.PluginRegistry.Tests.csproj --no-build --no-restore --configuration Release
+          dotnet test tests/server/EAOS.PluginInstallation.Tests/EAOS.PluginInstallation.Tests.csproj --no-build --no-restore --configuration Release
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install frontend workspace
+        run: pnpm install --frozen-lockfile
+
+      - name: Test SMP registry and installation consoles
+        run: pnpm --filter @eaos/druchi-studio exec vitest run src/management/plugin-registry-console.test.tsx src/management/plugin-installation-console.test.tsx
+
+      - name: Build DruChi Studio and SMP
+        run: pnpm --filter @eaos/druchi-studio build
