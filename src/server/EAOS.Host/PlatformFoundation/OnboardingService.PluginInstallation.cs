@@ -27,9 +27,16 @@ public sealed partial class OnboardingService
         return WithManager(actor, permission, state =>
         {
             var instance = FindInstance(state, instanceId);
-            return string.Equals(instance.ApplicationCode, applicationCode, StringComparison.Ordinal)
-                && instance.Status == "ready"
-                && instance.PluginIds.Contains(pluginId, StringComparer.Ordinal);
+            if (!string.Equals(instance.ApplicationCode, applicationCode, StringComparison.Ordinal)
+                || instance.Status != "ready"
+                || !instance.PluginIds.Contains(pluginId, StringComparer.Ordinal))
+                return false;
+            var plan = RequirePlan(instance.ApplicationCode, instance.PlanId, state);
+            var checkout = FindCheckout(state, instance.CheckoutId);
+            var composition = Resolve(plan, checkout.SelectedPluginIds, checkout.ApprovedDependencyIds);
+            return composition.Result.Status == ModuleResolutionStatus.Resolved
+                && !composition.Pending.Contains(pluginId, StringComparer.Ordinal)
+                && composition.Result.Modules.Any(item => item.Id.Value == pluginId && item.IsAuthorized);
         });
     }
 
@@ -64,6 +71,13 @@ public sealed partial class OnboardingService
                 ?? throw new OnboardingException(404, "plugin-not-found", "Plugin is not in the platform catalogue.");
             if (!_registry.TryGet(ModuleId.Parse(pluginId), ModuleVersion.Parse(plugin.Version), out _))
                 throw new OnboardingException(409, "trusted-provider-unavailable", "No trusted Host module provider is registered for this plugin.");
+            var plan = RequirePlan(instance.ApplicationCode, instance.PlanId, state);
+            var checkout = FindCheckout(state, instance.CheckoutId);
+            var composition = Resolve(plan, checkout.SelectedPluginIds, checkout.ApprovedDependencyIds);
+            if (composition.Result.Status != ModuleResolutionStatus.Resolved
+                || composition.Pending.Contains(pluginId, StringComparer.Ordinal)
+                || !composition.Result.Modules.Any(item => item.Id.Value == pluginId && item.IsAuthorized))
+                throw new OnboardingException(409, "plugin-not-authorized", "The plugin is not authorized in the current application composition.");
             PrepareDatabase(state, instance);
             AuditManagement(state, actor!.Trim(), "plugin-migrations-ensured", instance.Id,
                 $"Trusted Host migration pipeline verified plugin '{pluginId}'.");
