@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using EAOS.PluginPackaging;
+using NSec.Cryptography;
 
 namespace EAOS.PluginPackaging.Tests;
 
@@ -149,6 +150,24 @@ public sealed class PluginPackageRoundTripTests
         var resolver = new InMemoryPluginPublisherKeyResolver();
         resolver.Add("druchi", "key-1", PluginPackageSignatures.EcdsaP256Sha256, signer.ExportSubjectPublicKeyInfoPem());
         Assert.Throws<PluginPackageException>(() => PluginPackageValidator.Validate(tampered, resolver));
+    }
+
+    [Fact]
+    public void Ed25519_signature_round_trips_using_PKIX_PEM_keys()
+    {
+        var creation = new KeyCreationParameters
+        {
+            ExportPolicy = KeyExportPolicies.AllowPlaintextExport
+        };
+        using var key = Key.Create(SignatureAlgorithm.Ed25519, creation);
+        var privatePem = Encoding.UTF8.GetString(key.Export(KeyBlobFormat.PkixPrivateKeyText));
+        var publicPem = Encoding.UTF8.GetString(key.PublicKey.Export(KeyBlobFormat.PkixPublicKeyText));
+        var manifestBytes = Encoding.UTF8.GetBytes(Manifest());
+
+        var signature = PluginPackageSignatures.Sign(manifestBytes, "ed25519-key-1",
+            PluginPackageSignatures.Ed25519, privatePem);
+
+        Assert.True(PluginPackageSignatures.Verify(manifestBytes, signature, publicPem));
     }
 
     private static (string ManifestPath, string ArtifactRoot) CreateInput(string root)
