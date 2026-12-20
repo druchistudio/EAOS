@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.Data.SqlClient;
 using EAOS.PluginRegistry;
 
 namespace EAOS.Host.PlatformFoundation;
@@ -35,8 +37,9 @@ public static class PluginRegistryEndpoints
             {
                 if (http.Request.ContentLength is > MaximumPackageBytes)
                     throw new PluginRegistryException("Package exceeds the 256 MiB upload limit.");
-                if (http.Request.ContentLength is null)
-                    http.Request.EnableBuffering();
+                var bodyLimit = http.Features.Get<IHttpMaxRequestBodySizeFeature>();
+                if (bodyLimit is { IsReadOnly: false })
+                    bodyLimit.MaxRequestBodySize = MaximumPackageBytes;
                 await using var buffer = new MemoryStream();
                 var chunk = new byte[81920];
                 while (true)
@@ -135,6 +138,8 @@ public static class PluginRegistryEndpoints
         catch (OnboardingException ex) { return Error(http, ex.Status, ex.Code, ex.Message); }
         catch (PluginRegistryException ex) { return Error(http, 400, "plugin-registry-rejected", ex.Message); }
         catch (InvalidOperationException ex) { return Error(http, 409, "plugin-registry-conflict", ex.Message); }
+        catch (SqlException ex) when (ex.Number is 2601 or 2627) { return Error(http, 409, "plugin-registry-conflict", "A publisher key, package digest or plugin version already exists."); }
+        catch (SqlException ex) when (ex.Number is 2601 or 2627) { return Error(http, 409, "plugin-registry-conflict", "A publisher key, package digest or plugin version already exists."); }
     }
 
     private static async Task<IResult> ExecuteAsync(HttpContext http, Func<Task<IResult>> action)
