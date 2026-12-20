@@ -127,6 +127,7 @@ public sealed class FilePluginMetadataRepository : IPluginMetadataRepository
         var trustedPlugin = PluginId.Parse(pluginId);
         var trustedNamespace = PluginMetadataNamespace.Derive(trustedPlugin);
         var seen = new HashSet<string>(StringComparer.Ordinal);
+        var seenRelationships = new HashSet<string>(StringComparer.Ordinal);
         foreach (var definition in definitions)
         {
             if (definition is null)
@@ -164,6 +165,13 @@ public sealed class FilePluginMetadataRepository : IPluginMetadataRepository
             if (definition.Category == MetadataCategory.Entity &&
                 (!definition.Entity!.Id.IsAssigned || definition.Entity.OwningPlugin != trustedPlugin))
                 throw new InvalidDataException("Plugin entity metadata payload must belong to its trusted plugin owner.");
+            if (definition.Category == MetadataCategory.Relationship)
+            {
+                var relationship = definition.Relationship!;
+                if (!relationship.Id.IsAssigned || relationship.DeclarationId != definition.Id ||
+                    !seenRelationships.Add(relationship.Id.Value))
+                    throw new InvalidDataException("Plugin relationship metadata requires a unique relationship id matching its definition declaration.");
+            }
         }
 
         var entitiesByDefinition = definitions
