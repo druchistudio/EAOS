@@ -44,6 +44,21 @@ builder.Services.AddSingleton(serviceProvider => new PlatformAuthoringService(
 builder.Services.AddProblemDetails();
 builder.Services.AddSingleton<IPluginRegistryStore>(_ => new SqlPluginRegistryStore(SaaSManagementConnection.Resolve()));
 builder.Services.AddSingleton<PluginRegistryService>();
+var installationDirectory = builder.Configuration["PlatformInstallation:PackageDirectory"];
+if (string.IsNullOrWhiteSpace(installationDirectory))
+    installationDirectory = Path.Combine(builder.Environment.ContentRootPath, "data", "plugin-packages");
+installationDirectory = Path.GetFullPath(installationDirectory);
+var webRoot = Path.GetFullPath(builder.Environment.WebRootPath ?? Path.Combine(builder.Environment.ContentRootPath, "wwwroot"));
+var webRootPrefix = webRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+if (installationDirectory.Equals(webRoot, StringComparison.OrdinalIgnoreCase)
+    || installationDirectory.StartsWith(webRootPrefix, StringComparison.OrdinalIgnoreCase))
+    throw new InvalidOperationException("PlatformInstallation:PackageDirectory must be outside the web root.");
+builder.Services.AddSingleton<IPluginInstallationStore>(_ => new SqlPluginInstallationStore(SaaSManagementConnection.Resolve()));
+builder.Services.AddSingleton<IPluginInstallationArtifactStore>(_ => new FilePluginInstallationArtifactStore(installationDirectory));
+builder.Services.AddSingleton<OnboardingPluginInstallationBridge>();
+builder.Services.AddSingleton<IPluginApplicationCompositionReader>(sp => sp.GetRequiredService<OnboardingPluginInstallationBridge>());
+builder.Services.AddSingleton<IPluginRuntimeActivationGate>(sp => sp.GetRequiredService<OnboardingPluginInstallationBridge>());
+builder.Services.AddSingleton<PluginInstallationService>();
 var foundationDirectory = builder.Configuration["PlatformFoundation:Directory"];
 if (string.IsNullOrWhiteSpace(foundationDirectory))
     foundationDirectory = Path.Combine(builder.Environment.ContentRootPath, "data", "platform-foundation");
@@ -153,7 +168,8 @@ if (developmentOrigins.Length > 0 || studioOrigins.Length > 0)
                     || context.Request.Path.StartsWithSegments("/api/v1/platform/catalogue")
                     || context.Request.Path.StartsWithSegments("/api/v1/platform/payments")
                     || context.Request.Path.StartsWithSegments("/api/v1/platform/management")
-                    || context.Request.Path.StartsWithSegments("/api/v1/platform/registry"))
+                    || context.Request.Path.StartsWithSegments("/api/v1/platform/registry")
+                    || context.Request.Path.StartsWithSegments("/api/v1/platform/installation"))
                 && !context.Response.HasStarted
                 && !context.Response.Headers.ContainsKey("Access-Control-Allow-Origin"))
                 await ApplyCors(context, studioCorsPolicy);
@@ -171,11 +187,12 @@ if (developmentOrigins.Length > 0 || studioOrigins.Length > 0)
         var payments = context.Request.Path.StartsWithSegments("/api/v1/platform/payments");
         var management = context.Request.Path.StartsWithSegments("/api/v1/platform/management");
         var registry = context.Request.Path.StartsWithSegments("/api/v1/platform/registry");
+        var installation = context.Request.Path.StartsWithSegments("/api/v1/platform/installation");
         var policyName = identity
             ? (identityOrigins.Length > 0 ? identityCorsPolicy : null)
             : onboarding || commerce || runtime || access || entitlements
             ? (developmentOrigins.Length > 0 ? onboardingCorsPolicy : null)
-            : authoring || catalogue || payments || management || registry
+            : authoring || catalogue || payments || management || registry || installation
                 ? (studioOrigins.Length > 0 ? studioCorsPolicy : null)
                 : (developmentOrigins.Length > 0 ? tenantCorsPolicy : null);
         if (policyName == null)
@@ -227,6 +244,7 @@ app.MapEntitlementCatalogue(developmentOrigins.Length > 0 ? onboardingCorsPolicy
 app.MapPlatformPayments(studioOrigins.Length > 0 ? studioCorsPolicy : null);
 app.MapPlatformManagement(studioOrigins.Length > 0 ? studioCorsPolicy : null);
 app.MapPlatformPluginRegistry(studioOrigins.Length > 0 ? studioCorsPolicy : null);
+app.MapPlatformPluginInstallation(studioOrigins.Length > 0 ? studioCorsPolicy : null);
 if (args.Contains("--seed-development-tenants"))
 {
     if (!app.Environment.IsDevelopment())
