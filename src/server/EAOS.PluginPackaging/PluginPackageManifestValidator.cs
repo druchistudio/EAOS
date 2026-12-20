@@ -1,0 +1,132 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using EAOS.Contracts.Identity;
+using EAOS.Contracts.Plugins;
+
+namespace EAOS.PluginPackaging;
+
+public static class PluginPackageManifestValidator
+{
+    public const string SupportedPackageFormatVersion = "1.0";
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = false,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
+    };
+
+    public static PluginPackageManifestDocument ParseAndValidate(ReadOnlySpan<byte> json)
+    {
+        PluginPackageManifestDocument manifest;
+        try
+        {
+            manifest = JsonSerializer.Deserialize<PluginPackageManifestDocument>(json, JsonOptions)
+                ?? throw new PluginPackageException("Package manifest is empty.");
+        }
+        catch (JsonException ex)
+        {
+            throw new PluginPackageException("Package manifest JSON is invalid or contains unsupported properties.", ex);
+        }
+
+        Validate(manifest);
+        return manifest;
+    }
+
+    public static void Validate(PluginPackageManifestDocument manifest)
+    {
+        ArgumentNullException.ThrowIfNull(manifest);
+        try
+        {
+            if (manifest.PackageFormatVersion != SupportedPackageFormatVersion)
+                throw new PluginPackageException($"Unsupported package format version '{manifest.PackageFormatVersion}'.");
+            var plugin = manifest.Plugin ?? throw new PluginPackageException("Plugin identity is required.");
+            var identity = PluginIdentity.Create(
+                PluginId.Parse(plugin.Id),
+                PluginCode.Parse(plugin.Code),
+                plugin.Name,
+                plugin.Description,
+                PublisherId.Parse(plugin.PublisherId),
+                PluginVersion.Parse(plugin.Version),
+                (plugin.SupportedApplications ?? []).Select(x => new SupportedApplicationDeclaration(
+                    ApplicationId.Parse(x.ApplicationId),
+                    SemanticVersionRange.Parse(x.VersionRange))).ToArray(),
+                new EaosContractCompatibility(SemanticVersionRange.Parse(plugin.ContractCompatibility)),
+                new MetadataSchemaCompatibility(SemanticVersionRange.Parse(plugin.MetadataSchemaCompatibility)));
+
+            var dependencies = (manifest.Dependencies ?? []).Select(x =>
+                new PluginDependencyDeclaration(PluginId.Parse(x.PluginId), SemanticVersionRange.Parse(x.VersionRange))).ToArray();
+            var declared = (manifest.DeclaredCapabilities ?? []).Select(CapabilityId.Parse).ToArray();
+            var required = (manifest.RequiredCapabilities ?? []).Select(CapabilityId.Parse).ToArray();
+            var migrations = (manifest.DatabaseRequirements ?? []).Select(DatabaseMigrationVersion.Parse).ToArray();
+            var contractManifest = PluginManifest.Create(identity, dependencies, declared, required, migrations);
+            PluginManifestRules.EnsureDistinctDeclarations([contractManifest]);
+
+            if (manifest.Artifacts is null || manifest.Artifacts.Count == 0)
+                throw new PluginPackageException("At least one package artifact is required.");
+
+            var artifactIds = new HashSet<string>(StringComparer.Ordinal);
+            var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var artifact in manifest.Artifacts)
+            {
+                if (artifact is null)
+                    throw new PluginPackageException("Artifact descriptor cannot be null.");
+                if (!artifactIds.Add(artifact.Id))
+                    throw new PluginPackageException($"Duplicate artifact id '{artifact.Id}'.");
+                ValidateArchivePath(artifact.Path);
+                if (!paths.Add(artifact.Path))
+                    throw new PluginPackageException($"Duplicate or case-colliding artifact path '{artifact.Path}'.");
+                if (artifact.SizeBytes < 1)
+                    throw new PluginPackageException($"Artifact '{artifact.Id}' must have a positive size.");
+                if (artifact.Sha256.Length != 64 || artifact.Sha256.Any(c => !Uri.IsHexDigit(c)) || artifact.Sha256 != artifact.Sha256.ToLowerInvariant())
+                    throw new PluginPackageException($"Artifact '{artifact.Id}' has an invalid SHA-256 digest.");
+                if (!System.Text.RegularExpressions.Regex.IsMatch(artifact.MediaType, @"^[A-Za-z0-9!#$&^_.+-]+/[A-Za-z0-9!#$&^_.+-]+$", System.Text.RegularExpressions.RegexOptions.CultureInvariant))
+                    throw new PluginPackageException($"Artifact '{artifact.Id}' has an invalid media type.");
+                ValidateArtifactTarget(artifact);
+                if (artifact.EntryPoint is not null && (artifact.EntryPoint.Length is < 1 or > 256
+                    || !System.Text.RegularExpressions.Regex.IsMatch(artifact.EntryPoint, @"^[A-Za-z0-9._:+-]+$", System.Text.RegularExpressions.RegexOptions.CultureInvariant)))
+                    throw new PluginPackageException($"Artifact '{artifact.Id}' has an invalid entry point.");
+            }
+
+            foreach (var artifact in manifest.Artifacts.Where(x => x.EntryPoint is not null))
+            {
+                if (!artifactIds.Contains(artifact.Id))
+                    throw new PluginPackageException($"Entry point artifact '{artifact.Id}' is not declared.");
+            }
+        }
+        catch (PluginPackageException) { throw; }
+        catch (Exception ex) when (ex is ArgumentException or FormatException or NullReferenceException)
+        {
+            throw new PluginPackageException("Package manifest violates EAOS plugin identity, version, dependency, or compatibility contracts.", ex);
+        }
+    }
+
+    public static void ValidateArchivePath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || path.Length > 512 || path.Contains('\'))
+            throw new PluginPackageException("Artifact path must be a relative POSIX archive path.");
+        if (path.StartsWith('/') || path.Contains(':') || path.Any(char.IsControl))
+            throw new PluginPackageException($"Unsafe archive path '{path}'.");
+        var segments = path.Split('/');
+        if (segments.Any(s => s.Length == 0 || s is "." or ".."))
+            throw new PluginPackageException($"Unsafe archive path '{path}'.");
+        if (!path.StartsWith("artifacts/", StringComparison.Ordinal))
+            throw new PluginPackageException("Artifact paths must be under artifacts/.");
+        if (!System.Text.RegularExpressions.Regex.IsMatch(path, @"^artifacts/(server|client|metadata|migrations|resources)/[A-Za-z0-9._/-]+$", System.Text.RegularExpressions.RegexOptions.CultureInvariant))
+            throw new PluginPackageException($"Artifact path '{path}' is outside the package path policy.");
+    }
+
+    private static void ValidateArtifactTarget(PluginPackageArtifactDocument artifact)
+    {
+        var valid = artifact.Kind switch
+        {
+            "server-assembly" => artifact.Target == "server" && artifact.Path.StartsWith("artifacts/server/", StringComparison.Ordinal),
+            "client-module" => artifact.Target is "web" or "desktop" or "mobile" && artifact.Path.StartsWith("artifacts/client/", StringComparison.Ordinal),
+            "metadata-document" => artifact.Target == "metadata" && artifact.Path.StartsWith("artifacts/metadata/", StringComparison.Ordinal),
+            "database-migration" => artifact.Target == "migration" && artifact.Path.StartsWith("artifacts/migrations/", StringComparison.Ordinal),
+            "resource" => artifact.Target == "resource" && artifact.Path.StartsWith("artifacts/resources/", StringComparison.Ordinal),
+            _ => false
+        };
+        if (!valid)
+            throw new PluginPackageException($"Artifact '{artifact.Id}' has an unsupported kind, target, or path combination.");
+    }
+}
