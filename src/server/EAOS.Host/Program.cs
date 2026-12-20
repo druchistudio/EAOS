@@ -5,6 +5,8 @@ using EAOS.Contracts.ApplicationContext;
 using EAOS.Host.ApplicationContext;
 using EAOS.Host.PlatformAuthoring;
 using EAOS.Host.PlatformFoundation;
+using EAOS.Infrastructure.AppConfiguration;
+using Microsoft.Data.SqlClient;
 using EAOS.Metadata;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.Extensions.Configuration;
@@ -32,7 +34,7 @@ if (string.IsNullOrWhiteSpace(authoringDirectory))
     authoringDirectory = Path.Combine(builder.Environment.ContentRootPath, "data", "platform-authoring");
 builder.Services.AddSingleton(new AuthoringDraftStore(authoringDirectory));
 builder.Services.AddSingleton(new PluginCatalogueStore(Path.Combine(authoringDirectory, "plugins")));
-var metadataRepository = new FilePluginMetadataRepository(Path.Combine(authoringDirectory, "metadata-definitions"));
+var metadataRepository = new SqlPluginMetadataRepository(() => new SqlConnection(SaaSManagementConnection.Resolve()), Path.Combine(authoringDirectory, "metadata-definitions"));
 builder.Services.AddSingleton<IPluginMetadataRepository>(metadataRepository);
 builder.Services.AddSingleton(serviceProvider => new PlatformAuthoringService(
     serviceProvider.GetRequiredService<AuthoringDraftStore>(),
