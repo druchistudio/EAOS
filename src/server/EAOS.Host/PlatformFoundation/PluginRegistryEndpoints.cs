@@ -147,6 +147,7 @@ public static class PluginRegistryEndpoints
         catch (PluginRegistryException ex) { return Error(http, 400, "plugin-registry-rejected", ex.Message); }
         catch (InvalidOperationException ex) { return Error(http, 409, "plugin-registry-conflict", ex.Message); }
         catch (SqlException ex) when (ex.Number is 2601 or 2627) { return Error(http, 409, "plugin-registry-conflict", "A publisher key, package digest or plugin version already exists."); }
+        catch (SqlException) { return Error(http, 503, "plugin-registry-storage-unavailable", "Plugin Registry storage is unavailable. Verify that the registry schema is deployed to the configured SaaS Management database."); }
     }
 
     private static async Task<IResult> ExecuteAsync(HttpContext http, Func<Task<IResult>> action)
@@ -160,6 +161,7 @@ public static class PluginRegistryEndpoints
         catch (PluginRegistryException ex) { return Error(http, 400, "plugin-registry-rejected", ex.Message); }
         catch (InvalidOperationException ex) { return Error(http, 409, "plugin-registry-conflict", ex.Message); }
         catch (SqlException ex) when (ex.Number is 2601 or 2627) { return Error(http, 409, "plugin-registry-conflict", "A publisher key, package digest or plugin version already exists."); }
+        catch (SqlException) { return Error(http, 503, "plugin-registry-storage-unavailable", "Plugin Registry storage is unavailable. Verify that the registry schema is deployed to the configured SaaS Management database."); }
     }
 
     private static IResult Error(HttpContext http, int status, string code, string detail)
