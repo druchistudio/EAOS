@@ -6,6 +6,7 @@ export const studioPaths = {
   Applications: "/applications",
   Plugins: "/plugins",
   "Plugin Registry": "/plugin-registry",
+  "Plugin Installation": "/plugin-installation",
   Models: "/models",
   /** Legacy address. Authoring is on Models. The page shows a compatibility notice and does not rewrite stored metadata. */
   Metadata: "/metadata",
