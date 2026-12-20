@@ -759,7 +759,10 @@ internal static class CatalogueDatabase
         var storedById = stored.Entities.ToDictionary(entity => entity.Id, StringComparer.Ordinal);
         foreach (var entity in desired.Entities)
         {
-            var storedFields = storedById[entity.Id].Fields.Select(field => field.Id).ToHashSet(StringComparer.Ordinal);
+            var storedEntity = storedById[entity.Id];
+            if (!string.Equals(storedEntity.MetadataEntityId, entity.MetadataEntityId, StringComparison.Ordinal))
+                return false;
+            var storedFields = storedEntity.Fields.Select(field => field.Id).ToHashSet(StringComparer.Ordinal);
             if (entity.Fields.Any(field => !storedFields.Contains(field.Id)))
                 return false;
         }
