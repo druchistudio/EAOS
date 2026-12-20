@@ -2,6 +2,7 @@ using ApplicationId = EAOS.Contracts.Identity.ApplicationId;
 using EAOS.Contracts.Identity;
 using EAOS.Contracts.Modules;
 using EAOS.ModulePlatform.Lifecycle;
+using EAOS.Metadata;
 using EAOS.ModulePlatform.Registration;
 using EAOS.ModulePlatform.Resolution;
 using EAOS.PluginPlatform.Contributions;
@@ -36,11 +37,12 @@ public sealed partial class OnboardingService
     private readonly bool _auditEnabled;
     internal int ProvisionFailuresRemaining { get; set; }
 
-    public OnboardingService(string directory, TenantDatabaseOptions? databases = null, PaymentVerificationOptions? payments = null, AuthorizationOptions? authorization = null, IdentityProviderOptions? identity = null, IReadOnlyCollection<string>? trustedProxies = null, bool auditEnabled = true)
+    public OnboardingService(string directory, TenantDatabaseOptions? databases = null, PaymentVerificationOptions? payments = null, AuthorizationOptions? authorization = null, IdentityProviderOptions? identity = null, IReadOnlyCollection<string>? trustedProxies = null, bool auditEnabled = true, IPluginMetadataRepository? metadataRepository = null)
     {
         _auditEnabled = auditEnabled;
         _store = new OnboardingStore(directory);
         HostPluginRegistration.RegisterContributions();
+        CatalogueDatabase.ConfigureMetadataRepository(metadataRepository);
         CatalogueDatabase.EnsureLoaded();
         _registry = PlatformCatalogue.CreateRegistry();
         _lifecycle = new ModuleLifecycle(_registry);

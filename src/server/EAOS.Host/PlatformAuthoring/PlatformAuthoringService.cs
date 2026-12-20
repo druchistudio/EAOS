@@ -23,19 +23,37 @@ public sealed partial class PlatformAuthoringService
     private readonly Func<DateTimeOffset> _clock;
 
     public PlatformAuthoringService(AuthoringDraftStore store, PluginCatalogueStore catalogue)
-        : this(store, catalogue, static () => DateTimeOffset.UtcNow)
+        : this(store, catalogue, CreateMetadataRepository(catalogue), static () => DateTimeOffset.UtcNow)
     {
     }
 
     public PlatformAuthoringService(AuthoringDraftStore store, PluginCatalogueStore catalogue, Func<DateTimeOffset> clock)
+        : this(store, catalogue, CreateMetadataRepository(catalogue), clock)
     {
+    }
+
+    public PlatformAuthoringService(AuthoringDraftStore store, PluginCatalogueStore catalogue, IPluginMetadataRepository metadata)
+        : this(store, catalogue, metadata, static () => DateTimeOffset.UtcNow)
+    {
+    }
+
+    public PlatformAuthoringService(AuthoringDraftStore store, PluginCatalogueStore catalogue, IPluginMetadataRepository metadata, Func<DateTimeOffset> clock)
+    {
+        ArgumentNullException.ThrowIfNull(metadata);
         _store = store;
         _catalogue = catalogue;
         var authoringDirectory = Directory.GetParent(catalogue.DirectoryPath)?.FullName
             ?? throw new ArgumentException("Plugin catalogue directory must live under the authoring directory.", nameof(catalogue));
         _legacyEntities = new PluginEntityStore(Path.Combine(authoringDirectory, "plugin-entities"));
-        _metadata = new FilePluginMetadataRepository(Path.Combine(authoringDirectory, "metadata-definitions"));
+        _metadata = metadata;
         _clock = clock;
+    }
+
+    private static IPluginMetadataRepository CreateMetadataRepository(PluginCatalogueStore catalogue)
+    {
+        var authoringDirectory = Directory.GetParent(catalogue.DirectoryPath)?.FullName
+            ?? throw new ArgumentException("Plugin catalogue directory must live under the authoring directory.", nameof(catalogue));
+        return new FilePluginMetadataRepository(Path.Combine(authoringDirectory, "metadata-definitions"));
     }
 
     public IReadOnlyList<AuthoringDraftDocument> List() => _store.List().Select(item => Present(Materialize(item))).ToArray();

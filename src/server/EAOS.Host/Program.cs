@@ -5,6 +5,7 @@ using EAOS.Contracts.ApplicationContext;
 using EAOS.Host.ApplicationContext;
 using EAOS.Host.PlatformAuthoring;
 using EAOS.Host.PlatformFoundation;
+using EAOS.Metadata;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.Extensions.Configuration;
 
@@ -31,9 +32,12 @@ if (string.IsNullOrWhiteSpace(authoringDirectory))
     authoringDirectory = Path.Combine(builder.Environment.ContentRootPath, "data", "platform-authoring");
 builder.Services.AddSingleton(new AuthoringDraftStore(authoringDirectory));
 builder.Services.AddSingleton(new PluginCatalogueStore(Path.Combine(authoringDirectory, "plugins")));
+var metadataRepository = new FilePluginMetadataRepository(Path.Combine(authoringDirectory, "metadata-definitions"));
+builder.Services.AddSingleton<IPluginMetadataRepository>(metadataRepository);
 builder.Services.AddSingleton(serviceProvider => new PlatformAuthoringService(
     serviceProvider.GetRequiredService<AuthoringDraftStore>(),
-    serviceProvider.GetRequiredService<PluginCatalogueStore>()));
+    serviceProvider.GetRequiredService<PluginCatalogueStore>(),
+    metadataRepository));
 builder.Services.AddProblemDetails();
 var foundationDirectory = builder.Configuration["PlatformFoundation:Directory"];
 if (string.IsNullOrWhiteSpace(foundationDirectory))
@@ -63,7 +67,8 @@ builder.Services.AddSingleton(new OnboardingService(
     new AuthorizationOptions { DevelopmentIdentity = builder.Environment.IsDevelopment(), AllowDevelopmentSigningKey = builder.Environment.IsDevelopment() },
     identity,
     trustedProxies,
-    builder.Configuration.GetValue("PlatformFoundation:AuditEnabled", false)));
+    builder.Configuration.GetValue("PlatformFoundation:AuditEnabled", false),
+    metadataRepository));
 const string tenantCorsPolicy = "TenantApplicationDevelopment";
 const string studioCorsPolicy = "StudioAuthoringDevelopment";
 const string onboardingCorsPolicy = "TenantOnboardingDevelopment";
