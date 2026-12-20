@@ -95,22 +95,48 @@ public sealed class PluginInstallationService(
             throw new PluginInstallationException("runtime-provider-unavailable",
                 "No explicitly registered trusted runtime provider matches this plugin and version. Package assemblies are never loaded dynamically.");
 
-        await runtime.ApplyTenantMigrationsAsync(record.ApplicationInstanceId, record.PluginId, record.PluginVersion, Require(actor, nameof(actor), 128), cancellationToken);
-        return installations.Transition(installationId, PluginInstallationStatus.Staged, PluginInstallationStatus.Installed,
-            Require(actor, nameof(actor), 128), "Tenant migrations completed using the explicitly registered runtime provider.");
+        try
+        {
+            await runtime.ApplyTenantMigrationsAsync(record.ApplicationInstanceId, record.PluginId, record.PluginVersion,
+                Require(actor, nameof(actor), 128), cancellationToken);
+            return installations.Transition(installationId, PluginInstallationStatus.Staged, PluginInstallationStatus.Installed,
+                Require(actor, nameof(actor), 128), "Tenant migrations completed using the explicitly registered runtime provider.");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            installations.Transition(installationId, PluginInstallationStatus.Staged, PluginInstallationStatus.Failed,
+                Require(actor, nameof(actor), 128), "Trusted tenant migration operation failed.",
+                ex is PluginInstallationException pie ? pie.Code : "tenant-migration-failed",
+                ex.Message.Length > 1000 ? ex.Message[..1000] : ex.Message);
+            throw;
+        }
     }
 
     public async Task<PluginInstallationRecord> ActivateAsync(Guid installationId, string actor,
         CancellationToken cancellationToken = default)
     {
         var record = GetRequired(installationId);
-        if (record.Status != PluginInstallationStatus.Installed)
-            throw new PluginInstallationException("invalid-installation-state", "Only an Installed plugin can be activated.");
+        if (record.Status is not (PluginInstallationStatus.Installed or PluginInstallationStatus.Deactivated))
+            throw new PluginInstallationException("invalid-installation-state", "Only an Installed or Deactivated plugin can be activated.");
         if (!runtime.CanActivate(record.PluginId, record.PluginVersion))
             throw new PluginInstallationException("runtime-provider-unavailable", "The trusted runtime provider is not registered.");
-        await runtime.ActivateAsync(record.ApplicationInstanceId, record.PluginId, record.PluginVersion, Require(actor, nameof(actor), 128), cancellationToken);
-        return installations.Transition(installationId, PluginInstallationStatus.Installed, PluginInstallationStatus.Active,
-            Require(actor, nameof(actor), 128), "Trusted runtime provider activated the installed plugin.");
+        var expected = record.Status;
+        try
+        {
+            await runtime.ActivateAsync(record.ApplicationInstanceId, record.PluginId, record.PluginVersion,
+                Require(actor, nameof(actor), 128), cancellationToken);
+            return installations.Transition(installationId, expected, PluginInstallationStatus.Active,
+                Require(actor, nameof(actor), 128), "Trusted runtime provider activated the installed plugin.");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            if (expected == PluginInstallationStatus.Installed)
+                installations.Transition(installationId, expected, PluginInstallationStatus.Failed,
+                    Require(actor, nameof(actor), 128), "Trusted runtime activation failed.",
+                    ex is PluginInstallationException pie ? pie.Code : "runtime-activation-failed",
+                    ex.Message.Length > 1000 ? ex.Message[..1000] : ex.Message);
+            throw;
+        }
     }
 
     public async Task<PluginInstallationRecord> DeactivateAsync(Guid installationId, string actor,
