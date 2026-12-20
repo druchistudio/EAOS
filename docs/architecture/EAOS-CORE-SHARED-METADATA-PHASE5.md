@@ -1,6 +1,6 @@
 # EAOS Core & Shared Metadata Architecture — Phase 5
 
-Status: implementation branch ready for owner verification after the listed checks.
+Status: Phase 5 implementation ready for owner verification. Build and database-independent CI tests pass.
 
 ## Architectural objective
 
@@ -32,7 +32,9 @@ Existing files under `PlatformAuthoring:Directory/metadata-definitions` are impo
 All route identities are trusted by the server; browser-supplied owner/namespace claims are not accepted as authority.
 
 - `PUT /api/v1/platform/authoring/plugins/{pluginId}/entities`
+- `GET /api/v1/platform/authoring/plugins/{pluginId}/forms`
 - `PUT /api/v1/platform/authoring/plugins/{pluginId}/forms`
+- `GET /api/v1/platform/authoring/plugins/{pluginId}/lists`
 - `PUT /api/v1/platform/authoring/plugins/{pluginId}/lists`
 - `GET /api/v1/platform/authoring/plugins/{pluginId}/entities`
 - `DELETE /api/v1/platform/authoring/plugins/{pluginId}/entities/{entityId}`
@@ -66,11 +68,14 @@ The branch workflow runs:
 
 1. `dotnet restore EAOS.sln`
 2. `dotnet build EAOS.sln --no-restore --configuration Release`
-3. Contracts tests
-4. AppConfiguration unit tests
+3. Contracts tests: 291 passed
+4. AppConfiguration unit tests: 178 passed
+5. Targeted Host tests: 17 passed, covering Form/List authoring, canonical metadata projection, repository validation, and contribution registration.
 
-The SQL-backed Host and SaaS Management integration suites require the configured SQL Server Express 2019 instance (`SQLEXPRESS2019`). They are not run by the Linux GitHub workflow; run them from the configured Windows development environment.
+The SQL-backed Host and SaaS Management integration suites require the configured SQL Server Express 2019 instance (`SQLEXPRESS2019`). They are not run by the Linux GitHub workflow; run them from the configured Windows development environment before merging. The workflow's Host test bootstrap skip is enabled only for the explicitly filtered database-independent test classes; the default Host test behavior remains unchanged.
 
-## Scope not claimed as complete
+## Explicitly deferred beyond Phase 5
 
-This phase does not claim to implement third-party package download/loading, plugin installation/activation/upgrade/uninstall orchestration, or payload semantics for the remaining metadata categories. Those require separate explicit contracts and lifecycle design. GST remains preserved and registered as the first-party plugin.
+- Third-party package download/loading and plugin installation, activation, upgrade, and uninstall orchestration remain separate plugin-lifecycle work.
+- Lookup, Validation, Calculation, Action, Permission, Entitlement, Report, CustomFunction, Workflow, Projection, and Detail remain closed metadata categories without executable category-specific payloads. Their contracts must be designed and validated before runtime execution; Phase 5 does not guess their semantics.
+- GST remains preserved and registered as the first-party plugin.
