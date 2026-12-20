@@ -21,6 +21,14 @@
     <ProjectReference Include="..\..\EAOS.Plugins\GST\EAOS.Plugins.GST.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="..\..\..\database\registry\PluginRegistry.sql"
+                      LogicalName="EAOS.Host.Migrations.PluginRegistry.sql" />
+    <EmbeddedResource Include="..\..\..\database\installation\PluginInstallation.sql"
+                      LogicalName="EAOS.Host.Migrations.PluginInstallation.sql" />
+    <EmbeddedResource Include="..\..\..\database\installation\PluginVersionManagement.sql"
+                      LogicalName="EAOS.Host.Migrations.PluginVersionManagement.sql" />
+  </ItemGroup>
+  <ItemGroup>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
       <_Parameter1>EAOS.Host.Tests</_Parameter1>
     </AssemblyAttribute>
