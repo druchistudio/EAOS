@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eaos.dru-chi.com/schemas/plugin-package-signature-1.0.schema.json",
+  "title": "EAOS Plugin Package Signature Envelope",
+  "description": "Detached publisher signature over the exact UTF-8 bytes of plugin.manifest.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "formatVersion",
+    "algorithm",
+    "keyId",
+    "signedManifestSha256",
+    "signature"
+  ],
+  "properties": {
+    "formatVersion": {
+      "const": "1.0"
+    },
+    "algorithm": {
+      "enum": [
+        "Ed25519",
+        "ECDSA-P256-SHA256",
+        "RSA-PSS-SHA256"
+      ]
+    },
+    "keyId": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "signedManifestSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "signature": {
+      "type": "string",
+      "minLength": 16,
+      "contentEncoding": "base64"
+    }
+  }
+}
