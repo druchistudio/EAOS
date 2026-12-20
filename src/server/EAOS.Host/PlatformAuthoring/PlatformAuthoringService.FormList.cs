@@ -25,7 +25,7 @@ public sealed partial class PlatformAuthoringService
         var owner = ResolveMetadataOwner(pluginId);
         if (owner is null)
             return PluginMetadataOutcome.NotFound("PLUGIN_NOT_FOUND");
-        var current = ListPluginDefinitions(owner.PluginId).ToList();
+        var current = ListPluginDefinitions(owner.Value.PluginId).ToList();
         var entity = current.SingleOrDefault(item => item.Category == MetadataCategory.Entity && item.Entity?.Id == entityId.Value);
         if (entity?.Entity is null)
             return PluginMetadataOutcome.NotFound("ENTITY_NOT_FOUND");
@@ -60,7 +60,7 @@ public sealed partial class PlatformAuthoringService
             Owner = entity.Owner,
             Scope = MetadataScope.PluginBase,
             Namespace = entity.Namespace,
-            OwningPlugin = owner.Plugin,
+            OwningPlugin = owner.Value.Plugin,
             SchemaVersion = schema.Value,
             DefinitionVersion = version.Value,
             Category = MetadataCategory.Form,
@@ -70,7 +70,7 @@ public sealed partial class PlatformAuthoringService
                 Sections = sections
             }
         };
-        return ValidateAndSaveLayout(owner, current, record, entity);
+        return ValidateAndSaveLayout(owner.Value, current, record, entity);
     }
 
     public PluginMetadataOutcome SavePluginListTable(string? pluginId, SaveListTableMetadataRequest request)
@@ -89,7 +89,7 @@ public sealed partial class PlatformAuthoringService
         var owner = ResolveMetadataOwner(pluginId);
         if (owner is null)
             return PluginMetadataOutcome.NotFound("PLUGIN_NOT_FOUND");
-        var current = ListPluginDefinitions(owner.PluginId).ToList();
+        var current = ListPluginDefinitions(owner.Value.PluginId).ToList();
         var entity = current.SingleOrDefault(item => item.Category == MetadataCategory.Entity && item.Entity?.Id == entityId.Value);
         if (entity?.Entity is null)
             return PluginMetadataOutcome.NotFound("ENTITY_NOT_FOUND");
@@ -119,7 +119,7 @@ public sealed partial class PlatformAuthoringService
             Owner = entity.Owner,
             Scope = MetadataScope.PluginBase,
             Namespace = entity.Namespace,
-            OwningPlugin = owner.Plugin,
+            OwningPlugin = owner.Value.Plugin,
             SchemaVersion = schema.Value,
             DefinitionVersion = version.Value,
             Category = MetadataCategory.ListTable,
@@ -240,7 +240,7 @@ public sealed partial class PlatformAuthoringService
             return PluginMetadataOutcome.Rejected([Diagnostic("InvalidCombination", "metadata", "definitionId", "The definition id is already used by another metadata category.")]);
         current.RemoveAll(item => item.Category == record.Category && item.Id == record.Id);
         current.Add(record);
-        var plugin = FindPlugin(owner.PluginId)!;
+        var plugin = FindPlugin(owner.Value.PluginId)!;
         try
         {
             new FirstPartyPluginRegistry().Register(BuildManifest(plugin));
@@ -248,8 +248,8 @@ public sealed partial class PlatformAuthoringService
             var set = new MetadataDefinitionSet
             {
                 Scope = MetadataScope.PluginBase,
-                PluginSetOwner = owner.Plugin,
-                DeclaredNamespaces = [PluginMetadataNamespace.Derive(owner.Plugin), entity.Namespace],
+                PluginSetOwner = owner.Value.Plugin,
+                DeclaredNamespaces = [PluginMetadataNamespace.Derive(owner.Value.Plugin), entity.Namespace],
                 Definitions = current,
                 PluginSchemaCompatibility = compatibility
             };
@@ -258,7 +258,7 @@ public sealed partial class PlatformAuthoringService
                 return PluginMetadataOutcome.Rejected(validation.Diagnostics.Select(item =>
                     new AuthoringDiagnostic(item.Code.ToString(), item.ScopeIdentity, item.Path, item.Message)).ToArray());
             var normalized = validation.NormalizedSet.Definitions.ToArray();
-            _metadata.Save(owner.PluginId, normalized);
+            _metadata.Save(owner.Value.PluginId, normalized);
             return PluginMetadataOutcome.Saved(normalized);
         }
         catch (ArgumentException exception)
