@@ -9,6 +9,28 @@ namespace EAOS.Host.PlatformAuthoring;
 
 public sealed partial class PlatformAuthoringService
 {
+    public PluginMetadataOutcome ListPluginForms(string? pluginId)
+    {
+        var owner = ResolveMetadataOwner(pluginId);
+        if (owner is null)
+            return PluginMetadataOutcome.NotFound("PLUGIN_NOT_FOUND");
+        var definitions = ListPluginDefinitions(owner.Value.PluginId)
+            .Where(item => item.Category == MetadataCategory.Form)
+            .ToArray();
+        return PluginMetadataOutcome.Opened(definitions);
+    }
+
+    public PluginMetadataOutcome ListPluginLists(string? pluginId)
+    {
+        var owner = ResolveMetadataOwner(pluginId);
+        if (owner is null)
+            return PluginMetadataOutcome.NotFound("PLUGIN_NOT_FOUND");
+        var definitions = ListPluginDefinitions(owner.Value.PluginId)
+            .Where(item => item.Category == MetadataCategory.ListTable)
+            .ToArray();
+        return PluginMetadataOutcome.Opened(definitions);
+    }
+
     public PluginMetadataOutcome SavePluginForm(string? pluginId, SaveFormMetadataRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
