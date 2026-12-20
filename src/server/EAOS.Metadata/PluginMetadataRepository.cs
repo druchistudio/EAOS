@@ -172,7 +172,8 @@ public sealed class FilePluginMetadataRepository : IPluginMetadataRepository
     {
         public override bool CanConvert(Type typeToConvert)
         {
-            if (!typeToConvert.IsValueType || typeToConvert.IsEnum)
+            if (!typeToConvert.IsValueType || typeToConvert.IsEnum ||
+                typeToConvert.Namespace?.StartsWith("EAOS.Contracts.", StringComparison.Ordinal) != true)
                 return false;
             return typeToConvert.GetMethod(
                 "Parse",

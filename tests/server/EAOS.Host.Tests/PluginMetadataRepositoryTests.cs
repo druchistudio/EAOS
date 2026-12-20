@@ -26,6 +26,16 @@ public sealed class PluginMetadataRepositoryTests : IDisposable
     }
 
     [Fact]
+    public void Empty_canonical_document_is_still_authoritative_after_the_last_definition_is_deleted()
+    {
+        var repository = new FilePluginMetadataRepository(_directory);
+        repository.Save("catalogue", []);
+
+        Assert.True(repository.Exists("catalogue"));
+        Assert.Empty(repository.List("catalogue"));
+    }
+
+    [Fact]
     public void Repository_rejects_a_definition_owned_by_another_plugin()
     {
         var repository = new FilePluginMetadataRepository(_directory);
