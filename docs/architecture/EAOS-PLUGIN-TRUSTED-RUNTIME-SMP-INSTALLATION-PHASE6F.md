@@ -26,7 +26,8 @@ A plugin is eligible for runtime operations only when all of the following are t
 2. The existing Host `ModuleRegistry` contains the matching module manifest.
 3. The existing `PluginContributionRegistry` contains a runtime contribution source for the plugin.
 4. The target application instance's Application Plugin Setup already selects the plugin.
-5. The registry release, publisher and signing key remain valid at staging time.
+5. The resolved application composition authorizes the plugin before tenant migrations are applied.
+6. The registry release, publisher and signing key are revalidated before both installation and activation.
 6. The signed package identity and digests match the immutable registry release.
 7. The package declares support for the target application.
 8. Every package dependency is selected in the target instance and its declared semantic-version range matches the Host-registered dependency version.
@@ -109,6 +110,7 @@ The Phase 6E `database/installation/PluginInstallation.sql` schema still require
 
 ## 7. Recovery and lifecycle behavior
 
+- Registry release status, publisher status and signing-key validity are rechecked before install and activation; a subsequently deprecated/revoked release or suspended publisher cannot progress.
 - Failed install attempts are recorded as `Failed` with a stable failure code and bounded detail.
 - A failed installation can be retried only with the same immutable package digest.
 - Activation is idempotent through the existing ModuleLifecycle. A failed activation from Installed is recorded as Failed.
@@ -152,7 +154,7 @@ Owner-side SQL Server validation and browser verification against deployed regis
 - [x] SMP-only Plugin Installation workspace.
 - [x] Private package directory configuration with web-root guard.
 - [x] Failure recording and same-digest retry.
-- [ ] CI validation passed.
+- [ ] Final CI validation passed.
 - [ ] Owner-side schema deployment and browser verification.
 
 ## 11. Next phase
