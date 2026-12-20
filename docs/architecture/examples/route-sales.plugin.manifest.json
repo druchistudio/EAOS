@@ -22,7 +22,7 @@
   ],
   "requiredCapabilities": [],
   "databaseRequirements": [
-    "route-sales.001"
+    "20261220000000_RouteSalesInitial"
   ],
   "artifacts": [
     {
