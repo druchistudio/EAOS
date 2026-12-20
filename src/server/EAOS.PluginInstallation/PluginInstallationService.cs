@@ -36,7 +36,7 @@ public sealed class PluginInstallationService(
             || (key.ExpiresAt is not null && now >= key.ExpiresAt))
             throw new PluginInstallationException("publisher-key-not-trusted", "The release signing key is no longer trusted for this plugin.");
 
-        if (!await composition.IsPluginSelectedAsync(applicationInstanceId, applicationCode, release.PluginId, cancellationToken))
+        if (!await composition.IsPluginSelectedAsync(applicationInstanceId, applicationCode, release.PluginId, actor, cancellationToken))
             throw new PluginInstallationException("plugin-not-in-composition", "Plugin is not selected in this application instance's explicit Plugin Setup.");
 
         var existing = installations.Find(applicationInstanceId, release.PluginId);
@@ -65,7 +65,7 @@ public sealed class PluginInstallationService(
 
             foreach (var dependency in validated.Manifest.Dependencies)
             {
-                if (!await composition.IsDependencySatisfiedAsync(applicationInstanceId, dependency.PluginId, dependency.VersionRange, cancellationToken))
+                if (!await composition.IsDependencySatisfiedAsync(applicationInstanceId, dependency.PluginId, dependency.VersionRange, actor, cancellationToken))
                     throw new PluginInstallationException("dependency-unsatisfied", $"Required plugin dependency '{dependency.PluginId}' ({dependency.VersionRange}) is not satisfied in the application instance.");
             }
 
@@ -95,7 +95,7 @@ public sealed class PluginInstallationService(
             throw new PluginInstallationException("runtime-provider-unavailable",
                 "No explicitly registered trusted runtime provider matches this plugin and version. Package assemblies are never loaded dynamically.");
 
-        await runtime.ApplyTenantMigrationsAsync(record.ApplicationInstanceId, record.PluginId, record.PluginVersion, cancellationToken);
+        await runtime.ApplyTenantMigrationsAsync(record.ApplicationInstanceId, record.PluginId, record.PluginVersion, Require(actor, nameof(actor), 128), cancellationToken);
         return installations.Transition(installationId, PluginInstallationStatus.Staged, PluginInstallationStatus.Installed,
             Require(actor, nameof(actor), 128), "Tenant migrations completed using the explicitly registered runtime provider.");
     }
@@ -108,7 +108,7 @@ public sealed class PluginInstallationService(
             throw new PluginInstallationException("invalid-installation-state", "Only an Installed plugin can be activated.");
         if (!runtime.CanActivate(record.PluginId, record.PluginVersion))
             throw new PluginInstallationException("runtime-provider-unavailable", "The trusted runtime provider is not registered.");
-        await runtime.ActivateAsync(record.ApplicationInstanceId, record.PluginId, record.PluginVersion, cancellationToken);
+        await runtime.ActivateAsync(record.ApplicationInstanceId, record.PluginId, record.PluginVersion, Require(actor, nameof(actor), 128), cancellationToken);
         return installations.Transition(installationId, PluginInstallationStatus.Installed, PluginInstallationStatus.Active,
             Require(actor, nameof(actor), 128), "Trusted runtime provider activated the installed plugin.");
     }
@@ -119,7 +119,7 @@ public sealed class PluginInstallationService(
         var record = GetRequired(installationId);
         if (record.Status != PluginInstallationStatus.Active)
             throw new PluginInstallationException("invalid-installation-state", "Only an Active plugin can be deactivated.");
-        await runtime.DeactivateAsync(record.ApplicationInstanceId, record.PluginId, record.PluginVersion, cancellationToken);
+        await runtime.DeactivateAsync(record.ApplicationInstanceId, record.PluginId, record.PluginVersion, Require(actor, nameof(actor), 128), cancellationToken);
         return installations.Transition(installationId, PluginInstallationStatus.Active, PluginInstallationStatus.Deactivated,
             Require(actor, nameof(actor), 128), "Trusted runtime provider deactivated the plugin.");
     }
