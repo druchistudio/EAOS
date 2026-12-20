@@ -26,6 +26,8 @@ public static class PluginPackageValidator
         ArgumentNullException.ThrowIfNull(trustedKeys);
         if (!File.Exists(packagePath))
             throw new FileNotFoundException("Plugin package was not found.", packagePath);
+        if (!string.Equals(Path.GetExtension(packagePath), ".eaospkg", StringComparison.OrdinalIgnoreCase))
+            throw new PluginPackageException("Plugin package must use the .eaospkg extension.");
         var packageInfo = new FileInfo(packagePath);
         if (packageInfo.Length is < 1 or > MaximumPackageBytes)
             throw new PluginPackageException($"Package must be between 1 byte and {MaximumPackageBytes} bytes.");
