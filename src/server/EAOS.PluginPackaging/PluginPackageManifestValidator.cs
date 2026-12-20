@@ -19,6 +19,28 @@ public static class PluginPackageManifestValidator
         PluginPackageManifestDocument manifest;
         try
         {
+            using var document = JsonDocument.Parse(json.ToArray());
+            var root = document.RootElement;
+            PluginPackageJsonValidation.EnsureNoDuplicateProperties(root, "plugin manifest");
+            PluginPackageJsonValidation.RequireObjectProperties(root, "Plugin manifest",
+                "packageFormatVersion", "plugin", "dependencies", "declaredCapabilities",
+                "requiredCapabilities", "databaseRequirements", "artifacts");
+            foreach (var name in new[] { "dependencies", "declaredCapabilities", "requiredCapabilities", "databaseRequirements", "artifacts" })
+                PluginPackageJsonValidation.RequireArray(root.GetProperty(name), $"Manifest {name}");
+            var pluginElement = root.GetProperty("plugin");
+            PluginPackageJsonValidation.RequireObjectProperties(pluginElement, "Plugin identity",
+                "id", "code", "name", "description", "publisherId", "version",
+                "supportedApplications", "contractCompatibility", "metadataSchemaCompatibility");
+            var applications = pluginElement.GetProperty("supportedApplications");
+            PluginPackageJsonValidation.RequireArray(applications, "Supported applications");
+            foreach (var application in applications.EnumerateArray())
+                PluginPackageJsonValidation.RequireObjectProperties(application, "Supported application", "applicationId", "versionRange");
+            foreach (var dependency in root.GetProperty("dependencies").EnumerateArray())
+                PluginPackageJsonValidation.RequireObjectProperties(dependency, "Plugin dependency", "pluginId", "versionRange");
+            foreach (var artifact in root.GetProperty("artifacts").EnumerateArray())
+                PluginPackageJsonValidation.RequireObjectProperties(artifact, "Package artifact",
+                    "id", "kind", "target", "path", "mediaType", "sizeBytes", "sha256");
+
             manifest = JsonSerializer.Deserialize<PluginPackageManifestDocument>(json, JsonOptions)
                 ?? throw new PluginPackageException("Package manifest is empty.");
         }
