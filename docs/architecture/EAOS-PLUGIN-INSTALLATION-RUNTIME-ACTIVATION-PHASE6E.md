@@ -2,7 +2,7 @@
 
 **Branch:** `feature/EAOS-PLUGIN-INSTALLATION-PHASE6E`  
 **Base:** Phase 6D final CI-validated commit `d5dd48fc716e1e5da9d8562b8133900c73324022`  
-**Status:** Foundational installation lifecycle and architecture implemented; CI validation pending.
+**Status:** Foundational installation lifecycle and architecture implemented; CI validation passed.
 
 ## 1. Objective
 
@@ -172,10 +172,20 @@ The current foundational service implements release staging, validation, depende
 - [x] Explicit trusted runtime activation gate; no dynamic assembly loading.
 - [x] Separate migration/install and activation operations.
 - [x] Unit tests for lifecycle state and artifact integrity.
-- [ ] CI build/test validation passed.
+- [x] CI build/test validation passed (run 50647491646).
 - [ ] Owner-side SQL Server schema deployment and storage-root verification.
 - [ ] Concrete trusted runtime adapter and Host lifecycle API integration.
 
-## 11. Next phase
+## 11. CI evidence
+
+Validated by [EAOS Phase 6E CI run #1](https://github.com/druchistudio/EAOS/actions/runs/50647491646):
+
+- Full solution Release build: succeeded.
+- Phase 6B package tests: 10 passed.
+- Phase 6C registry tests: 7 passed.
+- Phase 6E installation tests: 5 passed.
+- Failed or skipped tests: 0.
+
+## 12. Next phase
 
 Phase 6F should implement the concrete trusted runtime-provider integration and authenticated SMP installation operations for explicitly selected application instances. It must first resolve provider registration, migration idempotency, activation atomicity and recovery. Dynamic third-party assembly loading must remain disabled until a separately reviewed isolated execution model is available.
