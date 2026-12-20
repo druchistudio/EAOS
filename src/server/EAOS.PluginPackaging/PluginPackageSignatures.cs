@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 using NSec.Cryptography;
 
 namespace EAOS.PluginPackaging;
@@ -19,6 +18,8 @@ public static class PluginPackageSignatures
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(keyId);
         ArgumentException.ThrowIfNullOrWhiteSpace(privateKeyPem);
+        if (keyId.Length > 128 || !System.Text.RegularExpressions.Regex.IsMatch(keyId, "^[A-Za-z0-9][A-Za-z0-9._:-]*$", System.Text.RegularExpressions.RegexOptions.CultureInvariant))
+            throw new PluginPackageException("Publisher key id is invalid.");
         var data = manifestBytes.ToArray();
         byte[] signature = algorithm switch
         {
@@ -42,14 +43,19 @@ public static class PluginPackageSignatures
         PluginPackageSignatureDocument envelope,
         string publicKeyPem)
     {
-        if (envelope.FormatVersion != "1.0" || string.IsNullOrWhiteSpace(envelope.KeyId))
+        if (envelope is null || envelope.FormatVersion != "1.0"
+            || string.IsNullOrWhiteSpace(envelope.KeyId)
+            || string.IsNullOrWhiteSpace(envelope.Algorithm)
+            || string.IsNullOrWhiteSpace(envelope.Signature)
+            || string.IsNullOrWhiteSpace(envelope.SignedManifestSha256))
             return false;
         byte[] signature;
         try { signature = Convert.FromBase64String(envelope.Signature); }
         catch (FormatException) { return false; }
         var data = manifestBytes.ToArray();
         var digest = Convert.ToHexStringLower(SHA256.HashData(data));
-        if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(digest), Encoding.ASCII.GetBytes(envelope.SignedManifestSha256)))
+        if (envelope.SignedManifestSha256.Length != digest.Length
+            || !CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(digest), Encoding.ASCII.GetBytes(envelope.SignedManifestSha256)))
             return false;
         try
         {
@@ -63,6 +69,7 @@ public static class PluginPackageSignatures
         }
         catch (CryptographicException) { return false; }
         catch (FormatException) { return false; }
+        catch (ArgumentException) { return false; }
     }
 
     private static byte[] SignEd25519(byte[] data, string pem)
