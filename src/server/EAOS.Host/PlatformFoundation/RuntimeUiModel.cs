@@ -820,23 +820,52 @@ internal static class RuntimeMetadataProjector
 {
     public static RuntimeEntity Apply(RuntimeEntity runtimeEntity, IReadOnlyList<MetadataDefinitionRecord> definitions)
     {
-        var definition = definitions.FirstOrDefault(item =>
+        var entityDefinition = definitions.FirstOrDefault(item =>
             item.Category == MetadataCategory.Entity &&
             item.Scope == MetadataScope.PluginBase &&
             item.Owner.IsPlugin &&
             item.Owner.Plugin.Value == runtimeEntity.PluginId &&
             item.Entity?.Id.Value == runtimeEntity.Id);
-        if (definition?.Entity is not { } entity)
+        if (entityDefinition?.Entity is not { } entity)
             return runtimeEntity;
 
-        var fieldsById = (entity.Fields ?? []).ToDictionary(item => item.Id.Value, StringComparer.Ordinal);
-        var fields = runtimeEntity.Fields.Select(field =>
+        var fieldByDeclaration = (entity.Fields ?? []).ToDictionary(item => item.DeclarationId.Value, StringComparer.Ordinal);
+        var existingFields = runtimeEntity.Fields.ToDictionary(item => item.Id, StringComparer.Ordinal);
+        var fields = (entity.Fields ?? []).Select(canonical =>
         {
-            if (!fieldsById.TryGetValue(field.Id, out var canonical))
-                return field;
-            return CopyRuntimeField(field, canonical.DisplayLabel ?? field.Label, canonical.Required, canonical.ReadOnly,
-                canonical.Numeric?.Precision ?? field.Precision, canonical.Numeric?.Scale ?? field.Scale);
+            existingFields.TryGetValue(canonical.Id.Value, out var existing);
+            var lookupEntityId = LookupEntityId(canonical, definitions) ?? existing?.LookupEntityId;
+            return CopyRuntimeField(existing, canonical, lookupEntityId);
         }).ToArray();
+
+        var formDefinition = definitions.FirstOrDefault(item =>
+            item.Category == MetadataCategory.Form &&
+            item.Scope == MetadataScope.PluginBase &&
+            item.Owner == entityDefinition.Owner &&
+            item.Form?.Entity?.DeclarationId == entityDefinition.Id);
+        var sections = formDefinition?.Form?.Sections is { } authoredSections
+            ? authoredSections.OrderBy(item => item.Order).Select(section => new RuntimeSection
+            {
+                Id = section.Id,
+                Label = section.Label,
+                Tab = section.Tab,
+                FieldIds = (section.Fields ?? []).Select(reference => FieldId(reference, fieldByDeclaration)).Where(id => id.Length > 0).ToArray(),
+                ActionIds = section.ActionIds ?? []
+            }).ToArray()
+            : runtimeEntity.Sections;
+        if (formDefinition is null && sections.Count == 0 && fields.Length > 0)
+        {
+            sections = [new RuntimeSection { Id = "general", Label = "General", FieldIds = fields.Select(item => item.Id).ToArray() }];
+        }
+
+        var listDefinition = definitions.FirstOrDefault(item =>
+            item.Category == MetadataCategory.ListTable &&
+            item.Scope == MetadataScope.PluginBase &&
+            item.Owner == entityDefinition.Owner &&
+            item.ListTable?.Entity?.DeclarationId == entityDefinition.Id);
+        var list = listDefinition?.ListTable is { } authoredList
+            ? ProjectList(authoredList, fieldByDeclaration, runtimeEntity.List)
+            : runtimeEntity.List;
 
         return new RuntimeEntity
         {
@@ -857,38 +886,99 @@ internal static class RuntimeMetadataProjector
             Entitlement = runtimeEntity.Entitlement,
             RouteDefaults = runtimeEntity.RouteDefaults,
             Fields = fields,
-            List = runtimeEntity.List,
-            Sections = runtimeEntity.Sections,
+            List = list,
+            Sections = sections,
             Details = runtimeEntity.Details,
             Actions = runtimeEntity.Actions
         };
     }
 
-    private static RuntimeField CopyRuntimeField(RuntimeField field, string label, bool required, bool readOnly, int? precision, int? scale) => new()
+    private static RuntimeList ProjectList(ListTablePayload source, IReadOnlyDictionary<string, FieldPayload> fields, RuntimeList existing)
     {
-        Id = field.Id,
-        Label = label,
-        Description = field.Description,
-        Component = field.Component,
-        Required = required,
-        ReadOnly = readOnly,
-        MaxLength = field.MaxLength,
-        Precision = precision,
-        Scale = scale,
-        Minimum = field.Minimum,
-        Maximum = field.Maximum,
-        DefaultValue = field.DefaultValue,
-        LookupEntityId = field.LookupEntityId,
-        Options = field.Options,
-        Searchable = field.Searchable,
-        Sortable = field.Sortable,
-        Filterable = field.Filterable,
-        Responsive = field.Responsive,
-        VisibleWhen = field.VisibleWhen,
-        EnabledWhen = field.EnabledWhen,
-        CreateMode = field.CreateMode,
-        EditMode = field.EditMode,
-        ViewMode = field.ViewMode,
-        Permission = field.Permission
-    };
+        var columns = (source.Columns ?? []).OrderBy(item => item.Order)
+            .Select(item => FieldId(item.Field, fields)).Where(id => id.Length > 0).ToArray();
+        var available = source.AvailableColumns is null
+            ? columns
+            : source.AvailableColumns.Select(item => FieldId(item, fields)).Where(id => id.Length > 0).ToArray();
+        return new RuntimeList
+        {
+            SchemaVersion = ListTablePayload.SupportedSchemaVersion,
+            Columns = columns,
+            DefaultSort = source.DefaultSortField is null ? null : FieldId(source.DefaultSortField, fields),
+            DefaultDirection = source.DefaultDirection,
+            Search = source.Search,
+            Filter = source.Filter,
+            PageSize = source.PageSize,
+            RowActions = source.RowActions ?? [],
+            BulkActions = source.BulkActions ?? [],
+            AllowCreate = source.AllowCreate,
+            AllowView = source.AllowView,
+            AllowEdit = source.AllowEdit,
+            AllowDelete = source.AllowDelete,
+            PrimaryField = source.PrimaryField is null ? null : FieldId(source.PrimaryField, fields),
+            AvailableColumns = available,
+            MobileSecondary = (source.MobileSecondary ?? []).Select(item => FieldId(item, fields)).Where(id => id.Length > 0).ToArray(),
+            MobileStatus = (source.MobileStatus ?? []).Select(item => FieldId(item, fields)).Where(id => id.Length > 0).ToArray(),
+            MobileValue = source.MobileValue is null ? null : FieldId(source.MobileValue, fields),
+            Groupable = (source.Groupable ?? []).Select(item => FieldId(item, fields)).Where(id => id.Length > 0).ToArray(),
+            AllowClone = source.AllowClone,
+            DeletePermission = source.DeletePermission,
+            CloneOmit = existing.CloneOmit
+        };
+    }
+
+    private static string LookupEntityId(FieldPayload field, IReadOnlyList<MetadataDefinitionRecord> definitions)
+    {
+        if (field.Lookup is null)
+            return "";
+        return definitions.FirstOrDefault(item => item.Id == field.Lookup.DeclarationId && item.Entity is not null)?.Entity?.Id.Value ?? "";
+    }
+
+    private static string FieldId(MetadataReference? reference, IReadOnlyDictionary<string, FieldPayload> fields) =>
+        reference is not null && fields.TryGetValue(reference.DeclarationId.Value ?? "", out var field) ? field.Id.Value : "";
+
+    private static RuntimeField CopyRuntimeField(RuntimeField? existing, FieldPayload canonical, string lookupEntityId)
+    {
+        var component = Component(canonical, existing?.Component);
+        return new RuntimeField
+        {
+            Id = canonical.Id.Value,
+            Label = canonical.DisplayLabel ?? existing?.Label ?? canonical.Id.Value,
+            Description = existing?.Description,
+            Component = component,
+            Required = canonical.Required,
+            ReadOnly = canonical.ReadOnly,
+            MaxLength = existing?.MaxLength,
+            Precision = canonical.Numeric?.Precision ?? existing?.Precision,
+            Scale = canonical.Numeric?.Scale ?? existing?.Scale,
+            Minimum = existing?.Minimum,
+            Maximum = existing?.Maximum,
+            DefaultValue = existing?.DefaultValue,
+            LookupEntityId = lookupEntityId.Length == 0 ? null : lookupEntityId,
+            Options = existing?.Options ?? [],
+            Searchable = existing?.Searchable ?? false,
+            Sortable = existing?.Sortable ?? false,
+            Filterable = existing?.Filterable ?? false,
+            Responsive = existing?.Responsive ?? "always",
+            VisibleWhen = existing?.VisibleWhen,
+            EnabledWhen = existing?.EnabledWhen,
+            CreateMode = existing?.CreateMode ?? "editable",
+            EditMode = existing?.EditMode ?? "editable",
+            ViewMode = existing?.ViewMode ?? "readonly",
+            Permission = existing?.Permission
+        };
+    }
+
+    private static string Component(FieldPayload field, string? existing) => field.Lookup is not null
+        ? "lookup"
+        : field.DataType switch
+        {
+            MetadataFieldType.Text or MetadataFieldType.Identifier => existing is "select" or "barcode" or "multiline" ? existing : "text",
+            MetadataFieldType.Integer => "number",
+            MetadataFieldType.Decimal or MetadataFieldType.Float or MetadataFieldType.Double => "decimal",
+            MetadataFieldType.Boolean => "boolean",
+            MetadataFieldType.Date or MetadataFieldType.DateTime => "date",
+            _ when existing is not null => existing,
+            _ => throw new MetadataRegistrationException($"Metadata field '{field.Id.Value}' uses a type with no registered runtime control mapping.")
+        };
 }
