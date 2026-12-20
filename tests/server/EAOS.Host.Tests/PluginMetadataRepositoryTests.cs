@@ -76,6 +76,102 @@ public sealed class PluginMetadataRepositoryTests : IDisposable
         Assert.Equal("product-field-name", savedList.ListTable!.Columns![0].Field!.DeclarationId.Value);
     }
 
+    [Fact]
+    public void Repository_round_trips_relationship_payload_entity_and_field_references()
+    {
+        var repository = new FilePluginMetadataRepository(_directory);
+        var source = Definition("catalogue", "product");
+        source.Entity!.Fields =
+        [
+            new FieldPayload
+            {
+                DeclarationId = MetadataDefinitionId.Parse("product-field-name"),
+                Id = FieldId.Parse("name"),
+                DisplayLabel = "Name",
+                DataType = MetadataFieldType.Text
+            }
+        ];
+        var target = Definition("catalogue", "category");
+        target.Entity!.Fields =
+        [
+            new FieldPayload
+            {
+                DeclarationId = MetadataDefinitionId.Parse("category-field-code"),
+                Id = FieldId.Parse("code"),
+                DisplayLabel = "Code",
+                DataType = MetadataFieldType.Text
+            }
+        ];
+        var relationship = DefinitionRecord("catalogue", "product-category-link", MetadataCategory.Relationship);
+        relationship.Relationship = new RelationshipPayload
+        {
+            DeclarationId = MetadataDefinitionId.Parse("product-category-link"),
+            Id = RelationshipId.Parse("product-category"),
+            SourceEntity = Reference("definition-product", MetadataCategory.Entity),
+            SourceField = Reference("product-field-name", MetadataCategory.Field),
+            TargetEntity = Reference("definition-category", MetadataCategory.Entity),
+            TargetField = Reference("category-field-code", MetadataCategory.Field),
+            Cardinality = RelationshipCardinality.OneToMany,
+            Ownership = RelationshipOwnership.SourceOwnsTarget,
+            ParentChild = true,
+            OnDelete = RelationshipReferentialAction.Restrict,
+            OnUpdate = RelationshipReferentialAction.Cascade
+        };
+
+        repository.Save("catalogue", [source, target, relationship]);
+
+        var saved = Assert.Single(repository.List("catalogue").Where(item => item.Category == MetadataCategory.Relationship));
+        Assert.Equal("definition-product", saved.Relationship!.SourceEntity!.DeclarationId.Value);
+        Assert.Equal("definition-category", saved.Relationship.TargetEntity!.DeclarationId.Value);
+        Assert.Equal("product-field-name", saved.Relationship.SourceField!.DeclarationId.Value);
+        Assert.Equal("category-field-code", saved.Relationship.TargetField!.DeclarationId.Value);
+    }
+
+    [Fact]
+    public void Repository_rejects_relationship_field_references_from_the_wrong_entity()
+    {
+        var repository = new FilePluginMetadataRepository(_directory);
+        var source = Definition("catalogue", "product");
+        source.Entity!.Fields =
+        [
+            new FieldPayload
+            {
+                DeclarationId = MetadataDefinitionId.Parse("product-field-name"),
+                Id = FieldId.Parse("name"),
+                DisplayLabel = "Name",
+                DataType = MetadataFieldType.Text
+            }
+        ];
+        var target = Definition("catalogue", "category");
+        target.Entity!.Fields =
+        [
+            new FieldPayload
+            {
+                DeclarationId = MetadataDefinitionId.Parse("category-field-code"),
+                Id = FieldId.Parse("code"),
+                DisplayLabel = "Code",
+                DataType = MetadataFieldType.Text
+            }
+        ];
+        var relationship = DefinitionRecord("catalogue", "product-category-link", MetadataCategory.Relationship);
+        relationship.Relationship = new RelationshipPayload
+        {
+            DeclarationId = MetadataDefinitionId.Parse("product-category-link"),
+            Id = RelationshipId.Parse("product-category"),
+            SourceEntity = Reference("definition-product", MetadataCategory.Entity),
+            SourceField = Reference("category-field-code", MetadataCategory.Field),
+            TargetEntity = Reference("definition-category", MetadataCategory.Entity),
+            TargetField = Reference("category-field-code", MetadataCategory.Field),
+            Cardinality = RelationshipCardinality.OneToMany,
+            Ownership = RelationshipOwnership.SourceOwnsTarget,
+            ParentChild = true,
+            OnDelete = RelationshipReferentialAction.Restrict,
+            OnUpdate = RelationshipReferentialAction.Cascade
+        };
+
+        Assert.Throws<InvalidDataException>(() => repository.Save("catalogue", [source, target, relationship]));
+    }
+
     private static MetadataReference Reference(string id, MetadataCategory category) => new()
     {
         DeclarationId = MetadataDefinitionId.Parse(id),
