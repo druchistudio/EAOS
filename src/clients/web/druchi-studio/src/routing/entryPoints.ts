@@ -18,6 +18,7 @@ const studioSections = new Set([
 
 const smpSections = new Set([
   "Plugin Registry",
+  "Plugin Installation",
   "Applications",
   "Plugins",
   "Models",
