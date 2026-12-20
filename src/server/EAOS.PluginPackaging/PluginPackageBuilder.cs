@@ -68,6 +68,8 @@ public static class PluginPackageBuilder
         var signatureBytes = JsonSerializer.SerializeToUtf8Bytes(signature, JsonOptions);
 
         var outputFullPath = Path.GetFullPath(outputPackagePath);
+        if (!string.Equals(Path.GetExtension(outputFullPath), ".eaospkg", StringComparison.OrdinalIgnoreCase))
+            throw new PluginPackageException("Plugin package output must use the .eaospkg extension.");
         Directory.CreateDirectory(Path.GetDirectoryName(outputFullPath)!);
         var tempPath = outputFullPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
