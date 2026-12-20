@@ -59,11 +59,21 @@ public sealed class PluginRegistryServiceTests
     }
 
     [Fact]
-    public void Rejects_package_signed_by_active_key_outside_its_validity_window()
+    public void Rejects_package_after_publisher_key_revocation()
     {
         using var fixture = new Fixture();
         fixture.Service.RevokePublisherKey("druchi", "key-1", PluginPackageSignatures.EcdsaP256Sha256, "security-admin", "rotate");
         Assert.Throws<PluginRegistryException>(() => fixture.Service.SubmitPackage(fixture.PackageBytes, "registry-admin"));
+    }
+
+
+    [Fact]
+    public void Suspended_publisher_cannot_submit_new_packages()
+    {
+        using var fixture = new Fixture();
+        fixture.Service.SuspendPublisher("druchi", "security-admin", "Trust review");
+        Assert.Throws<PluginRegistryException>(() => fixture.Service.SubmitPackage(fixture.PackageBytes, "registry-admin"));
+        Assert.Empty(fixture.Store.ListReleases());
     }
 
     private sealed class Fixture : IDisposable
