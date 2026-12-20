@@ -123,6 +123,8 @@ public sealed class FilePluginMetadataRepository : IPluginMetadataRepository
                 throw new InvalidDataException("Plugin metadata document contains a null definition.");
             if (!definition.Id.IsAssigned || !seen.Add(definition.Id.Value))
                 throw new InvalidDataException("Plugin metadata definitions require unique assigned definition ids.");
+            if (!definition.SchemaVersion.IsAssigned || !definition.DefinitionVersion.IsAssigned)
+                throw new InvalidDataException("Plugin metadata definitions require assigned schema and definition versions.");
             if (definition.Scope != MetadataScope.PluginBase ||
                 !definition.Owner.IsPlugin ||
                 definition.Owner.Plugin != trustedPlugin)
@@ -131,8 +133,20 @@ public sealed class FilePluginMetadataRepository : IPluginMetadataRepository
                 throw new InvalidDataException("Plugin metadata definition namespace must be derived from its trusted plugin identity.");
             if (definition.OwningPlugin.IsAssigned && definition.OwningPlugin != trustedPlugin)
                 throw new InvalidDataException("Plugin metadata definition cannot claim another owning plugin.");
+            var payloadCount = (definition.Entity is null ? 0 : 1)
+                + (definition.Field is null ? 0 : 1)
+                + (definition.Relationship is null ? 0 : 1);
+            var payloadMatchesCategory = definition.Category switch
+            {
+                MetadataCategory.Entity => definition.Entity is not null && definition.Field is null && definition.Relationship is null,
+                MetadataCategory.Field => definition.Field is not null && definition.Entity is null && definition.Relationship is null,
+                MetadataCategory.Relationship => definition.Relationship is not null && definition.Entity is null && definition.Field is null,
+                _ => payloadCount == 0
+            };
+            if (!payloadMatchesCategory)
+                throw new InvalidDataException("Plugin metadata category and payload do not match.");
             if (definition.Category == MetadataCategory.Entity &&
-                (definition.Entity is null || definition.Entity.OwningPlugin != trustedPlugin))
+                (!definition.Entity!.Id.IsAssigned || definition.Entity.OwningPlugin != trustedPlugin))
                 throw new InvalidDataException("Plugin entity metadata payload must belong to its trusted plugin owner.");
         }
     }
@@ -154,6 +168,8 @@ public sealed class FilePluginMetadataRepository : IPluginMetadataRepository
     {
         public override DefinitionOwner Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
+            if (reader.TokenType != JsonTokenType.String)
+                throw new JsonException("Metadata definition owner identity must be a string.");
             var identity = reader.GetString() ?? "";
             if (identity.Length == 0)
                 return default;
@@ -201,6 +217,8 @@ public sealed class FilePluginMetadataRepository : IPluginMetadataRepository
 
         public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
+            if (reader.TokenType != JsonTokenType.String)
+                throw new JsonException("Metadata value object must be a string.");
             var value = reader.GetString();
             if (string.IsNullOrEmpty(value))
                 return default;

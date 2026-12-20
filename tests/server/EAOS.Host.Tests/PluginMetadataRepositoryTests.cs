@@ -43,6 +43,17 @@ public sealed class PluginMetadataRepositoryTests : IDisposable
     }
 
     [Fact]
+    public void Repository_rejects_a_category_without_its_matching_payload()
+    {
+        var repository = new FilePluginMetadataRepository(_directory);
+        var definition = Definition("catalogue", "product");
+        definition.Category = MetadataCategory.Form;
+        definition.Entity = null;
+
+        Assert.Throws<InvalidDataException>(() => repository.Save("catalogue", [definition]));
+    }
+
+    [Fact]
     public void Repository_rejects_a_definition_with_a_non_derived_namespace()
     {
         var repository = new FilePluginMetadataRepository(_directory);
