@@ -140,6 +140,10 @@ if (developmentOrigins.Length > 0 || studioOrigins.Length > 0)
 }
 
 var app = builder.Build();
+var startupMigrations = new SaaSManagementStartupMigrationRunner(
+    SaaSManagementConnection.Resolve(),
+    app.Services.GetRequiredService<ILogger<SaaSManagementStartupMigrationRunner>>());
+await startupMigrations.ApplyPendingAsync();
 app.UseExceptionHandler();
 app.Use(async (context, next) =>
 {
