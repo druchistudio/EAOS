@@ -146,8 +146,8 @@ public sealed class FilePluginMetadataRepository : IPluginMetadataRepository
                 + (definition.ListTable is null ? 0 : 1);
             var payloadMatchesCategory = definition.Category switch
             {
-                MetadataCategory.Entity => definition.Entity is not null && definition.Field is null && definition.Relationship is null,
-                MetadataCategory.Field => definition.Field is not null && definition.Entity is null && definition.Relationship is null,
+                MetadataCategory.Entity => definition.Entity is not null && definition.Field is null && definition.Relationship is null && definition.Form is null && definition.ListTable is null,
+                MetadataCategory.Field => definition.Field is not null && definition.Entity is null && definition.Relationship is null && definition.Form is null && definition.ListTable is null,
                 MetadataCategory.Relationship => definition.Relationship is not null && definition.Entity is null && definition.Field is null && definition.Form is null && definition.ListTable is null,
                 MetadataCategory.Form => definition.Form is not null && definition.Entity is null && definition.Field is null && definition.Relationship is null && definition.ListTable is null,
                 MetadataCategory.ListTable => definition.ListTable is not null && definition.Entity is null && definition.Field is null && definition.Relationship is null && definition.Form is null,
@@ -158,6 +158,64 @@ public sealed class FilePluginMetadataRepository : IPluginMetadataRepository
             if (definition.Category == MetadataCategory.Entity &&
                 (!definition.Entity!.Id.IsAssigned || definition.Entity.OwningPlugin != trustedPlugin))
                 throw new InvalidDataException("Plugin entity metadata payload must belong to its trusted plugin owner.");
+        }
+
+        var entitiesByDefinition = definitions
+            .Where(item => item.Category == MetadataCategory.Entity && item.Entity is not null)
+            .ToDictionary(item => item.Id.Value, StringComparer.Ordinal);
+
+        void ValidateFieldReference(MetadataReference? reference, EntityPayload target, string path)
+        {
+            if (reference is null ||
+                !reference.DeclarationId.IsAssigned ||
+                reference.ExpectedCategory != MetadataCategory.Field ||
+                !reference.Owner.IsPlugin ||
+                reference.Owner.Plugin != trustedPlugin ||
+                reference.Namespace != trustedNamespace ||
+                !(target.Fields ?? []).Any(field => field.DeclarationId == reference.DeclarationId))
+                throw new InvalidDataException($"Plugin metadata reference '{path}' is not a field owned by the referenced entity.");
+        }
+
+        EntityPayload ValidateEntityReference(MetadataReference? reference, string path)
+        {
+            if (reference is null ||
+                !reference.DeclarationId.IsAssigned ||
+                reference.ExpectedCategory != MetadataCategory.Entity ||
+                !reference.Owner.IsPlugin ||
+                reference.Owner.Plugin != trustedPlugin ||
+                reference.Namespace != trustedNamespace ||
+                !entitiesByDefinition.TryGetValue(reference.DeclarationId.Value, out var target) ||
+                target.Entity is null)
+                throw new InvalidDataException($"Plugin metadata reference '{path}' is not a trusted entity definition.");
+            return target.Entity;
+        }
+
+        foreach (var definition in definitions)
+        {
+            if (definition.Form is { } form)
+            {
+                var target = ValidateEntityReference(form.Entity, "form.entity");
+                foreach (var section in form.Sections ?? [])
+                    foreach (var field in section.Fields ?? [])
+                        ValidateFieldReference(field, target, "form.sections." + section.Id);
+            }
+            if (definition.ListTable is { } list)
+            {
+                var target = ValidateEntityReference(list.Entity, "listTable.entity");
+                foreach (var column in list.Columns ?? [])
+                    ValidateFieldReference(column.Field, target, "listTable.columns");
+                foreach (var field in list.AvailableColumns ?? [])
+                    ValidateFieldReference(field, target, "listTable.availableColumns");
+                foreach (var field in list.MobileSecondary ?? [])
+                    ValidateFieldReference(field, target, "listTable.mobileSecondary");
+                foreach (var field in list.MobileStatus ?? [])
+                    ValidateFieldReference(field, target, "listTable.mobileStatus");
+                foreach (var field in list.Groupable ?? [])
+                    ValidateFieldReference(field, target, "listTable.groupable");
+                ValidateFieldReference(list.DefaultSortField, target, "listTable.defaultSortField");
+                ValidateFieldReference(list.PrimaryField, target, "listTable.primaryField");
+                ValidateFieldReference(list.MobileValue, target, "listTable.mobileValue");
+            }
         }
     }
 
