@@ -32,6 +32,8 @@ Existing files under `PlatformAuthoring:Directory/metadata-definitions` are impo
 All route identities are trusted by the server; browser-supplied owner/namespace claims are not accepted as authority.
 
 - `PUT /api/v1/platform/authoring/plugins/{pluginId}/entities`
+- `GET /api/v1/platform/authoring/plugins/{pluginId}/relationships`
+- `PUT /api/v1/platform/authoring/plugins/{pluginId}/relationships`
 - `GET /api/v1/platform/authoring/plugins/{pluginId}/forms`
 - `PUT /api/v1/platform/authoring/plugins/{pluginId}/forms`
 - `GET /api/v1/platform/authoring/plugins/{pluginId}/lists`
@@ -70,7 +72,7 @@ The branch workflow runs:
 2. `dotnet build EAOS.sln --no-restore --configuration Release`
 3. Contracts tests: 291 passed
 4. AppConfiguration unit tests: 178 passed
-5. Targeted Host tests: 17 passed, covering Form/List authoring, canonical metadata projection, repository validation, and contribution registration.
+5. Targeted Host tests: 20 passed, covering Entity/Relationship/Form/List authoring, canonical metadata projection, repository reference validation, and contribution registration.
 
 The SQL-backed Host and SaaS Management integration suites require the configured SQL Server Express 2019 instance (`SQLEXPRESS2019`). They are not run by the Linux GitHub workflow; run them from the configured Windows development environment before merging. The workflow's Host test bootstrap skip is enabled only for the explicitly filtered database-independent test classes; the default Host test behavior remains unchanged.
 
