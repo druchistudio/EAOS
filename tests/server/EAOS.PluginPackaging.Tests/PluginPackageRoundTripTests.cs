@@ -170,6 +170,20 @@ public sealed class PluginPackageRoundTripTests
         Assert.True(PluginPackageSignatures.Verify(manifestBytes, signature, publicPem));
     }
 
+    [Fact]
+    public void RsaPss_signature_round_trips_with_minimum_supported_key_size()
+    {
+        using var key = RSA.Create(3072);
+        var privatePem = key.ExportPkcs8PrivateKeyPem();
+        var publicPem = key.ExportSubjectPublicKeyInfoPem();
+        var manifestBytes = Encoding.UTF8.GetBytes(Manifest());
+
+        var signature = PluginPackageSignatures.Sign(manifestBytes, "rsa-key-1",
+            PluginPackageSignatures.RsaPssSha256, privatePem);
+
+        Assert.True(PluginPackageSignatures.Verify(manifestBytes, signature, publicPem));
+    }
+
     private static (string ManifestPath, string ArtifactRoot) CreateInput(string root)
     {
         var artifactRoot = Path.Combine(root, "source");
