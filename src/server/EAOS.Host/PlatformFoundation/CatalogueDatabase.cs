@@ -1,6 +1,8 @@
 using System.Data;
 using System.Text.Json;
 using EAOS.Infrastructure.AppConfiguration;
+using EAOS.Contracts.Metadata;
+using EAOS.Metadata;
 using EAOS.PluginPlatform.Contributions;
 using Microsoft.Data.SqlClient;
 
@@ -13,6 +15,10 @@ namespace EAOS.Host.PlatformFoundation;
 internal static class CatalogueDatabase
 {
     private static readonly object Gate = new();
+    private static IPluginMetadataRepository? _metadataRepository;
+
+    internal static void ConfigureMetadataRepository(IPluginMetadataRepository? repository) =>
+        _metadataRepository = repository;
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true
@@ -35,7 +41,7 @@ internal static class CatalogueDatabase
             if (snapshot.Plugins.Count == 0 || snapshot.Contributions.Count == 0)
                 throw new InvalidOperationException("The platform catalogue is empty. Refusing to fall back to a compiled catalogue.");
             PlatformCatalogue.Bind(snapshot);
-            RuntimeMetadataCatalogue.Bind(snapshot.Contributions);
+            RuntimeMetadataCatalogue.Bind(snapshot.Contributions, CanonicalMetadataDefinitions(snapshot.Plugins));
         }
     }
 
@@ -78,7 +84,7 @@ internal static class CatalogueDatabase
             if (snapshot.Plugins.Count == 0 || snapshot.Contributions.Count == 0)
                 throw new InvalidOperationException("The platform catalogue is empty. Refusing to fall back to a compiled catalogue.");
             PlatformCatalogue.Bind(snapshot);
-            RuntimeMetadataCatalogue.Bind(snapshot.Contributions);
+            RuntimeMetadataCatalogue.Bind(snapshot.Contributions, CanonicalMetadataDefinitions(snapshot.Plugins));
         }
     }
 
@@ -568,6 +574,19 @@ internal static class CatalogueDatabase
         };
     }
 
+    private static IReadOnlyList<MetadataDefinitionRecord> CanonicalMetadataDefinitions(IReadOnlyList<PluginSeed> plugins)
+    {
+        var repository = _metadataRepository;
+        if (repository is null)
+            return [];
+
+        return plugins
+            .Select(plugin => plugin.Id)
+            .Distinct(StringComparer.Ordinal)
+            .Where(repository.Exists)
+            .SelectMany(repository.List)
+            .ToArray();
+    }
     private static IReadOnlyList<RuntimeContribution> CatalogueRuntimeContributions() =>
         PluginContributionRegistry.RuntimeContributions()
             .Select(source => PluginRuntimeContributionMapper.Map(source.Contribution))
@@ -855,7 +874,7 @@ internal static class CatalogueDatabase
             if (snapshot.Plugins.Count == 0 || snapshot.Contributions.Count == 0)
                 return;
             PlatformCatalogue.Bind(snapshot);
-            RuntimeMetadataCatalogue.Bind(snapshot.Contributions);
+            RuntimeMetadataCatalogue.Bind(snapshot.Contributions, CanonicalMetadataDefinitions(snapshot.Plugins));
         }
     }
 
@@ -873,7 +892,7 @@ internal static class CatalogueDatabase
             if (snapshot.Plugins.Count == 0 || snapshot.Contributions.Count == 0)
                 return;
             PlatformCatalogue.Bind(snapshot);
-            RuntimeMetadataCatalogue.Bind(snapshot.Contributions);
+            RuntimeMetadataCatalogue.Bind(snapshot.Contributions, CanonicalMetadataDefinitions(snapshot.Plugins));
         }
     }
 
