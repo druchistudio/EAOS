@@ -43,6 +43,12 @@ public sealed class PluginRegistryService(IPluginRegistryStore store, TimeProvid
         return store.EnrollKey(key, actor);
     }
 
+    public PublisherRecord SuspendPublisher(string publisherId, string actor, string reason) =>
+        store.SetPublisherStatus(publisherId, PublisherStatus.Suspended, actor, Require(reason, nameof(reason), 1000));
+
+    public PublisherRecord ReactivatePublisher(string publisherId, string actor, string reason) =>
+        store.SetPublisherStatus(publisherId, PublisherStatus.Active, actor, Require(reason, nameof(reason), 1000));
+
     public void RevokePublisherKey(string publisherId, string keyId, string algorithm, string actor, string reason) =>
         store.RevokeKey(publisherId, keyId, algorithm, actor, Require(reason, nameof(reason), 1000));
 
@@ -60,6 +66,8 @@ public sealed class PluginRegistryService(IPluginRegistryStore store, TimeProvid
             {
                 var manifestEntry = archive.GetEntry("plugin.manifest.json")
                     ?? throw new PluginRegistryException("Package manifest is missing.");
+                if (manifestEntry.Length is < 1 or > 1024 * 1024)
+                    throw new PluginRegistryException("Package manifest exceeds the registry inspection limit.");
                 using var input = manifestEntry.Open();
                 using var buffer = new MemoryStream();
                 input.CopyTo(buffer);
