@@ -164,10 +164,15 @@ public sealed class FilePluginMetadataRepository : IPluginMetadataRepository
             .Where(item => item.Category == MetadataCategory.Entity && item.Entity is not null)
             .ToDictionary(item => item.Id.Value, StringComparer.Ordinal);
 
-        void ValidateFieldReference(MetadataReference? reference, EntityPayload target, string path)
+        void ValidateFieldReference(MetadataReference? reference, EntityPayload target, string path, bool required = false)
         {
-            if (reference is null ||
-                !reference.DeclarationId.IsAssigned ||
+            if (reference is null)
+            {
+                if (required)
+                    throw new InvalidDataException($"Plugin metadata reference '{path}' is required.");
+                return;
+            }
+            if (!reference.DeclarationId.IsAssigned ||
                 reference.ExpectedCategory != MetadataCategory.Field ||
                 !reference.Owner.IsPlugin ||
                 reference.Owner.Plugin != trustedPlugin ||
@@ -195,15 +200,23 @@ public sealed class FilePluginMetadataRepository : IPluginMetadataRepository
             if (definition.Form is { } form)
             {
                 var target = ValidateEntityReference(form.Entity, "form.entity");
-                foreach (var section in form.Sections ?? [])
-                    foreach (var field in section.Fields ?? [])
-                        ValidateFieldReference(field, target, "form.sections." + section.Id);
+                if (form.Sections is null)
+                    throw new InvalidDataException("Plugin form metadata requires a sections collection.");
+                foreach (var section in form.Sections)
+                {
+                    if (section.Fields is null)
+                        throw new InvalidDataException($"Plugin form section '{section.Id}' requires a fields collection.");
+                    foreach (var field in section.Fields)
+                        ValidateFieldReference(field, target, "form.sections." + section.Id, required: true);
+                }
             }
             if (definition.ListTable is { } list)
             {
                 var target = ValidateEntityReference(list.Entity, "listTable.entity");
-                foreach (var column in list.Columns ?? [])
-                    ValidateFieldReference(column.Field, target, "listTable.columns");
+                if (list.Columns is null)
+                    throw new InvalidDataException("Plugin list metadata requires a columns collection.");
+                foreach (var column in list.Columns)
+                    ValidateFieldReference(column.Field, target, "listTable.columns", required: true);
                 foreach (var field in list.AvailableColumns ?? [])
                     ValidateFieldReference(field, target, "listTable.availableColumns");
                 foreach (var field in list.MobileSecondary ?? [])
