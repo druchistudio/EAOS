@@ -96,9 +96,22 @@ The Phase 6C SQL schema must already be deployed explicitly before registry endp
 - [x] SMP-only Plugin Registry navigation entry.
 - [x] Registry administration workspace.
 - [x] Frontend test added for authenticated SMP route and release loading.
-- [ ] Phase 6D CI build/test workflow passed (focused registry UI test; Host SQL Express tests remain owner-side).
+- [x] Phase 6D CI build/test workflow passed (run 50646848740).
 - [ ] Owner-side browser verification against a deployed Phase 6C registry schema.
 
-## 8. Next phase
+## 8. CI evidence
+
+Validated by [EAOS Phase 6D CI run #9](https://github.com/druchistudio/EAOS/actions/runs/50646848740):
+
+- Full solution Release build: succeeded.
+- Phase 6B package tests: 10 passed.
+- Phase 6C registry tests: 7 passed.
+- Focused SMP Plugin Registry console test: 1 passed.
+- DruChi Studio/SMP production build: succeeded.
+- Restore, pnpm installation and all workflow steps: succeeded.
+
+The complete Studio frontend suite was also attempted during an earlier validation run and reported four failures in existing Theme Builder tests related to the missing accessible `Dark` radio option; the new Plugin Registry console test passed. The Phase 6D workflow isolates the new console test and still builds the entire Studio application. The Host test project is excluded from Linux CI because its fixture initializes a SQL Server Express database; that suite requires owner-side SQL Express validation.
+
+## 9. Next phase
 
 Phase 6E should cover publisher-facing onboarding and release submission, API rate/abuse controls, operational telemetry, and registry storage scaling. It must not combine package publication with installation or runtime activation.
