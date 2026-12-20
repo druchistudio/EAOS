@@ -7,6 +7,7 @@ const studioSections = new Set([
   "Visual Studio",
   "Applications",
   "Plugins",
+  "Plugin Registry",
   "Models",
   "Metadata",
   "Preview",
