@@ -217,6 +217,9 @@ public sealed class PluginRuntimeEntity
 {
     public string Id { get; init; } = "";
 
+    /// <summary>Explicit canonical MetadataCategory.Entity payload id. Null preserves legacy runtime-id matching.</summary>
+    public string? MetadataEntityId { get; init; }
+
     public string PluginId { get; init; } = "";
 
     public string Name { get; init; } = "";
