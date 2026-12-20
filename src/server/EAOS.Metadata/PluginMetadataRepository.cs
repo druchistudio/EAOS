@@ -1,0 +1,221 @@
+using System.Reflection;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using EAOS.Contracts.Identity;
+using EAOS.Contracts.Metadata;
+
+namespace EAOS.Metadata;
+
+/// <summary>
+/// Authoritative persistence boundary for plugin-base metadata definitions.
+/// Application drafts and runtime projections must reference these definitions rather than own copies.
+/// </summary>
+public interface IPluginMetadataRepository
+{
+    IReadOnlyList<MetadataDefinitionRecord> List(string pluginId);
+    void Save(string pluginId, IReadOnlyList<MetadataDefinitionRecord> definitions);
+}
+
+/// <summary>
+/// File-backed repository used by the platform authoring host. Files are plugin-scoped and
+/// contain canonical metadata contract records, not runtime UI models.
+/// </summary>
+public sealed class FilePluginMetadataRepository : IPluginMetadataRepository
+{
+    private const string DocumentKind = "eaos.metadata.plugin-definitions";
+    private const int DocumentSchema = 1;
+    private static readonly JsonSerializerOptions Json = CreateJsonOptions();
+    private readonly object _gate = new();
+    private readonly string _directory;
+
+    public FilePluginMetadataRepository(string directory)
+    {
+        if (string.IsNullOrWhiteSpace(directory))
+            throw new ArgumentException("Metadata repository directory is required.", nameof(directory));
+        _directory = Path.GetFullPath(directory);
+        Directory.CreateDirectory(_directory);
+    }
+
+    public IReadOnlyList<MetadataDefinitionRecord> List(string pluginId)
+    {
+        lock (_gate)
+        {
+            var path = PathFor(pluginId);
+            if (!File.Exists(path))
+                return [];
+            return Read(path, pluginId).Definitions;
+        }
+    }
+
+    public void Save(string pluginId, IReadOnlyList<MetadataDefinitionRecord> definitions)
+    {
+        ArgumentNullException.ThrowIfNull(definitions);
+        lock (_gate)
+        {
+            var path = PathFor(pluginId);
+            Validate(pluginId, definitions);
+            var document = new PluginMetadataDefinitionDocument
+            {
+                PluginId = pluginId,
+                Definitions = definitions.ToList()
+            };
+            var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.WriteAllText(temporary, JsonSerializer.Serialize(document, Json));
+                File.Move(temporary, path, overwrite: true);
+            }
+            finally
+            {
+                if (File.Exists(temporary))
+                    File.Delete(temporary);
+            }
+        }
+    }
+
+    private string PathFor(string pluginId)
+    {
+        if (string.IsNullOrWhiteSpace(pluginId) ||
+            pluginId is "." or ".." ||
+            pluginId.IndexOfAny(['\\', '/', ':']) >= 0 ||
+            pluginId.Any(char.IsControl))
+            throw new ArgumentException("Plugin id must be a non-empty identity and cannot be a path.", nameof(pluginId));
+        _ = PluginId.Parse(pluginId);
+        return Path.Combine(_directory, pluginId + ".json");
+    }
+
+    private static PluginMetadataDefinitionDocument Read(string path, string expectedPluginId)
+    {
+        PluginMetadataDefinitionDocument? document;
+        try
+        {
+            document = JsonSerializer.Deserialize<PluginMetadataDefinitionDocument>(File.ReadAllText(path), Json);
+        }
+        catch (JsonException exception)
+        {
+            throw new InvalidDataException("Plugin metadata document contains invalid JSON.", exception);
+        }
+
+        if (document is null || document.DocumentKind != DocumentKind || document.DocumentSchema != DocumentSchema)
+            throw new InvalidDataException("Plugin metadata document kind or schema is not supported.");
+        if (!string.Equals(document.PluginId, expectedPluginId, StringComparison.Ordinal))
+            throw new InvalidDataException("Plugin metadata document identity does not match the requested plugin.");
+        document.Definitions ??= [];
+        Validate(expectedPluginId, document.Definitions);
+        return document;
+    }
+
+    private static void Validate(string pluginId, IReadOnlyList<MetadataDefinitionRecord> definitions)
+    {
+        var trustedPlugin = PluginId.Parse(pluginId);
+        var trustedNamespace = PluginMetadataNamespace.Derive(trustedPlugin);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var definition in definitions)
+        {
+            if (definition is null)
+                throw new InvalidDataException("Plugin metadata document contains a null definition.");
+            if (!definition.Id.IsAssigned || !seen.Add(definition.Id.Value))
+                throw new InvalidDataException("Plugin metadata definitions require unique assigned definition ids.");
+            if (definition.Scope != MetadataScope.PluginBase ||
+                !definition.Owner.IsPlugin ||
+                definition.Owner.Plugin != trustedPlugin)
+                throw new InvalidDataException("Plugin metadata definition owner and scope must match the trusted plugin identity.");
+            if (definition.Namespace != trustedNamespace)
+                throw new InvalidDataException("Plugin metadata definition namespace must be derived from its trusted plugin identity.");
+            if (definition.OwningPlugin.IsAssigned && definition.OwningPlugin != trustedPlugin)
+                throw new InvalidDataException("Plugin metadata definition cannot claim another owning plugin.");
+            if (definition.Category == MetadataCategory.Entity &&
+                (definition.Entity is null || definition.Entity.OwningPlugin != trustedPlugin))
+                throw new InvalidDataException("Plugin entity metadata payload must belong to its trusted plugin owner.");
+        }
+    }
+
+    private static JsonSerializerOptions CreateJsonOptions()
+    {
+        var options = new JsonSerializerOptions
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            PropertyNameCaseInsensitive = true,
+            WriteIndented = true
+        };
+        options.Converters.Add(new DefinitionOwnerJsonConverter());
+        options.Converters.Add(new ParseableValueObjectJsonConverterFactory());
+        return options;
+    }
+
+    private sealed class DefinitionOwnerJsonConverter : JsonConverter<DefinitionOwner>
+    {
+        public override DefinitionOwner Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            var identity = reader.GetString() ?? "";
+            if (identity.Length == 0)
+                return default;
+            if (identity.StartsWith("plugin:", StringComparison.Ordinal))
+                return DefinitionOwner.ForPlugin(PluginId.Parse(identity["plugin:".Length..]));
+            if (identity.StartsWith("application:", StringComparison.Ordinal))
+                return DefinitionOwner.ForApplication(ApplicationId.Parse(identity["application:".Length..]));
+            throw new JsonException("Metadata definition owner identity is invalid.");
+        }
+
+        public override void Write(Utf8JsonWriter writer, DefinitionOwner value, JsonSerializerOptions options) =>
+            writer.WriteStringValue(value.Identity);
+    }
+
+    private sealed class ParseableValueObjectJsonConverterFactory : JsonConverterFactory
+    {
+        public override bool CanConvert(Type typeToConvert)
+        {
+            if (!typeToConvert.IsValueType || typeToConvert.IsEnum)
+                return false;
+            return typeToConvert.GetMethod(
+                "Parse",
+                BindingFlags.Public | BindingFlags.Static,
+                binder: null,
+                types: [typeof(string)],
+                modifiers: null)?.ReturnType == typeToConvert;
+        }
+
+        public override JsonConverter CreateConverter(Type typeToConvert, JsonSerializerOptions options)
+        {
+            var converterType = typeof(ParseableValueObjectJsonConverter<>).MakeGenericType(typeToConvert);
+            return (JsonConverter)Activator.CreateInstance(converterType, nonPublic: true)!;
+        }
+    }
+
+    private sealed class ParseableValueObjectJsonConverter<T> : JsonConverter<T> where T : struct
+    {
+        private static readonly MethodInfo ParseMethod = typeof(T).GetMethod(
+            "Parse",
+            BindingFlags.Public | BindingFlags.Static,
+            binder: null,
+            types: [typeof(string)],
+            modifiers: null)!;
+
+        public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            var value = reader.GetString();
+            if (string.IsNullOrEmpty(value))
+                return default;
+            try
+            {
+                return (T)ParseMethod.Invoke(null, [value])!;
+            }
+            catch (TargetInvocationException exception) when (exception.InnerException is not null)
+            {
+                throw new JsonException("Metadata value object is invalid.", exception.InnerException);
+            }
+        }
+
+        public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options) =>
+            writer.WriteStringValue(value.ToString());
+    }
+}
+
+/// <summary>Versioned on-disk envelope for one plugin's canonical metadata definitions.</summary>
+public sealed class PluginMetadataDefinitionDocument
+{
+    public string DocumentKind { get; set; } = "eaos.metadata.plugin-definitions";
+    public int DocumentSchema { get; set; } = 1;
+    public string PluginId { get; set; } = "";
+    public List<MetadataDefinitionRecord> Definitions { get; set; } = [];
+}

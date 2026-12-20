@@ -1,7 +1,9 @@
 # EAOS.Metadata
 
-Reserved project boundary from the approved EAOS repository structure.
+Canonical metadata persistence and repository abstractions.
 
-EAOS-DEV-004 form presentation validation and resolution live in `EAOS.Contracts.Metadata` with the existing metadata schema validator. This project is not a second metadata engine.
-
-The Models Create and Edit presentation policy is `ModelsFormPresentationPolicy`. It is not an entity payload. When a Models entity definition exists, assign that policy to `EntityPayload.FormPresentation`.
+- IPluginMetadataRepository is the plugin-scoped metadata persistence contract.
+- FilePluginMetadataRepository stores canonical MetadataDefinitionRecord values in a versioned, plugin-owned envelope.
+- Plugin ownership, plugin-base scope, and derived namespace are checked on both write and read.
+- Metadata contract validation remains in EAOS.Contracts.Metadata.MetadataSchemaValidator; this project does not duplicate the schema validator.
+- Runtime UI models are projections and are not the canonical authoring source.
