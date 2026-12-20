@@ -1,6 +1,7 @@
 /*
-  EAOS Plugin Installation state — deploy explicitly to SaaSManagementDB.
-  This schema stores control-plane installation state only. It does not execute package content.
+  EAOS Plugin Installation control-plane migration source.
+  Embedded and applied by EAOS.Host startup migration runner to SaaSManagementDB.
+  Stores control-plane state only; it does not execute package content.
 */
 IF SCHEMA_ID(N'installation') IS NULL EXEC(N'CREATE SCHEMA installation AUTHORIZATION dbo');
 GO
