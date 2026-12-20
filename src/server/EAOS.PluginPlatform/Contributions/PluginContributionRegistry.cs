@@ -5,6 +5,8 @@ namespace EAOS.PluginPlatform.Contributions;
 /// <summary>
 /// Explicit in-memory registration of plugin contributions.
 /// Callers register sources in code. This type does not scan assemblies.
+/// Re-registering the same contribution implementation for an identity is idempotent;
+/// a different implementation attempting to claim that identity is rejected.
 /// </summary>
 public static class PluginContributionRegistry
 {
@@ -18,46 +20,46 @@ public static class PluginContributionRegistry
     public static void Register(IPluginCatalogueContribution source)
     {
         ArgumentNullException.ThrowIfNull(source);
-        if (string.IsNullOrWhiteSpace(source.Descriptor.Id))
-            throw new ArgumentException("Plugin id is required.", nameof(source));
+        var id = Required(source.Descriptor.Id, "Plugin id");
         if (string.IsNullOrWhiteSpace(source.Descriptor.MigrationId))
             throw new ArgumentException("Plugin migration id is required.", nameof(source));
         lock (Gate)
-            CatalogueSources[source.Descriptor.Id] = source;
+            RegisterUnique(CatalogueSources, id, source, "catalogue contribution");
     }
 
     public static void Register(IPluginTenantMigrationSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
-        if (string.IsNullOrWhiteSpace(source.PluginId))
-            throw new ArgumentException("Plugin id is required.", nameof(source));
+        var id = Required(source.PluginId, "Plugin id");
         lock (Gate)
-            Migrations[source.PluginId] = source;
+            RegisterUnique(Migrations, id, source, "tenant migration source");
     }
 
     public static void Register(IPluginRuntimeContributionSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
-        if (string.IsNullOrWhiteSpace(source.PluginId))
-            throw new ArgumentException("Plugin id is required.", nameof(source));
+        var id = Required(source.PluginId, "Plugin id");
         if (!string.Equals(source.PluginId, source.Contribution.PluginId, StringComparison.Ordinal))
             throw new ArgumentException("Runtime contribution plugin id does not match the source.", nameof(source));
         lock (Gate)
-            RuntimeSources[source.PluginId] = source;
+            RegisterUnique(RuntimeSources, id, source, "runtime contribution source");
     }
 
     public static void Register(IPluginPermissionContribution source)
     {
         ArgumentNullException.ThrowIfNull(source);
-        if (string.IsNullOrWhiteSpace(source.PluginId))
-            throw new ArgumentException("Plugin id is required.", nameof(source));
+        var id = Required(source.PluginId, "Plugin id");
         lock (Gate)
         {
+            if (PermissionSources.TryGetValue(id, out var existing))
+            {
+                EnsureSameImplementation(existing, source, id, "permission contribution");
+                return;
+            }
+
             var ids = new HashSet<string>(StringComparer.Ordinal);
             foreach (var other in PermissionSources.Values)
             {
-                if (string.Equals(other.PluginId, source.PluginId, StringComparison.Ordinal))
-                    continue;
                 foreach (var permission in other.Permissions)
                     ids.Add(permission.Id);
             }
@@ -68,17 +70,16 @@ public static class PluginContributionRegistry
                     throw new ArgumentException($"Permission '{permission.Id}' is already contributed.", nameof(source));
             }
 
-            PermissionSources[source.PluginId] = source;
+            PermissionSources.Add(id, source);
         }
     }
 
     public static void Register(IPluginEntityHandler handler)
     {
         ArgumentNullException.ThrowIfNull(handler);
-        if (string.IsNullOrWhiteSpace(handler.EntityId))
-            throw new ArgumentException("Entity id is required.", nameof(handler));
+        var id = Required(handler.EntityId, "Entity id");
         lock (Gate)
-            Handlers[handler.EntityId] = handler;
+            RegisterUnique(Handlers, id, handler, "entity handler");
     }
 
     public static IReadOnlyList<PluginTenantMigrationScript> MigrationsFor(string pluginId)
@@ -121,5 +122,39 @@ public static class PluginContributionRegistry
     {
         lock (Gate)
             return Handlers.TryGetValue(entityId, out handler);
+    }
+
+    private static string Required(string value, string label) =>
+        string.IsNullOrWhiteSpace(value) ? throw new ArgumentException($"{label} is required.") : value.Trim();
+
+    private static void RegisterUnique<TSource>(
+        IDictionary<string, TSource> registry,
+        string identity,
+        TSource source,
+        string contributionKind)
+        where TSource : class
+    {
+        if (registry.TryGetValue(identity, out var existing))
+        {
+            EnsureSameImplementation(existing, source, identity, contributionKind);
+            return;
+        }
+
+        registry.Add(identity, source);
+    }
+
+    private static void EnsureSameImplementation<TSource>(
+        TSource existing,
+        TSource incoming,
+        string identity,
+        string contributionKind)
+        where TSource : class
+    {
+        if (existing.GetType() != incoming.GetType())
+        {
+            throw new InvalidOperationException(
+                $"Plugin contribution identity '{identity}' is already registered by '{existing.GetType().FullName}'. " +
+                $"The conflicting {contributionKind} '{incoming.GetType().FullName}' cannot replace it.");
+        }
     }
 }
