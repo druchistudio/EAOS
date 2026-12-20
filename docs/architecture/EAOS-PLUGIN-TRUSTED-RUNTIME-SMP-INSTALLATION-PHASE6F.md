@@ -2,7 +2,7 @@
 
 **Branch:** `feature/EAOS-PLUGIN-RUNTIME-SMP-PHASE6F`  
 **Base:** Phase 6E validated commit `34027e4085f91bae304931c40274136f41a3c4b4`  
-**Status:** Implementation added; CI validation pending.
+**Status:** Implementation complete; CI validation passed.
 
 ## 1. Objective
 
@@ -141,7 +141,19 @@ The Phase 6F workflow validates:
 
 Owner-side SQL Server validation and browser verification against deployed registry/installation schemas remain separate.
 
-## 10. Acceptance checklist
+## 10. CI evidence
+
+Validated by [EAOS Phase 6F CI run #11](https://github.com/druchistudio/EAOS/actions/runs/50650011094):
+
+- Full solution Release build: succeeded.
+- Phase 6B package tests: 10 passed.
+- Phase 6C registry tests: 7 passed.
+- Phase 6E installation tests: 5 passed.
+- SMP Plugin Registry and Plugin Installation console tests: 2 passed.
+- DruChi Studio/SMP production build: succeeded.
+- Failed or skipped tests: 0.
+
+## 11. Acceptance checklist
 
 - [x] Bridge to existing Host module registry and explicit PluginContributionRegistry.
 - [x] Require exact Host plugin ID/version and registered runtime contribution source.
@@ -154,9 +166,9 @@ Owner-side SQL Server validation and browser verification against deployed regis
 - [x] SMP-only Plugin Installation workspace.
 - [x] Private package directory configuration with web-root guard.
 - [x] Failure recording and same-digest retry.
-- [ ] Final CI validation passed.
+- [x] Final CI validation passed (run 50650011094).
 - [ ] Owner-side schema deployment and browser verification.
 
-## 11. Next phase
+## 12. Next phase
 
 The next phase should focus on installation operations beyond the initial one-version-per-instance lifecycle: safe upgrades, rollback, multi-version coexistence and recovery orchestration. Dynamic third-party code loading remains out of scope until an isolated execution model is separately designed and approved.
