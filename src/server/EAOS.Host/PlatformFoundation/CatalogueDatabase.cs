@@ -304,6 +304,8 @@ internal static class CatalogueDatabase
                 Document nvarchar(max) NOT NULL,
                 CONSTRAINT FK_control_PluginMetadata_Plugin FOREIGN KEY (PluginId) REFERENCES [control].[Plugin] (Id)
             );
+            -- Canonical authoring metadata schema is owned by the platform catalogue. The
+            -- SQL repository is a persistence adapter and must never create platform tables.
             IF OBJECT_ID(N'[control].[PluginMetadataDefinition]', N'U') IS NULL
             CREATE TABLE [control].[PluginMetadataDefinition] (
                 PluginId nvarchar(64) NOT NULL CONSTRAINT PK_control_PluginMetadataDefinition PRIMARY KEY,

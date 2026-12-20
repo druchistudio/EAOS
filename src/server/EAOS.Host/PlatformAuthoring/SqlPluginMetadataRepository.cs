@@ -65,7 +65,7 @@ public sealed class SqlPluginMetadataRepository : IPluginMetadataRepository
 
         using var connection = _connectionFactory();
         connection.Open();
-        EnsureTable(connection);
+        RequireTable(connection);
         using var transaction = connection.BeginTransaction(IsolationLevel.Serializable);
         using (var command = connection.CreateCommand())
         {
@@ -107,7 +107,7 @@ public sealed class SqlPluginMetadataRepository : IPluginMetadataRepository
     {
         using var connection = _connectionFactory();
         connection.Open();
-        EnsureTable(connection);
+        RequireTable(connection);
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT [Document]
@@ -138,27 +138,14 @@ public sealed class SqlPluginMetadataRepository : IPluginMetadataRepository
         return document;
     }
 
-    private static void EnsureTable(SqlConnection connection)
+    private static void RequireTable(SqlConnection connection)
     {
         using var command = connection.CreateCommand();
         command.CommandText = """
-            IF SCHEMA_ID(N'control') IS NULL
-                EXEC(N'CREATE SCHEMA [control]');
             IF OBJECT_ID(N'[control].[PluginMetadataDefinition]', N'U') IS NULL
-            BEGIN
-                CREATE TABLE [control].[PluginMetadataDefinition]
-                (
-                    [PluginId] nvarchar(64) NOT NULL
-                        CONSTRAINT [PK_control_PluginMetadataDefinition] PRIMARY KEY,
-                    [DocumentKind] nvarchar(80) NOT NULL,
-                    [DocumentSchema] int NOT NULL,
-                    [Document] nvarchar(max) NOT NULL,
-                    [UpdatedAtUtc] datetime2(7) NOT NULL
-                        CONSTRAINT [DF_control_PluginMetadataDefinition_UpdatedAtUtc] DEFAULT SYSUTCDATETIME(),
-                    CONSTRAINT [FK_control_PluginMetadataDefinition_Plugin]
-                        FOREIGN KEY ([PluginId]) REFERENCES [control].[Plugin] ([Id])
-                );
-            END
+                THROW 51001, 'Canonical metadata schema is not initialized. CatalogueDatabase must initialize control.PluginMetadataDefinition before repository access.', 1;
+            IF OBJECT_ID(N'[control].[Plugin]', N'U') IS NULL
+                THROW 51002, 'Plugin catalogue schema is not initialized. CatalogueDatabase must initialize control.Plugin before canonical metadata access.', 1;
             """;
         command.ExecuteNonQuery();
     }
