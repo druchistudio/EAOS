@@ -276,6 +276,9 @@ internal static class RuntimeMetadataCatalogue
 
     public static IReadOnlyList<MetadataDefinitionRecord> CanonicalDefinitions => _canonicalDefinitions;
 
+    internal static void SetCanonicalDefinitions(IReadOnlyList<MetadataDefinitionRecord> definitions) =>
+        _canonicalDefinitions = definitions ?? [];
+
     public static void Bind(IReadOnlyList<RuntimeContribution> contributions, IReadOnlyList<MetadataDefinitionRecord>? canonicalDefinitions = null)
     {
         Validate(contributions);
