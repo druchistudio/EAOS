@@ -107,7 +107,7 @@ public sealed class PluginPackageRoundTripTests
     [Fact]
     public void Rejects_missing_required_manifest_property()
     {
-        var json = Manifest().Replace("\\"dependencies\\": [],", "", StringComparison.Ordinal);
+        var json = Manifest().Replace("\"dependencies\": [],", "", StringComparison.Ordinal);
         Assert.Throws<PluginPackageException>(() =>
             PluginPackageManifestValidator.ParseAndValidate(Encoding.UTF8.GetBytes(json)));
     }
