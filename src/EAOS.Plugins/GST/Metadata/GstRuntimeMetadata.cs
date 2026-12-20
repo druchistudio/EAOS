@@ -33,6 +33,7 @@ public static class GstRuntimeMetadata
         return new PluginRuntimeEntity
         {
             Id = "gst.registration",
+            MetadataEntityId = "gst-registration",
             PluginId = GstPlugin.Id,
             Name = "GST registration",
             Description = "GST registration and capability flags for this application instance.",
