@@ -5,6 +5,6 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\\EAOS.Contracts\\EAOS.Contracts.csproj" />
+    <ProjectReference Include="..\EAOS.Contracts\EAOS.Contracts.csproj" />
   </ItemGroup>
 </Project>

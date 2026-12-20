@@ -381,7 +381,7 @@ public sealed partial class PlatformAuthoringService
         foreach (var plugin in draft.Plugins)
         {
             var owned = ListPluginDefinitions(plugin.PluginId).Select(Project).ToArray();
-            if (owned.Count == 0)
+            if (owned.Length == 0)
                 continue;
             covered.Add(plugin.PluginId);
             projected.AddRange(owned.Select(CopyEntity));
