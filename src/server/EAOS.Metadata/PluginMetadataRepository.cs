@@ -125,6 +125,8 @@ public sealed class FilePluginMetadataRepository : IPluginMetadataRepository
         {
             if (definition is null)
                 throw new InvalidDataException("Plugin metadata document contains a null definition.");
+            if (!Enum.IsDefined(definition.Category))
+                throw new InvalidDataException("Plugin metadata definition category is not supported.");
             if (!definition.Id.IsAssigned || !seen.Add(definition.Id.Value))
                 throw new InvalidDataException("Plugin metadata definitions require unique assigned definition ids.");
             if (!definition.SchemaVersion.IsAssigned || !definition.DefinitionVersion.IsAssigned)

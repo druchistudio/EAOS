@@ -60,7 +60,6 @@ public sealed class PluginMetadataRepositoryTests : IDisposable
         var repository = new FilePluginMetadataRepository(_directory);
         var definition = Definition("catalogue", "product");
         definition.Category = MetadataCategory.Form;
-        definition.Entity = null;
 
         Assert.Throws<InvalidDataException>(() => repository.Save("catalogue", [definition]));
     }
