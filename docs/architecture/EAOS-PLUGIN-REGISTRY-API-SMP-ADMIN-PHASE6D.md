@@ -80,7 +80,7 @@ A published release remains a registry artifact, not an installation instruction
 
 ## 6. Validation and deployment
 
-The Phase 6D workflow runs .NET restore/build, package tests, registry tests, Host tests, DruChi Studio/SMP tests and the Studio production build.
+The Phase 6D workflow runs .NET restore/build, package tests, registry tests, the focused SMP registry console test and the Studio production build. The full Host test project is not run in Linux CI because its test collection initializer requires a SQL Server Express instance; owner-side SQL-backed Host verification remains separate. A full Studio test-suite attempt also exposed four existing Theme Builder test failures (the tests cannot find the Dark radio option); the new Plugin Registry console test passed in that run and is isolated in the Phase 6D workflow.
 
 The Phase 6C SQL schema must already be deployed explicitly before registry endpoints can read/write durable registry records. This phase does not execute that SQL script or seed publisher records. No production database, tenant or application instance was changed by the implementation.
 
@@ -96,7 +96,7 @@ The Phase 6C SQL schema must already be deployed explicitly before registry endp
 - [x] SMP-only Plugin Registry navigation entry.
 - [x] Registry administration workspace.
 - [x] Frontend test added for authenticated SMP route and release loading.
-- [ ] Phase 6D CI build/test workflow passed.
+- [ ] Phase 6D CI build/test workflow passed (focused registry UI test; Host SQL Express tests remain owner-side).
 - [ ] Owner-side browser verification against a deployed Phase 6C registry schema.
 
 ## 8. Next phase
