@@ -12,10 +12,10 @@ public static class PluginInstallationEndpoints
         if (!string.IsNullOrEmpty(corsPolicy)) group.RequireCors(corsPolicy);
 
         group.MapGet("/records", (HttpContext http, string? instanceId, IPluginInstallationStore store) =>
-            Execute(http, () => Results.Ok(new { items = store.List(instanceId) })));
+            Execute(http, () => Results.Ok(new { items = store.List(instanceId).Select(Summary) })));
 
         group.MapGet("/records/{installationId:guid}", (HttpContext http, Guid installationId, PluginInstallationService service) =>
-            Execute(http, () => Results.Ok(service.GetRequired(installationId))));
+            Execute(http, () => Results.Ok(Summary(service.GetRequired(installationId)))));
 
         group.MapGet("/records/{installationId:guid}/events", (HttpContext http, Guid installationId, IPluginInstallationStore store) =>
             Execute(http, () =>
@@ -32,24 +32,32 @@ public static class PluginInstallationEndpoints
                 var actor = Actor(http);
                 var record = await service.StageAsync(releaseId, request.ApplicationInstanceId ?? "",
                     request.ApplicationCode ?? "", actor, http.RequestAborted);
-                return Results.Created($"/api/v1/platform/installation/records/{record.InstallationId:D}", record);
+                return Results.Created($"/api/v1/platform/installation/records/{record.InstallationId:D}", Summary(record));
             }));
 
         group.MapPost("/records/{installationId:guid}/install", async (HttpContext http, Guid installationId,
             PluginInstallationService service) =>
             await ExecuteAsync(http, async () =>
-                Results.Ok(await service.InstallAsync(installationId, Actor(http), http.RequestAborted))));
+                Results.Ok(Summary(await service.InstallAsync(installationId, Actor(http), http.RequestAborted)))));
 
         group.MapPost("/records/{installationId:guid}/activate", async (HttpContext http, Guid installationId,
             PluginInstallationService service) =>
             await ExecuteAsync(http, async () =>
-                Results.Ok(await service.ActivateAsync(installationId, Actor(http), http.RequestAborted))));
+                Results.Ok(Summary(await service.ActivateAsync(installationId, Actor(http), http.RequestAborted)))));
 
         group.MapPost("/records/{installationId:guid}/deactivate", async (HttpContext http, Guid installationId,
             PluginInstallationService service) =>
             await ExecuteAsync(http, async () =>
-                Results.Ok(await service.DeactivateAsync(installationId, Actor(http), http.RequestAborted))));
+                Results.Ok(Summary(await service.DeactivateAsync(installationId, Actor(http), http.RequestAborted)))));
     }
+
+    private static object Summary(PluginInstallationRecord item) => new
+    {
+        item.InstallationId, item.RegistryReleaseId, item.PluginId, item.PluginVersion,
+        item.ApplicationInstanceId, item.ApplicationCode, item.PackageSha256,
+        status = item.Status.ToString(), item.CreatedAt, item.UpdatedAt,
+        item.FailureCode
+    };
 
     private static string Actor(HttpContext http) => http.Items["eaos.smp.administrator"] as string
         ?? throw new OnboardingException(401, "invalid-session", "An authenticated SMP administrator is required.");
