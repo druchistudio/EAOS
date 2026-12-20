@@ -38,6 +38,18 @@ public sealed class SqlPluginRegistryStore(string connectionString) : IPluginReg
         return r.Read() ? new PublisherRecord(r.GetString(0), r.GetString(1), Enum.Parse<PublisherStatus>(r.GetString(2)), new DateTimeOffset(DateTime.SpecifyKind(r.GetDateTime(3), DateTimeKind.Utc))) : null;
     }
 
+    public PublisherRecord SetPublisherStatus(string publisherId, PublisherStatus status, string actor, string reason)
+    {
+        using var c = Open(); using var tx = c.BeginTransaction();
+        using var cmd = c.CreateCommand(); cmd.Transaction = tx;
+        cmd.CommandText = "UPDATE registry.Publisher SET Status=@status WHERE PublisherId=@id";
+        cmd.Parameters.AddWithValue("@status", status.ToString()); cmd.Parameters.AddWithValue("@id", publisherId);
+        if (cmd.ExecuteNonQuery() == 0) throw new PluginRegistryException("Publisher was not found.");
+        var action = status == PublisherStatus.Suspended ? PluginRegistryAuditAction.PublisherSuspended : PluginRegistryAuditAction.PublisherReactivated;
+        Audit(c, tx, actor, action, "publisher", publisherId, JsonSerializer.Serialize(new { reason }));
+        tx.Commit(); return GetPublisher(publisherId)!;
+    }
+
     public PublisherKeyRecord EnrollKey(PublisherKeyRecord key, string actor)
     {
         using var c = Open(); using var tx = c.BeginTransaction(); using var cmd = c.CreateCommand(); cmd.Transaction = tx;
