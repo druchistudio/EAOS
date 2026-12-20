@@ -80,7 +80,7 @@ public static class PluginPackageSignatures
 
     private static bool VerifyEd25519(byte[] data, byte[] signature, string pem)
     {
-        using var key = PublicKey.Import(SignatureAlgorithm.Ed25519, Encoding.UTF8.GetBytes(pem), KeyBlobFormat.PkixPublicKeyText);
+        var key = PublicKey.Import(SignatureAlgorithm.Ed25519, Encoding.UTF8.GetBytes(pem), KeyBlobFormat.PkixPublicKeyText);
         return SignatureAlgorithm.Ed25519.Verify(key, data, signature);
     }
 
