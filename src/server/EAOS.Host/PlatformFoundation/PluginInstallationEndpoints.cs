@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using EAOS.Contracts.AppConfiguration;
 using Microsoft.Data.SqlClient;
 using EAOS.PluginInstallation;
 
@@ -80,7 +81,7 @@ public static class PluginInstallationEndpoints
         }
         catch (OnboardingException ex) { return Error(http, ex.Status, ex.Code, ex.Message); }
         catch (PluginInstallationException ex) { return Error(http, 409, ex.Code, ex.Message); }
-        catch (SqlException ex) { return Error(http, 503, "installation-storage-unavailable", "Plugin installation storage is unavailable."); }
+        catch (SqlException) { return Error(http, 503, "installation-storage-unavailable", "Plugin installation storage is unavailable."); }
     }
 
     private static async Task<IResult> ExecuteAsync(HttpContext http, Func<Task<IResult>> action)
