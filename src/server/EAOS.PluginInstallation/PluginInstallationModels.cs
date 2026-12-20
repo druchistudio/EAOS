@@ -47,6 +47,7 @@ public interface IPluginInstallationStore
     PluginInstallationRecord Create(PluginInstallationRecord installation);
     PluginInstallationRecord Transition(Guid installationId, PluginInstallationStatus expected,
         PluginInstallationStatus next, string actor, string reason, string? failureCode = null, string? failureDetail = null);
+    IReadOnlyList<PluginInstallationRecord> List(string? applicationInstanceId = null);
     IReadOnlyList<PluginInstallationEvent> GetEvents(Guid installationId);
 }
 
@@ -58,9 +59,9 @@ public interface IPluginInstallationArtifactStore
 
 public interface IPluginApplicationCompositionReader
 {
-    Task<bool> IsPluginSelectedAsync(string applicationInstanceId, string applicationCode, string pluginId, CancellationToken cancellationToken);
+    Task<bool> IsPluginSelectedAsync(string applicationInstanceId, string applicationCode, string pluginId, string actor, CancellationToken cancellationToken);
     Task<bool> IsDependencySatisfiedAsync(string applicationInstanceId, string dependencyPluginId,
-        string versionRange, CancellationToken cancellationToken);
+        string versionRange, string actor, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -71,9 +72,9 @@ public interface IPluginApplicationCompositionReader
 public interface IPluginRuntimeActivationGate
 {
     bool CanActivate(string pluginId, string version);
-    Task ApplyTenantMigrationsAsync(string applicationInstanceId, string pluginId, string version, CancellationToken cancellationToken);
-    Task ActivateAsync(string applicationInstanceId, string pluginId, string version, CancellationToken cancellationToken);
-    Task DeactivateAsync(string applicationInstanceId, string pluginId, string version, CancellationToken cancellationToken);
+    Task ApplyTenantMigrationsAsync(string applicationInstanceId, string pluginId, string version, string actor, CancellationToken cancellationToken);
+    Task ActivateAsync(string applicationInstanceId, string pluginId, string version, string actor, CancellationToken cancellationToken);
+    Task DeactivateAsync(string applicationInstanceId, string pluginId, string version, string actor, CancellationToken cancellationToken);
 }
 
 public interface IPluginInstallationClock
