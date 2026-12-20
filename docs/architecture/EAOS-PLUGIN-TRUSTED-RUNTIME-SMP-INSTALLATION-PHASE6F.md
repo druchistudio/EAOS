@@ -28,9 +28,9 @@ A plugin is eligible for runtime operations only when all of the following are t
 4. The target application instance's Application Plugin Setup already selects the plugin.
 5. The resolved application composition authorizes the plugin before tenant migrations are applied.
 6. The registry release, publisher and signing key are revalidated before both installation and activation.
-6. The signed package identity and digests match the immutable registry release.
-7. The package declares support for the target application.
-8. Every package dependency is selected in the target instance and its declared semantic-version range matches the Host-registered dependency version.
+7. The signed package identity and digests match the immutable registry release.
+8. The package declares support for the target application.
+9. Every package dependency is selected in the target instance and its declared semantic-version range matches the Host-registered dependency version.
 
 This is explicit trusted in-process registration, not package-driven assembly discovery. A publisher cannot add executable code by uploading a package.
 
