@@ -545,12 +545,17 @@ public static class MetadataSchemaValidator
         var scope = Scope(definition);
         if (form.SchemaVersion != FormPayload.SupportedSchemaVersion)
             Add(diagnostics, MetadataDiagnosticCode.UnsupportedSchema, scope, "form.schemaVersion", "Form schema version 1 is the supported version.");
+        DeclarationSite? entitySite = null;
         if (form.Entity is null)
             Add(diagnostics, MetadataDiagnosticCode.MissingMember, scope, "form.entity", "A form definition requires its owning entity reference.");
         else
+        {
             ValidateReference(definition, form.Entity, byId, "form.entity", payloadRequired: true, diagnostics);
+            byId.TryGetValue(form.Entity.DeclarationId.Value ?? "", out entitySite);
+        }
         RequireList(diagnostics, scope, "form.sections", form.Sections);
         var sectionIds = new HashSet<string>(StringComparer.Ordinal);
+        var allFieldIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (var section in form.Sections ?? [])
         {
             if (string.IsNullOrWhiteSpace(section.Id) || !sectionIds.Add(section.Id))
@@ -560,14 +565,16 @@ public static class MetadataSchemaValidator
             if (section.Order < 0)
                 Add(diagnostics, MetadataDiagnosticCode.InvalidCombination, scope, "form.sections.order", "Form section order cannot be negative.");
             RequireList(diagnostics, scope, "form.sections." + section.Id + ".fields", section.Fields);
-            var fieldIds = new HashSet<string>(StringComparer.Ordinal);
             foreach (var field in section.Fields ?? [])
             {
-                if (!fieldIds.Add(field.DeclarationId.Value ?? ""))
-                    Add(diagnostics, MetadataDiagnosticCode.InvalidCombination, scope, "form.sections." + section.Id + ".fields", "A field can appear only once in one form section.");
+                var fieldId = field.DeclarationId.Value ?? "";
+                if (!allFieldIds.Add(fieldId))
+                    Add(diagnostics, MetadataDiagnosticCode.InvalidCombination, scope, "form.sections." + section.Id + ".fields", "A field can appear only once across a form definition.");
                 ValidateReference(definition, field, byId, "form.sections." + section.Id + ".fields", payloadRequired: true, diagnostics);
                 if (field.ExpectedCategory != MetadataCategory.Field)
                     Add(diagnostics, MetadataDiagnosticCode.InvalidCategory, scope, "form.sections." + section.Id + ".fields", "Form section entries must reference field declarations.");
+                if (entitySite is not null && byId.TryGetValue(fieldId, out var fieldSite) && fieldSite.Definition.Id != entitySite.Definition.Id)
+                    Add(diagnostics, MetadataDiagnosticCode.InvalidReference, scope, "form.sections." + section.Id + ".fields", "A form section field must belong to the form's referenced entity.");
             }
         }
     }
@@ -581,10 +588,14 @@ public static class MetadataSchemaValidator
         var scope = Scope(definition);
         if (list.SchemaVersion != ListTablePayload.SupportedSchemaVersion)
             Add(diagnostics, MetadataDiagnosticCode.UnsupportedSchema, scope, "listTable.schemaVersion", "List table schema version 1 is the supported version.");
+        DeclarationSite? entitySite = null;
         if (list.Entity is null)
             Add(diagnostics, MetadataDiagnosticCode.MissingMember, scope, "listTable.entity", "A list table definition requires its owning entity reference.");
         else
+        {
             ValidateReference(definition, list.Entity, byId, "listTable.entity", payloadRequired: true, diagnostics);
+            byId.TryGetValue(list.Entity.DeclarationId.Value ?? "", out entitySite);
+        }
         RequireList(diagnostics, scope, "listTable.columns", list.Columns);
         if (list.PageSize is < 1 or > 200)
             Add(diagnostics, MetadataDiagnosticCode.InvalidCombination, scope, "listTable.pageSize", "Page size must be from 1 through 200.");
@@ -607,6 +618,8 @@ public static class MetadataSchemaValidator
             ValidateReference(definition, column.Field, byId, "listTable.columns.field", payloadRequired: true, diagnostics);
             if (column.Field.ExpectedCategory != MetadataCategory.Field)
                 Add(diagnostics, MetadataDiagnosticCode.InvalidCategory, scope, "listTable.columns.field", "List columns must reference field declarations.");
+            if (entitySite is not null && byId.TryGetValue(id, out var fieldSite) && fieldSite.Definition.Id != entitySite.Definition.Id)
+                Add(diagnostics, MetadataDiagnosticCode.InvalidReference, scope, "listTable.columns.field", "A list column field must belong to the list's referenced entity.");
         }
 
         void ValidateFieldReference(MetadataReference? reference, string path)
@@ -616,6 +629,8 @@ public static class MetadataSchemaValidator
             ValidateReference(definition, reference, byId, path, payloadRequired: true, diagnostics);
             if (reference.ExpectedCategory != MetadataCategory.Field)
                 Add(diagnostics, MetadataDiagnosticCode.InvalidCategory, scope, path, "List table field settings must reference field declarations.");
+            if (entitySite is not null && byId.TryGetValue(reference.DeclarationId.Value ?? "", out var fieldSite) && fieldSite.Definition.Id != entitySite.Definition.Id)
+                Add(diagnostics, MetadataDiagnosticCode.InvalidReference, scope, path, "A list table field setting must belong to the list's referenced entity.");
         }
 
         ValidateFieldReference(list.DefaultSortField, "listTable.defaultSortField");
@@ -630,10 +645,13 @@ public static class MetadataSchemaValidator
         foreach (var reference in list.Groupable ?? [])
             ValidateFieldReference(reference, "listTable.groupable");
 
-        if (list.DefaultSortField is not null &&
-            columns.TryGetValue(list.DefaultSortField.DeclarationId.Value ?? "", out var sortColumn) &&
-            !sortColumn.Sortable)
-            Add(diagnostics, MetadataDiagnosticCode.InvalidCombination, scope, "listTable.defaultSortField", "Default sort field must be a sortable list column.");
+        if (list.DefaultSortField is not null)
+        {
+            if (!columns.TryGetValue(list.DefaultSortField.DeclarationId.Value ?? "", out var sortColumn))
+                Add(diagnostics, MetadataDiagnosticCode.InvalidReference, scope, "listTable.defaultSortField", "Default sort field must be one of the declared list columns.");
+            else if (!sortColumn.Sortable)
+                Add(diagnostics, MetadataDiagnosticCode.InvalidCombination, scope, "listTable.defaultSortField", "Default sort field must be a sortable list column.");
+        }
     }
 
     private static void ValidateLayers(MetadataDefinitionRecord definition, List<MetadataDiagnostic> diagnostics)
