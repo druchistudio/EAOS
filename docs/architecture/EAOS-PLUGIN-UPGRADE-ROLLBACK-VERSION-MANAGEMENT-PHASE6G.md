@@ -93,10 +93,10 @@ The Phase 6G contract intentionally separates orchestration from this provider c
 - `PluginVersionOperationEvent` — append-only lifecycle journal.
 - `PluginVersionMigrationCheckpoint` — append-only migration outcomes and watermark.
 
-The script is additive and idempotent. Deploy it explicitly to SaaSManagementDB after the Phase 6E installation schema. No Host startup schema deployment is introduced.
+The SQL source is embedded in EAOS.Host and applied automatically by the SaaS Management startup migration runner after the Plugin Installation migration. Operators do not run this script manually. No tenant schema is changed by the control-plane startup migration.
 
 ## 10. Phase 6G acceptance boundary
 
 This phase establishes the durable model, transition rules, failure semantics, and testable contracts. It does not activate upgrades until exact-version trusted runtime providers and tenant migration compatibility declarations are implemented and verified. No tenant schema is downgraded, no package content is executed, and no installed plugin is automatically changed.
 
-Owner-side SQL Server deployment and browser verification remain required. No PR, merge, or production deployment is included.
+Owner-side SQL Server startup verification and browser verification remain required. No PR, merge, or production deployment is included.
