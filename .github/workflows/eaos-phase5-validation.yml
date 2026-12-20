@@ -38,8 +38,13 @@ jobs:
       - name: Build solution
         run: dotnet build EAOS.sln --no-restore --configuration Release
 
-      - name: Run solution tests
-        run: dotnet test EAOS.sln --no-build --no-restore --configuration Release --logger "trx;LogFileName=eaos-phase5.trx"
+      # SQL Server integration suites require the owner's named SQL Express 2019
+      # instance. Run deterministic database-independent suites in this Linux workflow.
+      - name: Run contract tests
+        run: dotnet test tests/contracts/EAOS.Contracts.Tests/EAOS.Contracts.Tests.csproj --no-build --no-restore --configuration Release --logger "trx;LogFileName=eaos-contracts.trx" --results-directory artifacts/test-results/contracts
+
+      - name: Run AppConfiguration unit tests
+        run: dotnet test tests/server/EAOS.AppConfiguration.UnitTests/EAOS.AppConfiguration.UnitTests.csproj --no-build --no-restore --configuration Release --logger "trx;LogFileName=eaos-appconfiguration-unit.trx" --results-directory artifacts/test-results/appconfiguration
 
       - name: Upload test results
         if: always()
@@ -47,5 +52,5 @@ jobs:
         with:
           name: eaos-phase5-test-results
           path: |
-            **/TestResults/*.trx
+            artifacts/test-results/**/*.trx
           if-no-files-found: ignore
