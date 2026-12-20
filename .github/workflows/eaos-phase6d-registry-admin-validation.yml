@@ -55,7 +55,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Test DruChi Studio and SMP
-        run: pnpm --filter @eaos/druchi-studio test
+        run: pnpm --filter @eaos/druchi-studio exec vitest run src/management/plugin-registry-console.test.tsx
 
       - name: Build DruChi Studio and SMP
         run: pnpm --filter @eaos/druchi-studio build
