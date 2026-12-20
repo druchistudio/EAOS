@@ -42,9 +42,12 @@ public sealed class PluginInstallationService(
         var existing = installations.Find(applicationInstanceId, release.PluginId);
         if (existing is not null)
         {
-            if (existing.PackageSha256 == release.PackageSha256 && existing.Status is not PluginInstallationStatus.Failed)
-                return existing;
-            throw new PluginInstallationException("installation-exists", "This application instance already has an installation record for the plugin. Upgrade/rollback orchestration is not part of this phase.");
+            if (existing.PackageSha256 != release.PackageSha256)
+                throw new PluginInstallationException("installation-exists", "A different release is already recorded for this plugin and application instance. Upgrade/rollback orchestration is not part of this phase.");
+            if (existing.Status == PluginInstallationStatus.Failed)
+                return installations.Transition(existing.InstallationId, PluginInstallationStatus.Failed,
+                    PluginInstallationStatus.Staged, actor, "Retrying the same immutable package after a recorded failure.");
+            return existing;
         }
 
         var temp = Path.Combine(Path.GetTempPath(), "eaos-install-" + Guid.NewGuid().ToString("N") + ".eaospkg");
