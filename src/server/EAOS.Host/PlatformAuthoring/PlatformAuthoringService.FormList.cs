@@ -155,8 +155,15 @@ public sealed partial class PlatformAuthoringService
     {
         if (string.IsNullOrWhiteSpace(pluginId))
             return null;
-        var trusted = PluginId.Parse(pluginId.Trim());
-        return FindPlugin(trusted.Value) is null ? null : (trusted, trusted.Value);
+        try
+        {
+            var trusted = PluginId.Parse(pluginId.Trim());
+            return FindPlugin(trusted.Value) is null ? null : (trusted, trusted.Value);
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
     }
 
     private static MetadataReference EntityReference(MetadataDefinitionRecord entity) => new()
@@ -179,7 +186,16 @@ public sealed partial class PlatformAuthoringService
             diagnostics.Add(Diagnostic("MissingMember", "metadata", path, "A field id is required."));
             return null;
         }
-        var parsed = FieldId.Parse(fieldId.Trim());
+        FieldId parsed;
+        try
+        {
+            parsed = FieldId.Parse(fieldId.Trim());
+        }
+        catch (ArgumentException)
+        {
+            diagnostics.Add(Diagnostic("InvalidIdentifier", "metadata", path, "The field id is not a valid field identifier."));
+            return null;
+        }
         var field = (entity.Entity?.Fields ?? []).SingleOrDefault(item => item.Id == parsed);
         if (field is null)
         {
