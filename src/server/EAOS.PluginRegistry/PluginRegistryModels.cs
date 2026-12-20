@@ -3,7 +3,7 @@ namespace EAOS.PluginRegistry;
 public enum PublisherStatus { Active, Suspended }
 public enum PublisherKeyStatus { Active, Revoked }
 public enum PluginReleaseStatus { Draft, Published, Deprecated, Revoked }
-public enum PluginRegistryAuditAction { PublisherCreated, KeyEnrolled, KeyRotated, KeyRevoked, ReleaseAccepted, ReleasePublished, ReleaseDeprecated, ReleaseRevoked }
+public enum PluginRegistryAuditAction { PublisherCreated, PublisherSuspended, PublisherReactivated, KeyEnrolled, KeyRotated, KeyRevoked, ReleaseAccepted, ReleasePublished, ReleaseDeprecated, ReleaseRevoked }
 
 public sealed record PublisherRecord(string PublisherId, string DisplayName, PublisherStatus Status, DateTimeOffset CreatedAt);
 public sealed record PublisherKeyRecord(string PublisherId, string KeyId, string Algorithm, string PublicKeyPem,
