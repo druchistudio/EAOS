@@ -460,7 +460,7 @@ public sealed class CanonicalMetadataRuntimeProjectionTests
             permissions,
             _ => true);
 
-        var sourceEntity = Assert.Single(entities.Where(item => item.Id == "sample-order"));
+        var sourceEntity = Assert.Single(entities, item => item.Id == "sample-order");
         var projectedRelationship = Assert.Single(sourceEntity.Relationships);
         Assert.Equal("customer", projectedRelationship.Id);
         Assert.Equal("customer-id", projectedRelationship.SourceFieldId);
