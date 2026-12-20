@@ -23,6 +23,19 @@ public sealed class InMemoryPluginRegistryStore : IPluginRegistryStore
     public PublisherRecord? GetPublisher(string publisherId)
     { lock (_gate) return _publishers.GetValueOrDefault(publisherId); }
 
+    public PublisherRecord SetPublisherStatus(string publisherId, PublisherStatus status, string actor, string reason)
+    {
+        lock (_gate)
+        {
+            if (!_publishers.TryGetValue(publisherId, out var publisher)) throw new PluginRegistryException("Publisher was not found.");
+            var updated = publisher with { Status = status };
+            _publishers[publisherId] = updated;
+            var action = status == PublisherStatus.Suspended ? PluginRegistryAuditAction.PublisherSuspended : PluginRegistryAuditAction.PublisherReactivated;
+            AddAudit(actor, action, "publisher", publisherId, System.Text.Json.JsonSerializer.Serialize(new { reason }));
+            return updated;
+        }
+    }
+
     public PublisherKeyRecord EnrollKey(PublisherKeyRecord key, string actor)
     {
         lock (_gate)
