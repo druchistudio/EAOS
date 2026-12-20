@@ -57,7 +57,7 @@ public sealed class SaaSManagementStartupMigrationRunner(string connectionString
                         AppliedAt datetime2(7) NOT NULL CONSTRAINT DF_eaos_SchemaMigration_AppliedAt DEFAULT SYSUTCDATETIME()
                     );
                 END;
-                """);
+                """, cancellationToken);
 
             foreach (var migration in Migrations)
             {
