@@ -94,6 +94,7 @@ public sealed class PluginInstallationService(
         var record = GetRequired(installationId);
         if (record.Status != PluginInstallationStatus.Staged)
             throw new PluginInstallationException("invalid-installation-state", "Only a Staged installation can be installed.");
+        EnsureReleaseTrust(record);
         if (!runtime.CanActivate(record.PluginId, record.PluginVersion))
             throw new PluginInstallationException("runtime-provider-unavailable",
                 "No explicitly registered trusted runtime provider matches this plugin and version. Package assemblies are never loaded dynamically.");
@@ -121,6 +122,7 @@ public sealed class PluginInstallationService(
         var record = GetRequired(installationId);
         if (record.Status is not (PluginInstallationStatus.Installed or PluginInstallationStatus.Deactivated))
             throw new PluginInstallationException("invalid-installation-state", "Only an Installed or Deactivated plugin can be activated.");
+        EnsureReleaseTrust(record);
         if (!runtime.CanActivate(record.PluginId, record.PluginVersion))
             throw new PluginInstallationException("runtime-provider-unavailable", "The trusted runtime provider is not registered.");
         var expected = record.Status;
@@ -155,6 +157,26 @@ public sealed class PluginInstallationService(
 
     public PluginInstallationRecord GetRequired(Guid installationId) =>
         installations.Get(installationId) ?? throw new PluginInstallationException("installation-not-found", "Plugin installation was not found.");
+
+    private void EnsureReleaseTrust(PluginInstallationRecord installation)
+    {
+        var release = registry.GetRelease(installation.RegistryReleaseId)
+            ?? throw new PluginInstallationException("release-not-found", "The source registry release no longer exists.");
+        if (release.Status != PluginReleaseStatus.Published
+            || release.PluginId != installation.PluginId
+            || release.Version != installation.PluginVersion
+            || !string.Equals(release.PackageSha256, installation.PackageSha256, StringComparison.Ordinal))
+            throw new PluginInstallationException("release-no-longer-authorized", "The source release is no longer Published or no longer matches this installation.");
+        if (registry.GetPublisher(release.PublisherId) is not { Status: PublisherStatus.Active })
+            throw new PluginInstallationException("publisher-inactive", "The source release publisher is no longer active.");
+        var key = registry.GetKey(release.PublisherId, release.KeyId, release.SignatureAlgorithm);
+        var now = _clock.UtcNow;
+        if (key is not { Status: PublisherKeyStatus.Active }
+            || !key.AuthorizedPluginIds.Contains(release.PluginId)
+            || (key.NotBefore is not null && now < key.NotBefore)
+            || (key.ExpiresAt is not null && now >= key.ExpiresAt))
+            throw new PluginInstallationException("publisher-key-not-trusted", "The source release signing key is no longer trusted for this plugin.");
+    }
 
     private static string Require(string value, string name, int max)
     {
