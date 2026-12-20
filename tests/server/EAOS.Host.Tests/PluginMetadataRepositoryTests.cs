@@ -36,6 +36,18 @@ public sealed class PluginMetadataRepositoryTests : IDisposable
     }
 
     [Fact]
+    public void Repository_notifies_runtime_consumers_after_a_canonical_write()
+    {
+        var repository = new FilePluginMetadataRepository(_directory);
+        var changes = 0;
+        repository.Changed += () => changes++;
+
+        repository.Save("catalogue", [Definition("catalogue", "product")]);
+
+        Assert.Equal(1, changes);
+    }
+
+    [Fact]
     public void Repository_rejects_a_definition_owned_by_another_plugin()
     {
         var repository = new FilePluginMetadataRepository(_directory);
