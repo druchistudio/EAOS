@@ -35,10 +35,11 @@ jobs:
       - name: Build solution
         run: dotnet build EAOS.sln --no-restore --configuration Release
 
-      - name: Run package and registry tests
-        run: |
-          dotnet test tests/server/EAOS.PluginPackaging.Tests/EAOS.PluginPackaging.Tests.csproj --no-build --no-restore --configuration Release --logger "trx;LogFileName=eaos-package.trx" --results-directory artifacts/test-results/package
-          dotnet test tests/server/EAOS.PluginRegistry.Tests/EAOS.PluginRegistry.Tests.csproj --no-build --no-restore --configuration Release --logger "trx;LogFileName=eaos-registry.trx" --results-directory artifacts/test-results/registry
+      - name: Run package tests
+        run: dotnet test tests/server/EAOS.PluginPackaging.Tests/EAOS.PluginPackaging.Tests.csproj --no-build --no-restore --configuration Release --logger "trx;LogFileName=eaos-package.trx" --results-directory artifacts/test-results/package
+
+      - name: Run registry tests
+        run: dotnet test tests/server/EAOS.PluginRegistry.Tests/EAOS.PluginRegistry.Tests.csproj --no-build --no-restore --configuration Release --logger "trx;LogFileName=eaos-registry.trx" --results-directory artifacts/test-results/registry
 
       - name: Upload test results
         if: always()
