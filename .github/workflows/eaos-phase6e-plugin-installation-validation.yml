@@ -1,0 +1,42 @@
+name: EAOS Phase 6E Plugin Installation Architecture
+
+on:
+  push:
+    branches:
+      - feature/EAOS-PLUGIN-INSTALLATION-PHASE6E
+  pull_request:
+    branches:
+      - feature/EAOS-CORE-METADATA-PHASE5
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eaos-phase6e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  phase6e-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore solution
+        run: dotnet restore EAOS.sln
+
+      - name: Build solution
+        run: dotnet build EAOS.sln --no-restore --configuration Release
+
+      - name: Run package, registry and installation tests
+        run: |
+          dotnet test tests/server/EAOS.PluginPackaging.Tests/EAOS.PluginPackaging.Tests.csproj --no-build --no-restore --configuration Release
+          dotnet test tests/server/EAOS.PluginRegistry.Tests/EAOS.PluginRegistry.Tests.csproj --no-build --no-restore --configuration Release
+          dotnet test tests/server/EAOS.PluginInstallation.Tests/EAOS.PluginInstallation.Tests.csproj --no-build --no-restore --configuration Release
