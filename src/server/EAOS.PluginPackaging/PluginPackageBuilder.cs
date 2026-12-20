@@ -32,8 +32,11 @@ public static class PluginPackageBuilder
         catch (System.Text.Json.JsonException ex) { throw new PluginPackageException("Manifest JSON is invalid.", ex); }
 
         var artifactNodes = root["artifacts"]?.AsArray() ?? throw new PluginPackageException("Manifest artifacts array is required.");
+        if (artifactNodes.Count is < 1 or > PluginPackageValidator.MaximumEntries - 2)
+            throw new PluginPackageException("A package must declare between 1 and 510 artifacts.");
         var rootFullPath = Path.GetFullPath(artifactRoot);
         var prepared = new List<(string ArchivePath, byte[] Bytes)>();
+        long totalArtifactBytes = 0;
         foreach (var node in artifactNodes)
         {
             var artifact = node?.AsObject() ?? throw new PluginPackageException("Artifact descriptor must be an object.");
@@ -45,9 +48,14 @@ public static class PluginPackageBuilder
                 throw new PluginPackageException($"Artifact '{archivePath}' escapes the supplied artifact root.");
             if (!File.Exists(sourcePath))
                 throw new FileNotFoundException($"Declared package artifact '{archivePath}' was not found.", sourcePath);
+            if ((File.GetAttributes(sourcePath) & FileAttributes.ReparsePoint) != 0)
+                throw new PluginPackageException($"Artifact '{archivePath}' cannot be a symbolic link or reparse point.");
             var info = new FileInfo(sourcePath);
             if (info.Length is < 1 or > MaximumSourceArtifactBytes)
                 throw new PluginPackageException($"Artifact '{archivePath}' must be between 1 byte and {MaximumSourceArtifactBytes} bytes.");
+            totalArtifactBytes = checked(totalArtifactBytes + info.Length);
+            if (totalArtifactBytes > PluginPackageValidator.MaximumExpandedBytes)
+                throw new PluginPackageException("Declared artifacts exceed the maximum expanded package size.");
             var bytes = File.ReadAllBytes(sourcePath);
             artifact["sizeBytes"] = bytes.LongLength;
             artifact["sha256"] = Convert.ToHexStringLower(SHA256.HashData(bytes));
@@ -72,6 +80,8 @@ public static class PluginPackageBuilder
                 foreach (var artifact in prepared.OrderBy(x => x.ArchivePath, StringComparer.Ordinal))
                     WriteEntry(archive, artifact.ArchivePath, artifact.Bytes);
             }
+            if (new FileInfo(tempPath).Length > PluginPackageValidator.MaximumPackageBytes)
+                throw new PluginPackageException("Built package exceeds the maximum compressed package size.");
             File.Move(tempPath, outputFullPath, overwrite: true);
         }
         finally
