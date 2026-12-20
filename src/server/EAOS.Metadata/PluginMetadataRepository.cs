@@ -203,6 +203,13 @@ public sealed class FilePluginMetadataRepository : IPluginMetadataRepository
 
         foreach (var definition in definitions)
         {
+            if (definition.Relationship is { } relationship)
+            {
+                var sourceEntity = ValidateEntityReference(relationship.SourceEntity, "relationship.sourceEntity");
+                var targetEntity = ValidateEntityReference(relationship.TargetEntity, "relationship.targetEntity");
+                ValidateFieldReference(relationship.SourceField, sourceEntity, "relationship.sourceField", required: true);
+                ValidateFieldReference(relationship.TargetField, targetEntity, "relationship.targetField", required: true);
+            }
             if (definition.Form is { } form)
             {
                 var target = ValidateEntityReference(form.Entity, "form.entity");
