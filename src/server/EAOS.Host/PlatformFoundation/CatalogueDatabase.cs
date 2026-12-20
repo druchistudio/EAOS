@@ -304,6 +304,15 @@ internal static class CatalogueDatabase
                 Document nvarchar(max) NOT NULL,
                 CONSTRAINT FK_control_PluginMetadata_Plugin FOREIGN KEY (PluginId) REFERENCES [control].[Plugin] (Id)
             );
+            IF OBJECT_ID(N'[control].[PluginMetadataDefinition]', N'U') IS NULL
+            CREATE TABLE [control].[PluginMetadataDefinition] (
+                PluginId nvarchar(64) NOT NULL CONSTRAINT PK_control_PluginMetadataDefinition PRIMARY KEY,
+                DocumentKind nvarchar(80) NOT NULL,
+                DocumentSchema int NOT NULL,
+                Document nvarchar(max) NOT NULL,
+                UpdatedAtUtc datetime2(7) NOT NULL CONSTRAINT DF_control_PluginMetadataDefinition_UpdatedAtUtc DEFAULT SYSUTCDATETIME(),
+                CONSTRAINT FK_control_PluginMetadataDefinition_Plugin FOREIGN KEY (PluginId) REFERENCES [control].[Plugin] (Id)
+            );
             """);
         Execute(connection, null, """
             IF COL_LENGTH(N'control.PluginApplication', N'Requirement') IS NULL
