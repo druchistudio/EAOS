@@ -49,7 +49,7 @@ jobs:
       - name: Run metadata authoring tests (no SQL bootstrap)
         env:
           EAOS_SKIP_SQL_INTEGRATION_TEST_BOOTSTRAP: "true"
-        run: dotnet test tests/server/EAOS.Host.Tests/EAOS.Host.Tests.csproj --no-build --no-restore --configuration Release --filter "FullyQualifiedName~PlatformAuthoringFormListTests" --logger "trx;LogFileName=eaos-metadata-authoring.trx" --results-directory artifacts/test-results/metadata-authoring
+        run: dotnet test tests/server/EAOS.Host.Tests/EAOS.Host.Tests.csproj --no-build --no-restore --configuration Release --filter "FullyQualifiedName~PlatformAuthoringFormListTests|FullyQualifiedName~CanonicalMetadataRuntimeProjectionTests|FullyQualifiedName~PluginMetadataRepositoryTests|FullyQualifiedName~PluginContributionRegistryTests" --logger "trx;LogFileName=eaos-metadata-authoring.trx" --results-directory artifacts/test-results/metadata-authoring
 
       - name: Upload test results
         if: always()
