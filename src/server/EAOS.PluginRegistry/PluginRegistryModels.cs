@@ -28,6 +28,7 @@ public interface IPluginRegistryStore
 {
     PublisherRecord CreatePublisher(PublisherRecord publisher, string actor);
     PublisherRecord? GetPublisher(string publisherId);
+    PublisherRecord SetPublisherStatus(string publisherId, PublisherStatus status, string actor, string reason);
     PublisherKeyRecord EnrollKey(PublisherKeyRecord key, string actor);
     PublisherKeyRecord? GetKey(string publisherId, string keyId, string algorithm);
     IReadOnlyList<PublisherKeyRecord> GetKeys(string publisherId);
