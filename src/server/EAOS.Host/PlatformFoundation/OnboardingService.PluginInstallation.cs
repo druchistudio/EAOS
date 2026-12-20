@@ -72,7 +72,7 @@ public sealed partial class OnboardingService
             AuditManagement(state, actor!.Trim(), "plugin-migrations-ensured", instance.Id,
                 $"Trusted Host migration pipeline verified plugin '{pluginId}'.");
             _store.Save(state);
-            return _sql.History(DatabaseName(instance)).Count(item => item.PluginId == pluginId && item.Status == "Applied");
+            return _sql.History(DatabaseName(instance)).Count(item => item.PluginId == pluginId && item.Status == "Succeeded");
         }
     }
 
