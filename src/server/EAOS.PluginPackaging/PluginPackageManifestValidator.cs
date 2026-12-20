@@ -105,7 +105,7 @@ public static class PluginPackageManifestValidator
     {
         if (string.IsNullOrWhiteSpace(path) || path.Length > 512 || path.Contains('\\'))
             throw new PluginPackageException("Artifact path must be a relative POSIX archive path.");
-        if (path.StartsWith('/', StringComparison.Ordinal) || path.Contains(':') || path.Any(char.IsControl))
+        if (path.StartsWith("/", StringComparison.Ordinal) || path.Contains(':') || path.Any(char.IsControl))
             throw new PluginPackageException($"Unsafe archive path '{path}'.");
         var segments = path.Split('/');
         if (segments.Any(s => s.Length == 0 || s is "." or ".."))
