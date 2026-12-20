@@ -22,7 +22,7 @@ public sealed record PluginReleaseSummary(Guid ReleaseId, string PluginId, strin
     string PublisherId, string Version, string PackageSha256, PluginReleaseStatus Status,
     DateTimeOffset CreatedAt, DateTimeOffset? PublishedAt);
 
-public sealed class PluginRegistryException(string message) : Exception(message);
+public sealed class PluginRegistryException(string message) : Exception(message) { }
 
 public interface IPluginRegistryStore
 {
