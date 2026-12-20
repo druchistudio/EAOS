@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
 using EAOS.PluginPackaging;
@@ -54,7 +55,17 @@ public sealed class PluginRegistryService(IPluginRegistryStore store, TimeProvid
         try
         {
             File.WriteAllBytes(temp, packageBytes.ToArray());
-            var result = PluginPackageValidator.Validate(temp, new StorePublisherKeyResolver(store, _clock));
+            string pluginId;
+            using (var archive = ZipFile.OpenRead(temp))
+            {
+                var manifestEntry = archive.GetEntry("plugin.manifest.json")
+                    ?? throw new PluginRegistryException("Package manifest is missing.");
+                using var input = manifestEntry.Open();
+                using var buffer = new MemoryStream();
+                input.CopyTo(buffer);
+                pluginId = PluginPackageManifestValidator.ParseAndValidate(buffer.ToArray()).Plugin.Id;
+            }
+            var result = PluginPackageValidator.Validate(temp, new StorePublisherKeyResolver(store, _clock, pluginId));
             var publisher = store.GetPublisher(result.Manifest.Plugin.PublisherId);
             if (publisher is not { Status: PublisherStatus.Active })
                 throw new PluginRegistryException("Publisher is not active.");
@@ -121,7 +132,7 @@ public sealed class PluginRegistryService(IPluginRegistryStore store, TimeProvid
         { throw new PluginRegistryException("Publisher public key is invalid for the declared algorithm."); }
     }
 
-    private sealed class StorePublisherKeyResolver(IPluginRegistryStore store, TimeProvider clock) : IPluginPublisherKeyResolver
+    private sealed class StorePublisherKeyResolver(IPluginRegistryStore store, TimeProvider clock, string pluginId) : IPluginPublisherKeyResolver
     {
         public bool TryResolve(string publisherId, string keyId, string algorithm, out string publicKeyPem)
         {
@@ -131,11 +142,10 @@ public sealed class PluginRegistryService(IPluginRegistryStore store, TimeProvid
             if (key is not { Status: PublisherKeyStatus.Active }) return false;
             var now = clock.GetUtcNow();
             if (key.NotBefore is not null && now < key.NotBefore || key.ExpiresAt is not null && now >= key.ExpiresAt) return false;
-            if (!key.AuthorizedPluginIds.Contains("*") && !key.AuthorizedPluginIds.Contains(publisherId == "" ? "" : _pluginId.Value)) return false;
+            if (!key.AuthorizedPluginIds.Contains("*") && !key.AuthorizedPluginIds.Contains(pluginId)) return false;
             publicKeyPem = key.PublicKeyPem;
             return true;
         }
 
-        private readonly AsyncLocal<string> _pluginId = new();
     }
 }
