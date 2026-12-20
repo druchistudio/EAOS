@@ -17,6 +17,7 @@
     <ProjectReference Include="..\EAOS.ModulePlatform\EAOS.ModulePlatform.csproj" />
     <ProjectReference Include="..\EAOS.PluginPlatform\EAOS.PluginPlatform.csproj" />
     <ProjectReference Include="..\EAOS.PluginRegistry\EAOS.PluginRegistry.csproj" />
+    <ProjectReference Include="..\EAOS.PluginInstallation\EAOS.PluginInstallation.csproj" />
     <ProjectReference Include="..\..\EAOS.Plugins\GST\EAOS.Plugins.GST.csproj" />
   </ItemGroup>
   <ItemGroup>
