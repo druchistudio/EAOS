@@ -82,6 +82,12 @@ public sealed class PlatformAuthoringFormListTests : IDisposable
         Assert.Equal(AuthoringOutcomeKind.Saved, list.Kind);
 
         Assert.Equal(3, metadata.List("gst").Count);
+        var forms = service.ListPluginForms("gst");
+        var lists = service.ListPluginLists("gst");
+        Assert.Equal(AuthoringOutcomeKind.Opened, forms.Kind);
+        Assert.Equal(AuthoringOutcomeKind.Opened, lists.Kind);
+        Assert.Single(forms.Definitions);
+        Assert.Single(lists.Definitions);
         var entityList = service.ListPluginEntities("gst");
         Assert.Equal(AuthoringOutcomeKind.Opened, entityList.Kind);
         Assert.Single(entityList.Entities);
