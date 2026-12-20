@@ -1,4 +1,5 @@
 using EAOS.PluginInstallation;
+using EAOS.Contracts.Identity;
 
 namespace EAOS.Host.PlatformFoundation;
 
@@ -21,11 +22,19 @@ public sealed class OnboardingPluginInstallationBridge(OnboardingService onboard
         string versionRange, string actor, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        // The Host's ModuleDependencyResolver performs the authoritative semantic-version
-        // dependency check again immediately before lifecycle activation. Staging checks that
-        // the dependency is selected in the same explicit application composition.
-        return Task.FromResult(onboarding.IsDependencySelectedForInstallation(
-            actor, ManagementAuthorization.Permission, applicationInstanceId, dependencyPluginId));
+        cancellationToken.ThrowIfCancellationRequested();
+        var detail = onboarding.ManagementInstance(actor, ManagementAuthorization.Permission, applicationInstanceId);
+        var dependency = detail.Plugins.FirstOrDefault(x => x.Id == dependencyPluginId && x.Selected);
+        if (dependency is null) return Task.FromResult(false);
+        try
+        {
+            return Task.FromResult(SemanticVersionRange.Parse(versionRange)
+                .IsSatisfiedBy(SemanticVersion.Parse(dependency.Version)));
+        }
+        catch (ArgumentException)
+        {
+            return Task.FromResult(false);
+        }
     }
 
     public bool CanActivate(string pluginId, string version) =>
