@@ -165,7 +165,10 @@ export function PlatformWorkbench({ section, hostUrl, reconnectDelayMs = 2000, o
     setPluginLoad("loading");
     if (reconnecting.current)
       setDiagnostics(current => current.filter(item => item.code !== "NETWORK_FAILURE"));
-    api.listPlugins(controller.signal)
+    const request = section === "Applications" && draft
+      ? api.listAvailablePlugins(draft.applicationId, controller.signal)
+      : api.listPlugins(controller.signal);
+    request
       .then(response => {
         if (!Array.isArray(response.body?.items)) {
           setPluginLoad("failed");
@@ -186,7 +189,7 @@ export function PlatformWorkbench({ section, hostUrl, reconnectDelayMs = 2000, o
           scheduleReconnect();
       });
     return () => controller.abort();
-  }, [baseUrl, section, catalogueStamp, hostAttempt]);
+  }, [baseUrl, section, catalogueStamp, hostAttempt, draft?.applicationId, draft?.revision]);
 
   useEffect(() => {
     if (!baseUrl || section !== "Models")
@@ -766,7 +769,7 @@ function PluginComposition({ draft, plugins, pluginLoad, busy, pluginId, require
       <h4>Add Plugin</h4>
       <p>Choose a catalogue plugin to add. These controls do not edit a plugin that is already selected.</p>
       {pluginLoad === "loading" && <p className="empty">Loading the plugin catalogue.</p>}
-      {pluginLoad === "ready" && plugins.length === 0 && <p className="empty">The plugin catalogue is empty. Create a plugin on the Plugins page.</p>}
+      {pluginLoad === "ready" && plugins.length === 0 && <p className="empty">No compatible registered plugin is available to add.</p>}
       {pluginLoad === "unavailable" && <p className="empty">EAOS.Host cannot be reached.</p>}
       {pluginLoad === "failed" && <p className="empty">Plugin composition catalogue could not be loaded.</p>}
       {plugins.length > 0 && <form className="form-grid" onSubmit={event => { event.preventDefault(); if (pluginId) void onCompose(pluginId, requirement, versionRange, false); }}>

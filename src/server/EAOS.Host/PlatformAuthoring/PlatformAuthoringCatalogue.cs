@@ -2,13 +2,27 @@ using ApplicationId = EAOS.Contracts.Identity.ApplicationId;
 using EAOS.Contracts.Identity;
 using EAOS.Contracts.Metadata;
 using EAOS.Contracts.Plugins;
+using EAOS.Host.PlatformFoundation;
 using EAOS.PluginPlatform.Registration;
 
 namespace EAOS.Host.PlatformAuthoring;
 
 public sealed partial class PlatformAuthoringService
 {
-    public IReadOnlyList<PluginCatalogueDocument> ListPlugins() => _catalogue.List();
+    public IReadOnlyList<PluginCatalogueDocument> ListPlugins() =>
+        RegisteredPluginCatalogue.Descriptors().Select(RegisteredPluginCatalogue.Project).ToArray();
+
+    public IReadOnlyList<PluginCatalogueDocument>? ListAvailablePlugins(string? applicationId)
+    {
+        if (!TryFind(applicationId, out var draft, out _))
+            return null;
+        var composed = Present(draft).Plugins.Select(item => item.PluginId).ToHashSet(StringComparer.Ordinal);
+        return RegisteredPluginCatalogue.Descriptors()
+            .Where(descriptor => RegisteredPluginCatalogue.SupportsApplication(descriptor, draft.ApplicationId, draft.ApplicationCode))
+            .Where(descriptor => !composed.Contains(descriptor.Id))
+            .Select(RegisteredPluginCatalogue.Project)
+            .ToArray();
+    }
 
     public CatalogueOutcome OpenPlugin(string? pluginId)
     {
@@ -21,22 +35,9 @@ public sealed partial class PlatformAuthoringService
         ArgumentNullException.ThrowIfNull(request);
         if (!TryManifest(request, out var manifest, out var diagnostics))
             return CatalogueOutcome.Rejected("AUTHORING_REJECTED", diagnostics);
-        if (_catalogue.Find(manifest.Identity.Id.Value) is not null)
-            return CatalogueOutcome.Rejected("DUPLICATE_PLUGIN", [Diagnostic("DUPLICATE_PLUGIN", "plugin", "pluginId", "A plugin with this id is already in the catalogue.")]);
-
-        try
-        {
-            new FirstPartyPluginRegistry().Register(manifest);
-        }
-        catch (ArgumentException exception)
-        {
-            return CatalogueOutcome.Rejected("AUTHORING_REJECTED", [ContractDiagnostic(exception, "plugin")]);
-        }
-
-        var document = Project(manifest, 1);
-        if (!_catalogue.TryCreate(document))
-            return CatalogueOutcome.Rejected("DUPLICATE_PLUGIN", [Diagnostic("DUPLICATE_PLUGIN", "plugin", "pluginId", "A plugin with this id is already in the catalogue.")]);
-        return CatalogueOutcome.Saved(document);
+        if (!RegisteredPluginCatalogue.IsRegistered(manifest.Identity.Id.Value))
+            return CatalogueOutcome.Rejected("PLUGIN_NOT_REGISTERED", [Diagnostic("PLUGIN_NOT_REGISTERED", "plugin", "pluginId", "A plugin is available only when its implementation is registered.")]);
+        return CatalogueOutcome.Rejected("DUPLICATE_PLUGIN", [Diagnostic("DUPLICATE_PLUGIN", "plugin", "pluginId", "A plugin with this id is already in the catalogue.")]);
     }
 
     public CatalogueOutcome UpdatePlugin(string? pluginId, UpsertPluginRequest request)
@@ -45,40 +46,7 @@ public sealed partial class PlatformAuthoringService
         var existing = FindPlugin(pluginId);
         if (existing is null)
             return CatalogueOutcome.NotFound();
-
-        var diagnostics = new List<AuthoringDiagnostic>();
-        if (!string.IsNullOrWhiteSpace(request.PluginId) && !string.Equals(request.PluginId.Trim(), existing.PluginId, StringComparison.Ordinal))
-            diagnostics.Add(Diagnostic("IMMUTABLE_IDENTITY", "plugin", "pluginId", "A plugin id cannot be changed."));
-        if (!string.IsNullOrWhiteSpace(request.PluginCode) && !string.Equals(request.PluginCode.Trim(), existing.PluginCode, StringComparison.Ordinal))
-            diagnostics.Add(Diagnostic("IMMUTABLE_IDENTITY", "plugin", "pluginCode", "A plugin code cannot be changed."));
-        if (!string.IsNullOrWhiteSpace(request.PublisherId) && !string.Equals(request.PublisherId.Trim(), existing.PublisherId, StringComparison.Ordinal))
-            diagnostics.Add(Diagnostic("IMMUTABLE_IDENTITY", "plugin", "publisherId", "A publisher id cannot be changed."));
-        if (diagnostics.Count > 0)
-            return CatalogueOutcome.Rejected("IMMUTABLE_IDENTITY", diagnostics);
-
-        request.PluginId = existing.PluginId;
-        request.PluginCode = existing.PluginCode;
-        request.PublisherId = existing.PublisherId;
-        if (!TryManifest(request, out var manifest, out diagnostics))
-            return CatalogueOutcome.Rejected("AUTHORING_REJECTED", diagnostics);
-
-        var impact = CompositionImpact(manifest);
-        if (impact.Count > 0)
-            return CatalogueOutcome.Rejected("COMPOSITION_IMPACT", impact);
-
-        try
-        {
-            new FirstPartyPluginRegistry().Register(manifest);
-        }
-        catch (ArgumentException exception)
-        {
-            return CatalogueOutcome.Rejected("AUTHORING_REJECTED", [ContractDiagnostic(exception, "plugin")]);
-        }
-
-        var document = Project(manifest, existing.Revision + 1);
-        document.Status = existing.Status;
-        _catalogue.Replace(document);
-        return CatalogueOutcome.Saved(document);
+        return CatalogueOutcome.Rejected("PLUGIN_REGISTERED", [Diagnostic("PLUGIN_REGISTERED", "plugin", "pluginId", "Registered plugin metadata is owned by the plugin contribution and cannot be rewritten from authoring JSON.")]);
     }
 
     public CatalogueOutcome DeletePlugin(string? pluginId)
@@ -86,39 +54,18 @@ public sealed partial class PlatformAuthoringService
         var existing = FindPlugin(pluginId);
         if (existing is null)
             return CatalogueOutcome.NotFound();
-
-        var diagnostics = new List<AuthoringDiagnostic>();
-        foreach (var draft in List())
-        {
-            if (draft.Plugins.Any(item => item.PluginId == existing.PluginId))
-                diagnostics.Add(Diagnostic("PLUGIN_IN_USE", draft.ApplicationId, "applications/" + draft.ApplicationId, "Application " + draft.ApplicationId + " composes this plugin."));
-        }
-
-        foreach (var other in _catalogue.List())
-        {
-            if (other.PluginId != existing.PluginId && other.Dependencies.Any(item => item.PluginId == existing.PluginId))
-                diagnostics.Add(Diagnostic("PLUGIN_REQUIRED", other.PluginId, "plugins/" + other.PluginId, "Plugin " + other.PluginId + " declares a dependency on this plugin."));
-        }
-
-        if (diagnostics.Count > 0)
-        {
-            var code = diagnostics.Any(item => item.Code == "PLUGIN_IN_USE") ? "PLUGIN_IN_USE" : "PLUGIN_REQUIRED";
-            return CatalogueOutcome.Rejected(code, diagnostics);
-        }
-
-        _catalogue.Delete(existing.PluginId);
-        _entities.Delete(existing.PluginId);
-        return CatalogueOutcome.Deleted();
+        return CatalogueOutcome.Rejected("PLUGIN_REGISTERED", [Diagnostic("PLUGIN_REGISTERED", "plugin", "pluginId", "A registered plugin cannot be removed from the available catalogue by deleting authoring JSON.")]);
     }
 
     public CompositionDocument? GetComposition(string? applicationId)
     {
         if (!TryFind(applicationId, out var draft, out _))
             return null;
+        var presented = Present(draft);
         return new CompositionDocument
         {
-            ApplicationId = draft.ApplicationId,
-            Items = draft.Plugins.Select(CopyPlugin).ToList()
+            ApplicationId = presented.ApplicationId,
+            Items = presented.Plugins.Select(CopyPlugin).ToList()
         };
     }
 
@@ -149,8 +96,8 @@ public sealed partial class PlatformAuthoringService
             if (pluginId is null || range is null || requirement is not ("Mandatory" or "Optional"))
                 continue;
 
-            var catalogue = _catalogue.Find(pluginId.Value.Value);
-            if (catalogue is null)
+            var descriptor = RegisteredPluginCatalogue.Find(pluginId.Value.Value);
+            if (descriptor is null)
             {
                 diagnostics.Add(Diagnostic("PLUGIN_NOT_IN_CATALOGUE", "composition", path + ".pluginId", "Plugin " + pluginId.Value.Value + " is not in the catalogue."));
                 continue;
@@ -159,7 +106,7 @@ public sealed partial class PlatformAuthoringService
             PluginManifest manifest;
             try
             {
-                manifest = BuildManifest(catalogue);
+                manifest = BuildManifest(RegisteredPluginCatalogue.Project(descriptor));
             }
             catch (ArgumentException exception)
             {
@@ -169,9 +116,7 @@ public sealed partial class PlatformAuthoringService
 
             if (!range.IsSatisfiedBy(manifest.Identity.Version.Value))
                 diagnostics.Add(Diagnostic("InvalidCombination", "composition", path + ".versionRange", "Plugin " + pluginId.Value.Value + " version " + manifest.Identity.Version.Value + " is outside " + range.DeclaredText + "."));
-            var applicationIdValue = ApplicationId.Parse(draft.ApplicationId);
-            var applicationVersion = ApplicationDefinitionVersion.Parse(draft.Version);
-            if (!manifest.Identity.SupportedApplications.Any(supported => supported.IsSatisfiedBy(applicationIdValue, applicationVersion)))
+            if (!RegisteredPluginCatalogue.SupportsApplication(descriptor, draft.ApplicationId, draft.ApplicationCode))
                 diagnostics.Add(Diagnostic("InvalidCombination", "composition", path + ".supportedApplications", "Plugin " + pluginId.Value.Value + " does not declare support for " + draft.ApplicationId + " " + draft.Version + "."));
             manifests.Add(manifest);
             entries.Add(new AuthoringPluginDocument
@@ -201,6 +146,9 @@ public sealed partial class PlatformAuthoringService
 
         Touch(updated);
         _store.Save(updated);
+        CatalogueDatabase.PublishPluginRequirements(
+            updated.ApplicationCode,
+            entries.Select(item => (item.PluginId, item.Requirement)).ToArray());
         return AuthoringOutcome.Saved(Present(updated));
     }
 
@@ -212,7 +160,7 @@ public sealed partial class PlatformAuthoringService
         var pending = new List<PluginCatalogueDocument>();
         foreach (var legacy in draft.LegacyPlugins)
         {
-            if (_catalogue.Find(legacy.PluginId) is not null)
+            if (!RegisteredPluginCatalogue.IsRegistered(legacy.PluginId) || FindPlugin(legacy.PluginId) is not null)
                 continue;
             if (!TryProjectLegacy(draft, legacy, out var document))
                 return draft;
@@ -272,7 +220,8 @@ public sealed partial class PlatformAuthoringService
             return null;
         }
 
-        return _catalogue.Find(trimmed);
+        var descriptor = RegisteredPluginCatalogue.Find(trimmed);
+        return descriptor is null ? null : RegisteredPluginCatalogue.Project(descriptor);
     }
 
     private bool TryManifest(UpsertPluginRequest request, out PluginManifest manifest, out List<AuthoringDiagnostic> diagnostics)
@@ -397,7 +346,7 @@ public sealed partial class PlatformAuthoringService
             var range = ParseRange(items[index].VersionRange, "dependencies[" + index + "].versionRange", diagnostics);
             if (id is null || range is null)
                 continue;
-            if (_catalogue.Find(id.Value.Value) is null)
+            if (!RegisteredPluginCatalogue.IsRegistered(id.Value.Value))
                 diagnostics.Add(Diagnostic("PLUGIN_NOT_FOUND", "plugin", "dependencies[" + index + "].pluginId", "Plugin " + id.Value.Value + " is not in the catalogue."));
             else if (owner is { } ownerId && id.Value == ownerId)
                 diagnostics.Add(Diagnostic("InvalidCombination", "plugin", "dependencies[" + index + "].pluginId", "A plugin cannot declare a dependency on itself."));

@@ -18,23 +18,22 @@ public sealed class ControlPlaneIsolationTests : IDisposable
         Assert.Equal(tenant.Id, again.Id);
         Assert.Throws<OnboardingException>(() => service.RegisterTenant("Other Trading", "north@example.com", "+919800000001"));
 
-        var commerce = service.Provision(Pay(service, tenant.Id, "commerce-silver", ["accounts"]));
+        var commerce = service.Provision(Pay(service, tenant.Id, "commerce-silver", ["gst"]));
         var wholesale = service.Provision(Pay(service, tenant.Id, "commerce-gold"));
-        var academy = service.Provision(Pay(service, tenant.Id, "academy-basic"));
         Assert.Equal(tenant.Id, commerce.TenantId);
         Assert.NotEqual(commerce.InstanceId, wholesale.InstanceId);
         Assert.NotEqual(service.RegisteredDatabaseName(commerce.InstanceId), service.RegisteredDatabaseName(wholesale.InstanceId));
-        Assert.NotEqual(service.RegisteredDatabaseName(commerce.InstanceId), service.RegisteredDatabaseName(academy.InstanceId));
 
         var store = new OnboardingStore(_directory);
         Assert.True(store.UsesSql);
         Assert.False(File.Exists(Path.Combine(_directory, "control-plane.json")));
         var state = store.Load();
         Assert.Single(state.Tenants);
-        Assert.Equal(3, state.Instances.Count);
+        Assert.Equal(2, state.Instances.Count);
         Assert.Equal(2, state.Instances.Count(item => item.ApplicationCode == "commerce"));
-        Assert.Contains(state.Instances, item => item.Id == commerce.InstanceId && item.PluginIds.Contains("accounts"));
-        Assert.DoesNotContain(state.Instances.Single(item => item.Id == wholesale.InstanceId).PluginIds, item => item == "accounts");
+        Assert.Contains(state.Instances, item => item.Id == commerce.InstanceId && item.PluginIds.Contains("gst"));
+        Assert.DoesNotContain(state.Instances.Single(item => item.Id == wholesale.InstanceId).PluginIds, item => item == "gst");
+        Assert.DoesNotContain(state.Instances.SelectMany(item => item.PluginIds), pluginId => pluginId == "accounts");
 
         var commerceHost = state.Domains.Single(item => item.InstanceId == commerce.InstanceId && item.DomainType == "subdomain").Hostname;
         var wholesaleHost = state.Domains.Single(item => item.InstanceId == wholesale.InstanceId && item.DomainType == "subdomain").Hostname;
@@ -79,10 +78,10 @@ public sealed class ControlPlaneIsolationTests : IDisposable
         service.SetInstanceProvisioningMode("eaos-admin", "platform-management", automatic.InstanceId, "PreCreatedDatabase");
         Assert.True(new TenantSqlDatabase(Options).Exists(automaticDatabase));
 
-        var waitingCheckout = Pay(service, tenant.Id, "academy-basic");
+        var waitingCheckout = Pay(service, tenant.Id, "commerce-gold");
         var waiting = Assert.Throws<OnboardingException>(() => service.Provision(waitingCheckout));
         Assert.Equal("database-awaiting-creation", waiting.Code);
-        var assigned = new OnboardingStore(_directory).Load().Instances.Single(item => item.ApplicationCode == "academy");
+        var assigned = new OnboardingStore(_directory).Load().Instances.Single(item => item.Id != automatic.InstanceId);
         Assert.Equal("AwaitingCreation", assigned.DatabaseAvailability);
         Assert.False(new TenantSqlDatabase(Options).Exists(assigned.DatabaseName!));
         new TenantSqlDatabase(Options).CreateIfMissing(assigned.DatabaseName!);
@@ -139,9 +138,10 @@ public sealed class ControlPlaneIsolationTests : IDisposable
         Assert.Throws<OnboardingException>(() => service.RegisterConnectionProfile("eaos-admin", "platform-management", launch.InstanceId, "runtime", "Server=localhost;Password=secret"));
         var profileId = service.RegisterConnectionProfile("eaos-admin", "platform-management", launch.InstanceId, "runtime", "secret:tenant-runtime");
         Assert.Equal(profileId, new OnboardingStore(_directory).Load().Instances.Single().ConnectionProfileId);
-        Assert.Equal("database-not-authorized", Assert.Throws<OnboardingException>(() => DevelopmentDatabaseCleanup.RejectUnauthorized("SaaSManagementDB")).Code);
-        Assert.Equal("database-not-authorized", Assert.Throws<OnboardingException>(() => DevelopmentDatabaseCleanup.RejectUnauthorized(_prefix + "_commerce_not_on_the_list")).Code);
-        Assert.True(DevelopmentDatabaseCleanup.IsAuthorized("EAOS_commerce_tenant577feefb_commerce01f9ac84"));
+        Assert.Null(typeof(OnboardingService).Assembly.GetType("EAOS.Host.PlatformFoundation.DevelopmentDatabaseCleanup", throwOnError: false));
+        Assert.DoesNotContain(
+            typeof(TenantSqlDatabase).GetMethods().Select(method => method.Name),
+            name => name == "DropAuthorizedDevelopmentDatabase");
     }
 
     [Fact]

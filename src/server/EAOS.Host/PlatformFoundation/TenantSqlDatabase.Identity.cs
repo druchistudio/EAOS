@@ -76,14 +76,13 @@ internal sealed partial class TenantSqlDatabase
                 Execute(connection, null, IdentityTables(SmpIdentitySchema, includeBoundary: false));
                 Execute(connection, null, AccountStateColumns(SmpIdentitySchema));
                 EnsureIdentitySecurity(connection, databaseName, SmpIdentitySchema, recordHistory: false);
+                EnsureUserSetting(databaseName);
             }
             finally
             {
                 ReleaseIdentityInitialization(connection, databaseName);
             }
         }
-
-        EnsureUserSetting(databaseName);
     }
 
     private static void HoldIdentityInitialization(SqlConnection connection, string databaseName)

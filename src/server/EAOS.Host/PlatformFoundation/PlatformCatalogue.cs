@@ -14,7 +14,6 @@ internal static class PlatformCatalogue
     public const string Commerce = "commerce";
     public const string Academy = "academy";
     public const string Studio = "studio";
-    public const string AccountsPluginId = "accounts";
 
     private static CatalogueSnapshot? _current;
 
@@ -46,6 +45,20 @@ internal static class PlatformCatalogue
     public static ApplicationSeed Application(string code) =>
         Applications.Single(item => item.Code == code);
 
+    public static string DisplayName(string applicationCode)
+    {
+        var known = FindApplication(applicationCode);
+        if (known is not null)
+            return known.Name;
+        foreach (var product in ProductDomains.Products)
+        {
+            if (string.Equals(product.Code, applicationCode, StringComparison.Ordinal))
+                return product.Name;
+        }
+
+        return applicationCode;
+    }
+
     public static ApplicationSeed? FindApplication(string? code) =>
         Applications.SingleOrDefault(item => item.Code == (code ?? "").Trim());
 
@@ -74,16 +87,49 @@ internal static class PlatformCatalogue
         Plugins.SingleOrDefault(plugin => plugin.Id == pluginId);
 
     public static bool Supports(PluginSeed plugin, string applicationCode) =>
-        Current.PluginApplications.Contains((plugin.Id, applicationCode));
+        Current.PluginApplications.Any(item => item.PluginId == plugin.Id && item.ApplicationCode == applicationCode);
 
     public static IReadOnlyList<PluginSeed> ForApplication(string applicationCode) =>
         Plugins.Where(plugin => Supports(plugin, applicationCode)).ToArray();
 
+    public static bool IsMandatory(string pluginId, string applicationCode) =>
+        string.Equals(Requirement(pluginId, applicationCode), "Mandatory", StringComparison.Ordinal);
+
+    public static string Requirement(string pluginId, string applicationCode) =>
+        Current.PluginApplications.FirstOrDefault(item => item.PluginId == pluginId && item.ApplicationCode == applicationCode)?.Requirement ?? "Optional";
+
+    public static IReadOnlyList<string> ApplicationCodes(string pluginId)
+    {
+        var codes = Current.PluginApplications
+            .Where(item => item.PluginId == pluginId)
+            .Select(item => item.ApplicationCode)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        if (codes.Length > 0)
+            return codes;
+        var plugin = FindPlugin(pluginId);
+        if (plugin is null)
+            return [];
+        return plugin.Applications == "both"
+            ? CustomerApplications.Select(item => item.Code).ToArray()
+            : [plugin.Applications];
+    }
+
+    /// <summary>
+    /// Plugins whose application plugin setup marks them Mandatory for this application.
+    /// The plugin.Mandatory flag is not the composition source.
+    /// </summary>
     public static IReadOnlyList<ModuleId> Mandatory(string applicationCode) =>
-        ForApplication(applicationCode).Where(plugin => plugin.Mandatory && plugin.Applications == applicationCode).Select(plugin => ModuleId.Parse(plugin.Id)).ToArray();
+        ForApplication(applicationCode)
+            .Where(plugin => IsMandatory(plugin.Id, applicationCode))
+            .Select(plugin => ModuleId.Parse(plugin.Id))
+            .ToArray();
 
     public static bool IsIncluded(PluginSeed plugin, string applicationCode, int numericLevel)
     {
+        if (IsMandatory(plugin.Id, applicationCode))
+            return true;
         var plan = Plans.FirstOrDefault(item => item.ApplicationCode == applicationCode && item.NumericLevel == numericLevel);
         if (plan is not null && Current.PlanPlugins.TryGetValue(plan.Id, out var included))
             return included.Contains(plugin.Id);
@@ -93,8 +139,12 @@ internal static class PlatformCatalogue
     public static bool IncludedByLevel(PluginSeed plugin, string applicationCode, int numericLevel)
     {
         if (plugin.Applications != "both" && plugin.Applications != applicationCode)
-            return false;
-        if (plugin.Mandatory && plugin.Applications == applicationCode)
+        {
+            if (_current is null || !Supports(plugin, applicationCode))
+                return false;
+        }
+
+        if (_current is not null && IsMandatory(plugin.Id, applicationCode))
             return true;
         return plugin.IncludedFromLevel is int level && numericLevel >= level;
     }
@@ -109,9 +159,12 @@ internal static class PlatformCatalogue
 
     private static ModuleManifest Manifest(PluginSeed plugin)
     {
-        var applications = Current.PluginApplications.Where(item => item.PluginId == plugin.Id).Select(item => item.ApplicationCode).Order(StringComparer.Ordinal).ToArray();
+        var applications = Current.PluginApplications.Where(item => item.PluginId == plugin.Id).Select(item => item.ApplicationCode).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
         if (applications.Length == 0)
-            applications = plugin.Applications == "both" ? [Commerce, Academy] : [plugin.Applications];
+            applications = plugin.Applications == "both"
+                ? CustomerApplications.Select(item => item.Code).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray()
+                : [plugin.Applications];
+        var mandatory = applications.Any(code => IsMandatory(plugin.Id, code));
         var license = plugin.Price is decimal price
             ? new ModuleLicenseDeclaration(ModuleLicenseModel.Subscription, price, "USD", true)
             : new ModuleLicenseDeclaration(ModuleLicenseModel.Included, null, null, false);
@@ -120,7 +173,7 @@ internal static class PlatformCatalogue
             plugin.Name,
             ModuleVersion.Parse(plugin.Version),
             new ModulePublisherDeclaration(PublisherId.Parse(plugin.Publisher), ModulePublisherClassification.FirstParty, null, null),
-            plugin.Mandatory ? ModuleCategory.Foundational : ModuleCategory.Operational,
+            mandatory ? ModuleCategory.Foundational : ModuleCategory.Operational,
             plugin.Description,
             ModuleCompatibility.Create(
                 new EaosContractCompatibility(SemanticVersionRange.Parse("^1.0.0")),
@@ -144,10 +197,12 @@ internal sealed class CatalogueSnapshot
     public required IReadOnlyList<PlanSeed> Plans { get; init; }
     public required IReadOnlyList<PluginSeed> Plugins { get; init; }
     public required IReadOnlyList<FeatureSeed> Features { get; init; }
-    public required HashSet<(string PluginId, string ApplicationCode)> PluginApplications { get; init; }
+    public required IReadOnlyList<PluginApplicationSeed> PluginApplications { get; init; }
     public required Dictionary<string, HashSet<string>> PlanPlugins { get; init; }
     public required IReadOnlyList<RuntimeContribution> Contributions { get; init; }
 }
+
+internal sealed record PluginApplicationSeed(string PluginId, string ApplicationCode, string Requirement);
 
 internal sealed record ApplicationSeed(string Code, string Name, string Summary, string? PublicDomain, bool CustomerOnboarding, string Status);
 
@@ -170,15 +225,6 @@ internal sealed record PluginSeed(
     string Publisher)
 {
     public string Migration => MigrationId;
-
-    public string PayloadMigration
-    {
-        get
-        {
-            var body = string.Concat(Id.Split('-', StringSplitOptions.RemoveEmptyEntries).Select(part => char.ToUpperInvariant(part[0]) + part[1..]));
-            return "20261209120500_RecordPayload" + body;
-        }
-    }
 }
 
 internal sealed record FeatureSeed(string Id, string Name, string ApplicationCode, string PluginId, int? MinimumLevel, string Scope = "page");

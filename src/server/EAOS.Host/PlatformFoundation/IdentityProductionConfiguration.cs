@@ -40,10 +40,10 @@ internal sealed class IdentityLockoutOptions
 internal readonly record struct IdentityLockoutState(int Failures, DateTimeOffset? LockoutEnd);
 
 /// <summary>
-/// Production refuses to start without access and refresh lifetimes.
+/// Every environment refuses to start without access and refresh lifetimes.
 /// Signing keys, email, SMS, recovery, and OTP provider names are not used by the current token and delivery design.
 /// Naming one without a registered implementation stops the host instead of pretending the provider is active.
-/// Development starts without these values. Password recovery stays non-enumerating and unsent until a delivery implementation is registered.
+/// Development still starts without the undecided production-only values. Password recovery stays non-enumerating and unsent until a delivery implementation is registered.
 /// </summary>
 internal static class IdentityProductionConfiguration
 {
@@ -58,13 +58,11 @@ internal static class IdentityProductionConfiguration
 
     public static void Require(bool development, IConfiguration configuration)
     {
+        IdentityTokenOptions.RequireConfigured(configuration);
         if (development)
             return;
 
-        var tokens = IdentityTokenOptions.From(configuration);
-        if (tokens.AccessLifetime is null || tokens.RefreshLifetime is null)
-            throw new InvalidOperationException("Production requires IdentityTokens:AccessMinutes and IdentityTokens:RefreshMinutes as positive whole numbers.");
-        if (tokens.RecoveryLifetime is null && !string.IsNullOrWhiteSpace(configuration["IdentityTokens:RecoveryMinutes"]))
+        if (IdentityTokenOptions.From(configuration).RecoveryLifetime is null && !string.IsNullOrWhiteSpace(configuration["IdentityTokens:RecoveryMinutes"]))
             throw new InvalidOperationException("IdentityTokens:RecoveryMinutes must be a positive whole number when it is set.");
 
         IdentityLockoutOptions.From(configuration);

@@ -155,17 +155,49 @@ public class AppConfigurationPersistenceTests(SqlExpressFixture fixture)
         await using var db = fixture.CreateDb();
         var pending = await db.Database.GetPendingMigrationsAsync();
         Assert.Empty(pending);
-        var applied = await db.Database.GetAppliedMigrationsAsync();
-        Assert.Contains(applied, name => name.EndsWith("_InitialAppConfiguration", StringComparison.Ordinal));
+        var defined = db.Database.GetMigrations().ToArray();
+        Assert.Equal(
+            ["20261218192933_InitialEaosCore", "20261219120000_CoreDatabaseProtections"],
+            defined);
+        var applied = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
+        Assert.Equal(defined, applied);
+        Assert.DoesNotContain(applied, name => name.EndsWith("_InitialAppConfiguration", StringComparison.Ordinal));
 
         var entity = db.Model.FindEntityType(typeof(AppConfigurationEntry));
         Assert.NotNull(entity);
         Assert.Equal("saas", entity.GetSchema());
         Assert.True(entity.FindProperty(nameof(AppConfigurationEntry.RowVersion))!.IsConcurrencyToken);
         Assert.True(entity.GetIndexes().Single(index => index.GetDatabaseName() == "UX_AppConfiguration_Identity").IsUnique);
+        Assert.Contains(db.Model.GetEntityTypes().SelectMany(type => type.GetDeclaredTriggers()).Select(trigger => trigger.ModelName), name => name == "TR_AppConfigurationHistory_AppendOnly");
+        Assert.Contains(db.Model.GetEntityTypes().SelectMany(type => type.GetDeclaredTriggers()).Select(trigger => trigger.ModelName), name => name == "TR_ThemeAudit_AppendOnly");
+        Assert.Contains(db.Model.GetEntityTypes().SelectMany(type => type.GetDeclaredTriggers()).Select(trigger => trigger.ModelName), name => name == "TR_ThemeVersion_ImmutablePublished");
+        Assert.Contains(db.Model.GetEntityTypes().SelectMany(type => type.GetDeclaredTriggers()).Select(trigger => trigger.ModelName), name => name == "TR_AdminExperienceAudit_AppendOnly");
+        Assert.Contains(db.Model.GetEntityTypes().SelectMany(type => type.GetDeclaredTriggers()).Select(trigger => trigger.ModelName), name => name == "TR_AdminExperienceVersion_Immutable");
 
         await using var connection = new SqlConnection(fixture.ConnectionString);
         await connection.OpenAsync();
+        foreach (var table in new[]
+        {
+            "AppConfiguration",
+            "AppConfigurationHistory",
+            "ThemeDefinition",
+            "ThemeVersion",
+            "ThemeAssignment",
+            "ThemeAudit",
+            "AdminExperienceAsset",
+            "AdminExperienceVersion",
+            "AdminExperienceApplicationPolicy",
+            "AdminExperienceAudit"
+        })
+        {
+            Assert.Equal(1, await ScalarInt(connection, $"""
+                SELECT COUNT(*)
+                FROM sys.tables t
+                JOIN sys.schemas s ON t.schema_id = s.schema_id
+                WHERE s.name = N'saas' AND t.name = N'{table}'
+                """));
+        }
+
         Assert.Equal("timestamp", await Scalar(connection, """
             SELECT ty.name
             FROM sys.columns c
@@ -174,8 +206,15 @@ public class AppConfigurationPersistenceTests(SqlExpressFixture fixture)
             JOIN sys.schemas s ON t.schema_id = s.schema_id
             WHERE s.name = N'saas' AND t.name = N'AppConfiguration' AND c.name = N'RowVersion'
             """));
+        Assert.Equal("nvarchar", await Scalar(connection, """
+            SELECT ty.name
+            FROM sys.columns c
+            JOIN sys.types ty ON c.user_type_id = ty.user_type_id
+            JOIN sys.tables t ON c.object_id = t.object_id
+            JOIN sys.schemas s ON t.schema_id = s.schema_id
+            WHERE s.name = N'saas' AND t.name = N'AppConfiguration' AND c.name = N'ConfigurationKey'
+            """));
         Assert.Equal(1, await ScalarInt(connection, "SELECT CAST(is_unique AS int) FROM sys.indexes WHERE name = N'UX_AppConfiguration_Identity'"));
-        Assert.Equal(1, await ScalarInt(connection, "SELECT COUNT(*) FROM sys.triggers WHERE name = N'TR_AppConfigurationHistory_AppendOnly'"));
         Assert.Equal(1, await ScalarInt(connection, "SELECT COUNT(*) FROM sys.foreign_keys WHERE name = N'FK_AppConfigurationHistory_AppConfiguration'"));
         Assert.Equal(6, await ScalarInt(connection, """
             SELECT COUNT(*)
@@ -183,6 +222,26 @@ public class AppConfigurationPersistenceTests(SqlExpressFixture fixture)
             JOIN sys.index_columns ic ON i.object_id = ic.object_id AND i.index_id = ic.index_id
             WHERE i.name = N'UX_AppConfiguration_Identity'
             """));
+        Assert.Equal(1, await ScalarInt(connection, "SELECT COUNT(*) FROM sys.check_constraints WHERE name = N'CK_AppConfiguration_PlatformOwner'"));
+        Assert.Equal(1, await ScalarInt(connection, "SELECT COUNT(*) FROM sys.check_constraints WHERE name = N'CK_AppConfigurationHistory_Operation'"));
+        Assert.Equal(1, await ScalarInt(connection, "SELECT COUNT(*) FROM sys.indexes WHERE name = N'IX_AdminExperienceAsset_OwnerId_AssetType_AssetKey' AND is_unique = 1"));
+        Assert.Equal(1, await ScalarInt(connection, "SELECT COUNT(*) FROM sys.foreign_keys WHERE name = N'FK_AdminExperienceVersion_AdminExperienceAsset_AssetId'"));
+
+        foreach (var trigger in new[]
+        {
+            "TR_AppConfigurationHistory_AppendOnly",
+            "TR_ThemeAudit_AppendOnly",
+            "TR_ThemeVersion_ImmutablePublished",
+            "TR_AdminExperienceAudit_AppendOnly",
+            "TR_AdminExperienceVersion_Immutable"
+        })
+        {
+            Assert.Equal(1, await ScalarInt(connection, $"SELECT COUNT(*) FROM sys.triggers WHERE name = N'{trigger}'"));
+        }
+
+        Assert.Contains("append-only", await Scalar(connection, "SELECT OBJECT_DEFINITION(OBJECT_ID(N'saas.TR_AppConfigurationHistory_AppendOnly'))"), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("immutable", await Scalar(connection, "SELECT OBJECT_DEFINITION(OBJECT_ID(N'saas.TR_AdminExperienceVersion_Immutable'))"), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("append-only", await Scalar(connection, "SELECT OBJECT_DEFINITION(OBJECT_ID(N'saas.TR_AdminExperienceAudit_AppendOnly'))"), StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

@@ -1,3 +1,5 @@
+using EAOS.PluginPlatform.Contributions;
+
 namespace EAOS.Host.PlatformFoundation;
 
 public sealed partial class OnboardingService
@@ -28,8 +30,6 @@ public sealed partial class OnboardingService
     {
         var user = Normalize(actor);
         var entity = RequireEntity(instanceId, applicationCode, routeKey, user, "read");
-        if (entity.Id == "inventory.valuation")
-            return Present(entity, ValuationRecord(instanceId, applicationCode));
         var match = Load(instanceId, applicationCode, entity).FirstOrDefault(row => row.Id == recordId);
         return match is null
             ? throw new OnboardingException(404, "record-not-found", "The record does not exist in this application.")
@@ -41,8 +41,6 @@ public sealed partial class OnboardingService
         ArgumentNullException.ThrowIfNull(request);
         var user = Normalize(actor);
         var entity = RequireEntity(instanceId, applicationCode, routeKey, user, recordId is null ? "write" : "update");
-        GuardProductDetails(instanceId, applicationCode, user, entity, request);
-        GuardStockPost(instanceId, applicationCode, user, entity, request);
         if (entity.Persistence != "service")
             throw new RuntimeValidationException("parent-owned", "This record is saved with its parent.");
         if (recordId is not null && !entity.List.AllowEdit && entity.SaveCommand is null)
@@ -53,24 +51,21 @@ public sealed partial class OnboardingService
         try
         {
             RuntimeRecord saved;
-            if (IsMetadataDocument(entity))
+            if (PluginContributionRegistry.TryGetHandler(entity.Id, out var handler))
+                saved = SaveContributed(instanceId, applicationCode, entity, handler, request, recordId);
+            else if (IsMetadataDocument(entity))
                 saved = SaveMetadata(instanceId, applicationCode, entity, request, recordId);
             else if (entity.Completeness == "foundation")
                 saved = SaveFoundation(instanceId, applicationCode, entity, request);
             else if (entity.SaveCommand is not null)
                 saved = DispatchCommand(instanceId, applicationCode, entity, entity.SaveCommand, request, recordId);
             else
-                saved = entity.Id switch
-                {
-                    "product-catalogue.product" => SaveProductRecord(instanceId, applicationCode, request, recordId),
-                    "product-catalogue.category" => SaveNamed(instanceId, applicationCode, request, recordId, true, SaveCategory),
-                    "product-catalogue.brand" => SaveNamed(instanceId, applicationCode, request, recordId, false, SaveBrand),
-                    "product-catalogue.unit" => SaveUnitRecord(instanceId, applicationCode, request, recordId),
-                    "product-catalogue.attribute" => SaveNamed(instanceId, applicationCode, request, recordId, false, SaveAttribute),
-                    "inventory.location" => SaveLocationRecord(instanceId, applicationCode, request, recordId),
-                    _ => throw new RuntimeValidationException("read-only", "This entity has no save operation.")
-                };
+                throw new RuntimeValidationException("read-only", "This entity has no save operation.");
             return Present(entity, saved);
+        }
+        catch (PluginEntityException exception)
+        {
+            throw new RuntimeValidationException(exception.Code, exception.Message);
         }
         catch (OnboardingException exception)
         {
@@ -141,15 +136,18 @@ public sealed partial class OnboardingService
             throw new RuntimeValidationException("invalid-record", "A record id is required.");
         try
         {
-            if (entity.Id == "product-catalogue.product")
-            {
-                var current = RuntimeRecord(instanceId, applicationCode, routeKey, recordId, actor);
-                if (string.Equals(current.Values.GetValueOrDefault("status"), "archived", StringComparison.OrdinalIgnoreCase))
-                    throw new RuntimeValidationException("already-archived", "This product is already archived.");
-                return Present(entity, ToProduct(ArchiveProduct(instanceId, applicationCode, recordId)));
-            }
-
-            throw new RuntimeValidationException("delete-not-supported", "This record cannot be deleted.");
+            if (!PluginContributionRegistry.TryGetHandler(entity.Id, out var handler))
+                throw new RuntimeValidationException("delete-not-supported", "This record cannot be deleted.");
+            var instance = Ready(instanceId, applicationCode);
+            var session = EntitySession(instance, entity.PluginId);
+            var current = handler.List(session).FirstOrDefault(row => row.Id == recordId)
+                ?? throw new PluginEntityException("record-not-found", "The record does not exist in this application.");
+            handler.Delete(session, recordId);
+            return Present(entity, ToPluginRecord(current));
+        }
+        catch (PluginEntityException exception)
+        {
+            throw new RuntimeValidationException(exception.Code, exception.Message);
         }
         catch (OnboardingException exception)
         {
@@ -162,7 +160,7 @@ public sealed partial class OnboardingService
         ArgumentNullException.ThrowIfNull(request);
         var user = Normalize(actor);
         var entity = RequireEntity(instanceId, applicationCode, routeKey, user, "read");
-        GuardCommand(instanceId, applicationCode, user, routeKey, commandId, request);
+        GuardCommand(instanceId, applicationCode, user, routeKey, commandId);
         if (string.IsNullOrWhiteSpace(commandId) || entity.Actions.All(action => action.CommandId != commandId) && entity.SaveCommand != commandId)
             throw new OnboardingException(404, "command-not-found", "That command is not registered for this entity.");
         try
@@ -177,27 +175,11 @@ public sealed partial class OnboardingService
 
     private RuntimeRecord DispatchCommand(string? instanceId, string? applicationCode, RuntimeEntity entity, string commandId, RuntimeSaveRequest request, string? recordId)
     {
-        var values = request.Values ?? [];
-        return commandId switch
-        {
-            "inventory.post-stock" => PostStockRecord(instanceId, applicationCode, values),
-            "inventory.set-valuation" => SaveValuation(instanceId, applicationCode, values),
-            "product-catalogue.archive" => ToProduct(ArchiveProduct(instanceId, applicationCode, Required(values, recordId, "id"))),
-            "product-catalogue.add-barcode" => ToProduct(AddBarcode(instanceId, applicationCode, Required(values, recordId, "id"), new BarcodeInput
-            {
-                Code = Required(values, null, "code"),
-                IsPrimary = RuntimeValues.Flag(values, "isPrimary")
-            })),
-            "product-catalogue.save-variant" => ToProduct(SaveVariant(instanceId, applicationCode, Required(values, recordId, "id"), VariantFrom(new RuntimeDetailInput
-            {
-                Id = RuntimeValues.Read(values, "variantId"),
-                Values = new Dictionary<string, string?>(values),
-                Details = request.Details
-            }, ListAttributes(instanceId, applicationCode)))),
-            "entity.save" => RuntimeSave(instanceId, applicationCode, entity.RouteKeys[0], recordId, request),
-            "warehouse-management.deactivate" => DeactivateMetadata(instanceId, applicationCode, entity, request, recordId),
-            _ => throw new OnboardingException(404, "command-not-found", "That command is not registered.")
-        };
+        if (commandId == "entity.save")
+            return RuntimeSave(instanceId, applicationCode, entity.RouteKeys[0], recordId, request);
+        if (commandId == entity.PluginId + ".deactivate" && IsMetadataDocument(entity))
+            return DeactivateMetadata(instanceId, applicationCode, entity, request, recordId);
+        throw new OnboardingException(404, "command-not-found", "That command is not registered.");
     }
 
     private RuntimeEntity RequireEntity(string? instanceId, string? applicationCode, string? routeKey, AccessActor actor, string operation)
@@ -209,7 +191,7 @@ public sealed partial class OnboardingService
         var permission = operation switch
         {
             "update" => raw.UpdatePermission ?? raw.CreatePermission ?? raw.Permission,
-            "write" => raw.Id == "inventory.stock-post" ? null : raw.CreatePermission ?? raw.UpdatePermission ?? raw.Permission,
+            "write" => raw.CreatePermission ?? raw.UpdatePermission ?? raw.Permission,
             "delete" => raw.List.DeletePermission ?? raw.UpdatePermission ?? raw.Permission,
             _ => raw.Permission
         };
@@ -247,38 +229,39 @@ public sealed partial class OnboardingService
         return AddLockedMenus(RuntimeMetadataResolver.Resolve(instance.ApplicationCode, instance.PluginIds, permissions, entitlements), instance, permissions, access);
     }
 
-    private void GuardProductDetails(string? instanceId, string? applicationCode, AccessActor actor, RuntimeEntity entity, RuntimeSaveRequest request)
-    {
-        if (entity.Id != "product-catalogue.product" || request.Details is null)
-            return;
-        var instance = Ready(instanceId, applicationCode);
-        if (request.Details.ContainsKey("barcodes"))
-            DemandInstance(instance, actor, "write", "product.barcode.manage", null, true, entity.PluginId);
-        if (request.Details.ContainsKey("variants"))
-            DemandInstance(instance, actor, "write", "product.variant.manage", null, true, entity.PluginId);
-    }
-
-    private void GuardStockPost(string? instanceId, string? applicationCode, AccessActor actor, RuntimeEntity entity, RuntimeSaveRequest request)
-    {
-        if (entity.Id != "inventory.stock-post" && entity.SaveCommand != "inventory.post-stock")
-            return;
-        var permission = PermissionCatalogue.StockPostPermission(RuntimeValues.Read(request.Values, "kind"))
-            ?? throw new RuntimeValidationException("invalid-field", "The stock movement kind is not valid.");
-        DemandInstance(Ready(instanceId, applicationCode), actor, "write", permission, null, true, "inventory");
-    }
-
-    private void GuardCommand(string? instanceId, string? applicationCode, AccessActor actor, string? routeKey, string? commandId, RuntimeSaveRequest request)
+    private void GuardCommand(string? instanceId, string? applicationCode, AccessActor actor, string? routeKey, string? commandId)
     {
         var raw = RuntimeMetadataCatalogue.Contributions.SelectMany(item => item.Entities).FirstOrDefault(item => item.RouteKeys.Contains(routeKey ?? ""));
         var action = raw?.Actions.FirstOrDefault(item => item.CommandId == commandId);
         if (raw is null || action is null)
             return;
         DemandInstance(Ready(instanceId, applicationCode), actor, "write", action.Permission, action.Entitlement, true, raw.PluginId);
-        if (commandId is "sales.bulk-discount" or "sales.advanced-discount")
-            throw new RuntimeValidationException("foundation", "This sales workflow is not complete.");
-        if (commandId == "inventory.post-stock")
-            GuardStockPost(instanceId, applicationCode, actor, raw, request);
+        if (raw.Completeness == "foundation")
+            throw new RuntimeValidationException("foundation", "This workflow is not complete.");
     }
+
+    private RuntimeRecord SaveContributed(string? instanceId, string? applicationCode, RuntimeEntity entity, IPluginEntityHandler handler, RuntimeSaveRequest request, string? recordId)
+    {
+        var instance = Ready(instanceId, applicationCode);
+        var saved = handler.Save(EntitySession(instance, entity.PluginId), recordId, request.Version, request.Values ?? new Dictionary<string, string?>());
+        return ToPluginRecord(saved);
+    }
+
+    private PluginEntitySession EntitySession(StoredInstance instance, string pluginId) =>
+        new(
+            _sql.TenantConnectionString(DatabaseName(instance)),
+            DatabaseName(instance),
+            TenantDatabaseNames.SchemaForPlugin(pluginId),
+            instance.TenantId,
+            instance.Id,
+            instance.ApplicationCode);
+
+    private static RuntimeRecord ToPluginRecord(PluginRuntimeRecord record) => new()
+    {
+        Id = record.Id,
+        Version = record.Version,
+        Values = record.Values ?? []
+    };
 
     private static RuntimeRecord Present(RuntimeEntity entity, RuntimeRecord record)
     {
@@ -294,48 +277,19 @@ public sealed partial class OnboardingService
 
     private List<RuntimeRecord> Load(string? instanceId, string? applicationCode, RuntimeEntity entity)
     {
+        if (PluginContributionRegistry.TryGetHandler(entity.Id, out var handler))
+        {
+            var instance = Ready(instanceId, applicationCode);
+            return handler.List(EntitySession(instance, entity.PluginId)).Select(ToPluginRecord).ToList();
+        }
+
         if (IsMetadataDocument(entity))
             return ListMetadata(instanceId, applicationCode, entity);
         if (entity.Completeness == "foundation")
             return ListRecords(instanceId, entity.PluginId, applicationCode).Where(row => row.Kind == entity.RecordKind).Select(ToFoundation).ToList();
-        return entity.Id switch
-        {
-            "product-catalogue.product" => ProductRows(instanceId, applicationCode),
-            "product-catalogue.category" => ListCategories(instanceId, applicationCode).Select(row => NamedRecord(row.Id, row.Version, row.Name, row.Status, ("parentId", row.ParentId))).ToList(),
-            "product-catalogue.brand" => ListBrands(instanceId, applicationCode).Select(row => NamedRecord(row.Id, row.Version, row.Name, row.Status)).ToList(),
-            "product-catalogue.unit" => ListUnits(instanceId, applicationCode).Select(row => new RuntimeRecord
-            {
-                Id = row.Id,
-                Version = row.Version,
-                Values = new Dictionary<string, string?> { ["code"] = row.Code, ["name"] = row.Name, ["quantityPrecision"] = row.QuantityPrecision.ToString(System.Globalization.CultureInfo.InvariantCulture), ["version"] = row.Version.ToString(System.Globalization.CultureInfo.InvariantCulture) }
-            }).ToList(),
-            "product-catalogue.attribute" => ListAttributes(instanceId, applicationCode).Select(row => NamedRecord(row.Id, row.Version, row.Name, row.Status)).ToList(),
-            "product-catalogue.variant" => ListProducts(instanceId, applicationCode).SelectMany(product => product.Variants.Select(variant => VariantRecord(product, variant))).ToList(),
-            "product-catalogue.barcode" => ListProducts(instanceId, applicationCode).SelectMany(product => product.Barcodes.Select(barcode => new RuntimeRecord
-            {
-                Id = barcode.Id,
-                Values = new Dictionary<string, string?> { ["code"] = barcode.Code, ["isPrimary"] = barcode.IsPrimary ? "true" : "false" }
-            })).ToList(),
-            "inventory.location" => ListLocations(instanceId, applicationCode).Select(row => NamedRecord(row.Id, row.Version, row.Name, row.Status, ("code", row.Code))).ToList(),
-            "inventory.stock-lot" => Stock(instanceId, applicationCode).Select(ToLot).ToList(),
-            "inventory.movement" => StockMovements(instanceId, applicationCode).Select(ToMovement).ToList(),
-            "inventory.stock-post" => [],
-            "inventory.valuation" => [ValuationRecord(instanceId, applicationCode)],
-            "inventory.report" or "inventory.valuation-analysis" => StockReport(instanceId, applicationCode).Valuation.Select(ToValuationLine).ToList(),
-            "sales.profit-analysis" => [],
-            "inventory.low-stock" => StockReport(instanceId, applicationCode).LowStock.Select(row => new RuntimeRecord
-            {
-                Id = row.ProductId,
-                Values = new Dictionary<string, string?>
-                {
-                    ["sku"] = row.Sku,
-                    ["name"] = row.Name,
-                    ["onHand"] = RuntimeValues.Text(row.OnHand, 4),
-                    ["reorderLevel"] = RuntimeValues.Text(row.ReorderLevel, 4)
-                }
-            }).ToList(),
-            _ => throw new OnboardingException(404, "entity-not-found", "That entity has no query.")
-        };
+        if (string.IsNullOrWhiteSpace(entity.RecordKind))
+            return [];
+        throw new OnboardingException(404, "entity-not-found", "That entity has no query.");
     }
 
     private IReadOnlyList<RuntimeLookupItem> LookupItems(string? instanceId, string? applicationCode, RuntimeEntity target) =>
@@ -349,112 +303,6 @@ public sealed partial class OnboardingService
                 ?? row.Id
         }).ToArray();
 
-    private List<RuntimeRecord> ProductRows(string? instanceId, string? applicationCode)
-    {
-        var attributes = ListAttributes(instanceId, applicationCode);
-        return ListProducts(instanceId, applicationCode).Select(product => ToProduct(product, attributes)).ToList();
-    }
-
-    private RuntimeRecord SaveProductRecord(string? instanceId, string? applicationCode, RuntimeSaveRequest request, string? recordId)
-    {
-        var values = request.Values ?? [];
-        var attributes = ListAttributes(instanceId, applicationCode);
-        var barcodes = (request.Details?.GetValueOrDefault("barcodes") ?? [])
-            .Where(row => string.IsNullOrWhiteSpace(row.Id))
-            .Select(row => new BarcodeInput { Code = RuntimeValues.Read(row.Values, "code"), IsPrimary = RuntimeValues.Flag(row.Values, "isPrimary") })
-            .ToArray();
-        var variants = (request.Details?.GetValueOrDefault("variants") ?? []).Select(row => VariantFrom(row, attributes)).ToArray();
-        var saved = SaveProductGraph(instanceId, applicationCode, new ProductInput
-        {
-            Id = recordId,
-            Sku = RuntimeValues.Read(values, "sku"),
-            Name = RuntimeValues.Read(values, "name"),
-            Description = RuntimeValues.Read(values, "description"),
-            ProductType = RuntimeValues.Read(values, "productType"),
-            CategoryId = RuntimeValues.Read(values, "categoryId"),
-            BrandId = RuntimeValues.Read(values, "brandId"),
-            UnitId = RuntimeValues.Read(values, "unitId"),
-            Hsn = RuntimeValues.Read(values, "hsn"),
-            TaxClass = RuntimeValues.Read(values, "taxClass"),
-            Mrp = RuntimeValues.Decimal(values, "mrp", 2),
-            SellingPrice = RuntimeValues.Decimal(values, "sellingPrice", 2),
-            PurchasePrice = RuntimeValues.Decimal(values, "purchasePrice", 2),
-            CostPrice = PreservedCost(instanceId, applicationCode, values, recordId),
-            ReorderLevel = RuntimeValues.Decimal(values, "reorderLevel", 4),
-            ImageRef = RuntimeValues.Read(values, "imageRef"),
-            Version = request.Version == 0 ? null : request.Version
-        }, barcodes, variants);
-        return ToProduct(saved, attributes);
-    }
-
-    private decimal PreservedCost(string? instanceId, string? applicationCode, IReadOnlyDictionary<string, string?> values, string? recordId)
-    {
-        if (recordId is not null && !values.ContainsKey("costPrice"))
-        {
-            var existing = ListProducts(instanceId, applicationCode).FirstOrDefault(item => item.Id == recordId);
-            if (existing is not null)
-                return existing.CostPrice;
-        }
-
-        return RuntimeValues.Decimal(values, "costPrice", 2);
-    }
-
-    private RuntimeRecord SaveNamed(string? instanceId, string? applicationCode, RuntimeSaveRequest request, string? recordId, bool parent, Func<string?, string?, NamedInput, CategoryView> save)
-    {
-        var saved = save(instanceId, applicationCode, NamedInputFrom(request, recordId, parent));
-        return NamedRecord(saved.Id, saved.Version, saved.Name, saved.Status, parent ? ("parentId", saved.ParentId) : null);
-    }
-
-    private RuntimeRecord SaveNamed(string? instanceId, string? applicationCode, RuntimeSaveRequest request, string? recordId, bool parent, Func<string?, string?, NamedInput, BrandView> save)
-    {
-        var saved = save(instanceId, applicationCode, NamedInputFrom(request, recordId, false));
-        return NamedRecord(saved.Id, saved.Version, saved.Name, saved.Status);
-    }
-
-    private RuntimeRecord SaveNamed(string? instanceId, string? applicationCode, RuntimeSaveRequest request, string? recordId, bool parent, Func<string?, string?, NamedInput, AttributeView> save)
-    {
-        var saved = save(instanceId, applicationCode, NamedInputFrom(request, recordId, false));
-        return NamedRecord(saved.Id, saved.Version, saved.Name, saved.Status);
-    }
-
-    private RuntimeRecord SaveUnitRecord(string? instanceId, string? applicationCode, RuntimeSaveRequest request, string? recordId)
-    {
-        var values = request.Values ?? [];
-        var saved = SaveUnit(instanceId, applicationCode, new NamedInput
-        {
-            Id = recordId,
-            Code = RuntimeValues.Read(values, "code"),
-            Name = RuntimeValues.Read(values, "name"),
-            QuantityPrecision = RuntimeValues.Integer(values, "quantityPrecision"),
-            Version = request.Version == 0 ? null : request.Version
-        });
-        return new RuntimeRecord
-        {
-            Id = saved.Id,
-            Version = saved.Version,
-            Values = new Dictionary<string, string?>
-            {
-                ["code"] = saved.Code,
-                ["name"] = saved.Name,
-                ["quantityPrecision"] = saved.QuantityPrecision.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                ["version"] = saved.Version.ToString(System.Globalization.CultureInfo.InvariantCulture)
-            }
-        };
-    }
-
-    private RuntimeRecord SaveLocationRecord(string? instanceId, string? applicationCode, RuntimeSaveRequest request, string? recordId)
-    {
-        var values = request.Values ?? [];
-        var saved = SaveLocation(instanceId, applicationCode, new NamedInput
-        {
-            Id = recordId,
-            Code = RuntimeValues.Read(values, "code"),
-            Name = RuntimeValues.Read(values, "name"),
-            Version = request.Version == 0 ? null : request.Version
-        });
-        return NamedRecord(saved.Id, saved.Version, saved.Name, saved.Status, ("code", saved.Code));
-    }
-
     private RuntimeRecord SaveFoundation(string? instanceId, string? applicationCode, RuntimeEntity entity, RuntimeSaveRequest request)
     {
         var values = request.Values ?? [];
@@ -467,76 +315,7 @@ public sealed partial class OnboardingService
             ReferenceId = RuntimeValues.Read(values, "referenceId"),
             Amount = amount
         }, values, null);
-        try
-        {
-            PostDocumentStock(instanceId, applicationCode, entity, values, saved.Id);
-        }
-        catch
-        {
-            DeletePluginDocument(instanceId, applicationCode, entity.PluginId, saved.Id);
-            throw;
-        }
-
         return ToFoundation(saved);
-    }
-
-    private RuntimeRecord SaveValuation(string? instanceId, string? applicationCode, IReadOnlyDictionary<string, string?> values)
-    {
-        SetValuation(instanceId, applicationCode, new ValuationInput
-        {
-            Method = RuntimeValues.Read(values, "method"),
-            AllowNegativeStock = RuntimeValues.Flag(values, "allowNegativeStock")
-        });
-        return ValuationRecord(instanceId, applicationCode);
-    }
-
-    private RuntimeRecord PostStockRecord(string? instanceId, string? applicationCode, IReadOnlyDictionary<string, string?> values)
-    {
-        var key = RuntimeValues.Read(values, "idempotencyKey");
-        if (string.IsNullOrWhiteSpace(key))
-            key = "run-" + Guid.NewGuid().ToString("N")[..12];
-        var variant = RuntimeValues.Read(values, "variantId");
-        var counter = RuntimeValues.Read(values, "counterLocationId");
-        var posted = PostStock(instanceId, applicationCode, new StockPostInput
-        {
-            Kind = RuntimeValues.Read(values, "kind"),
-            ProductId = RuntimeValues.Read(values, "productId"),
-            VariantId = string.IsNullOrWhiteSpace(variant) ? null : variant,
-            LocationId = RuntimeValues.Read(values, "locationId"),
-            CounterLocationId = string.IsNullOrWhiteSpace(counter) ? null : counter,
-            Quantity = RuntimeValues.Decimal(values, "quantity", 4),
-            Mrp = RuntimeValues.Decimal(values, "mrp", 2),
-            UnitCost = RuntimeValues.Decimal(values, "unitCost", 2),
-            BatchReference = RuntimeValues.Read(values, "batchReference"),
-            SerialNumber = RuntimeValues.Read(values, "serialNumber"),
-            Note = RuntimeValues.Read(values, "note"),
-            IdempotencyKey = key
-        });
-        return new RuntimeRecord
-        {
-            Id = posted.IdempotencyKey,
-            Values = new Dictionary<string, string?>
-            {
-                ["kind"] = posted.Kind,
-                ["idempotencyKey"] = posted.IdempotencyKey,
-                ["quantity"] = RuntimeValues.Text(posted.Movements.Sum(item => item.Quantity), 4)
-            }
-        };
-    }
-
-    private RuntimeRecord ValuationRecord(string? instanceId, string? applicationCode)
-    {
-        var current = Valuation(instanceId, applicationCode);
-        return new RuntimeRecord
-        {
-            Id = "current",
-            Version = 1,
-            Values = new Dictionary<string, string?>
-            {
-                ["method"] = current.Method,
-                ["allowNegativeStock"] = current.AllowNegativeStock ? "true" : "false"
-            }
-        };
     }
 
     private static void CheckValues(RuntimeEntity entity, IReadOnlyDictionary<string, string?>? values, bool editing)
@@ -559,139 +338,6 @@ public sealed partial class OnboardingService
         }
     }
 
-    private static NamedInput NamedInputFrom(RuntimeSaveRequest request, string? recordId, bool parent) => new()
-    {
-        Id = recordId,
-        Name = RuntimeValues.Read(request.Values, "name"),
-        ParentId = parent ? EmptyToNull(RuntimeValues.Read(request.Values, "parentId")) : null,
-        Version = request.Version == 0 ? null : request.Version
-    };
-
-    private VariantInput VariantFrom(RuntimeDetailInput row, IReadOnlyList<AttributeView> attributes)
-    {
-        var pairs = (row.Details?.GetValueOrDefault("attributeValues") ?? []).Select(item =>
-        {
-            var id = RuntimeValues.Read(item.Values, "attributeId") ?? "";
-            var match = attributes.FirstOrDefault(attribute => attribute.Id == id) ?? attributes.FirstOrDefault(attribute => string.Equals(attribute.Name, id, StringComparison.OrdinalIgnoreCase));
-            return new AttributeValueInput { Name = match?.Name ?? id, Value = RuntimeValues.Read(item.Values, "value") };
-        }).ToList();
-        return new VariantInput
-        {
-            Id = string.IsNullOrWhiteSpace(row.Id) ? null : row.Id,
-            Sku = RuntimeValues.Read(row.Values, "sku"),
-            Name = RuntimeValues.Read(row.Values, "name"),
-            Attributes = pairs,
-            Version = row.Version == 0 ? null : row.Version
-        };
-    }
-
-    private RuntimeRecord ToProduct(ProductView product, IReadOnlyList<AttributeView>? attributes = null)
-    {
-        var known = attributes?.ToList();
-        return new RuntimeRecord
-        {
-            Id = product.Id,
-            Version = product.Version,
-            Values = new Dictionary<string, string?>
-            {
-                ["sku"] = product.Sku,
-                ["name"] = product.Name,
-                ["description"] = product.Description,
-                ["productType"] = product.ProductType,
-                ["categoryId"] = product.CategoryId,
-                ["brandId"] = product.BrandId,
-                ["unitId"] = product.UnitId,
-                ["hsn"] = product.Hsn,
-                ["taxClass"] = product.TaxClass,
-                ["mrp"] = RuntimeValues.Text(product.Mrp, 2),
-                ["sellingPrice"] = RuntimeValues.Text(product.SellingPrice, 2),
-                ["purchasePrice"] = RuntimeValues.Text(product.PurchasePrice, 2),
-                ["costPrice"] = RuntimeValues.Text(product.CostPrice, 2),
-                ["reorderLevel"] = RuntimeValues.Text(product.ReorderLevel, 4),
-                ["imageRef"] = product.ImageRef,
-                ["status"] = product.Status,
-                ["version"] = product.Version.ToString(System.Globalization.CultureInfo.InvariantCulture)
-            },
-            Details = new Dictionary<string, List<RuntimeRecord>>
-            {
-                ["barcodes"] = product.Barcodes.Select(row => new RuntimeRecord
-                {
-                    Id = row.Id,
-                    Values = new Dictionary<string, string?> { ["code"] = row.Code, ["isPrimary"] = row.IsPrimary ? "true" : "false" }
-                }).ToList(),
-                ["variants"] = product.Variants.Select(row => VariantRecord(product, row, known)).ToList()
-            }
-        };
-    }
-
-    private static RuntimeRecord VariantRecord(ProductView product, VariantView variant, List<AttributeView>? attributes = null) => new()
-    {
-        Id = variant.Id,
-        Version = variant.Version,
-        Values = new Dictionary<string, string?>
-        {
-            ["sku"] = variant.Sku,
-            ["name"] = variant.Name,
-            ["productId"] = product.Id,
-            ["version"] = variant.Version.ToString(System.Globalization.CultureInfo.InvariantCulture)
-        },
-        Details = new Dictionary<string, List<RuntimeRecord>>
-        {
-            ["attributeValues"] = variant.Attributes.Select(pair => new RuntimeRecord
-            {
-                Id = pair.Name ?? "",
-                Values = new Dictionary<string, string?>
-                {
-                    ["attributeId"] = attributes?.FirstOrDefault(item => string.Equals(item.Name, pair.Name, StringComparison.OrdinalIgnoreCase))?.Id ?? pair.Name,
-                    ["value"] = pair.Value
-                }
-            }).ToList()
-        }
-    };
-
-    private static RuntimeRecord ToLot(StockLotView lot) => new()
-    {
-        Id = lot.LotId,
-        Values = new Dictionary<string, string?>
-        {
-            ["productName"] = lot.ProductName,
-            ["variantName"] = lot.VariantName,
-            ["locationName"] = lot.LocationName,
-            ["quantity"] = RuntimeValues.Text(lot.Quantity, 4),
-            ["mrp"] = RuntimeValues.Text(lot.Mrp, 2),
-            ["purchaseCost"] = RuntimeValues.Text(lot.PurchaseCost, 2),
-            ["batchReference"] = lot.BatchReference,
-            ["serialNumber"] = lot.SerialNumber
-        }
-    };
-
-    private static RuntimeRecord ToMovement(MovementView movement) => new()
-    {
-        Id = movement.Id,
-        Values = new Dictionary<string, string?>
-        {
-            ["kind"] = movement.Kind,
-            ["quantity"] = RuntimeValues.Text(movement.Quantity, 4),
-            ["mrp"] = RuntimeValues.Text(movement.Mrp, 2),
-            ["unitCost"] = RuntimeValues.Text(movement.UnitCost, 2),
-            ["createdAtUtc"] = movement.CreatedAtUtc.ToString("O")
-        }
-    };
-
-    private static RuntimeRecord ToValuationLine(ValuationLineView line) => new()
-    {
-        Id = line.ProductId + ":" + line.LocationId,
-        Values = new Dictionary<string, string?>
-        {
-            ["sku"] = line.Sku,
-            ["name"] = line.Name,
-            ["locationName"] = line.LocationName,
-            ["quantity"] = RuntimeValues.Text(line.Quantity, 4),
-            ["unitCost"] = RuntimeValues.Text(line.UnitCost, 2),
-            ["value"] = RuntimeValues.Text(line.Value, 2)
-        }
-    };
-
     private static RuntimeRecord ToFoundation(PluginRecordView record)
     {
         var values = ReadPayload(record.Payload);
@@ -699,19 +345,6 @@ public sealed partial class OnboardingService
         values["referenceId"] = record.ReferenceId;
         values["amount"] = record.Amount is decimal amount ? RuntimeValues.Text(amount, 2) : "";
         return new RuntimeRecord { Id = record.Id, Values = values };
-    }
-
-    private static RuntimeRecord NamedRecord(string id, int version, string name, string status, (string Key, string? Value)? extra = null)
-    {
-        var values = new Dictionary<string, string?>
-        {
-            ["name"] = name,
-            ["status"] = status,
-            ["version"] = version.ToString(System.Globalization.CultureInfo.InvariantCulture)
-        };
-        if (extra is not null)
-            values[extra.Value.Key] = extra.Value.Value;
-        return new RuntimeRecord { Id = id, Version = version, Values = values };
     }
 
     private static string Required(IReadOnlyDictionary<string, string?> values, string? fallback, string key)
@@ -724,32 +357,12 @@ public sealed partial class OnboardingService
         return value;
     }
 
-    private static string? EmptyToNull(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
-
     public RuntimeDashboard RuntimeDashboard(string? instanceId, string? applicationCode, AccessActor? actor = null)
     {
         var user = Normalize(actor);
         var instance = Ready(instanceId, applicationCode);
         DemandInstance(instance, user, "read");
         var events = new List<RuntimeDashboardEvent>();
-        var products = 0;
-        var lowStock = 0;
-        var stockValue = 0m;
-        var valuation = "";
-        if (instance.ApplicationCode == PlatformCatalogue.Commerce && instance.PluginIds.Contains("product-catalogue"))
-            products = ListProducts(instance.Id, instance.ApplicationCode).Count;
-        if (instance.ApplicationCode == PlatformCatalogue.Commerce && instance.PluginIds.Contains("inventory"))
-        {
-            var report = StockReport(instance.Id, instance.ApplicationCode);
-            lowStock = report.LowStock.Count;
-            stockValue = report.Valuation.Sum(line => line.Value);
-            valuation = report.ValuationMethod;
-            foreach (var movement in report.Movements.TakeLast(5))
-                events.Add(new RuntimeDashboardEvent { Source = "Inventory", Title = movement.Kind, Detail = RuntimeValues.Text(movement.Quantity, 4) });
-        }
-
-        var purchase = SumDocuments(instance, "purchase", events, "Purchase");
-        var sales = SumDocuments(instance, "sales", events, "Sales");
         var profile = ApplicationConfiguration(instance.Id);
         string? plan = null;
         if (!string.IsNullOrWhiteSpace(profile))
@@ -763,26 +376,16 @@ public sealed partial class OnboardingService
         {
             ApplicationCode = instance.ApplicationCode,
             PlanName = plan,
-            ValuationMethod = valuation,
-            ProductCount = products,
-            LowStockCount = lowStock,
-            StockValue = RuntimeValues.Text(stockValue, 2),
-            PurchaseCount = purchase.Count,
-            PurchaseAmount = RuntimeValues.Text(purchase.Amount, 2),
-            SalesCount = sales.Count,
-            SalesAmount = RuntimeValues.Text(sales.Amount, 2),
+            ValuationMethod = "",
+            ProductCount = 0,
+            LowStockCount = 0,
+            StockValue = RuntimeValues.Text(0m, 2),
+            PurchaseCount = 0,
+            PurchaseAmount = RuntimeValues.Text(0m, 2),
+            SalesCount = 0,
+            SalesAmount = RuntimeValues.Text(0m, 2),
             Recent = events
         };
-    }
-
-    private (int Count, decimal Amount) SumDocuments(StoredInstance instance, string pluginId, List<RuntimeDashboardEvent> events, string source)
-    {
-        if (!instance.PluginIds.Contains(pluginId))
-            return (0, 0m);
-        var records = ListRecords(instance.Id, pluginId, instance.ApplicationCode);
-        foreach (var record in records.TakeLast(5))
-            events.Add(new RuntimeDashboardEvent { Source = source, Title = record.Title, Detail = record.Amount is decimal amount ? RuntimeValues.Text(amount, 2) : record.Kind });
-        return (records.Count, records.Sum(record => record.Amount ?? 0m));
     }
 
     private static bool IsMetadataDocument(RuntimeEntity entity) =>
@@ -867,52 +470,6 @@ public sealed partial class OnboardingService
         }
     }
 
-    private void DeletePluginDocument(string? instanceId, string? applicationCode, string pluginId, string recordId)
-    {
-        lock (_gate)
-        {
-            using var planeLock = _store.AcquireLock();
-            var state = _store.Load();
-            var instance = ReadyInstance(state, instanceId, applicationCode);
-            _sql.Delete(DatabaseName(instance), pluginId, recordId);
-        }
-    }
-
-    private void PostDocumentStock(string? instanceId, string? applicationCode, RuntimeEntity entity, IReadOnlyDictionary<string, string?> values, string recordId)
-    {
-        var kind = entity.Id switch
-        {
-            "purchase.goods-receipt" or "sales.return" => "receipt",
-            "purchase.return" or "sales.invoice" => "issue",
-            _ => null
-        };
-        if (kind is null)
-            return;
-        var product = RuntimeValues.Read(values, "productId");
-        var location = RuntimeValues.Read(values, "locationId");
-        var quantity = RuntimeValues.Read(values, "quantity");
-        var supplied = !string.IsNullOrWhiteSpace(product) || !string.IsNullOrWhiteSpace(location) || !string.IsNullOrWhiteSpace(quantity);
-        if (!supplied)
-            return;
-        if (string.IsNullOrWhiteSpace(product) || string.IsNullOrWhiteSpace(location) || string.IsNullOrWhiteSpace(quantity))
-            throw new RuntimeValidationException("invalid-stock", "Product, location, and quantity are required to post stock.",
-                [new RuntimeFieldError("productId", "Product, location, and quantity are required to post stock.")]);
-        var variant = RuntimeValues.Read(values, "variantId");
-        PostStock(instanceId, applicationCode, new StockPostInput
-        {
-            Kind = kind == "receipt" && entity.Id == "sales.return" ? "return" : kind,
-            ProductId = product,
-            VariantId = string.IsNullOrWhiteSpace(variant) ? null : variant,
-            LocationId = location,
-            Quantity = RuntimeValues.Decimal(values, "quantity", 4),
-            Mrp = BlankMoney(values, "mrp"),
-            UnitCost = BlankMoney(values, "unitCost"),
-            SerialNumber = RuntimeValues.Read(values, "serialNumber"),
-            Note = RuntimeValues.Read(values, "title"),
-            IdempotencyKey = "doc-" + recordId
-        });
-    }
-
     private static RuntimeRecord ToMetadata(PluginRecordView record)
     {
         var values = ReadPayload(record.Payload);
@@ -929,12 +486,6 @@ public sealed partial class OnboardingService
         return parsed is null
             ? new Dictionary<string, string?>(StringComparer.Ordinal)
             : new Dictionary<string, string?>(parsed, StringComparer.Ordinal);
-    }
-
-    private static decimal? BlankMoney(IReadOnlyDictionary<string, string?> values, string key)
-    {
-        var text = RuntimeValues.Read(values, key);
-        return string.IsNullOrWhiteSpace(text) || text == "0" || text == "0.00" ? null : RuntimeValues.Decimal(values, key, 2);
     }
 
     private static int VersionOf(IReadOnlyDictionary<string, string?> values)

@@ -384,10 +384,10 @@ public sealed partial class OnboardingService : IApplicationMembershipResolver, 
         var instance = Ready(instanceId, applicationCode);
         if (instance.ApplicationCode == "commerce")
         {
-            AssignAccess("reader", instance.Id, ["product.read"]);
-            AssignAccess("editor", instance.Id, ["product.read", "product.update"]);
-            AssignAccess("denied", instance.Id, ["product.read"], denials: ["product.read"]);
-            AssignAccess("access-admin", instance.Id, ["product.read", "access.role.manage", "access.role.assign", "access.permission.grant", "access.membership.manage", "access.audit.read"]);
+            AssignAccess("reader", instance.Id, ["access.audit.read"]);
+            AssignAccess("editor", instance.Id, ["access.audit.read", "access.role.manage"]);
+            AssignAccess("denied", instance.Id, ["access.audit.read"], denials: ["access.audit.read"]);
+            AssignAccess("access-admin", instance.Id, ["access.role.manage", "access.role.assign", "access.permission.grant", "access.membership.manage", "access.audit.read"]);
             return;
         }
 

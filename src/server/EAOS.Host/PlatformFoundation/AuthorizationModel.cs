@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using EAOS.PluginPlatform.Contributions;
 
 namespace EAOS.Host.PlatformFoundation;
 
@@ -140,57 +141,11 @@ public sealed record PermissionDefinition(string Id, string PluginId, string Des
 
 public static class PermissionCatalogue
 {
-    public static IReadOnlyList<PermissionDefinition> All { get; } =
+    private static readonly PermissionDefinition[] PlatformPermits =
     [
-        Permit("product.read", "product-catalogue", "Read products", "product", "read"),
-        Permit("product.create", "product-catalogue", "Create products", "product", "create"),
-        Permit("product.update", "product-catalogue", "Update products", "product", "update"),
-        Permit("product.archive", "product-catalogue", "Archive products", "product", "archive"),
-        Permit("product.barcode.manage", "product-catalogue", "Manage barcodes", "barcode", "manage"),
-        Permit("product.variant.manage", "product-catalogue", "Manage variants and attributes", "variant", "manage"),
-        Permit("product.cost.read", "product-catalogue", "Read product cost", "product", "read", "cost"),
-        Permit("category.manage", "product-catalogue", "Manage categories", "category", "manage"),
-        Permit("brand.manage", "product-catalogue", "Manage brands", "brand", "manage"),
-        Permit("unit.manage", "product-catalogue", "Manage units", "unit", "manage"),
-        Permit("inventory.read", "inventory", "Read stock", "inventory", "read"),
-        Permit("inventory.opening-stock", "inventory", "Post opening stock", "stock", "opening"),
-        Permit("inventory.receive", "inventory", "Receive stock", "stock", "receive"),
-        Permit("inventory.issue", "inventory", "Issue stock", "stock", "issue"),
-        Permit("inventory.adjust", "inventory", "Adjust stock", "stock", "adjust"),
-        Permit("inventory.transfer", "inventory", "Transfer stock", "stock", "transfer"),
-        Permit("inventory.reconcile", "inventory", "Reconcile stock", "stock", "reconcile"),
-        Permit("inventory.valuation.read", "inventory", "Read valuation amounts", "valuation", "read"),
-        Permit("inventory.valuation.configure", "inventory", "Configure valuation", "valuation", "configure"),
-        Permit("inventory.serial.manage", "inventory", "Manage serial numbers", "serial", "manage"),
-        Permit("inventory.location.manage", "inventory", "Manage stock locations", "location", "manage"),
-        Permit("purchase.read", "purchase", "Read purchase records", "purchase", "read"),
-        Permit("purchase.order.create", "purchase", "Create purchase orders", "purchase-order", "create"),
-        Permit("purchase.order.approve", "purchase", "Approve purchase orders", "purchase-order", "approve"),
-        Permit("purchase.receipt.post", "purchase", "Post goods receipts", "goods-receipt", "post"),
-        Permit("purchase.invoice.post", "purchase", "Post purchase invoices", "purchase-invoice", "post"),
-        Permit("purchase.return.create", "purchase", "Create purchase returns", "purchase-return", "create"),
-        Permit("sales.read", "sales", "Read sales records", "sales", "read"),
-        Permit("sales.order.create", "sales", "Create sales orders", "sales-order", "create"),
-        Permit("sales.invoice.create", "sales", "Create sales invoices", "sales-invoice", "create"),
-        Permit("sales.invoice.post", "sales", "Post sales invoices", "sales-invoice", "post"),
-        Permit("sales.discount.manage", "sales", "Manage discounts", "discount", "manage"),
-        Permit("sales.return.create", "sales", "Create sales returns", "sales-return", "create"),
-        Permit("accounts.read", "accounts", "Read accounts", "accounts", "read"),
-        Permit("accounts.ledger.manage", "accounts", "Manage ledgers", "ledger", "manage"),
-        Permit("accounts.voucher.create", "accounts", "Create vouchers", "voucher", "create"),
-        Permit("accounts.voucher.post", "accounts", "Post vouchers", "voucher", "post"),
-        Permit("accounts.receipt.manage", "accounts", "Manage receipts", "receipt", "manage"),
-        Permit("accounts.payment.manage", "accounts", "Manage payments", "payment", "manage"),
-        Permit("accounts.period.close", "accounts", "Close accounting periods", "period", "close"),
         Permit("class.read", "academic-structure", "Read classes", "class", "read"),
         Permit("class.create", "academic-structure", "Create classes", "class", "create"),
         Permit("class.update", "academic-structure", "Update classes", "class", "update"),
-        Permit("warehouse.read", "warehouse-management", "Read warehouses", "warehouse", "read"),
-        Permit("warehouse.create", "warehouse-management", "Create warehouses", "warehouse", "create"),
-        Permit("warehouse.update", "warehouse-management", "Update warehouses", "warehouse", "update"),
-        Permit("gst.read", "gst", "Read GST records", "gst", "read"),
-        Permit("gst.create", "gst", "Create GST records", "gst", "create"),
-        Permit("gst.update", "gst", "Update GST records", "gst", "update"),
         Permit("access.role.manage", "access", "Create and update roles", "role", "manage"),
         Permit("access.role.assign", "access", "Assign and revoke membership roles", "role", "assign"),
         Permit("access.permission.grant", "access", "Grant and deny user permissions", "permission", "grant"),
@@ -199,30 +154,43 @@ public static class PermissionCatalogue
         Permit("admin-experience.customize", "access", "Customize the Admin Experience for the application instance", "admin-experience", "customize")
     ];
 
-    public static IReadOnlySet<string> Ids { get; } = All.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
-
-    public static string ReadFor(string pluginId) => pluginId switch
+    public static IReadOnlyList<PermissionDefinition> All
     {
-        "product-catalogue" => "product.read",
-        "academic-structure" => "class.read",
-        "warehouse-management" => "warehouse.read",
-        "gst" => "gst.read",
-        _ => pluginId + ".read"
-    };
+        get
+        {
+            var combined = new List<PermissionDefinition>(PlatformPermits);
+            var ids = new HashSet<string>(PlatformPermits.Select(item => item.Id), StringComparer.Ordinal);
+            foreach (var source in PluginContributionRegistry.PermissionContributions())
+            {
+                foreach (var permission in source.Permissions)
+                {
+                    if (!ids.Add(permission.Id))
+                        throw new InvalidOperationException($"Permission '{permission.Id}' duplicates a catalogue permission.");
+                    combined.Add(new PermissionDefinition(permission.Id, source.PluginId, permission.Description, permission.Resource, permission.Action, permission.Field, 1));
+                }
+            }
 
-    public static string? StockPostPermission(string? kind) => kind switch
+            return combined;
+        }
+    }
+
+    public static IReadOnlySet<string> Ids => All.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
+
+    public static string ReadFor(string pluginId)
     {
-        "opening" => "inventory.opening-stock",
-        "receipt" => "inventory.receive",
-        "issue" => "inventory.issue",
-        "adjustment" => "inventory.adjust",
-        "transfer" => "inventory.transfer",
-        "return" => "inventory.receive",
-        "reconciliation" => "inventory.reconcile",
-        _ => null
-    };
-
-    public static readonly string[] StockPostPermissions = ["inventory.opening-stock", "inventory.receive", "inventory.issue", "inventory.adjust", "inventory.transfer", "inventory.reconcile"];
+        var contributed = PluginContributionRegistry.PermissionsFor(pluginId)
+            .Where(item => string.Equals(item.Action, "read", StringComparison.Ordinal) && item.Field is null)
+            .Select(item => item.Id)
+            .OrderBy(item => item, StringComparer.Ordinal)
+            .FirstOrDefault();
+        if (contributed is not null)
+            return contributed;
+        return pluginId switch
+        {
+            "academic-structure" => "class.read",
+            _ => pluginId + ".read"
+        };
+    }
 
     private static PermissionDefinition Permit(string id, string pluginId, string description, string resource, string action, string? scope = null) =>
         new(id, pluginId, description, resource, action, scope, 1);

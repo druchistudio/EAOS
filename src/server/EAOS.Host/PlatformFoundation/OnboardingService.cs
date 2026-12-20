@@ -4,13 +4,15 @@ using EAOS.Contracts.Modules;
 using EAOS.ModulePlatform.Lifecycle;
 using EAOS.ModulePlatform.Registration;
 using EAOS.ModulePlatform.Resolution;
+using EAOS.PluginPlatform.Contributions;
 
 namespace EAOS.Host.PlatformFoundation;
 
 /// <summary>
 /// Tenant onboarding over the accepted module registry, dependency resolver, and lifecycle.
 /// Payment is verified by recomputing the invoice. A client success flag is not payment.
-/// Each application instance gets its own SQL Server database. Plugins migrate only their own schema.
+/// Each application instance gets its own SQL Server database.
+/// Installed plugins receive tenant scripts registered with PluginContributionRegistry.
 /// </summary>
 public sealed partial class OnboardingService
 {
@@ -21,8 +23,6 @@ public sealed partial class OnboardingService
     private readonly OnboardingStore _store;
     private readonly TenantDatabaseOptions _databases;
     private readonly TenantSqlDatabase _sql;
-    private readonly CatalogueStore _catalogue;
-    private readonly InventoryStore _inventory;
     private readonly PaymentVerificationOptions _payments;
     private readonly AuthorizationOptions _authorization;
     private readonly IdentityProviderOptions _identity;
@@ -40,13 +40,12 @@ public sealed partial class OnboardingService
     {
         _auditEnabled = auditEnabled;
         _store = new OnboardingStore(directory);
+        HostPluginRegistration.RegisterContributions();
         CatalogueDatabase.EnsureLoaded();
         _registry = PlatformCatalogue.CreateRegistry();
         _lifecycle = new ModuleLifecycle(_registry);
         _databases = databases ?? new TenantDatabaseOptions();
         _sql = new TenantSqlDatabase(_databases);
-        _catalogue = new CatalogueStore();
-        _inventory = new InventoryStore(_catalogue);
         _payments = payments ?? new PaymentVerificationOptions();
         _authorization = authorization ?? new AuthorizationOptions();
         _identity = identity ?? new IdentityProviderOptions();
@@ -81,7 +80,7 @@ public sealed partial class OnboardingService
             application.Code,
             application.Name,
             application.Summary,
-            PlatformCatalogue.ForApplication(application.Code).Where(plugin => plugin.Mandatory).Select(plugin => plugin.Name).ToArray())).ToArray();
+            PlatformCatalogue.Mandatory(application.Code).Select(plugin => PlatformCatalogue.FindPlugin(plugin.Value)!.Name).ToArray())).ToArray();
 
     public IReadOnlyList<PlanView> Plans(string? applicationCode)
     {
@@ -369,14 +368,7 @@ public sealed partial class OnboardingService
                 throw new OnboardingException(400, "invalid-record", "Record kind and title are required.");
             ValidateWorkflow(instance, plugin, kind, input);
 
-            StoredRecord? linked = null;
-            if (plugin.Id == "fees" && kind == "fee-demand")
-            {
-                var accounts = ActivePlugin(instance, PlatformCatalogue.AccountsPluginId);
-                linked = Append(instance, accounts, "ledger-entry", "Fee demand " + title, input.ReferenceId, input.Amount, null);
-            }
-
-            var record = Append(instance, plugin, kind, title, input.ReferenceId, input.Amount, linked?.Id);
+            var record = Append(instance, plugin, kind, title, input.ReferenceId, input.Amount, null);
             return ToView(plugin.Id, record);
         }
     }
@@ -389,7 +381,10 @@ public sealed partial class OnboardingService
             var state = _store.Load();
             var instance = ReadyInstance(state, instanceId, applicationCode);
             var plugin = ActivePlugin(instance, pluginId);
-            return _sql.List(DatabaseName(instance), plugin.Id).Select(record => ToView(plugin.Id, record)).ToArray();
+            var databaseName = DatabaseName(instance);
+            if (!_sql.TableExists(databaseName, TenantDatabaseNames.SchemaForPlugin(plugin.Id), "Record"))
+                return [];
+            return _sql.List(databaseName, plugin.Id).Select(record => ToView(plugin.Id, record)).ToArray();
         }
     }
 
@@ -449,7 +444,7 @@ public sealed partial class OnboardingService
             DemandInstance(instance, user, "write", "access.role.manage");
             var plugin = PlatformCatalogue.FindPlugin(pluginId)
                 ?? throw new OnboardingException(404, "plugin-not-found", "Plugin is not in the catalogue.");
-            if (plugin.Mandatory)
+            if (PlatformCatalogue.IsMandatory(plugin.Id, instance.ApplicationCode))
                 throw new OnboardingException(409, "baseline-protected", $"'{plugin.Name}' is a mandatory baseline plugin and cannot be deactivated.");
             var dependent = instance.PluginIds.Select(PlatformCatalogue.FindPlugin).FirstOrDefault(item => item is not null && item.Dependencies.Contains(plugin.Id));
             if (dependent is not null)
@@ -475,6 +470,9 @@ public sealed partial class OnboardingService
 
     private void Activate(StoredInstance instance, ModuleResolutionResult resolution)
     {
+        if (resolution.Status == ModuleResolutionStatus.Resolved && resolution.InstallationOrder.Count == 0)
+            return;
+
         var identity = Identity(instance);
         var applicationVersion = ApplicationDefinitionVersion.Parse("1.0.0");
         var contractVersion = EaosContractVersion.Parse("1.0.0");
@@ -594,8 +592,6 @@ public sealed partial class OnboardingService
             var plan = RequirePlan(instance.ApplicationCode, instance.PlanId, state);
             _sql.InitializeConfiguration(databaseName, instance.TenantId, instance.ApplicationCode, instance.Id, plan.DisplayName);
             ImportFilesystem(instance);
-            if (instance.ApplicationCode == PlatformCatalogue.Academy)
-                _sql.InsertIfMissing(databaseName, "academic-structure", new StoredRecord { Id = "grade-1", Kind = "class", Title = "Grade 1" });
             if (!upgrade)
             {
                 instance.ProvisioningOwner = null;
@@ -640,23 +636,15 @@ public sealed partial class OnboardingService
         var migrations = new List<TenantMigration>();
         foreach (var pluginId in instance.PluginIds)
         {
-            var plugin = PlatformCatalogue.FindPlugin(pluginId)
-                ?? throw new OnboardingException(500, "plugin-missing", $"Plugin '{pluginId}' is not in the catalogue.");
-            var schema = TenantDatabaseNames.SchemaForPlugin(plugin.Id);
-            var ownershipId = plugin.Migration;
-            if (plugin.Id == "gst" && ownershipId == EAOS.Plugins.GST.GstSchemaMigration.Id)
-                ownershipId = "20261214145700_GstOwnership";
-            migrations.Add(new TenantMigration(ownershipId, plugin.Id, "1.0.0", schema, TenantMigrationScripts.Ownership(schema)));
-            migrations.Add(new TenantMigration(plugin.PayloadMigration, plugin.Id, "1.0.0", schema, TenantMigrationScripts.RecordPayload(schema)));
-            if (plugin.Id == "product-catalogue")
-                migrations.Add(new TenantMigration(TenantMigrationScripts.CatalogueMasterId, plugin.Id, "1.0.0", schema, TenantMigrationScripts.CatalogueMaster(schema)));
-            if (plugin.Id == "inventory")
-                migrations.Add(new TenantMigration(TenantMigrationScripts.InventoryLedgerId, plugin.Id, "1.0.0", schema, TenantMigrationScripts.InventoryLedger(schema)));
-            if (plugin.Id == "gst")
+            var schema = TenantDatabaseNames.SchemaForPlugin(pluginId);
+            foreach (var script in PluginContributionRegistry.MigrationsFor(pluginId))
             {
-                migrations.Add(new TenantMigration(EAOS.Plugins.GST.GstSchemaMigration.Id, plugin.Id, "1.0.0", schema, EAOS.Plugins.GST.GstSchemaMigration.Script(schema)));
-                migrations.Add(new TenantMigration(EAOS.Plugins.GST.GstRegistrationCapabilityMigration.Id, plugin.Id, "1.0.0", schema, EAOS.Plugins.GST.GstRegistrationCapabilityMigration.Script(schema)));
-                migrations.Add(new TenantMigration(EAOS.Plugins.GST.GstRegistrationCapabilityMigration.ValuesId, plugin.Id, "1.0.0", schema, EAOS.Plugins.GST.GstRegistrationCapabilityMigration.ValuesOnlyScript(schema)));
+                migrations.Add(new TenantMigration(
+                    script.MigrationId,
+                    pluginId,
+                    script.PluginVersion,
+                    schema,
+                    script.Script(schema)));
             }
         }
 
@@ -674,77 +662,18 @@ public sealed partial class OnboardingService
             if (plugin is null)
                 continue;
             var records = _store.Records(root, plugin);
-            if (records.Count > 0)
+            if (records.Count > 0 && _sql.TableExists(DatabaseName(instance), TenantDatabaseNames.SchemaForPlugin(plugin.Id), "Record"))
                 _sql.ImportIfEmpty(DatabaseName(instance), plugin.Id, records);
         }
     }
 
     private void ValidateWorkflow(StoredInstance instance, PluginSeed plugin, string kind, PluginRecordInput input)
     {
-        switch (plugin.Id + ":" + kind)
-        {
-            case "product-catalogue:product":
-            case "purchase:purchase":
-            case "purchase:supplier":
-            case "purchase:purchase-order":
-            case "purchase:goods-receipt":
-            case "purchase:purchase-invoice":
-            case "purchase:purchase-return":
-            case "sales:quotation":
-            case "sales:sales-order":
-            case "sales:sales-invoice":
-            case "sales:sales-return":
-            case "sales:credit-note":
-            case "accounts:ledger":
-            case "accounts:account-group":
-            case "accounts:voucher":
-            case "accounts:receipt":
-            case "accounts:payment":
-            case "accounts:period":
-            case "jobwork:job":
-            case "academic-structure:class":
-            case "warehouse-management:warehouse":
-            case "gst:gst-registration":
-                return;
-            case "warehouse-management:warehouse-location":
-                RequireReference(instance, "warehouse-management", "warehouse", input.ReferenceId, "A location requires a warehouse.");
-                return;
-            case "inventory:stock-receipt":
-                RequireReference(instance, "product-catalogue", "product", input.ReferenceId, "Stock receipt requires a product.");
-                return;
-            case "sales:sale":
-            case "online-ordering:web-order":
-                RequireReference(instance, "product-catalogue", "product", input.ReferenceId, "This order requires a product.");
-                RequireAmount(input.Amount);
-                return;
-            case "credit-collections:collection":
-            case "accounts:ledger-entry":
-                RequireAmount(input.Amount);
-                return;
-            case "student-admission:admission":
-                RequireReference(instance, "academic-structure", "class", input.ReferenceId, "Admission requires a class.");
-                return;
-            case "attendance:attendance":
-            case "examination:result":
-                RequireReference(instance, "student-admission", "admission", input.ReferenceId, "This record requires an admission.");
-                return;
-            case "fees:fee-demand":
-                RequireReference(instance, "student-admission", "admission", input.ReferenceId, "A fee demand requires an admission.");
-                RequireAmount(input.Amount);
-                ActivePlugin(instance, PlatformCatalogue.AccountsPluginId);
-                return;
-            case "timetable:period":
-                RequireReference(instance, "academic-structure", "class", input.ReferenceId, "A period requires a class.");
-                return;
-            default:
-                throw new OnboardingException(400, "invalid-record", $"'{plugin.Name}' does not accept '{kind}'.");
-        }
-    }
-
-    private void RequireReference(StoredInstance instance, string pluginId, string kind, string? referenceId, string message)
-    {
-        if (!_sql.ExistsRecord(DatabaseName(instance), pluginId, kind, referenceId))
-            throw new OnboardingException(400, "invalid-record", message);
+        var kinds = PluginContributionRegistry.RecordKindsFor(plugin.Id);
+        if (kinds.Count == 0 || !kinds.Contains(kind, StringComparer.Ordinal))
+            throw new OnboardingException(400, "invalid-record", $"'{plugin.Name}' does not accept '{kind}'.");
+        if (input.Amount is not null)
+            RequireAmount(input.Amount);
     }
 
     private static void RequireAmount(decimal? amount)
@@ -870,7 +799,7 @@ public sealed partial class OnboardingService
     {
         var mandatory = PlatformCatalogue.Mandatory(plan.ApplicationCode);
         var includedOptional = PlatformCatalogue.ForApplication(plan.ApplicationCode)
-            .Where(plugin => !plugin.Mandatory && PlatformCatalogue.IsIncluded(plugin, plan.ApplicationCode, plan.NumericLevel))
+            .Where(plugin => !PlatformCatalogue.IsMandatory(plugin.Id, plan.ApplicationCode) && PlatformCatalogue.IsIncluded(plugin, plan.ApplicationCode, plan.NumericLevel))
             .Select(plugin => plugin.Id);
         var already = includedOptional.Concat(selected).Concat(approved).Distinct(StringComparer.Ordinal).Select(ModuleId.Parse).ToArray();
         var result = ModuleDependencyResolver.Resolve(_registry, mandatory, already);
@@ -956,7 +885,7 @@ public sealed partial class OnboardingService
         {
             var plugin = PlatformCatalogue.FindPlugin(pluginId)
                 ?? throw new OnboardingException(400, "unknown-plugin", $"Plugin '{pluginId}' is not in the catalogue.");
-            if (!PlatformCatalogue.Supports(plugin, applicationCode) || plugin.Mandatory)
+            if (!PlatformCatalogue.Supports(plugin, applicationCode) || PlatformCatalogue.IsMandatory(plugin.Id, applicationCode))
                 throw new OnboardingException(400, "incompatible-plugin", $"'{plugin.Name}' cannot be added to this application.");
         }
     }
@@ -976,7 +905,7 @@ public sealed partial class OnboardingService
     {
         var code = (applicationCode ?? "").Trim();
         if (!PlatformCatalogue.IsApplication(code))
-            throw new OnboardingException(404, "application-not-found", "Choose DruChi Commerce or DruChi Academy.");
+            throw new OnboardingException(404, "application-not-found", "Choose DruChi Commerce.");
         return code;
     }
 
@@ -1023,7 +952,7 @@ public sealed partial class OnboardingService
             plugin.Name,
             plugin.Description,
             plugin.Features,
-            plugin.Mandatory,
+            PlatformCatalogue.IsMandatory(plugin.Id, plan.ApplicationCode),
             included,
             included ? null : plugin.Price,
             included ? null : plugin.Price is null ? null : Currency,

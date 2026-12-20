@@ -9,20 +9,14 @@ using EAOS.ModulePlatform.Resolution;
 namespace EAOS.ModulePlatform.Instances;
 
 /// <summary>
-/// Commerce baseline from the approved module architecture.
-/// These are module ids. They are not plugin ids and they are not branch licences.
+/// Commerce has no implicit module baseline.
+/// Mandatory plugins are application plugin setup (control.PluginApplication.Requirement), not this list.
 /// </summary>
 public static class CommerceModuleBaseline
 {
     public static ApplicationId ApplicationId { get; } = ApplicationId.Parse("commerce");
 
-    public static IReadOnlyList<ModuleId> Modules { get; } =
-    [
-        ModuleId.Parse("product-catalogue"),
-        ModuleId.Parse("inventory"),
-        ModuleId.Parse("purchase"),
-        ModuleId.Parse("sales")
-    ];
+    public static IReadOnlyList<ModuleId> Modules { get; } = [];
 
     public static bool AppliesTo(ApplicationInstanceIdentity instance) =>
         instance.ApplicationId == ApplicationId;

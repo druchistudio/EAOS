@@ -151,6 +151,7 @@ export interface PlatformAuthoringApi {
   composition(applicationId: string, signal?: AbortSignal): Promise<ApiResponse<CompositionInput>>;
   saveComposition(applicationId: string, input: CompositionInput, signal?: AbortSignal): Promise<ApiResponse<AuthoringDraft>>;
   listPlugins(signal?: AbortSignal): Promise<ApiResponse<{ items: CataloguePlugin[] }>>;
+  listAvailablePlugins(applicationId: string, signal?: AbortSignal): Promise<ApiResponse<{ items: CataloguePlugin[] }>>;
   createPlugin(input: UpsertPluginInput, signal?: AbortSignal): Promise<ApiResponse<CataloguePlugin>>;
   openPlugin(pluginId: string, signal?: AbortSignal): Promise<ApiResponse<CataloguePlugin>>;
   updatePlugin(pluginId: string, input: UpsertPluginInput, signal?: AbortSignal): Promise<ApiResponse<CataloguePlugin>>;
@@ -173,6 +174,7 @@ export function createPlatformAuthoringApi(baseUrl: string, fetchImpl?: typeof f
     composition: (applicationId, signal) => client.send({ method: "GET", path: `${applicationPath(applicationId)}/composition`, signal }),
     saveComposition: (applicationId, input, signal) => client.send({ method: "PUT", path: `${applicationPath(applicationId)}/composition`, body: input, signal }),
     listPlugins: (signal) => client.send({ method: "GET", path: "/api/v1/platform/authoring/plugins", signal }),
+    listAvailablePlugins: (applicationId, signal) => client.send({ method: "GET", path: `${applicationPath(applicationId)}/available-plugins`, signal }),
     createPlugin: (input, signal) => client.send({ method: "POST", path: "/api/v1/platform/authoring/plugins", body: input, signal }),
     openPlugin: (pluginId, signal) => client.send({ method: "GET", path: pluginPath(pluginId), signal }),
     updatePlugin: (pluginId, input, signal) => client.send({ method: "PUT", path: pluginPath(pluginId), body: input, signal }),
@@ -198,7 +200,7 @@ export function classifyAuthoringFailure(error: unknown): { kind: "unavailable" 
   if (error.network)
     return { kind: "unavailable", code: "NETWORK_FAILURE", message: "EAOS.Host cannot be reached." };
   if (error.status === 404)
-    return failure(error, "NOT_FOUND", "EAOS.Host has no matching authoring resource.");
+    return classifyNotFound(error);
   if (error.status === 401 || error.status === 403)
     return failure(error, "AUTHORIZATION_ERROR", "EAOS.Host refused the authoring request.");
   if (error.status === 409)
@@ -210,6 +212,17 @@ export function classifyAuthoringFailure(error: unknown): { kind: "unavailable" 
   if (error.status === 400)
     return failure(error, "REQUEST_FAILED", "EAOS.Host rejected the authoring request.");
   return failure(error, "REQUEST_FAILED", "The authoring request could not be completed.");
+}
+
+function classifyNotFound(error: ApiClientError): { kind: "failed"; code: string; message: string } {
+  const classified = failure(error, "NOT_FOUND", "EAOS.Host has no matching authoring resource.");
+  if (classified.code !== "NOT_FOUND" || classified.message !== "EAOS.Host has no matching authoring resource.")
+    return classified;
+  return {
+    kind: "failed",
+    code: "NOT_FOUND",
+    message: "EAOS.Host returned HTTP 404 and did not include an authoring problem document."
+  };
 }
 
 function failure(error: ApiClientError, fallbackCode: string, fallbackMessage: string): { kind: "failed"; code: string; message: string } {

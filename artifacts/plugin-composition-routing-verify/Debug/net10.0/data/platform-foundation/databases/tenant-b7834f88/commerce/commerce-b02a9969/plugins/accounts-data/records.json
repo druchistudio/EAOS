@@ -1,0 +1,12 @@
+{
+  "records": [
+    {
+      "id": "rec-4b77436e",
+      "kind": "ledger-entry",
+      "title": "Opening balance",
+      "referenceId": null,
+      "amount": 100,
+      "linkedRecordId": null
+    }
+  ]
+}

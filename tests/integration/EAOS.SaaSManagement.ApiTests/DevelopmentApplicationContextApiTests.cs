@@ -3,20 +3,28 @@ extern alias TenantHost;
 using System.Net;
 using System.Text.Json;
 using EAOS.Contracts.ApplicationContext;
+using EAOS.Infrastructure.AppConfiguration;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Hosting;
 
 namespace EAOS.SaaSManagement.ApiTests;
 
+[Collection("ApplicationContext")]
 public sealed class DevelopmentApplicationContextApiTests : IDisposable
 {
+    private readonly ApplicationContextSqlFixture _fixture;
     private readonly List<IDisposable> _disposables = [];
+
+    public DevelopmentApplicationContextApiTests(ApplicationContextSqlFixture fixture) => _fixture = fixture;
 
     [Fact]
     public void Development_context_is_refused_outside_development()
     {
+        var previousIdentity = Environment.GetEnvironmentVariable("DevelopmentIdentity__Enabled");
         Environment.SetEnvironmentVariable("DevelopmentApplicationContext__Enabled", "true");
+        Environment.SetEnvironmentVariable("DevelopmentIdentity__Enabled", "false");
         try
         {
             var exception = Assert.ThrowsAny<Exception>(() =>
@@ -29,6 +37,7 @@ public sealed class DevelopmentApplicationContextApiTests : IDisposable
         finally
         {
             Environment.SetEnvironmentVariable("DevelopmentApplicationContext__Enabled", null);
+            Environment.SetEnvironmentVariable("DevelopmentIdentity__Enabled", previousIdentity);
         }
     }
 
@@ -160,6 +169,10 @@ public sealed class DevelopmentApplicationContextApiTests : IDisposable
 
     private HttpClient CreateClient(string environment)
     {
+        var catalog = new SqlConnectionStringBuilder(_fixture.ConnectionString).InitialCatalog;
+        Assert.Equal(ApplicationContextSqlFixture.DatabaseName, catalog);
+        Assert.NotEqual("SaaSManagementDB", catalog);
+        Environment.SetEnvironmentVariable(SaaSManagementConnection.EnvironmentVariable, _fixture.ConnectionString);
         var factory = new WebApplicationFactory<TenantHost::Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment(environment);

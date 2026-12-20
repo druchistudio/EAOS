@@ -15,6 +15,10 @@ public sealed class SqlExpressFixture : IAsyncLifetime
         "ThemeVersion",
         "ThemeAssignment",
         "ThemeAudit",
+        "AdminExperienceAsset",
+        "AdminExperienceVersion",
+        "AdminExperienceApplicationPolicy",
+        "AdminExperienceAudit",
         "__SaaSManagementMigrations"
     };
 

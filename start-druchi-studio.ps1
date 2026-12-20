@@ -732,6 +732,9 @@ function Write-StartupSummary {
 }
 
 function Import-LocalIdentityTokenLifetimes {
+    # Development Host configuration supplies IdentityTokens:AccessMinutes and
+    # IdentityTokens:RefreshMinutes. Process environment variables remain optional
+    # overrides and keep standard .NET configuration precedence.
     $names = @("IdentityTokens__AccessMinutes", "IdentityTokens__RefreshMinutes")
     $missing = @($names | Where-Object { [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($_)) })
     if ($missing.Count -eq 0) {
@@ -740,7 +743,6 @@ function Import-LocalIdentityTokenLifetimes {
 
     $local = Join-Path $PSScriptRoot ".runtime\druchi-studio\identity-token-lifetimes.json"
     if (-not (Test-Path -LiteralPath $local)) {
-        Write-Host "Identity token lifetimes are not configured. SMP sign-in stays unavailable until IdentityTokens__AccessMinutes and IdentityTokens__RefreshMinutes are set."
         return
     }
 
@@ -750,11 +752,6 @@ function Import-LocalIdentityTokenLifetimes {
         if ($value -match '^[1-9][0-9]*$') {
             [Environment]::SetEnvironmentVariable($name, $value, "Process")
         }
-    }
-
-    $stillMissing = @($names | Where-Object { [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($_)) })
-    if ($stillMissing.Count -gt 0) {
-        Write-Host "Identity token lifetimes are incomplete. SMP sign-in stays unavailable until both lifetimes are positive whole numbers."
     }
 }
 

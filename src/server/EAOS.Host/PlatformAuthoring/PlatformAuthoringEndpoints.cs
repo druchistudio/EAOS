@@ -19,6 +19,7 @@ public static class PlatformAuthoringEndpoints
         group.MapGet("/applications/{applicationId}", Open);
         group.MapGet("/applications/{applicationId}/composition", ReadComposition);
         group.MapPut("/applications/{applicationId}/composition", SaveComposition);
+        group.MapGet("/applications/{applicationId}/available-plugins", AvailablePlugins);
         group.MapPost("/applications/{applicationId}/plugins", PluginDefinitionMoved);
         group.MapPost("/applications/{applicationId}/entities", DefineEntity);
         group.MapGet("/applications/{applicationId}/preview", Preview);
@@ -62,6 +63,13 @@ public static class PlatformAuthoringEndpoints
 
     private static IResult SaveComposition(HttpContext http, PlatformAuthoringService service, string applicationId, SaveCompositionRequest? request) =>
         Execute(http, () => Respond(http, service.SaveComposition(applicationId, request ?? new SaveCompositionRequest()), StatusCodes.Status200OK));
+
+    private static IResult AvailablePlugins(HttpContext http, PlatformAuthoringService service, string applicationId) =>
+        Execute(http, () =>
+        {
+            var plugins = service.ListAvailablePlugins(applicationId);
+            return plugins is null ? NotFound(http) : Results.Ok(new { items = plugins });
+        });
 
     private static IResult CreatePlugin(HttpContext http, PlatformAuthoringService service, UpsertPluginRequest? request) =>
         Execute(http, () => Catalogue(http, service.CreatePlugin(request ?? new UpsertPluginRequest()), StatusCodes.Status201Created));

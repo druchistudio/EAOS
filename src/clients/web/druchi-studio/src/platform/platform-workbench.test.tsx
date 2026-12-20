@@ -316,7 +316,7 @@ describe("Platform workbench", () => {
     expect(within(entityDialog).getByText("name")).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: "Save" }));
-    expect(await within(entityDialog).findByText("EAOS.Host has no matching authoring resource.")).toBeTruthy();
+    expect(await within(entityDialog).findByText("EAOS.Host returned HTTP 404 and did not include an authoring problem document.")).toBeTruthy();
     expect(within(entityDialog).queryByText("EAOS.Host cannot be reached.")).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Save" }));
@@ -632,7 +632,7 @@ describe("Platform workbench", () => {
           detail: "The draft was not saved.",
           errors: [{ field: "composition", code: "InvalidCombination", message: "Plugin product-catalogue does not declare support for studio-probe 1.0.0." }]
         }, 400);
-      if (url.endsWith("/plugins"))
+      if (url.endsWith("/plugins") || url.includes("/available-plugins"))
         return json({ items: plugins });
       return json({ items: drafts });
     }));
@@ -663,7 +663,7 @@ describe("Platform workbench", () => {
         compositionPuts += 1;
         return new Promise<Response>(resolve => { release = resolve; });
       }
-      if (url.endsWith("/plugins"))
+      if (url.endsWith("/plugins") || url.includes("/available-plugins"))
         return json({ items: plugins });
       if (url.endsWith("/applications") && method === "GET")
         return json({ items: drafts });
@@ -696,7 +696,7 @@ describe("Platform workbench", () => {
       const method = init?.method ?? "GET";
       if (method === "DELETE")
         return json({ code: "AUTHORING_STORE_FAILED", title: "Authoring store failed", detail: "EAOS.Host could not read or write the authoring draft." }, 500);
-      if (url.endsWith("/plugins"))
+      if (url.endsWith("/plugins") || url.includes("/available-plugins"))
         return json({ items: [] });
       return json({ items: drafts });
     }));
@@ -736,7 +736,7 @@ describe("Platform workbench", () => {
       const method = init?.method ?? "GET";
       if (method === "POST" && url.endsWith("/applications"))
         return json({ title: "Authoring rejected", detail: "The draft was not saved.", errors: [{ field: "applicationId", code: "Required", message: "Application id is required." }] }, 400);
-      if (method === "GET" && url.endsWith("/plugins"))
+      if (method === "GET" && (url.endsWith("/plugins") || url.includes("/available-plugins")))
         return json({ items: [] });
       return json({ items: [] });
     }));
@@ -755,7 +755,7 @@ describe("Platform workbench", () => {
       const method = init?.method ?? "GET";
       if (url.endsWith("/applications") && method === "POST")
         return json({ code: "AUTHORING_STORE_FAILED", title: "Authoring store failed", detail: "EAOS.Host could not write the application draft." }, 500);
-      if (url.endsWith("/plugins") && method === "GET")
+      if ((url.endsWith("/plugins") || url.includes("/available-plugins")) && method === "GET")
         return json({ items: [] });
       if (url.endsWith("/applications") && method === "GET")
         return json({ items: [] });
@@ -788,7 +788,7 @@ describe("Platform workbench", () => {
   it("does not treat an unreadable draft payload as an empty draft", async () => {
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
-      if (url.endsWith("/plugins"))
+      if (url.endsWith("/plugins") || url.includes("/available-plugins"))
         return json({ items: [] });
       return json({ items: { applicationId: "not-a-list" } });
     }));
@@ -829,7 +829,7 @@ describe("Platform workbench", () => {
         failures += 1;
         throw new TypeError("Failed to fetch");
       }
-      if (url.endsWith("/plugins"))
+      if (url.endsWith("/plugins") || url.includes("/available-plugins"))
         return json({ items: [cataloguePlugin()] });
       return json({
         items: [
@@ -845,7 +845,17 @@ describe("Platform workbench", () => {
     expect(screen.queryByText("NETWORK_FAILURE")).toBeNull();
     const urls = vi.mocked(fetch).mock.calls.map(call => String(call[0]));
     expect(urls).toContain("http://host.test/api/v1/platform/authoring/applications");
-    expect(urls).toContain("http://host.test/api/v1/platform/authoring/plugins");
+    expect(urls.some(url => url.includes("/api/v1/platform/authoring/plugins") || url.includes("/available-plugins"))).toBe(true);
+  });
+
+  it("loads the Add Plugin catalogue from the application available-plugins route", async () => {
+    drafts = [savedDraft("druchi-commerce", "DruChi Commerce")];
+    plugins = [cataloguePlugin({ pluginId: "gst", pluginCode: "gst", name: "GST", supportedApplications: [{ applicationId: "commerce", versionRange: "^1.0.0" }] })];
+    installFetch();
+    render(<PlatformWorkbench section="Applications" hostUrl="http://host.test" />);
+    expect(await screen.findByRole("heading", { name: "DruChi Commerce - Plugin Composition" })).toBeTruthy();
+    expect(await screen.findByRole("option", { name: "GST · gst" })).toBeTruthy();
+    expect(requests.some(item => item.method === "GET" && item.url === "http://host.test/api/v1/platform/authoring/applications/druchi-commerce/available-plugins")).toBe(true);
   });
 
   it("keeps a typed application when the host cannot be reached", async () => {
@@ -853,7 +863,7 @@ describe("Platform workbench", () => {
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       const method = init?.method ?? "GET";
-      if (method === "GET" && url.endsWith("/plugins"))
+      if (method === "GET" && (url.endsWith("/plugins") || url.includes("/available-plugins")))
         return json({ items: [] });
       if (method === "GET" && url.endsWith("/applications"))
         return json({ items: [] });
@@ -873,15 +883,33 @@ describe("Platform workbench", () => {
   it("classifies HTTP 404 and HTTP 500 separately from a network failure", async () => {
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
-      if (url.endsWith("/plugins"))
+      if (url.endsWith("/plugins") || url.includes("/available-plugins"))
         return json({ items: [] });
       return json({ code: "APPLICATION_NOT_FOUND", title: "Application draft not found", detail: "No authoring draft is saved for this application id." }, 404);
     }));
     const missing = render(<PlatformWorkbench section="Applications" hostUrl="http://host.test" />);
     expect(await screen.findByText("APPLICATION_NOT_FOUND")).toBeTruthy();
     expect(screen.getByText("EAOS.Host could not load the application draft.")).toBeTruthy();
+    expect(screen.getByText("No authoring draft is saved for this application id.")).toBeTruthy();
     expect(screen.queryByText("EAOS.Host cannot be reached.")).toBeNull();
     missing.unmount();
+
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/available-plugins"))
+        return new Response(null, { status: 404 });
+      if (url.endsWith("/plugins"))
+        return json({ items: [] });
+      if (url.endsWith("/applications"))
+        return json({ items: [savedDraft("druchi-commerce", "DruChi Commerce")] });
+      return json(savedDraft("druchi-commerce", "DruChi Commerce"));
+    }));
+    const unmatched = render(<PlatformWorkbench section="Applications" hostUrl="http://host.test" />);
+    expect(await screen.findByText("EAOS.Host returned HTTP 404 and did not include an authoring problem document.")).toBeTruthy();
+    expect(screen.getByText("Plugin composition catalogue could not be loaded.")).toBeTruthy();
+    expect(screen.getByText("NOT_FOUND")).toBeTruthy();
+    expect(screen.queryByText("EAOS.Host has no matching authoring resource.")).toBeNull();
+    unmatched.unmount();
 
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
@@ -951,7 +979,7 @@ describe("Platform workbench", () => {
     let applicationReads = 0;
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
-      if (url.endsWith("/plugins"))
+      if (url.endsWith("/plugins") || url.includes("/available-plugins"))
         return json({ items: [] });
       applicationReads += 1;
       if (applicationReads === 1)
@@ -1072,6 +1100,12 @@ function installFetch(entityResponse?: () => Response) {
       const entityId = decodeURIComponent(entityRoute[2] ?? "");
       entities.set(pluginId, (entities.get(pluginId) ?? []).filter(item => item.entityId !== entityId));
       return new Response(null, { status: 204 });
+    }
+    if (url.includes("/available-plugins") && method === "GET") {
+      const applicationId = decodeURIComponent(url.split("/applications/")[1]?.split("/")[0] ?? "");
+      const draft = drafts.find(item => item.applicationId === applicationId);
+      const composed = new Set(((draft?.plugins as Array<{ pluginId: string }> | undefined) ?? []).map(item => item.pluginId));
+      return json({ items: plugins.filter(plugin => !composed.has(String(plugin.pluginId))) });
     }
     if (url.endsWith("/plugins") && method === "GET")
       return json({ items: plugins });

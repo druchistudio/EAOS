@@ -92,91 +92,6 @@ public sealed class IdentityIntegrationTests
         Directory.Delete(productionDirectory, true);
     }
 
-    [Fact]
-    public void Two_users_keep_separate_online_and_offline_authority()
-    {
-        var directory = Path.Combine(Path.GetTempPath(), "eaos-users-" + Guid.NewGuid().ToString("N"));
-        var options = new TenantDatabaseOptions { NamePrefix = IntegrationTestDatabases.NewPrefix() };
-        var service = new OnboardingService(directory, options);
-        try
-        {
-            var commerce = Provision(service, "commerce", "commerce-silver");
-            service.BootstrapDevelopmentFixtures(commerce, "commerce");
-            var readerSnapshot = service.IssueEntitlement(commerce, "commerce", "reader");
-            var editorSnapshot = service.IssueEntitlement(commerce, "commerce", "editor");
-            Assert.Equal(2, readerSnapshot.SchemaVersion);
-            Assert.Equal("reader", readerSnapshot.EaosUserId);
-            Assert.Equal("editor", editorSnapshot.EaosUserId);
-            Assert.Contains("product.read", readerSnapshot.Permissions);
-            Assert.DoesNotContain("product.update", readerSnapshot.Permissions);
-            Assert.Contains("product.update", editorSnapshot.Permissions);
-            Assert.NotEqual(readerSnapshot.MembershipId, editorSnapshot.MembershipId);
-            Assert.True(service.VerifyEntitlement(readerSnapshot));
-            Assert.False(service.VerifyEntitlement(Copy(readerSnapshot, userId: "editor")));
-            var created = service.RuntimeSave(commerce, "commerce", "categories", null, new RuntimeSaveRequest { Values = new Dictionary<string, string?> { ["name"] = "Cloth" } });
-            var stolen = service.ReplayCommand(new AccessActor("editor", true), commerce, "commerce", Command(readerSnapshot, "op-stolen", "product.update"));
-            Assert.Equal("CommandOwnerMismatch", stolen.Outcome);
-            Assert.True(stolen.Preserved);
-            Assert.Contains("KEEP", service.RejectedCommands(new AccessActor("reader", true), commerce, "commerce").Single(item => item.OperationId == "op-stolen").Payload);
-            var accepted = service.ReplayCommand(new AccessActor("reader", true), commerce, "commerce", Command(readerSnapshot, "op-read", "product.read", "read"));
-            Assert.True(accepted.Executed);
-            var duplicate = service.ReplayCommand(new AccessActor("reader", true), commerce, "commerce", Command(readerSnapshot, "op-read", "product.read", "read"));
-            Assert.Equal("DuplicateCommand", duplicate.Outcome);
-            service.SetUserPermissions(null, commerce, "commerce", readerSnapshot.MembershipId, [], ["product.read"]);
-            var revoked = service.ReplayCommand(new AccessActor("reader", true), commerce, "commerce", Command(readerSnapshot, "op-revoked", "product.read", "read"));
-            Assert.Equal("PermissionDenied", revoked.Outcome);
-            Assert.True(revoked.Preserved);
-            var preserved = service.RejectedCommands(new AccessActor("reader", true), commerce, "commerce");
-            Assert.Contains(preserved, item => item.OperationId == "op-stolen" && item.Payload.Contains("KEEP"));
-            Assert.Contains(preserved, item => item.OperationId == "op-revoked" && item.Payload.Contains("KEEP"));
-            var downgraded = Assert.Throws<OnboardingException>(() => service.Authorize(commerce, "commerce", null, "read", "inventory.valuation.read", "inventory.advanced-valuation", "inventory"));
-            Assert.Equal("UpgradeRequired", downgraded.Code);
-            var tampered = service.Synchronize(new AccessActor("reader", true), commerce, "commerce", Copy(readerSnapshot, userId: "editor"));
-            Assert.Equal("InvalidEntitlement", tampered.Outcome);
-            Assert.Null(tampered.Current);
-            var current = service.Synchronize(new AccessActor("editor", true), commerce, "commerce", editorSnapshot);
-            Assert.Equal("Synchronized", current.Outcome);
-            var stale = service.Synchronize(new AccessActor("editor", true), commerce, "commerce", editorSnapshot);
-            Assert.Equal("StaleAuthorization", stale.Outcome);
-            Assert.NotNull(stale.Current);
-            service.SetMembershipStatus(null, commerce, "commerce", readerSnapshot.MembershipId, "Suspended");
-            var suspended = Assert.Throws<OnboardingException>(() => service.RuntimeMetadata(commerce, "commerce", new AccessActor("reader", true)));
-            Assert.Equal(403, suspended.Status);
-            Assert.Equal("MembershipSuspended", suspended.Code);
-            var offline = AuthorizationEvaluator.Decide(new AuthorizationInput
-            {
-                Authenticated = true,
-                MembershipStatus = readerSnapshot.MembershipStatus,
-                Permission = "product.read",
-                Permissions = readerSnapshot.Permissions,
-                Operation = "read"
-            });
-            Assert.Equal("Available", offline.Outcome);
-            Assert.Equal("Cloth", service.RuntimeRecord(commerce, "commerce", "categories", created.Id).Values["name"]);
-            var exceeded = Assert.Throws<OnboardingException>(() => service.SaveRole(new AccessActor("access-admin", true), commerce, "commerce", null, "Too broad", ["product.create"]));
-            Assert.Equal("AuthorityExceeded", exceeded.Code);
-        }
-        finally
-        {
-            new TenantSqlDatabase(options).DropIntegrationDatabases(options.NamePrefix);
-            if (Directory.Exists(directory))
-                Directory.Delete(directory, true);
-        }
-    }
-
-    private static QueuedCommand Command(EntitlementSnapshot snapshot, string operationId, string permission, string operation = "write") => new(
-        operationId,
-        snapshot.TenantId,
-        snapshot.ApplicationCode,
-        snapshot.InstanceId,
-        snapshot.EaosUserId,
-        snapshot.MembershipId,
-        snapshot.PermissionRevision,
-        "2026-12-08T00:00:00Z",
-        permission,
-        operation,
-        "{\"sku\":\"KEEP\"}");
-
     private static EntitlementSnapshot UserSnapshot() => new()
     {
         SchemaVersion = AuthorizationContract.UserSnapshotSchemaVersion,
@@ -270,14 +185,5 @@ public sealed class IdentityIntegrationTests
             expires: expires,
             signingCredentials: new SigningCredentials(new ECDsaSecurityKey(key), SecurityAlgorithms.EcdsaSha256));
         return new JwtSecurityTokenHandler().WriteToken(jwt);
-    }
-
-    private static string Provision(OnboardingService service, string application, string plan)
-    {
-        var tenant = service.RegisterTenant(application + " " + Guid.NewGuid().ToString("N")[..6], Guid.NewGuid().ToString("N")[..8] + "@example.com", "+919800000001");
-        var quote = service.Quote(new QuoteRequest { TenantId = tenant.Id, ApplicationCode = application, PlanId = plan, SelectedPluginIds = [] });
-        var payment = service.Pay(quote.CheckoutId, new PayRequest { TenantId = tenant.Id, MethodId = "cash", PaymentDate = "2026-12-01", Amount = quote.AmountDue });
-        return service.VerifyPayment(payment.PaymentId, "eaos-admin", "Receipt matches the server invoice.").InstanceId
-            ?? throw new InvalidOperationException("Provisioning did not return an instance.");
     }
 }

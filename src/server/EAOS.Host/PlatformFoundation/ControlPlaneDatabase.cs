@@ -64,10 +64,16 @@ internal sealed class ControlPlaneDatabase
             """);
         foreach (var product in ProductDomains.Products)
         {
+            var customerOnboarding = product.Code == "commerce";
+            var status = customerOnboarding ? "active" : "registered";
             Execute(connection, null, """
                 IF NOT EXISTS (SELECT 1 FROM [control].[Application] WHERE Code = @code)
                     INSERT INTO [control].[Application] (Code, Name, Summary, Status, RootDomain, CustomerOnboarding)
                     VALUES (@code, @name, @summary, @status, @root, @onboarding);
+                ELSE
+                    UPDATE [control].[Application]
+                    SET CustomerOnboarding = @onboarding, Status = @status
+                    WHERE Code = @code;
                 IF NOT EXISTS (SELECT 1 FROM [control].[ApplicationDomain] WHERE Hostname = @root)
                     INSERT INTO [control].[ApplicationDomain] (Hostname, ApplicationCode, DomainType, VerificationState)
                     VALUES (@root, @code, N'root', N'verified');
@@ -75,9 +81,9 @@ internal sealed class ControlPlaneDatabase
                 Text("@code", product.Code, 32),
                 Text("@name", product.Name, 200),
                 Text("@summary", product.Name + " product root", 400),
-                Text("@status", product.Code is "commerce" or "academy" or "studio" ? "active" : "registered", 32),
+                Text("@status", status, 32),
                 Text("@root", product.Root, 253),
-                Bool("@onboarding", product.Code is "commerce" or "academy"));
+                Bool("@onboarding", customerOnboarding));
         }
     }
 

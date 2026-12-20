@@ -53,6 +53,8 @@ public sealed class ApplicationInstanceModules
         var resolution = Resolve(trial);
         if (resolution.Status == ModuleResolutionStatus.Failed)
             return ResolutionRejected(resolution);
+        if (resolution.InstallationOrder.Count == 0 && resolution.PendingApprovals.Count == 0)
+            return Applied("No modules are selected.", []);
 
         var installed = Lifecycle.InstallChanges(scope.Instance, applicationVersion, contractVersion, resolution);
         if (!installed.Succeeded)
@@ -374,6 +376,8 @@ public sealed class ApplicationInstanceModules
 
     private bool BaselineInstalled(ModuleAuthorizationScope scope)
     {
+        if (CommerceModuleBaseline.Modules.Count == 0)
+            return true;
         foreach (var module in CommerceModuleBaseline.Modules)
         {
             if (Lifecycle.TryGet(scope.Instance, module, out var installation) && installation!.State != ModuleLifecycleState.Uninstalled)

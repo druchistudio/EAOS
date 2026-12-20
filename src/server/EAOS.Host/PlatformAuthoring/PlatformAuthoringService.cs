@@ -3,6 +3,7 @@ using EAOS.Contracts.AppConfiguration;
 using EAOS.Contracts.Identity;
 using EAOS.Contracts.Metadata;
 using EAOS.Contracts.Plugins;
+using EAOS.Host.PlatformFoundation;
 using EAOS.PluginPlatform.Registration;
 
 namespace EAOS.Host.PlatformAuthoring;
@@ -249,7 +250,7 @@ public sealed partial class PlatformAuthoringService
         PluginCatalogueDocument? cataloguePlugin = null;
         if (parsedPluginId is { } trustedId)
         {
-            cataloguePlugin = _catalogue.Find(trustedId.Value);
+            cataloguePlugin = FindPlugin(trustedId.Value);
             if (cataloguePlugin is null)
                 diagnostics.Add(Diagnostic("InvalidOwnership", "entity", "pluginId", "The entity owner must be an independent catalogue plugin."));
         }
@@ -348,8 +349,34 @@ public sealed partial class PlatformAuthoringService
                 projected.Add(CopyEntity(legacy));
         }
 
-        presented.Entities = projected;
+        presented.Entities = projected.Where(entity => RegisteredPluginCatalogue.IsRegistered(entity.PluginId)).ToList();
+        presented.Plugins = draft.Plugins
+            .Where(plugin =>
+            {
+                var descriptor = RegisteredPluginCatalogue.Find(plugin.PluginId);
+                return descriptor is not null && RegisteredPluginCatalogue.SupportsApplication(descriptor, draft.ApplicationId, draft.ApplicationCode);
+            })
+            .Select(plugin =>
+            {
+                var copy = CopyPlugin(plugin);
+                copy.Requirement = AuthoritativeRequirement(plugin.PluginId, draft.ApplicationCode, plugin.Requirement);
+                return copy;
+            })
+            .ToList();
         return presented;
+    }
+
+    private static string AuthoritativeRequirement(string pluginId, string applicationCode, string fallback)
+    {
+        try
+        {
+            CatalogueDatabase.EnsureLoaded();
+            return PlatformCatalogue.Requirement(pluginId, applicationCode);
+        }
+        catch (InvalidOperationException)
+        {
+            return fallback is "Mandatory" or "Optional" ? fallback : "Optional";
+        }
     }
 
     private bool TryFind(string? applicationId, out AuthoringDraftDocument draft, out AuthoringOutcome missing)
@@ -370,12 +397,10 @@ public sealed partial class PlatformAuthoringService
         if (draft.Plugins.Count == 0)
             return null;
         var diagnostics = new List<AuthoringDiagnostic>();
-        ApplicationId applicationIdValue;
-        ApplicationDefinitionVersion applicationVersion;
         try
         {
-            applicationIdValue = ApplicationId.Parse(draft.ApplicationId);
-            applicationVersion = ApplicationDefinitionVersion.Parse(draft.Version);
+            ApplicationId.Parse(draft.ApplicationId);
+            ApplicationDefinitionVersion.Parse(draft.Version);
         }
         catch (ArgumentException exception)
         {
@@ -385,23 +410,15 @@ public sealed partial class PlatformAuthoringService
         for (var index = 0; index < draft.Plugins.Count; index++)
         {
             var entry = draft.Plugins[index];
-            var catalogue = _catalogue.Find(entry.PluginId);
-            if (catalogue is null)
+            var descriptor = RegisteredPluginCatalogue.Find(entry.PluginId);
+            if (descriptor is null)
             {
                 diagnostics.Add(Diagnostic("PLUGIN_NOT_IN_CATALOGUE", "composition", "plugins[" + index + "].pluginId", "Plugin " + entry.PluginId + " is not in the catalogue."));
                 continue;
             }
 
-            try
-            {
-                var manifest = BuildManifest(catalogue);
-                if (!manifest.Identity.SupportedApplications.Any(supported => supported.IsSatisfiedBy(applicationIdValue, applicationVersion)))
-                    diagnostics.Add(Diagnostic("InvalidCombination", "composition", "version", "Plugin " + entry.PluginId + " does not declare support for " + draft.ApplicationId + " " + draft.Version + "."));
-            }
-            catch (ArgumentException exception)
-            {
-                diagnostics.Add(ContractDiagnostic(exception, "plugins[" + index + "]"));
-            }
+            if (!RegisteredPluginCatalogue.SupportsApplication(descriptor, draft.ApplicationId, draft.ApplicationCode))
+                diagnostics.Add(Diagnostic("InvalidCombination", "composition", "version", "Plugin " + entry.PluginId + " does not declare support for " + draft.ApplicationId + " " + draft.Version + "."));
         }
 
         return diagnostics.Count == 0 ? null : AuthoringOutcome.Rejected(diagnostics);

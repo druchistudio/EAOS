@@ -166,7 +166,7 @@ public sealed partial class OnboardingService
             RejectForeignPlugins(plan.ApplicationCode, selected);
             var mandatory = PlatformCatalogue.Mandatory(plan.ApplicationCode);
             var included = PlatformCatalogue.ForApplication(plan.ApplicationCode)
-                .Where(plugin => !plugin.Mandatory && PlatformCatalogue.IsIncluded(plugin, plan.ApplicationCode, plan.NumericLevel))
+                .Where(plugin => !PlatformCatalogue.IsMandatory(plugin.Id, plan.ApplicationCode) && PlatformCatalogue.IsIncluded(plugin, plan.ApplicationCode, plan.NumericLevel))
                 .Select(plugin => plugin.Id);
             var already = included.Concat(selected).Concat(approved).Distinct(StringComparer.Ordinal).Select(ModuleId.Parse).ToArray();
             var result = ModuleDependencyResolver.Resolve(_registry, mandatory, already);
@@ -563,14 +563,15 @@ public sealed partial class OnboardingService
     private ManagementPluginSummary PluginSummary(PluginSeed plugin, FoundationState state)
     {
         _ = state;
-        var applications = plugin.Applications == "both" ? new[] { PlatformCatalogue.Commerce, PlatformCatalogue.Academy } : new[] { plugin.Applications };
-        return new ManagementPluginSummary(plugin.Id, plugin.Name, plugin.Description, plugin.Version, plugin.Publisher, plugin.Mandatory ? "Foundational" : "Operational", "registered", applications, plugin.Mandatory && plugin.Applications != "both", plugin.Price, plugin.Price is null ? null : Currency, plugin.Price is not null, plugin.Dependencies, plugin.Migration);
+        var applications = PlatformCatalogue.ApplicationCodes(plugin.Id);
+        var mandatory = applications.Any(code => PlatformCatalogue.IsMandatory(plugin.Id, code));
+        return new ManagementPluginSummary(plugin.Id, plugin.Name, plugin.Description, plugin.Version, plugin.Publisher, mandatory ? "Foundational" : "Operational", "registered", applications, mandatory, plugin.Price, plugin.Price is null ? null : Currency, plugin.Price is not null, plugin.Dependencies, plugin.Migration);
     }
 
     private static ManagementApplicationDetail ApplicationDetail(ApplicationSeed application)
     {
         var plugins = PlatformCatalogue.ForApplication(application.Code);
-        return new ManagementApplicationDetail(application.Code, application.Name, application.Summary, "1.0.0", "active", plugins.Where(item => item.Mandatory).Select(item => item.Id).ToArray(), plugins.Where(item => !item.Mandatory).Select(item => item.Id).ToArray(), PlatformCatalogue.Plans.Where(item => item.ApplicationCode == application.Code).Select(item => item.Id).ToArray());
+        return new ManagementApplicationDetail(application.Code, application.Name, application.Summary, "1.0.0", "active", plugins.Where(item => PlatformCatalogue.IsMandatory(item.Id, application.Code)).Select(item => item.Id).ToArray(), plugins.Where(item => !PlatformCatalogue.IsMandatory(item.Id, application.Code)).Select(item => item.Id).ToArray(), PlatformCatalogue.Plans.Where(item => item.ApplicationCode == application.Code).Select(item => item.Id).ToArray());
     }
 
     private ManagementTenantSummary TenantSummary(FoundationState state, StoredTenant tenant)
@@ -603,7 +604,7 @@ public sealed partial class OnboardingService
             var included = plan is not null && PlatformCatalogue.IsIncluded(plugin, instance.ApplicationCode, plan.NumericLevel);
             rows.Add(new ManagementInstancePlugin(
                 plugin.Id, plugin.Name, plugin.Version, active ? "active" : installed ? "installed" : "not-installed",
-                plugin.Mandatory ? "mandatory" : "optional",
+                PlatformCatalogue.IsMandatory(plugin.Id, instance.ApplicationCode) ? "mandatory" : "optional",
                 plugin.Dependencies.Length == 0 ? "none" : string.Join(", ", plugin.Dependencies),
                 included ? "included" : plugin.Price is null ? "not-included" : "paid",
                 true, included, checkout?.SelectedPluginIds.Contains(plugin.Id) == true, checkout?.ApprovedDependencyIds.Contains(plugin.Id) == true, installed, active));

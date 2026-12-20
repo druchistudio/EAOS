@@ -87,6 +87,8 @@ internal static class CatalogueModelStore
             """))
         {
             var id = reader.GetString(0);
+            if (!RegisteredPluginCatalogue.IsRegistered(id))
+                continue;
             plugins.Add(new CataloguePluginView(
                 id,
                 reader.GetString(1),
@@ -505,7 +507,7 @@ internal static class CatalogueModelStore
         if (id.Length is 0 or > 64)
             throw new CatalogueModelException(404, "PLUGIN_NOT_FOUND", "No catalogue plugin is saved for this plugin id.");
         var count = Scalar(connection, transaction, "SELECT COUNT(*) FROM [control].[Plugin] WHERE Id = @plugin", Text("@plugin", id, 64));
-        if (count == 0)
+        if (count == 0 || !RegisteredPluginCatalogue.IsRegistered(id))
             throw new CatalogueModelException(404, "PLUGIN_NOT_FOUND", "No catalogue plugin is saved for this plugin id.");
         return id;
     }

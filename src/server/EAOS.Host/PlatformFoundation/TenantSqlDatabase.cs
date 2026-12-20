@@ -63,6 +63,8 @@ internal sealed partial class TenantSqlDatabase
 
     public void EnsurePlatform(string databaseName)
     {
+        lock (SchemaInitializationGate.For(databaseName))
+        {
         using var connection = OpenDatabase(databaseName);
         Execute(connection, null, """
             IF NOT EXISTS (SELECT 1 FROM sys.schemas WHERE name = N'platform')
@@ -101,6 +103,7 @@ internal sealed partial class TenantSqlDatabase
                 CONSTRAINT UQ_platform_AppConfiguration_Key UNIQUE (ConfigurationKey)
             );
             """);
+        }
     }
 
     public void Apply(string databaseName, IReadOnlyList<TenantMigration> migrations)
@@ -327,22 +330,6 @@ internal sealed partial class TenantSqlDatabase
             new SqlParameter("@pluginId", pluginId));
     }
 
-    public void DropAuthorizedDevelopmentDatabase(string databaseName)
-    {
-        DevelopmentDatabaseCleanup.RejectUnauthorized(databaseName);
-        TenantDatabaseNames.ValidateDatabase(databaseName);
-        SqlConnection.ClearAllPools();
-        using var connection = OpenMaster();
-        Execute(connection, null, """
-            DECLARE @target sysname = @name;
-            IF DB_ID(@target) IS NULL
-                RETURN;
-            DECLARE @sql nvarchar(max) = N'ALTER DATABASE ' + QUOTENAME(@target) + N' SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE ' + QUOTENAME(@target);
-            EXEC(@sql);
-            """,
-            new SqlParameter("@name", databaseName));
-    }
-
     public void DropIntegrationDatabases(string namePrefix)
     {
         if (!IntegrationTestOwnership.IsCurrentRunPrefix(namePrefix))
@@ -561,6 +548,8 @@ internal sealed partial class TenantSqlDatabase
     }
 
     internal SqlConnection OpenTenant(string databaseName) => OpenDatabase(databaseName);
+
+    internal string TenantConnectionString(string databaseName) => ConnectionString(databaseName);
 
     internal SqlCommand TenantCommand(SqlConnection connection, SqlTransaction? transaction, string sql) => Command(connection, transaction, sql);
 

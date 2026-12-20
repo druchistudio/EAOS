@@ -36,6 +36,14 @@ public static class GstPlugin
         return registry.Register(Manifest);
     }
 
+    public static void RegisterContributions()
+    {
+        EAOS.PluginPlatform.Contributions.PluginContributionRegistry.Register(new GstCatalogueContribution());
+        EAOS.PluginPlatform.Contributions.PluginContributionRegistry.Register(new GstMigrationSource());
+        EAOS.PluginPlatform.Contributions.PluginContributionRegistry.Register(new GstRuntimeContributionSource());
+        EAOS.PluginPlatform.Contributions.PluginContributionRegistry.Register(new GstPermissions());
+    }
+
     private static PluginManifest CreateManifest()
     {
         var applications = SupportedApplicationIds

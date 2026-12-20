@@ -1,3 +1,5 @@
+using EAOS.Infrastructure.AppConfiguration;
+using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 
 namespace EAOS.Host.PlatformFoundation;
@@ -10,6 +12,7 @@ namespace EAOS.Host.PlatformFoundation;
 /// TenantDatabases:RetryLimit — retries for transient SQL errors. Failed plugin migrations are not retried by this limit.
 /// TenantDatabases:LeaseSeconds — how long a provisioning lease blocks a second worker.
 /// TenantDatabases:ConnectionString — optional provisioning connection. When empty, the server uses ConnectionStrings__SaaSManagementDB or the SaaS Management development settings. The database name in that connection is replaced per tenant application.
+/// TenantDatabases:SmpIdentityDatabase — optional SMP identity catalogue. Empty means SaaSManagementDB, except an isolated integration-test control catalogue uses that same catalogue.
 /// </summary>
 public sealed class TenantDatabaseOptions
 {
@@ -31,6 +34,14 @@ public sealed class TenantDatabaseOptions
     public static TenantDatabaseOptions From(IConfiguration configuration)
     {
         var connection = configuration["TenantDatabases:ConnectionString"];
+        var smpIdentity = configuration["TenantDatabases:SmpIdentityDatabase"];
+        if (string.IsNullOrWhiteSpace(smpIdentity))
+        {
+            var catalog = new SqlConnectionStringBuilder(SaaSManagementConnection.Resolve()).InitialCatalog;
+            if (IntegrationTestOwnership.IsControlCatalog(catalog))
+                smpIdentity = catalog;
+        }
+
         return new TenantDatabaseOptions
         {
             NamePrefix = configuration["TenantDatabases:NamePrefix"] ?? "EAOS",
@@ -38,6 +49,7 @@ public sealed class TenantDatabaseOptions
             RetryLimit = configuration.GetValue("TenantDatabases:RetryLimit", 3),
             LeaseSeconds = configuration.GetValue("TenantDatabases:LeaseSeconds", 120),
             ConnectionString = string.IsNullOrWhiteSpace(connection) ? null : connection,
+            SmpIdentityDatabase = string.IsNullOrWhiteSpace(smpIdentity) ? null : smpIdentity,
             DefaultProvisioningMode = configuration["DatabaseProvisioning:DefaultMode"] ?? "AutomaticDatabase"
         };
     }

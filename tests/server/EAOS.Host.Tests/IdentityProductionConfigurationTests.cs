@@ -8,9 +8,21 @@ public sealed class IdentityProductionConfigurationTests
     [Fact]
     public void Development_starts_without_undecided_production_values()
     {
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection().Build();
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["IdentityTokens:AccessMinutes"] = "15",
+            ["IdentityTokens:RefreshMinutes"] = "480"
+        }).Build();
         IdentityProductionConfiguration.Require(true, configuration);
         Assert.False(IdentityLockoutOptions.From(configuration).IsConfigured);
+    }
+
+    [Fact]
+    public void Development_startup_still_rejects_missing_token_lifetimes()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection().Build();
+        var error = Assert.Throws<InvalidOperationException>(() => IdentityProductionConfiguration.Require(true, configuration));
+        Assert.Contains("IdentityTokens:AccessMinutes", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]

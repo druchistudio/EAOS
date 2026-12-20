@@ -55,6 +55,7 @@ builder.Services.AddScoped(serviceProvider => new IdentityAuthenticationService(
     serviceProvider.GetRequiredService<IPasswordRecoveryDelivery>(),
     serviceProvider.GetRequiredService<IdentityLockoutOptions>()));
 builder.Services.AddScoped(_ => new IdentityBoundaryResolver(tenantDatabases));
+HostPluginRegistration.RegisterContributions();
 builder.Services.AddSingleton(new OnboardingService(
     foundationDirectory,
     TenantDatabaseOptions.From(builder.Configuration),
@@ -205,7 +206,6 @@ app.MapPlatformAuthoring(studioOrigins.Length > 0 ? studioCorsPolicy : null);
 app.MapCatalogueModels(studioOrigins.Length > 0 ? studioCorsPolicy : null);
 app.MapPlatformOnboarding(developmentOrigins.Length > 0 ? onboardingCorsPolicy : null);
 app.MapPlatformIdentity(identityOrigins.Length > 0 ? identityCorsPolicy : null);
-app.MapPlatformCommerce(developmentOrigins.Length > 0 ? onboardingCorsPolicy : null);
 app.MapPlatformRuntime(developmentOrigins.Length > 0 ? onboardingCorsPolicy : null);
 app.MapPlatformUserSettings(developmentOrigins.Length > 0 ? onboardingCorsPolicy : null);
 app.Services.GetRequiredService<OnboardingService>().ConfigureAdminExperience(app.Configuration["AdminExperience:PlatformOwnerId"]);

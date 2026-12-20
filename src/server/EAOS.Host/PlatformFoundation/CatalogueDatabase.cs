@@ -1,6 +1,7 @@
 using System.Data;
 using System.Text.Json;
 using EAOS.Infrastructure.AppConfiguration;
+using EAOS.PluginPlatform.Contributions;
 using Microsoft.Data.SqlClient;
 
 namespace EAOS.Host.PlatformFoundation;
@@ -23,11 +24,13 @@ internal static class CatalogueDatabase
     {
         lock (Gate)
         {
+            HostPluginRegistration.RegisterContributions();
             using var connection = Open();
             EnsureCatalogueSchema(connection);
             if (Count(connection, "SELECT COUNT(*) FROM [control].[Plugin]") == 0)
                 Seed(connection);
-            EnsureGstCatalogue(connection);
+            EnsureRegisteredPluginCatalogue(connection);
+            EnsurePluginRuntimeContributions(connection);
             var snapshot = Load(connection);
             if (snapshot.Plugins.Count == 0 || snapshot.Contributions.Count == 0)
                 throw new InvalidOperationException("The platform catalogue is empty. Refusing to fall back to a compiled catalogue.");
@@ -43,12 +46,14 @@ internal static class CatalogueDatabase
     {
         var connectionString = DedicatedConnectionString(databaseName);
         new ControlPlaneDatabase(connectionString).EnsureSchema();
+        HostPluginRegistration.RegisterContributions();
         using var connection = new SqlConnection(connectionString);
         connection.Open();
         EnsureCatalogueSchema(connection);
         if (Count(connection, "SELECT COUNT(*) FROM [control].[Plugin]") == 0)
             Seed(connection);
-        EnsureGstCatalogue(connection);
+        EnsureRegisteredPluginCatalogue(connection);
+        EnsurePluginRuntimeContributions(connection);
         var snapshot = Load(connection);
         if (snapshot.Plugins.Count == 0 || snapshot.Contributions.Count == 0)
             throw new InvalidOperationException("The platform catalogue is empty. Refusing to fall back to a compiled catalogue.");
@@ -189,6 +194,7 @@ internal static class CatalogueDatabase
             CREATE TABLE [control].[PluginApplication] (
                 PluginId nvarchar(64) NOT NULL,
                 ApplicationCode nvarchar(32) NOT NULL,
+                Requirement nvarchar(16) NOT NULL CONSTRAINT DF_control_PluginApplication_Requirement DEFAULT N'Optional',
                 CONSTRAINT PK_control_PluginApplication PRIMARY KEY (PluginId, ApplicationCode),
                 CONSTRAINT FK_control_PluginApplication_Plugin FOREIGN KEY (PluginId) REFERENCES [control].[Plugin] (Id),
                 CONSTRAINT FK_control_PluginApplication_Application FOREIGN KEY (ApplicationCode) REFERENCES [control].[Application] (Code)
@@ -270,6 +276,10 @@ internal static class CatalogueDatabase
                 CONSTRAINT FK_control_PluginMetadata_Plugin FOREIGN KEY (PluginId) REFERENCES [control].[Plugin] (Id)
             );
             """);
+        Execute(connection, null, """
+            IF COL_LENGTH(N'control.PluginApplication', N'Requirement') IS NULL
+                ALTER TABLE [control].[PluginApplication] ADD Requirement nvarchar(16) NOT NULL CONSTRAINT DF_control_PluginApplication_Requirement DEFAULT N'Optional';
+            """);
     }
 
     private static void Seed(SqlConnection connection)
@@ -286,46 +296,11 @@ internal static class CatalogueDatabase
                 Bool("@onboarding", application.CustomerOnboarding), Text("@status", application.Status, 32));
         }
 
-        foreach (var plugin in CatalogueSeed.Plugins)
-        {
-            Execute(connection, transaction, """
-                INSERT INTO [control].[Plugin]
-                    (Id, Name, Description, Publisher, Version, Applications, Mandatory, Price, IncludedFromLevel, RequiredConfigurationId, EntitlementId, MigrationId)
-                VALUES
-                    (@id, @name, @description, @publisher, @version, @applications, @mandatory, @price, @level, @configuration, @entitlement, @migration)
-                """,
-                Text("@id", plugin.Id, 64), Text("@name", plugin.Name, 200), Text("@description", plugin.Description, 2000),
-                Text("@publisher", plugin.Publisher, 64), Text("@version", plugin.Version, 32), Text("@applications", plugin.Applications, 32),
-                Bool("@mandatory", plugin.Mandatory), Money("@price", plugin.Price), IntNull("@level", plugin.IncludedFromLevel),
-                Text("@configuration", plugin.RequiredConfigurationId, 80), Text("@entitlement", plugin.EntitlementId, 80), Text("@migration", plugin.MigrationId, 80));
-            var position = 0;
-            foreach (var label in plugin.Features)
-            {
-                Execute(connection, transaction, """
-                    INSERT INTO [control].[PluginFeatureLabel] (PluginId, Position, Label) VALUES (@plugin, @position, @label)
-                    """,
-                    Text("@plugin", plugin.Id, 64), Int("@position", position), Text("@label", label, 200));
-                position++;
-            }
+        var plugins = ContributedPlugins();
+        foreach (var plugin in plugins)
+            InsertPlugin(connection, transaction, plugin, insertOnly: false);
 
-            foreach (var dependency in plugin.Dependencies)
-            {
-                Execute(connection, transaction, """
-                    INSERT INTO [control].[PluginDependency] (PluginId, DependsOnPluginId) VALUES (@plugin, @depends)
-                    """,
-                    Text("@plugin", plugin.Id, 64), Text("@depends", dependency, 64));
-            }
-
-            foreach (var applicationCode in CatalogueSeed.ApplicationCodes(plugin))
-            {
-                Execute(connection, transaction, """
-                    INSERT INTO [control].[PluginApplication] (PluginId, ApplicationCode) VALUES (@plugin, @application)
-                    """,
-                    Text("@plugin", plugin.Id, 64), Text("@application", applicationCode, 32));
-            }
-        }
-
-        foreach (var feature in CatalogueSeed.Features)
+        foreach (var feature in ContributedFeatures())
         {
             Execute(connection, transaction, """
                 INSERT INTO [control].[PlatformFeature] (ApplicationCode, FeatureId, Name, PluginId, MinimumLevel, Scope)
@@ -353,7 +328,7 @@ internal static class CatalogueDatabase
                 position++;
             }
 
-            foreach (var plugin in CatalogueSeed.Plugins.Where(plugin => PlatformCatalogue.IncludedByLevel(plugin, plan.ApplicationCode, plan.NumericLevel)))
+            foreach (var plugin in plugins.Where(plugin => LevelIncludes(plugin, plan.ApplicationCode, plan.NumericLevel)))
             {
                 Execute(connection, transaction, """
                     INSERT INTO [control].[PlatformPlanPlugin] (PlanId, PluginId) VALUES (@plan, @plugin)
@@ -362,142 +337,111 @@ internal static class CatalogueDatabase
             }
         }
 
-        foreach (var contribution in RuntimePluginMetadata.Create())
+        foreach (var contribution in CatalogueRuntimeContributions())
+            InsertRuntimeContribution(connection, transaction, contribution);
+
+        transaction.Commit();
+    }
+
+    /// <summary>
+    /// Inserts catalogue rows for registered plugins that are missing from an existing catalogue.
+    /// Existing plugin, plan, feature, and tenant rows are left in place.
+    /// </summary>
+    private static void EnsureRegisteredPluginCatalogue(SqlConnection connection)
+    {
+        using var transaction = connection.BeginTransaction();
+        foreach (var plugin in ContributedPlugins())
         {
-            var document = JsonSerializer.Serialize(contribution, JsonOptions);
-            Execute(connection, transaction, """
-                INSERT INTO [control].[PluginMetadata] (PluginId, OwnershipNote, Document) VALUES (@plugin, @note, @document)
-                """,
-                Text("@plugin", contribution.PluginId, 64), Text("@note", contribution.OwnershipNote, 2000), Text("@document", document, -1));
-            foreach (var entity in contribution.Entities)
+            var missing = Scalar(connection, transaction, "SELECT COUNT(*) FROM [control].[Plugin] WHERE Id = @id", Text("@id", plugin.Id, 64)) == 0;
+            if (missing)
             {
-                Execute(connection, transaction, """
-                    INSERT INTO [control].[PluginModel] (PluginId, EntityId, Name, RecordKind, Persistence, Completeness)
-                    VALUES (@plugin, @entity, @name, @kind, @persistence, @completeness)
-                    """,
-                    Text("@plugin", contribution.PluginId, 64), Text("@entity", entity.Id, 128), Text("@name", entity.Name, 200),
-                    Text("@kind", entity.RecordKind, 64), Text("@persistence", entity.Persistence, 32), Text("@completeness", entity.Completeness, 32));
-                var position = 0;
-                foreach (var field in entity.Fields)
+                InsertPlugin(connection, transaction, plugin, insertOnly: true);
+                foreach (var plan in CatalogueSeed.Plans.Where(plan => LevelIncludes(plugin, plan.ApplicationCode, plan.NumericLevel)))
                 {
                     Execute(connection, transaction, """
-                        INSERT INTO [control].[PluginField] (PluginId, EntityId, FieldId, Position, Label, Component, Required)
-                        VALUES (@plugin, @entity, @field, @position, @label, @component, @required)
+                        IF NOT EXISTS (SELECT 1 FROM [control].[PlatformPlanPlugin] WHERE PlanId = @plan AND PluginId = @plugin)
+                        INSERT INTO [control].[PlatformPlanPlugin] (PlanId, PluginId) VALUES (@plan, @plugin)
                         """,
-                        Text("@plugin", contribution.PluginId, 64), Text("@entity", entity.Id, 128), Text("@field", field.Id, 128),
-                        Int("@position", position), Text("@label", field.Label, 200), Text("@component", field.Component, 32), Bool("@required", field.Required));
-                    position++;
+                        Text("@plan", plan.Id, 64), Text("@plugin", plugin.Id, 64));
                 }
+            }
+
+            foreach (var feature in ContributedFeatures().Where(item => item.PluginId == plugin.Id))
+            {
+                Execute(connection, transaction, """
+                    IF NOT EXISTS (SELECT 1 FROM [control].[PlatformFeature] WHERE ApplicationCode = @application AND FeatureId = @id)
+                    INSERT INTO [control].[PlatformFeature] (ApplicationCode, FeatureId, Name, PluginId, MinimumLevel, Scope)
+                    VALUES (@application, @id, @name, @plugin, @level, @scope)
+                    """,
+                    Text("@application", feature.ApplicationCode, 32), Text("@id", feature.Id, 80), Text("@name", feature.Name, 200),
+                    Text("@plugin", feature.PluginId, 64), IntNull("@level", feature.MinimumLevel), Text("@scope", feature.Scope, 32));
             }
         }
 
         transaction.Commit();
     }
 
-    /// <summary>
-    /// Inserts the GST catalogue rows when an existing catalogue was seeded before GST.
-    /// Existing plugin, plan, feature, and tenant rows are left in place.
-    /// </summary>
-    private static void EnsureGstCatalogue(SqlConnection connection)
+    private static void InsertPlugin(SqlConnection connection, SqlTransaction transaction, PluginSeed plugin, bool insertOnly)
     {
-        var plugin = CatalogueSeed.Plugins.Single(item => item.Id == "gst");
-        var contribution = RuntimePluginMetadata.Create().Single(item => item.PluginId == plugin.Id);
-        using var transaction = connection.BeginTransaction();
-        Execute(connection, transaction, """
-            IF NOT EXISTS (SELECT 1 FROM [control].[Plugin] WHERE Id = @id)
-            INSERT INTO [control].[Plugin]
-                (Id, Name, Description, Publisher, Version, Applications, Mandatory, Price, IncludedFromLevel, RequiredConfigurationId, EntitlementId, MigrationId)
-            VALUES
-                (@id, @name, @description, @publisher, @version, @applications, @mandatory, @price, @level, @configuration, @entitlement, @migration)
-            """,
+        Execute(connection, transaction, insertOnly
+            ? """
+                IF NOT EXISTS (SELECT 1 FROM [control].[Plugin] WHERE Id = @id)
+                INSERT INTO [control].[Plugin]
+                    (Id, Name, Description, Publisher, Version, Applications, Mandatory, Price, IncludedFromLevel, RequiredConfigurationId, EntitlementId, MigrationId)
+                VALUES
+                    (@id, @name, @description, @publisher, @version, @applications, @mandatory, @price, @level, @configuration, @entitlement, @migration)
+                """
+            : """
+                INSERT INTO [control].[Plugin]
+                    (Id, Name, Description, Publisher, Version, Applications, Mandatory, Price, IncludedFromLevel, RequiredConfigurationId, EntitlementId, MigrationId)
+                VALUES
+                    (@id, @name, @description, @publisher, @version, @applications, @mandatory, @price, @level, @configuration, @entitlement, @migration)
+                """,
             Text("@id", plugin.Id, 64), Text("@name", plugin.Name, 200), Text("@description", plugin.Description, 2000),
             Text("@publisher", plugin.Publisher, 64), Text("@version", plugin.Version, 32), Text("@applications", plugin.Applications, 32),
-            Bool("@mandatory", plugin.Mandatory), Money("@price", plugin.Price), IntNull("@level", plugin.IncludedFromLevel),
+            Bool("@mandatory", false), Money("@price", plugin.Price), IntNull("@level", plugin.IncludedFromLevel),
             Text("@configuration", plugin.RequiredConfigurationId, 80), Text("@entitlement", plugin.EntitlementId, 80), Text("@migration", plugin.MigrationId, 80));
 
         var position = 0;
         foreach (var label in plugin.Features)
         {
-            Execute(connection, transaction, """
-                IF NOT EXISTS (SELECT 1 FROM [control].[PluginFeatureLabel] WHERE PluginId = @plugin AND Position = @position)
-                INSERT INTO [control].[PluginFeatureLabel] (PluginId, Position, Label) VALUES (@plugin, @position, @label)
-                """,
+            Execute(connection, transaction, insertOnly
+                ? """
+                    IF NOT EXISTS (SELECT 1 FROM [control].[PluginFeatureLabel] WHERE PluginId = @plugin AND Position = @position)
+                    INSERT INTO [control].[PluginFeatureLabel] (PluginId, Position, Label) VALUES (@plugin, @position, @label)
+                    """
+                : """
+                    INSERT INTO [control].[PluginFeatureLabel] (PluginId, Position, Label) VALUES (@plugin, @position, @label)
+                    """,
                 Text("@plugin", plugin.Id, 64), Int("@position", position), Text("@label", label, 200));
             position++;
         }
 
         foreach (var dependency in plugin.Dependencies)
         {
-            Execute(connection, transaction, """
-                IF NOT EXISTS (SELECT 1 FROM [control].[PluginDependency] WHERE PluginId = @plugin AND DependsOnPluginId = @depends)
-                INSERT INTO [control].[PluginDependency] (PluginId, DependsOnPluginId) VALUES (@plugin, @depends)
-                """,
+            Execute(connection, transaction, insertOnly
+                ? """
+                    IF NOT EXISTS (SELECT 1 FROM [control].[PluginDependency] WHERE PluginId = @plugin AND DependsOnPluginId = @depends)
+                    INSERT INTO [control].[PluginDependency] (PluginId, DependsOnPluginId) VALUES (@plugin, @depends)
+                    """
+                : """
+                    INSERT INTO [control].[PluginDependency] (PluginId, DependsOnPluginId) VALUES (@plugin, @depends)
+                    """,
                 Text("@plugin", plugin.Id, 64), Text("@depends", dependency, 64));
         }
 
-        foreach (var applicationCode in CatalogueSeed.ApplicationCodes(plugin))
+        foreach (var applicationCode in ApplicationCodes(plugin))
         {
-            Execute(connection, transaction, """
-                IF NOT EXISTS (SELECT 1 FROM [control].[PluginApplication] WHERE PluginId = @plugin AND ApplicationCode = @application)
-                INSERT INTO [control].[PluginApplication] (PluginId, ApplicationCode) VALUES (@plugin, @application)
-                """,
+            Execute(connection, transaction, insertOnly
+                ? """
+                    IF NOT EXISTS (SELECT 1 FROM [control].[PluginApplication] WHERE PluginId = @plugin AND ApplicationCode = @application)
+                    INSERT INTO [control].[PluginApplication] (PluginId, ApplicationCode, Requirement) VALUES (@plugin, @application, N'Optional')
+                    """
+                : """
+                    INSERT INTO [control].[PluginApplication] (PluginId, ApplicationCode, Requirement) VALUES (@plugin, @application, N'Optional')
+                    """,
                 Text("@plugin", plugin.Id, 64), Text("@application", applicationCode, 32));
         }
-
-        foreach (var plan in CatalogueSeed.Plans.Where(plan => PlatformCatalogue.IncludedByLevel(plugin, plan.ApplicationCode, plan.NumericLevel)))
-        {
-            Execute(connection, transaction, """
-                IF NOT EXISTS (SELECT 1 FROM [control].[PlatformPlanPlugin] WHERE PlanId = @plan AND PluginId = @plugin)
-                INSERT INTO [control].[PlatformPlanPlugin] (PlanId, PluginId) VALUES (@plan, @plugin)
-                """,
-                Text("@plan", plan.Id, 64), Text("@plugin", plugin.Id, 64));
-        }
-
-        var document = JsonSerializer.Serialize(contribution, JsonOptions);
-        Execute(connection, transaction, """
-            IF NOT EXISTS (SELECT 1 FROM [control].[PluginMetadata] WHERE PluginId = @plugin)
-            INSERT INTO [control].[PluginMetadata] (PluginId, OwnershipNote, Document) VALUES (@plugin, @note, @document)
-            """,
-            Text("@plugin", contribution.PluginId, 64), Text("@note", contribution.OwnershipNote, 2000), Text("@document", document, -1));
-        foreach (var entity in contribution.Entities)
-        {
-            Execute(connection, transaction, """
-                IF NOT EXISTS (SELECT 1 FROM [control].[PluginModel] WHERE PluginId = @plugin AND EntityId = @entity)
-                INSERT INTO [control].[PluginModel] (PluginId, EntityId, Name, RecordKind, Persistence, Completeness)
-                VALUES (@plugin, @entity, @name, @kind, @persistence, @completeness)
-                """,
-                Text("@plugin", contribution.PluginId, 64), Text("@entity", entity.Id, 128), Text("@name", entity.Name, 200),
-                Text("@kind", entity.RecordKind, 64), Text("@persistence", entity.Persistence, 32), Text("@completeness", entity.Completeness, 32));
-            var fieldPosition = 0;
-            foreach (var field in entity.Fields)
-            {
-                Execute(connection, transaction, """
-                    IF NOT EXISTS (SELECT 1 FROM [control].[PluginField] WHERE PluginId = @plugin AND EntityId = @entity AND FieldId = @field)
-                    INSERT INTO [control].[PluginField] (PluginId, EntityId, FieldId, Position, Label, Component, Required)
-                    VALUES (@plugin, @entity, @field, @position, @label, @component, @required)
-                    """,
-                    Text("@plugin", contribution.PluginId, 64), Text("@entity", entity.Id, 128), Text("@field", field.Id, 128),
-                    Int("@position", fieldPosition), Text("@label", field.Label, 200), Text("@component", field.Component, 32), Bool("@required", field.Required));
-                fieldPosition++;
-            }
-        }
-
-        Execute(connection, transaction, """
-            UPDATE [control].[PluginMetadata]
-            SET OwnershipNote = @note, Document = @document
-            WHERE PluginId = @plugin
-            """,
-            Text("@plugin", contribution.PluginId, 64), Text("@note", contribution.OwnershipNote, 2000), Text("@document", document, -1));
-        Execute(connection, transaction, """
-            DELETE FROM [control].[PluginField] WHERE PluginId = @plugin AND EntityId = @entity
-            """,
-            Text("@plugin", contribution.PluginId, 64), Text("@entity", "gst.configuration", 128));
-        Execute(connection, transaction, """
-            DELETE FROM [control].[PluginModel] WHERE PluginId = @plugin AND EntityId = @entity
-            """,
-            Text("@plugin", contribution.PluginId, 64), Text("@entity", "gst.configuration", 128));
-
-        transaction.Commit();
     }
 
     private static CatalogueSnapshot Load(SqlConnection connection)
@@ -520,9 +464,9 @@ internal static class CatalogueDatabase
         foreach (var reader in Read(connection, "SELECT PluginId, DependsOnPluginId FROM [control].[PluginDependency] ORDER BY PluginId, DependsOnPluginId"))
             Add(dependencies, reader.GetString(0), reader.GetString(1));
 
-        var pluginApplications = new HashSet<(string PluginId, string ApplicationCode)>();
-        foreach (var reader in Read(connection, "SELECT PluginId, ApplicationCode FROM [control].[PluginApplication]"))
-            pluginApplications.Add((reader.GetString(0), reader.GetString(1)));
+        var pluginApplications = new List<PluginApplicationSeed>();
+        foreach (var reader in Read(connection, "SELECT PluginId, ApplicationCode, Requirement FROM [control].[PluginApplication]"))
+            pluginApplications.Add(new PluginApplicationSeed(reader.GetString(0), reader.GetString(1), reader.GetString(2)));
 
         var plugins = new List<PluginSeed>();
         foreach (var reader in Read(connection, """
@@ -588,7 +532,7 @@ internal static class CatalogueDatabase
             contributions.Add(contribution);
         }
 
-        return new CatalogueSnapshot
+        return RetainRegisteredPlugins(new CatalogueSnapshot
         {
             Applications = applications,
             Plans = plans,
@@ -597,7 +541,340 @@ internal static class CatalogueDatabase
             PluginApplications = pluginApplications,
             PlanPlugins = planPlugins,
             Contributions = contributions
+        });
+    }
+
+    /// <summary>
+    /// SQL rows for plugins whose implementations are no longer registered stay in the database.
+    /// They are not part of the available catalogue.
+    /// </summary>
+    private static CatalogueSnapshot RetainRegisteredPlugins(CatalogueSnapshot snapshot)
+    {
+        var registered = RegisteredPluginCatalogue.Ids();
+        var plugins = snapshot.Plugins.Where(plugin => registered.Contains(plugin.Id)).ToList();
+        var planPlugins = snapshot.PlanPlugins.ToDictionary(
+            pair => pair.Key,
+            pair => pair.Value.Where(registered.Contains).ToHashSet(StringComparer.Ordinal),
+            StringComparer.Ordinal);
+        return new CatalogueSnapshot
+        {
+            Applications = snapshot.Applications,
+            Plans = snapshot.Plans,
+            Plugins = plugins,
+            Features = snapshot.Features.Where(feature => registered.Contains(feature.PluginId)).ToList(),
+            PluginApplications = snapshot.PluginApplications.Where(item => registered.Contains(item.PluginId)).ToList(),
+            PlanPlugins = planPlugins,
+            Contributions = snapshot.Contributions.Where(contribution => registered.Contains(contribution.PluginId)).ToList()
         };
+    }
+
+    private static IReadOnlyList<RuntimeContribution> CatalogueRuntimeContributions() =>
+        PluginContributionRegistry.RuntimeContributions()
+            .Select(source => PluginRuntimeContributionMapper.Map(source.Contribution))
+            .ToArray();
+
+    private static PluginSeed[] ContributedPlugins()
+    {
+        var plugins = PluginContributionRegistry.CatalogueContributions().Select(ToPluginSeed).ToArray();
+        if (plugins.Length == 0)
+            throw new InvalidOperationException("No plugin catalogue contributions are registered.");
+        return OrderByDependencies(plugins);
+    }
+
+    private static PluginSeed[] OrderByDependencies(PluginSeed[] plugins)
+    {
+        var remaining = plugins.ToDictionary(plugin => plugin.Id, StringComparer.Ordinal);
+        var ordered = new List<PluginSeed>(plugins.Length);
+        while (remaining.Count > 0)
+        {
+            var ready = remaining.Values
+                .Where(plugin => plugin.Dependencies.All(dependency => !remaining.ContainsKey(dependency)))
+                .OrderBy(plugin => plugin.Id, StringComparer.Ordinal)
+                .ToArray();
+            if (ready.Length == 0)
+                throw new InvalidOperationException("Plugin catalogue contributions contain a dependency cycle or a missing dependency.");
+            foreach (var plugin in ready)
+            {
+                ordered.Add(plugin);
+                remaining.Remove(plugin.Id);
+            }
+        }
+
+        return ordered.ToArray();
+    }
+
+    private static PluginSeed ToPluginSeed(IPluginCatalogueContribution contribution)
+    {
+        var descriptor = contribution.Descriptor;
+        if (descriptor.Applications.Count == 0)
+            throw new InvalidOperationException($"Plugin '{descriptor.Id}' catalogue contribution names no application.");
+        var applications = descriptor.Applications.Count == 1
+            ? descriptor.Applications[0]
+            : string.Join(",", descriptor.Applications);
+        return new PluginSeed(
+            descriptor.Id,
+            descriptor.Name,
+            descriptor.Description,
+            descriptor.FeatureLabels.ToArray(),
+            applications,
+            false,
+            descriptor.Price,
+            descriptor.IncludedFromLevel,
+            descriptor.Dependencies.ToArray(),
+            descriptor.RequiredConfigurationId,
+            descriptor.EntitlementId,
+            descriptor.MigrationId,
+            descriptor.Version,
+            descriptor.Publisher);
+    }
+
+    private static IEnumerable<FeatureSeed> ContributedFeatures() =>
+        PluginContributionRegistry.CatalogueContributions()
+            .SelectMany(contribution => contribution.Descriptor.Features)
+            .Select(feature => new FeatureSeed(feature.Id, feature.Name, feature.ApplicationCode, feature.PluginId, feature.MinimumLevel, feature.Scope));
+
+    private static IEnumerable<string> ApplicationCodes(PluginSeed plugin) =>
+        plugin.Applications.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    private static void InsertRuntimeContribution(SqlConnection connection, SqlTransaction transaction, RuntimeContribution contribution)
+    {
+        var document = JsonSerializer.Serialize(contribution, JsonOptions);
+        Execute(connection, transaction, """
+            INSERT INTO [control].[PluginMetadata] (PluginId, OwnershipNote, Document) VALUES (@plugin, @note, @document)
+            """,
+            Text("@plugin", contribution.PluginId, 64), Text("@note", contribution.OwnershipNote, 2000), Text("@document", document, -1));
+        foreach (var entity in contribution.Entities)
+            InsertModel(connection, transaction, contribution.PluginId, entity);
+    }
+
+    private static void InsertModel(SqlConnection connection, SqlTransaction transaction, string pluginId, RuntimeEntity entity)
+    {
+        Execute(connection, transaction, """
+            INSERT INTO [control].[PluginModel] (PluginId, EntityId, Name, RecordKind, Persistence, Completeness)
+            VALUES (@plugin, @entity, @name, @kind, @persistence, @completeness)
+            """,
+            Text("@plugin", pluginId, 64), Text("@entity", entity.Id, 128), Text("@name", entity.Name, 200),
+            Text("@kind", entity.RecordKind, 64), Text("@persistence", entity.Persistence, 32), Text("@completeness", entity.Completeness, 32));
+        var position = 0;
+        foreach (var field in entity.Fields)
+        {
+            Execute(connection, transaction, """
+                INSERT INTO [control].[PluginField] (PluginId, EntityId, FieldId, Position, Label, Component, Required)
+                VALUES (@plugin, @entity, @field, @position, @label, @component, @required)
+                """,
+                Text("@plugin", pluginId, 64), Text("@entity", entity.Id, 128), Text("@field", field.Id, 128),
+                Int("@position", position), Text("@label", field.Label, 200), Text("@component", field.Component, 32), Bool("@required", field.Required));
+            position++;
+        }
+    }
+
+    /// <summary>
+    /// Writes runtime metadata contributed by registered plugins.
+    /// Existing stored documents that already cover the contribution are left in place.
+    /// Incomplete or extra stored entities are replaced from the contribution.
+    /// </summary>
+    private static void EnsurePluginRuntimeContributions(SqlConnection connection)
+    {
+        using var transaction = connection.BeginTransaction();
+        foreach (var source in PluginContributionRegistry.RuntimeContributions())
+        {
+            if (Scalar(connection, transaction, "SELECT COUNT(*) FROM [control].[Plugin] WHERE Id = @id", Text("@id", source.PluginId, 64)) == 0)
+                continue;
+
+            var desired = PluginRuntimeContributionMapper.Map(source.Contribution);
+            var stored = ReadStoredContribution(connection, transaction, source.PluginId);
+            if (!stored.Exists)
+            {
+                InsertRuntimeContribution(connection, transaction, desired);
+                continue;
+            }
+
+            if (stored.Contribution is not null && StoredCoversContribution(stored.Contribution, desired))
+                continue;
+
+            ReplaceRuntimeContribution(connection, transaction, desired);
+        }
+
+        transaction.Commit();
+    }
+
+    private static bool StoredCoversContribution(RuntimeContribution stored, RuntimeContribution desired)
+    {
+        var desiredIds = desired.Entities.Select(entity => entity.Id).ToHashSet(StringComparer.Ordinal);
+        var storedIds = stored.Entities.Select(entity => entity.Id).ToHashSet(StringComparer.Ordinal);
+        if (!storedIds.SetEquals(desiredIds))
+            return false;
+
+        var storedById = stored.Entities.ToDictionary(entity => entity.Id, StringComparer.Ordinal);
+        foreach (var entity in desired.Entities)
+        {
+            var storedFields = storedById[entity.Id].Fields.Select(field => field.Id).ToHashSet(StringComparer.Ordinal);
+            if (entity.Fields.Any(field => !storedFields.Contains(field.Id)))
+                return false;
+        }
+
+        return true;
+    }
+
+    private static void ReplaceRuntimeContribution(SqlConnection connection, SqlTransaction transaction, RuntimeContribution desired)
+    {
+        Execute(connection, transaction, """
+            UPDATE [control].[PluginMetadata]
+            SET OwnershipNote = @note, Document = @document
+            WHERE PluginId = @plugin
+            """,
+            Text("@plugin", desired.PluginId, 64), Text("@note", desired.OwnershipNote, 2000), Text("@document", JsonSerializer.Serialize(desired, JsonOptions), -1));
+        Execute(connection, transaction, """
+            DELETE FROM [control].[PluginField] WHERE PluginId = @plugin
+            """,
+            Text("@plugin", desired.PluginId, 64));
+        Execute(connection, transaction, """
+            DELETE FROM [control].[PluginModel] WHERE PluginId = @plugin
+            """,
+            Text("@plugin", desired.PluginId, 64));
+        foreach (var entity in desired.Entities)
+            InsertModel(connection, transaction, desired.PluginId, entity);
+    }
+
+    private static (bool Exists, RuntimeContribution? Contribution) ReadStoredContribution(SqlConnection connection, SqlTransaction transaction, string pluginId)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "SELECT Document FROM [control].[PluginMetadata] WHERE PluginId = @plugin";
+        command.Parameters.Add(Text("@plugin", pluginId, 64));
+        var value = command.ExecuteScalar();
+        if (value is null or DBNull)
+            return (false, null);
+        try
+        {
+            return (true, JsonSerializer.Deserialize<RuntimeContribution>((string)value, JsonOptions));
+        }
+        catch (JsonException)
+        {
+            return (true, null);
+        }
+    }
+
+    private static int Scalar(SqlConnection connection, SqlTransaction transaction, string sql, params SqlParameter[] parameters)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = sql;
+        foreach (var parameter in parameters)
+            command.Parameters.Add(parameter);
+        return (int)command.ExecuteScalar()!;
+    }
+
+    /// <summary>
+    /// Plan rows written by the seed. Requirements are Optional, so only IncludedFromLevel selects a plugin.
+    /// </summary>
+    private static bool LevelIncludes(PluginSeed plugin, string applicationCode, int numericLevel) =>
+        (plugin.Applications == "both" || plugin.Applications == applicationCode)
+        && plugin.IncludedFromLevel is int level
+        && numericLevel >= level;
+
+    internal static void SetPluginRequirement(string connectionString, string applicationCode, string pluginId, string requirement)
+    {
+        if (requirement is not ("Mandatory" or "Optional"))
+            throw new ArgumentException("Requirement must be Mandatory or Optional.", nameof(requirement));
+        RequireIsolatedPluginSetupCatalog(new SqlConnectionStringBuilder(connectionString).InitialCatalog);
+        lock (Gate)
+        {
+            using var connection = new SqlConnection(connectionString);
+            connection.Open();
+            RequireIsolatedPluginSetupCatalog(connection.Database);
+            EnsureCatalogueSchema(connection);
+            var updated = Execute(connection, null, """
+                UPDATE [control].[PluginApplication]
+                SET Requirement = @requirement
+                WHERE PluginId = @plugin AND ApplicationCode = @application
+                """,
+                Text("@requirement", requirement, 16),
+                Text("@plugin", pluginId, 64),
+                Text("@application", applicationCode, 32));
+            if (updated < 1)
+            {
+                updated = Execute(connection, null, """
+                    IF EXISTS (SELECT 1 FROM [control].[Plugin] WHERE Id = @plugin)
+                       AND EXISTS (SELECT 1 FROM [control].[Application] WHERE Code = @application)
+                    INSERT INTO [control].[PluginApplication] (PluginId, ApplicationCode, Requirement)
+                    VALUES (@plugin, @application, @requirement)
+                    """,
+                    Text("@requirement", requirement, 16),
+                    Text("@plugin", pluginId, 64),
+                    Text("@application", applicationCode, 32));
+            }
+
+            if (updated < 1)
+                throw new InvalidOperationException($"Plugin '{pluginId}' is not linked to application '{applicationCode}'.");
+            ReloadBound();
+        }
+    }
+
+    /// <summary>
+    /// Studio composition is the write path for application plugin setup.
+    /// Rows for the application that are absent from the composition become Optional.
+    /// </summary>
+    internal static void PublishPluginRequirements(string applicationCode, IReadOnlyList<(string PluginId, string Requirement)> items)
+    {
+        var code = (applicationCode ?? "").Trim();
+        if (code.Length == 0)
+            return;
+        lock (Gate)
+        {
+            using var connection = Open();
+            EnsureCatalogueSchema(connection);
+            using var transaction = connection.BeginTransaction();
+            Execute(connection, transaction, """
+                UPDATE [control].[PluginApplication]
+                SET Requirement = N'Optional'
+                WHERE ApplicationCode = @application
+                """,
+                Text("@application", code, 32));
+            foreach (var item in items)
+            {
+                if (item.Requirement is not ("Mandatory" or "Optional"))
+                    throw new ArgumentException("Requirement must be Mandatory or Optional.");
+                Execute(connection, transaction, """
+                    IF EXISTS (SELECT 1 FROM [control].[PluginApplication] WHERE PluginId = @plugin AND ApplicationCode = @application)
+                        UPDATE [control].[PluginApplication]
+                        SET Requirement = @requirement
+                        WHERE PluginId = @plugin AND ApplicationCode = @application;
+                    ELSE IF EXISTS (SELECT 1 FROM [control].[Plugin] WHERE Id = @plugin)
+                        AND EXISTS (SELECT 1 FROM [control].[Application] WHERE Code = @application)
+                        INSERT INTO [control].[PluginApplication] (PluginId, ApplicationCode, Requirement)
+                        VALUES (@plugin, @application, @requirement);
+                    """,
+                    Text("@plugin", item.PluginId, 64),
+                    Text("@application", code, 32),
+                    Text("@requirement", item.Requirement, 16));
+            }
+
+            transaction.Commit();
+            var snapshot = Load(connection);
+            if (snapshot.Plugins.Count == 0 || snapshot.Contributions.Count == 0)
+                return;
+            PlatformCatalogue.Bind(snapshot);
+            RuntimeMetadataCatalogue.Bind(snapshot.Contributions);
+        }
+    }
+
+    internal static void RestoreOptionalRequirements()
+    {
+        lock (Gate)
+        {
+            using var connection = Open();
+            RequireIsolatedPluginSetupCatalog(connection.Database);
+            Execute(connection, null, """
+                DELETE FROM [control].[PluginApplication] WHERE ApplicationCode <> N'commerce';
+                UPDATE [control].[PluginApplication] SET Requirement = N'Optional';
+                """);
+            var snapshot = Load(connection);
+            if (snapshot.Plugins.Count == 0 || snapshot.Contributions.Count == 0)
+                return;
+            PlatformCatalogue.Bind(snapshot);
+            RuntimeMetadataCatalogue.Bind(snapshot.Contributions);
+        }
     }
 
     private static void Add(Dictionary<string, List<string>> map, string key, string value)
@@ -609,6 +886,13 @@ internal static class CatalogueDatabase
         }
 
         list.Add(value);
+    }
+
+    private static void RequireIsolatedPluginSetupCatalog(string? catalog)
+    {
+        var databaseName = catalog ?? "";
+        if (IntegrationTestOwnership.IsProtected(databaseName) || !IntegrationTestOwnership.IsDedicatedCatalog(databaseName))
+            throw new InvalidOperationException("Application Plugin Setup test mutations are allowed only on an isolated integration-test catalogue.");
     }
 
     private static SqlConnection Open()
@@ -625,7 +909,7 @@ internal static class CatalogueDatabase
         return (int)command.ExecuteScalar()!;
     }
 
-    private static void Execute(SqlConnection connection, SqlTransaction? transaction, string sql, params SqlParameter[] parameters)
+    private static int Execute(SqlConnection connection, SqlTransaction? transaction, string sql, params SqlParameter[] parameters)
     {
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
@@ -633,7 +917,7 @@ internal static class CatalogueDatabase
         command.CommandText = sql;
         foreach (var parameter in parameters)
             command.Parameters.Add(parameter);
-        command.ExecuteNonQuery();
+        return command.ExecuteNonQuery();
     }
 
     private static IEnumerable<SqlDataReader> Read(SqlConnection connection, string sql)

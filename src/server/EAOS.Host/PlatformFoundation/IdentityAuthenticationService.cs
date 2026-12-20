@@ -4,16 +4,32 @@ namespace EAOS.Host.PlatformFoundation;
 
 internal sealed class IdentityTokenOptions
 {
+    public const string AccessMinutesKey = "IdentityTokens:AccessMinutes";
+    public const string RefreshMinutesKey = "IdentityTokens:RefreshMinutes";
+    public const string RecoveryMinutesKey = "IdentityTokens:RecoveryMinutes";
+
     public TimeSpan? AccessLifetime { get; init; }
     public TimeSpan? RefreshLifetime { get; init; }
     public TimeSpan? RecoveryLifetime { get; init; }
 
     public static IdentityTokenOptions From(IConfiguration configuration) => new()
     {
-        AccessLifetime = Minutes(configuration, "IdentityTokens:AccessMinutes"),
-        RefreshLifetime = Minutes(configuration, "IdentityTokens:RefreshMinutes"),
-        RecoveryLifetime = Minutes(configuration, "IdentityTokens:RecoveryMinutes")
+        AccessLifetime = Minutes(configuration, AccessMinutesKey),
+        RefreshLifetime = Minutes(configuration, RefreshMinutesKey),
+        RecoveryLifetime = Minutes(configuration, RecoveryMinutesKey)
     };
+
+    public static void RequireConfigured(IConfiguration configuration)
+    {
+        var access = ReadMinutes(configuration, AccessMinutesKey);
+        var refresh = ReadMinutes(configuration, RefreshMinutesKey);
+        if (access.Error is not null)
+            throw new InvalidOperationException(access.Error);
+        if (refresh.Error is not null)
+            throw new InvalidOperationException(refresh.Error);
+        if (refresh.Minutes < access.Minutes)
+            throw new InvalidOperationException($"{RefreshMinutesKey} must not be shorter than {AccessMinutesKey}.");
+    }
 
     public void RequireSession()
     {
@@ -31,6 +47,16 @@ internal sealed class IdentityTokenOptions
     {
         var minutes = configuration.GetValue<int?>(key);
         return minutes is > 0 ? TimeSpan.FromMinutes(minutes.Value) : null;
+    }
+
+    private static (int Minutes, string? Error) ReadMinutes(IConfiguration configuration, string key)
+    {
+        var text = configuration[key];
+        if (string.IsNullOrWhiteSpace(text))
+            return (0, $"{key} is missing. Set a positive whole number of minutes.");
+        if (!int.TryParse(text, out var minutes) || minutes < 1)
+            return (0, $"{key} must be a positive whole number of minutes.");
+        return (minutes, null);
     }
 }
 

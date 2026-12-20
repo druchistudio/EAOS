@@ -26,18 +26,15 @@ public sealed class AdminExperienceTenantTests
             var classic = await catalogue.PublishNewAsync(Template, "finance-classic", AdminExperienceFixtures.Template());
             var compact = await catalogue.PublishNewAsync(Template, "finance-compact", AdminExperienceFixtures.Template("compact-sidebar"));
             var harbor = await catalogue.PublishNewAsync(Theme, "harbor", AdminExperienceFixtures.Theme());
-            foreach (var application in new[] { "commerce", "academy" })
-            {
-                var policy = await catalogue.SetPolicyAsync(application, new PolicyRequest(
-                    new AdminAssetRef("finance-classic", classic), new AdminAssetRef("harbor", harbor),
-                    [new AdminAssetRef("finance-compact", null)], [], [], true, true, false, false));
-                Assert.True(policy.Ok, policy.Detail);
-            }
+            var policy = await catalogue.SetPolicyAsync("commerce", new PolicyRequest(
+                new AdminAssetRef("finance-classic", classic), new AdminAssetRef("harbor", harbor),
+                [new AdminAssetRef("finance-compact", null)], [], [], true, true, false, false));
+            Assert.True(policy.Ok, policy.Detail);
             service.UseAdminExperienceCatalogue(new InProcessAdminExperienceCatalogueSource(catalogue.Service, catalogue.Consumer));
 
             var tenant = service.RegisterTenant("Experience " + Guid.NewGuid().ToString("N")[..6], Guid.NewGuid().ToString("N")[..8] + "@example.com", "+919800000011");
             var commerce = Provision(service, tenant.Id, "commerce", "commerce-silver");
-            var academy = Provision(service, tenant.Id, "academy", "academy-basic");
+            var second = Provision(service, tenant.Id, "commerce", "commerce-gold");
 
             // Nothing is saved: the tenant follows the application default.
             var initial = await service.AdminExperienceState(commerce, "commerce", null, Ct);
@@ -83,7 +80,7 @@ public sealed class AdminExperienceTenantTests
             Assert.Equal(1.5, afterRestart.Body!.Value.GetProperty("effective").GetProperty("themeOverrides").GetProperty("typographyScale").GetDouble());
 
             // The other application instance of the same tenant keeps its own database and its own default.
-            var other = await service.AdminExperienceState(academy, "academy", null, Ct);
+            var other = await service.AdminExperienceState(second, "commerce", null, Ct);
             Assert.True(other.Ok, other.Detail);
             Assert.Null(other.ETag);
             Assert.Equal("classic-sidebar", other.Body!.Value.GetProperty("effective").GetProperty("layoutTemplateId").GetString());

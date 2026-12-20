@@ -1,0 +1,16 @@
+{
+  "documentKind": "eaos.platform.authoring.draft",
+  "documentSchema": 2,
+  "lifecycle": "Draft",
+  "revision": 8,
+  "savedAtUtc": "2026-12-19T10:50:00.0000000+00:00",
+  "applicationId": "druchi-commerce",
+  "applicationCode": "commerce",
+  "name": "DruChi Commerce",
+  "description": "Live authoring check",
+  "version": "1.0.0",
+  "status": "Active",
+  "metadataNamespace": "druchi-commerce",
+  "plugins": [],
+  "entities": []
+}

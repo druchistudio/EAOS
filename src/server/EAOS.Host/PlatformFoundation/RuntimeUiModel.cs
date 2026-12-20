@@ -261,20 +261,11 @@ internal static class RuntimeMetadataCatalogue
 {
     private static readonly string[] Components = ["text", "multiline", "number", "decimal", "boolean", "select", "lookup", "barcode", "date"];
     private static readonly string[] Modes = ["editable", "readonly", "hidden"];
-    private static readonly string[] Commands =
-    [
-        "entity.save",
-        "product-catalogue.archive",
-        "product-catalogue.add-barcode",
-        "product-catalogue.save-variant",
-        "inventory.post-stock",
-        "inventory.set-valuation",
-        "sales.bulk-discount",
-        "sales.advanced-discount",
-        "warehouse-management.deactivate"
-    ];
+    private const string SaveCommandId = "entity.save";
 
-    public const string PartyOwnership = "Purchase owns supplier records until a shared party plugin exists. Sales does not own a customer master. Accounts does not own customer or supplier masters.";
+    private static bool IsRegisteredCommand(RuntimeEntity entity, string? commandId) =>
+        commandId == SaveCommandId
+        || (!string.IsNullOrWhiteSpace(commandId) && commandId.StartsWith(entity.PluginId + ".", StringComparison.Ordinal));
 
     private static IReadOnlyList<RuntimeContribution>? _contributions;
 
@@ -447,14 +438,14 @@ internal static class RuntimeMetadataCatalogue
         {
             if (!actionIds.Add(action.Id))
                 throw new MetadataRegistrationException($"Duplicate action '{entity.Id}.{action.Id}'.");
-            if (!Commands.Contains(action.CommandId))
+            if (!IsRegisteredCommand(entity, action.CommandId))
                 throw new MetadataRegistrationException($"Action '{entity.Id}.{action.Id}' references unregistered command '{action.CommandId}'.");
             if (action.Placement is not ("form" or "section" or "row" or "bulk" or "detail"))
                 throw new MetadataRegistrationException($"Action '{entity.Id}.{action.Id}' has an unsupported placement.");
             CheckCondition(entity, action.VisibleWhen);
         }
 
-        if (entity.SaveCommand is not null && !Commands.Contains(entity.SaveCommand))
+        if (entity.SaveCommand is not null && !IsRegisteredCommand(entity, entity.SaveCommand))
             throw new MetadataRegistrationException($"Entity '{entity.Id}' save command is not registered.");
         foreach (var section in entity.Sections)
         {
@@ -587,9 +578,7 @@ internal static class RuntimeMetadataResolver
 
     private static RuntimeEntity Project(RuntimeEntity entity, IReadOnlySet<string> permissions, IReadOnlySet<string> entitlements)
     {
-        var canCreate = entity.Id == "inventory.stock-post"
-            ? PermissionCatalogue.StockPostPermissions.Any(permissions.Contains)
-            : Has(entity.CreatePermission, permissions);
+        var canCreate = Has(entity.CreatePermission, permissions);
         var canEdit = Has(entity.UpdatePermission ?? entity.CreatePermission, permissions);
         var fields = entity.Fields.Where(field => Allows(field.Permission, null, permissions, entitlements)).ToArray();
         var fieldIds = fields.Select(field => field.Id).ToHashSet(StringComparer.Ordinal);

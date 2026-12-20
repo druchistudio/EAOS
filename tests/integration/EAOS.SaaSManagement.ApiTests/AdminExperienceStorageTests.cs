@@ -34,7 +34,42 @@ public sealed class AdminExperienceStorageTests(ApiSqlFixture fixture)
         Assert.Equal("2", await Scalar("SELECT CONVERT(nvarchar(5), COUNT(*)) FROM sys.foreign_keys WHERE parent_object_id = OBJECT_ID(N'saas.AdminExperienceApplicationPolicy') AND referenced_object_id = OBJECT_ID(N'saas.AdminExperienceVersion')"));
         Assert.Equal("1", await Scalar("SELECT CONVERT(nvarchar(5), COUNT(*)) FROM sys.triggers WHERE name = N'TR_AdminExperienceAudit_AppendOnly'"));
         Assert.Equal("1", await Scalar("SELECT CONVERT(nvarchar(5), COUNT(*)) FROM sys.triggers WHERE name = N'TR_AdminExperienceVersion_Immutable'"));
-        Assert.Equal("1", await Scalar("SELECT CONVERT(nvarchar(5), COUNT(*)) FROM saas.__SaaSManagementMigrations WHERE MigrationId LIKE N'%AdminExperienceThemeSelection'"));
+        Assert.Equal("1", await Scalar("SELECT CONVERT(nvarchar(5), COUNT(*)) FROM saas.__SaaSManagementMigrations WHERE MigrationId = N'20261218192933_InitialEaosCore'"));
+        Assert.Equal("1", await Scalar("SELECT CONVERT(nvarchar(5), COUNT(*)) FROM saas.__SaaSManagementMigrations WHERE MigrationId = N'20261219120000_CoreDatabaseProtections'"));
+
+        var auditKey = "audit-" + Guid.NewGuid().ToString("N")[..12];
+        await using (var insert = connection.CreateCommand())
+        {
+            insert.CommandText = """
+                INSERT INTO [saas].[AdminExperienceAudit]
+                    ([OccurredAtUtc],[OwnerId],[ActorId],[Action],[AssetType],[AssetKey],[Outcome],[Detail])
+                VALUES
+                    (SYSDATETIMEOFFSET(), N'platform', N'phase4', N'Test', N'Template', @key, N'Accepted', N'append-only fixture');
+                """;
+            insert.Parameters.AddWithValue("@key", auditKey);
+            Assert.Equal(1, await insert.ExecuteNonQueryAsync());
+        }
+
+        var update = await Assert.ThrowsAsync<SqlException>(async () =>
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText = "UPDATE [saas].[AdminExperienceAudit] SET [Detail] = N'revised' WHERE [AssetKey] = @key";
+            command.Parameters.AddWithValue("@key", auditKey);
+            await command.ExecuteNonQueryAsync();
+        });
+        Assert.Equal(50002, update.Number);
+        Assert.Contains("append-only", update.Message, StringComparison.OrdinalIgnoreCase);
+
+        var delete = await Assert.ThrowsAsync<SqlException>(async () =>
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText = "DELETE FROM [saas].[AdminExperienceAudit] WHERE [AssetKey] = @key";
+            command.Parameters.AddWithValue("@key", auditKey);
+            await command.ExecuteNonQueryAsync();
+        });
+        Assert.Equal(50002, delete.Number);
+        Assert.Contains("append-only", delete.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("append-only fixture", await Scalar($"SELECT [Detail] FROM [saas].[AdminExperienceAudit] WHERE [AssetKey] = N'{auditKey}'"));
     }
 
     [Fact]

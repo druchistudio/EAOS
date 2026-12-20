@@ -59,6 +59,16 @@ Out of scope:
 | [12-proposed-features-and-enhancements.md](12-proposed-features-and-enhancements.md) | Proposals only. Nothing implemented here. |
 | [13-prioritized-development-roadmap.md](13-prioritized-development-roadmap.md) | Temporary GAP ids, pending owner approval |
 | [14-architecture-flowcharts.md](14-architecture-flowcharts.md) | Flows as implemented in source |
+| [EAOS-PLUGIN-DEVELOPMENT-PHASE2-CORE-RESET-AND-CATEGORY-VALIDATION-REPORT.md](EAOS-PLUGIN-DEVELOPMENT-PHASE2-CORE-RESET-AND-CATEGORY-VALIDATION-REPORT.md) | Phase 2 Core reset, clean SMP, Commerce tenant, Category metadata validation, and stop conditions |
+| [EAOS-PLUGIN-DEVELOPMENT-PHASE3-PRODUCT-CATALOGUE-PLUGIN-VALIDATION-REPORT.md](EAOS-PLUGIN-DEVELOPMENT-PHASE3-PRODUCT-CATALOGUE-PLUGIN-VALIDATION-REPORT.md) | Phase 3 Commerce-only baseline, Plugin Setup mandatory composition, Product Catalogue plugin, Category migration/CRUD validation |
+| [EAOS-PLUGIN-DEVELOPMENT-PHASE3-1-HOST-OWNERSHIP-AND-DATABASE-CLEANUP-REPORT.md](EAOS-PLUGIN-DEVELOPMENT-PHASE3-1-HOST-OWNERSHIP-AND-DATABASE-CLEANUP-REPORT.md) | Phase 3.1 Host plugin ownership cleanup, contribution-owned catalogue/features/migrations, development database baseline |
+| [EAOS-PLUGIN-DEVELOPMENT-PHASE3-2A-GENERIC-MANDATORY-VALIDATION-AND-DATABASE-ACCUMULATION-FIX-REPORT.md](EAOS-PLUGIN-DEVELOPMENT-PHASE3-2A-GENERIC-MANDATORY-VALIDATION-AND-DATABASE-ACCUMULATION-FIX-REPORT.md) | Phase 3.2A generic mandatory composition, removal of live Plugin Setup mutation, and development database accumulation fix |
+| [EAOS-CORE-LEGACY-TEST-CLEANUP-REPORT.md](EAOS-CORE-LEGACY-TEST-CLEANUP-REPORT.md) | Core cleanup that removed legacy and architecture-incompatible tests and plugin-specific test projects |
+| [EAOS-PLUGIN-DIRECTORY-CLEANUP-REPORT.md](EAOS-PLUGIN-DIRECTORY-CLEANUP-REPORT.md) | Plugin directory reset that retained only the GST plugin under `src/EAOS.Plugins/` |
+| [EAOS-CORE-STABILIZATION-PHASE4-REPORT.md](EAOS-CORE-STABILIZATION-PHASE4-REPORT.md) | Core baseline stabilization: InitialEaosCore triggers, persistence-test alignment, and application-context test isolation |
+| [EAOS-CORE-STABILIZATION-PHASE4A-COMPLETION-REPORT.md](EAOS-CORE-STABILIZATION-PHASE4A-COMPLETION-REPORT.md) | Phase 4 completion: lock status, isolated build verification, residual Core dependency assessment, and remaining owner decisions |
+| [EAOS-PLUGIN-CATALOGUE-SOURCE-OF-TRUTH-CORRECTION-REPORT.md](EAOS-PLUGIN-CATALOGUE-SOURCE-OF-TRUTH-CORRECTION-REPORT.md) | Plugin catalogue source-of-truth correction: registered contributions, stale authoring JSON cleanup, and application composition lookup |
+| [EAOS-APPLICATION-PLUGIN-COMPOSITION-API-ROUTING-FIX-REPORT.md](EAOS-APPLICATION-PLUGIN-COMPOSITION-API-ROUTING-FIX-REPORT.md) | Application Plugin Composition 404 investigation: stale EAOS.Host binaries, Studio base URL, and available-plugins route verification |
 
 Evidence types used throughout:
 

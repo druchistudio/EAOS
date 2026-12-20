@@ -243,7 +243,7 @@ public sealed partial class OnboardingService
             var organizations = rows.GroupBy(item => item.TenantId, StringComparer.Ordinal).Select(group =>
                 new WorkspaceOrganizationView(group.Key, group.First().View.OrganizationName, group.Select(item => item.View).OrderBy(item => item.DisplayName, StringComparer.Ordinal).ToArray())
             ).OrderBy(item => item.OrganizationName, StringComparer.Ordinal).ToArray();
-            var name = PlatformCatalogue.Application(application).Name;
+            var name = PlatformCatalogue.DisplayName(application);
             return new WorkspaceDiscoveryView(application, name, organizations);
         }
     }
@@ -279,7 +279,7 @@ public sealed partial class OnboardingService
         var host = state.Domains.FirstOrDefault(item => item.InstanceId == instance.Id && item.DomainType == "subdomain")?.Hostname;
         var code = string.IsNullOrWhiteSpace(instance.InstanceCode) ? instance.Id : instance.InstanceCode;
         var display = string.IsNullOrWhiteSpace(host) ? code : host.Split('.')[0];
-        var applicationName = PlatformCatalogue.Application(instance.ApplicationCode).Name;
+        var applicationName = PlatformCatalogue.DisplayName(instance.ApplicationCode);
         return new WorkspaceInstanceView(instance.Id, tenant.OrganizationName, display, code, applicationName, availability, availability == "available");
     }
 
