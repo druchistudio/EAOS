@@ -4,6 +4,7 @@ using EAOS.Contracts.Identity;
 using EAOS.Contracts.Metadata;
 using EAOS.Contracts.Plugins;
 using EAOS.Host.PlatformFoundation;
+using EAOS.Metadata;
 using EAOS.PluginPlatform.Registration;
 
 namespace EAOS.Host.PlatformAuthoring;
@@ -17,7 +18,8 @@ public sealed partial class PlatformAuthoringService
 {
     private readonly AuthoringDraftStore _store;
     private readonly PluginCatalogueStore _catalogue;
-    private readonly PluginEntityStore _entities;
+    private readonly PluginEntityStore _legacyEntities;
+    private readonly IPluginMetadataRepository _metadata;
     private readonly Func<DateTimeOffset> _clock;
 
     public PlatformAuthoringService(AuthoringDraftStore store, PluginCatalogueStore catalogue)
@@ -31,7 +33,8 @@ public sealed partial class PlatformAuthoringService
         _catalogue = catalogue;
         var authoringDirectory = Directory.GetParent(catalogue.DirectoryPath)?.FullName
             ?? throw new ArgumentException("Plugin catalogue directory must live under the authoring directory.", nameof(catalogue));
-        _entities = new PluginEntityStore(Path.Combine(authoringDirectory, "plugin-entities"));
+        _legacyEntities = new PluginEntityStore(Path.Combine(authoringDirectory, "plugin-entities"));
+        _metadata = new FilePluginMetadataRepository(Path.Combine(authoringDirectory, "metadata-definitions"));
         _clock = clock;
     }
 
@@ -195,7 +198,7 @@ public sealed partial class PlatformAuthoringService
         var found = FindPlugin(pluginId);
         if (found is null)
             return PluginEntityOutcome.NotFound("PLUGIN_NOT_FOUND");
-        return PluginEntityOutcome.Opened(_entities.List(found.PluginId).Select(CopyEntity).ToArray());
+        return PluginEntityOutcome.Opened(ListPluginDefinitions(found.PluginId).Select(Project).ToArray());
     }
 
     public PluginEntityOutcome DeletePluginEntity(string? pluginId, string? entityId)
@@ -204,10 +207,10 @@ public sealed partial class PlatformAuthoringService
         if (found is null)
             return PluginEntityOutcome.NotFound("PLUGIN_NOT_FOUND");
         var id = entityId?.Trim() ?? "";
-        var current = _entities.List(found.PluginId).Select(CopyEntity).ToList();
-        if (current.RemoveAll(item => item.EntityId == id) == 0)
+        var current = ListPluginDefinitions(found.PluginId).ToList();
+        if (current.RemoveAll(item => item.Entity?.Id.Value == id) == 0)
             return PluginEntityOutcome.NotFound("ENTITY_NOT_FOUND");
-        _entities.Save(found.PluginId, current);
+        _metadata.Save(found.PluginId, current);
         return PluginEntityOutcome.Deleted();
     }
 
@@ -290,7 +293,7 @@ public sealed partial class PlatformAuthoringService
             }
         };
 
-        var siblings = _entities.List(trusted.Value).Select(RebuildEntity).ToList();
+        var siblings = ListPluginDefinitions(trusted.Value).ToList();
         if (siblings.Any(item => item.Id.Value == definitionId.Value.Value && item.Entity?.Id.Value != entityId.Value.Value))
             return PluginEntityOutcome.Rejected([Diagnostic("InvalidCombination", "entity", "definitionId", "A definition id already belongs to another entity of this plugin.")]);
         siblings.RemoveAll(item => item.Entity?.Id.Value == entityId.Value.Value);
@@ -324,9 +327,50 @@ public sealed partial class PlatformAuthoringService
                 new AuthoringDiagnostic(item.Code.ToString(), item.ScopeIdentity, item.Path, item.Message)).ToArray());
         }
 
-        var saved = result.NormalizedSet.Definitions.Select(Project).ToArray();
-        _entities.Save(trusted.Value, saved);
-        return PluginEntityOutcome.Saved(saved);
+        var definitions = result.NormalizedSet.Definitions.ToArray();
+        _metadata.Save(trusted.Value, definitions);
+        return PluginEntityOutcome.Saved(definitions.Select(Project).ToArray());
+    }
+
+    private IReadOnlyList<MetadataDefinitionRecord> ListPluginDefinitions(string pluginId)
+    {
+        if (_metadata.Exists(pluginId))
+            return _metadata.List(pluginId);
+
+        // Import schema-1 plugin entity files once. Retain the source file as a recovery copy.
+        var legacy = _legacyEntities.List(pluginId);
+        if (legacy.Count == 0)
+            return [];
+
+        var plugin = FindPlugin(pluginId)
+            ?? throw new InvalidDataException($"Plugin '{pluginId}' is not present in the trusted plugin catalogue.");
+        try
+        {
+            new FirstPartyPluginRegistry().Register(BuildManifest(plugin));
+            var compatibility = new MetadataSchemaCompatibility(SemanticVersionRange.Parse(plugin.SchemaCompatibility));
+            var trustedPlugin = PluginId.Parse(pluginId);
+            var definitions = legacy.Select(RebuildEntity).ToArray();
+            var set = new MetadataDefinitionSet
+            {
+                Scope = MetadataScope.PluginBase,
+                PluginSetOwner = trustedPlugin,
+                DeclaredNamespaces = [PluginMetadataNamespace.Derive(trustedPlugin)],
+                Definitions = definitions,
+                PluginSchemaCompatibility = compatibility
+            };
+            var validation = MetadataSchemaValidator.Validate(set);
+            if (!validation.IsValid || validation.NormalizedSet is null)
+                throw new InvalidDataException("Legacy plugin metadata failed canonical validation: " +
+                    string.Join("; ", validation.Diagnostics.Select(item => item.Code + ": " + item.Message)));
+
+            var normalized = validation.NormalizedSet.Definitions.ToArray();
+            _metadata.Save(pluginId, normalized);
+            return normalized;
+        }
+        catch (ArgumentException exception)
+        {
+            throw new InvalidDataException($"Legacy metadata for plugin '{pluginId}' could not be migrated safely.", exception);
+        }
     }
 
     private AuthoringDraftDocument Present(AuthoringDraftDocument draft)
@@ -336,7 +380,7 @@ public sealed partial class PlatformAuthoringService
         var covered = new HashSet<string>(StringComparer.Ordinal);
         foreach (var plugin in draft.Plugins)
         {
-            var owned = _entities.List(plugin.PluginId);
+            var owned = ListPluginDefinitions(plugin.PluginId).Select(Project).ToArray();
             if (owned.Count == 0)
                 continue;
             covered.Add(plugin.PluginId);

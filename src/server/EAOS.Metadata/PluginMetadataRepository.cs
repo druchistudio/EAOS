@@ -12,6 +12,7 @@ namespace EAOS.Metadata;
 /// </summary>
 public interface IPluginMetadataRepository
 {
+    bool Exists(string pluginId);
     IReadOnlyList<MetadataDefinitionRecord> List(string pluginId);
     void Save(string pluginId, IReadOnlyList<MetadataDefinitionRecord> definitions);
 }
@@ -34,6 +35,12 @@ public sealed class FilePluginMetadataRepository : IPluginMetadataRepository
             throw new ArgumentException("Metadata repository directory is required.", nameof(directory));
         _directory = Path.GetFullPath(directory);
         Directory.CreateDirectory(_directory);
+    }
+
+    public bool Exists(string pluginId)
+    {
+        lock (_gate)
+            return File.Exists(PathFor(pluginId));
     }
 
     public IReadOnlyList<MetadataDefinitionRecord> List(string pluginId)
