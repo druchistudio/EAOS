@@ -831,12 +831,14 @@ internal static class RuntimeMetadataProjector
 
         var fieldByDeclaration = (entity.Fields ?? []).ToDictionary(item => item.DeclarationId.Value, StringComparer.Ordinal);
         var existingFields = runtimeEntity.Fields.ToDictionary(item => item.Id, StringComparer.Ordinal);
-        var fields = (entity.Fields ?? []).Select(canonical =>
+        var canonicalFields = (entity.Fields ?? []).Select(canonical =>
         {
             existingFields.TryGetValue(canonical.Id.Value, out var existing);
-            var lookupEntityId = LookupEntityId(canonical, definitions) ?? existing?.LookupEntityId;
+            var lookupEntityId = LookupEntityId(canonical, definitions) ?? existing?.LookupEntityId ?? "";
             return CopyRuntimeField(existing, canonical, lookupEntityId);
         }).ToArray();
+        var canonicalFieldIds = canonicalFields.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
+        var fields = canonicalFields.Concat(runtimeEntity.Fields.Where(item => !canonicalFieldIds.Contains(item.Id))).ToArray();
 
         var formDefinition = definitions.FirstOrDefault(item =>
             item.Category == MetadataCategory.Form &&
