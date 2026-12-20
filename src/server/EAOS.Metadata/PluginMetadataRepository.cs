@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using EAOS.Contracts.Identity;
+using ApplicationId = EAOS.Contracts.Identity.ApplicationId;
 using EAOS.Contracts.Metadata;
 
 namespace EAOS.Metadata;
