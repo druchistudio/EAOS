@@ -86,6 +86,18 @@ public sealed class SqlPluginInstallationStore(string connectionString) : IPlugi
         return Get(installationId)!;
     }
 
+    public IReadOnlyList<PluginInstallationRecord> List(string? applicationInstanceId = null)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = SelectSql + " WHERE @instance IS NULL OR ApplicationInstanceId=@instance ORDER BY UpdatedAt DESC";
+        command.Parameters.AddWithValue("@instance", (object?)applicationInstanceId ?? DBNull.Value);
+        using var reader = command.ExecuteReader();
+        var items = new List<PluginInstallationRecord>();
+        while (reader.Read()) items.Add(Read(reader));
+        return items;
+    }
+
     public IReadOnlyList<PluginInstallationEvent> GetEvents(Guid installationId)
     {
         using var connection = Open();
