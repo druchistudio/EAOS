@@ -12,6 +12,7 @@ namespace EAOS.Metadata;
 /// </summary>
 public interface IPluginMetadataRepository
 {
+    event Action? Changed;
     bool Exists(string pluginId);
     IReadOnlyList<MetadataDefinitionRecord> List(string pluginId);
     void Save(string pluginId, IReadOnlyList<MetadataDefinitionRecord> definitions);
@@ -28,6 +29,8 @@ public sealed class FilePluginMetadataRepository : IPluginMetadataRepository
     private static readonly JsonSerializerOptions Json = CreateJsonOptions();
     private readonly object _gate = new();
     private readonly string _directory;
+
+    public event Action? Changed;
 
     public FilePluginMetadataRepository(string directory)
     {
@@ -71,6 +74,7 @@ public sealed class FilePluginMetadataRepository : IPluginMetadataRepository
             {
                 File.WriteAllText(temporary, JsonSerializer.Serialize(document, Json));
                 File.Move(temporary, path, overwrite: true);
+                Changed?.Invoke();
             }
             finally
             {
