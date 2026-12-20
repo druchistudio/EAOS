@@ -24,7 +24,7 @@ public sealed class CanonicalMetadataRuntimeProjectionTests
             Category = MetadataCategory.Entity,
             Entity = new EntityPayload
             {
-                Id = EntityId.Parse("gst.registration"),
+                Id = EntityId.Parse("gst-registration"),
                 Name = "GST Registration",
                 Description = "Canonical description",
                 OwningPlugin = plugin,
@@ -48,6 +48,7 @@ public sealed class CanonicalMetadataRuntimeProjectionTests
         var runtime = new RuntimeEntity
         {
             Id = "gst.registration",
+            MetadataEntityId = "gst-registration",
             PluginId = "gst",
             Name = "Old name",
             Description = "Old description",
@@ -88,7 +89,7 @@ public sealed class CanonicalMetadataRuntimeProjectionTests
             Category = MetadataCategory.Entity,
             Entity = new EntityPayload
             {
-                Id = EntityId.Parse("gst.registration"),
+                Id = EntityId.Parse("gst-registration"),
                 Name = "GST Registration",
                 OwningPlugin = plugin,
                 SchemaVersion = schema,
@@ -161,6 +162,7 @@ public sealed class CanonicalMetadataRuntimeProjectionTests
         var runtime = new RuntimeEntity
         {
             Id = "gst.registration",
+            MetadataEntityId = "gst-registration",
             PluginId = "gst",
             Fields = [new RuntimeField { Id = "legacy", Label = "Legacy", Component = "text" }]
         };
@@ -239,7 +241,7 @@ public sealed class CanonicalMetadataRuntimeProjectionTests
     [Fact]
     public void Canonical_metadata_for_another_plugin_does_not_overlay_runtime_entity()
     {
-        var runtime = new RuntimeEntity { Id = "gst.registration", PluginId = "gst", Name = "Original" };
+        var runtime = new RuntimeEntity { Id = "gst.registration", MetadataEntityId = "gst-registration", PluginId = "gst", Name = "Original" };
         var otherPlugin = PluginId.Parse("academy");
         var schema = MetadataSchemaVersion.Parse("1.0.0");
         var version = MetadataDefinitionVersion.Parse("1.0.0");
@@ -255,7 +257,7 @@ public sealed class CanonicalMetadataRuntimeProjectionTests
             Category = MetadataCategory.Entity,
             Entity = new EntityPayload
             {
-                Id = EntityId.Parse("gst.registration"),
+                Id = EntityId.Parse("gst-registration"),
                 Name = "Must not apply",
                 OwningPlugin = otherPlugin,
                 SchemaVersion = schema,
