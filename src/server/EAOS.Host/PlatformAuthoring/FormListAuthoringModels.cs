@@ -60,6 +60,26 @@ public sealed class ListColumnRequest
     public bool Filterable { get; set; }
 }
 
+/// <summary>Relationship authoring request. Entity and field identifiers are resolved by the server.</summary>
+public sealed class SaveRelationshipMetadataRequest
+{
+    public string? DefinitionId { get; set; }
+    public string? RelationshipId { get; set; }
+    public string? SourceEntityId { get; set; }
+    public string? SourceFieldId { get; set; }
+    public string? TargetEntityId { get; set; }
+    public string? TargetFieldId { get; set; }
+    public string? SchemaVersion { get; set; }
+    public string? DefinitionVersion { get; set; }
+    public string? Cardinality { get; set; }
+    public string? Ownership { get; set; }
+    public bool ParentChild { get; set; }
+    public string? OnDelete { get; set; }
+    public string? OnUpdate { get; set; }
+    public bool LookupEligible { get; set; }
+    public bool ProjectionEligible { get; set; }
+}
+
 /// <summary>Canonical metadata save result; the owning plugin is resolved from the route and catalogue.</summary>
 public sealed class PluginMetadataOutcome
 {
