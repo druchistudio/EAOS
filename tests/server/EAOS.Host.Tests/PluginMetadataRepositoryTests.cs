@@ -36,6 +36,72 @@ public sealed class PluginMetadataRepositoryTests : IDisposable
     }
 
     [Fact]
+    public void Repository_round_trips_form_and_list_payload_references()
+    {
+        var repository = new FilePluginMetadataRepository(_directory);
+        var entity = Definition("catalogue", "product");
+        entity.Entity!.Fields =
+        [
+            new FieldPayload
+            {
+                DeclarationId = MetadataDefinitionId.Parse("product-field-name"),
+                Id = FieldId.Parse("name"),
+                DisplayLabel = "Name",
+                DataType = MetadataFieldType.Text,
+                Required = true,
+                Nullable = false
+            }
+        ];
+        var entityReference = Reference("definition-product", MetadataCategory.Entity);
+        var fieldReference = Reference("product-field-name", MetadataCategory.Field);
+        var form = DefinitionRecord("catalogue", "product-form", MetadataCategory.Form);
+        form.Form = new FormPayload
+        {
+            Entity = entityReference,
+            Sections = [new FormSectionDeclaration { Id = "general", Label = "General", Fields = [fieldReference] }]
+        };
+        var list = DefinitionRecord("catalogue", "product-list", MetadataCategory.ListTable);
+        list.ListTable = new ListTablePayload
+        {
+            Entity = entityReference,
+            Columns = [new ListColumnDeclaration { Field = fieldReference, Order = 0, Sortable = true }],
+            DefaultSortField = fieldReference
+        };
+
+        repository.Save("catalogue", [entity, form, list]);
+
+        var savedForm = Assert.Single(repository.List("catalogue").Where(item => item.Category == MetadataCategory.Form));
+        var savedList = Assert.Single(repository.List("catalogue").Where(item => item.Category == MetadataCategory.ListTable));
+        Assert.Equal("product-field-name", savedForm.Form!.Sections![0].Fields![0].DeclarationId.Value);
+        Assert.Equal("product-field-name", savedList.ListTable!.Columns![0].Field!.DeclarationId.Value);
+    }
+
+    private static MetadataReference Reference(string id, MetadataCategory category) => new()
+    {
+        DeclarationId = MetadataDefinitionId.Parse(id),
+        ExpectedCategory = category,
+        Owner = DefinitionOwner.ForPlugin(PluginId.Parse("catalogue")),
+        Namespace = PluginMetadataNamespace.Derive(PluginId.Parse("catalogue")),
+        RequiresPayload = true
+    };
+
+    private static MetadataDefinitionRecord DefinitionRecord(string pluginId, string id, MetadataCategory category)
+    {
+        var plugin = PluginId.Parse(pluginId);
+        return new MetadataDefinitionRecord
+        {
+            Id = MetadataDefinitionId.Parse(id),
+            Owner = DefinitionOwner.ForPlugin(plugin),
+            Scope = MetadataScope.PluginBase,
+            Namespace = PluginMetadataNamespace.Derive(plugin),
+            OwningPlugin = plugin,
+            SchemaVersion = MetadataSchemaVersion.Parse("1.0.0"),
+            DefinitionVersion = MetadataDefinitionVersion.Parse("1.0.0"),
+            Category = category
+        };
+    }
+
+    [Fact]
     public void Repository_notifies_runtime_consumers_after_a_canonical_write()
     {
         var repository = new FilePluginMetadataRepository(_directory);
