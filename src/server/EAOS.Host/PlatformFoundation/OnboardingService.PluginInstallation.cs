@@ -3,10 +3,6 @@ using EAOS.ModulePlatform.Lifecycle;
 using EAOS.ModulePlatform.Resolution;
 using EAOS.PluginPlatform.Contributions;
 
-using EAOS.Contracts.Modules;
-using EAOS.ModulePlatform.Resolution;
-using EAOS.PluginPlatform.Contributions;
-
 namespace EAOS.Host.PlatformFoundation;
 
 public sealed partial class OnboardingService
