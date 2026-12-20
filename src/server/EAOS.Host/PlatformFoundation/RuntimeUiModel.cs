@@ -1,5 +1,6 @@
 using System.Globalization;
 using EAOS.Contracts.Metadata;
+using EAOS.PluginPlatform.Contributions;
 using System.Text.RegularExpressions;
 
 namespace EAOS.Host.PlatformFoundation;
@@ -90,6 +91,22 @@ public sealed class RuntimeDetail
     public bool AllowDelete { get; init; }
 }
 
+public sealed class RuntimeRelationship
+{
+    public string Id { get; init; } = "";
+    public string SourceMetadataEntityId { get; init; } = "";
+    public string SourceFieldId { get; init; } = "";
+    public string TargetMetadataEntityId { get; init; } = "";
+    public string TargetFieldId { get; init; } = "";
+    public string Cardinality { get; init; } = "";
+    public string Ownership { get; init; } = "";
+    public bool ParentChild { get; init; }
+    public string OnDelete { get; init; } = "";
+    public string OnUpdate { get; init; } = "";
+    public bool LookupEligible { get; init; }
+    public bool ProjectionEligible { get; init; }
+}
+
 public sealed class RuntimeAction
 {
     public string Id { get; init; } = "";
@@ -153,6 +170,7 @@ public sealed class RuntimeEntity
     public RuntimeList List { get; init; } = new();
     public IReadOnlyList<RuntimeSection> Sections { get; init; } = [];
     public IReadOnlyList<RuntimeDetail> Details { get; init; } = [];
+    public IReadOnlyList<RuntimeRelationship> Relationships { get; init; } = [];
     public IReadOnlyList<RuntimeAction> Actions { get; init; } = [];
 }
 
@@ -548,6 +566,33 @@ internal static class RuntimeMetadataResolver
             }
         }
 
+        // Canonical metadata is an independent runtime registration source. Only entities with
+        // an explicitly registered plugin handler are exposed; the host never invents CRUD behavior.
+        var canonicalEntities = RuntimeMetadataProjector.CreateCanonicalEntities(
+            RuntimeMetadataCatalogue.CanonicalDefinitions,
+            active,
+            entities,
+            PluginContributionRegistry.PermissionContributions().SelectMany(source =>
+                source.Permissions.Select(permission => (PluginId: source.PluginId, Permission: permission))).ToArray(),
+            entityId => PluginContributionRegistry.TryGetHandler(entityId, out _));
+        foreach (var entity in canonicalEntities)
+        {
+            if (!Allows(entity.Permission, entity.Entitlement, permissions, entitlements))
+                continue;
+            entities.Add(Project(entity, permissions, entitlements));
+            menus.Add(new RuntimeMenu
+            {
+                Id = entity.PluginId + ".metadata." + entity.Id,
+                PluginId = entity.PluginId,
+                Label = entity.Name,
+                Order = 500,
+                RouteKey = entity.RouteKeys[0],
+                EntityId = entity.Id,
+                Open = "list",
+                Permission = entity.Permission
+            });
+        }
+
         var entityIds = entities.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
         var routeKeys = entities.SelectMany(item => item.RouteKeys).ToHashSet(StringComparer.Ordinal);
         menus = menus.Where(menu =>
@@ -649,6 +694,7 @@ internal static class RuntimeMetadataResolver
                 ActionIds = section.ActionIds
             }).Where(section => section.FieldIds.Count > 0).ToArray(),
             Details = entity.Details,
+            Relationships = entity.Relationships,
             Actions = actions
         };
     }
@@ -820,6 +866,183 @@ internal static class RuntimeValues
 
 internal static class RuntimeMetadataProjector
 {
+    public static IReadOnlyList<RuntimeEntity> CreateCanonicalEntities(
+        IReadOnlyList<MetadataDefinitionRecord> definitions,
+        IReadOnlySet<string> activePluginIds,
+        IReadOnlyList<RuntimeEntity> existingEntities,
+        IReadOnlyList<(string PluginId, PluginPermissionDescriptor Permission)> permissionContributions,
+        Func<string, bool> hasHandler)
+    {
+        var output = new List<RuntimeEntity>();
+        foreach (var definition in definitions.Where(item =>
+                     item.Category == MetadataCategory.Entity &&
+                     item.Scope == MetadataScope.PluginBase &&
+                     item.Owner.IsPlugin &&
+                     activePluginIds.Contains(item.Owner.Plugin.Value) &&
+                     item.Entity is not null))
+        {
+            var payload = definition.Entity!;
+            var pluginId = definition.Owner.Plugin.Value;
+            if (existingEntities.Any(existing =>
+                    existing.PluginId == pluginId &&
+                    (existing.Id == payload.Id.Value || existing.MetadataEntityId == payload.Id.Value)))
+                continue;
+            if (existingEntities.Any(existing =>
+                    existing.Id == payload.Id.Value || existing.RouteKeys.Contains(payload.Id.Value, StringComparer.Ordinal)) ||
+                output.Any(existing => existing.Id == payload.Id.Value || existing.RouteKeys.Contains(payload.Id.Value, StringComparer.Ordinal)))
+                throw new MetadataRegistrationException($"Canonical entity id or route '{payload.Id.Value}' is already registered by another runtime entity.");
+
+            // Canonical metadata defines the UI contract. A plugin-owned handler supplies
+            // persistence and business behavior; a schema alone never implies CRUD behavior.
+            if (!hasHandler(payload.Id.Value))
+                continue;
+
+            var routeKey = payload.Id.Value;
+            if (!Regex.IsMatch(routeKey, "^[a-z0-9][a-z0-9-]{1,40}$"))
+                throw new MetadataRegistrationException($"Canonical entity '{routeKey}' cannot be used as a runtime route key.");
+
+            var permissionDescriptors = permissionContributions
+                .Where(item => string.Equals(item.PluginId, pluginId, StringComparison.Ordinal))
+                .Select(item => item.Permission)
+                .ToArray();
+            string? PermissionFor(string action) => permissionDescriptors
+                .Where(item => string.Equals(item.Resource, pluginId, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(item.Resource, routeKey, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(item.Resource, pluginId + "." + routeKey, StringComparison.OrdinalIgnoreCase))
+                .FirstOrDefault(item => string.Equals(item.Action, action, StringComparison.OrdinalIgnoreCase))?.Id;
+
+            var readPermission = PermissionFor("read");
+            if (readPermission is null)
+                continue;
+
+            var fields = (payload.Fields ?? []).Select(field =>
+                CopyRuntimeField(null, field, LookupEntityId(field, definitions) ?? "")).ToArray();
+            var fieldByDeclaration = (payload.Fields ?? []).ToDictionary(item => item.DeclarationId.Value, StringComparer.Ordinal);
+            var formDefinition = definitions.FirstOrDefault(item =>
+                item.Category == MetadataCategory.Form &&
+                item.Scope == MetadataScope.PluginBase &&
+                item.Owner == definition.Owner &&
+                item.Form?.Entity?.DeclarationId == definition.Id);
+            IReadOnlyList<RuntimeSection> sections = formDefinition?.Form?.Sections is { } authoredSections
+                ? authoredSections.OrderBy(item => item.Order).Select(section => new RuntimeSection
+                {
+                    Id = section.Id,
+                    Label = section.Label,
+                    Tab = section.Tab,
+                    FieldIds = (section.Fields ?? []).Select(reference => FieldId(reference, fieldByDeclaration)).Where(id => id.Length > 0).ToArray(),
+                    ActionIds = section.ActionIds ?? []
+                }).ToArray()
+                : fields.Length == 0 ? Array.Empty<RuntimeSection>() : [new RuntimeSection { Id = "general", Label = "General", FieldIds = fields.Select(item => item.Id).ToArray() }];
+
+            var listDefinition = definitions.FirstOrDefault(item =>
+                item.Category == MetadataCategory.ListTable &&
+                item.Scope == MetadataScope.PluginBase &&
+                item.Owner == definition.Owner &&
+                item.ListTable?.Entity?.DeclarationId == definition.Id);
+            var list = listDefinition?.ListTable is { } authoredList
+                ? ProjectList(authoredList, fieldByDeclaration, new RuntimeList())
+                : new RuntimeList
+                {
+                    Columns = fields.Select(item => item.Id).ToArray(),
+                    AvailableColumns = fields.Select(item => item.Id).ToArray(),
+                    Search = true,
+                    PageSize = 25,
+                    AllowCreate = PermissionFor("create") is not null,
+                    AllowEdit = PermissionFor("update") is not null
+                };
+
+            output.Add(new RuntimeEntity
+            {
+                Id = routeKey,
+                MetadataEntityId = routeKey,
+                PluginId = pluginId,
+                Name = string.IsNullOrWhiteSpace(payload.Name) ? routeKey : payload.Name,
+                Description = payload.Description ?? "",
+                RouteKeys = [routeKey],
+                Completeness = "operational",
+                Persistence = "service",
+                Permission = readPermission,
+                CreatePermission = PermissionFor("create"),
+                UpdatePermission = PermissionFor("update") ?? pluginId + ".metadata-update-disabled",
+                Fields = fields,
+                List = list,
+                Sections = sections,
+                Relationships = ProjectRelationships(definition, definitions)
+            });
+        }
+
+        return output;
+    }
+
+    private static IReadOnlyList<RuntimeRelationship> ProjectRelationships(
+        MetadataDefinitionRecord sourceEntityDefinition,
+        IReadOnlyList<MetadataDefinitionRecord> definitions)
+    {
+        var result = new List<RuntimeRelationship>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+
+        void AddRelationship(RelationshipPayload relationship)
+        {
+            if (!seen.Add(relationship.Id.Value))
+                return;
+            var targetReference = relationship.TargetEntity;
+            if (targetReference is null)
+                return;
+            var targetEntity = definitions.FirstOrDefault(item =>
+                item.Category == MetadataCategory.Entity &&
+                item.Owner == sourceEntityDefinition.Owner &&
+                item.Id == targetReference.DeclarationId);
+            if (targetEntity?.Entity is null)
+                return;
+
+            result.Add(new RuntimeRelationship
+            {
+                Id = relationship.Id.Value,
+                SourceMetadataEntityId = sourceEntityDefinition.Entity!.Id.Value,
+                SourceFieldId = ResolveFieldId(relationship.SourceField, definitions),
+                TargetMetadataEntityId = targetEntity.Entity.Id.Value,
+                TargetFieldId = ResolveFieldId(relationship.TargetField, definitions),
+                Cardinality = relationship.Cardinality.ToString(),
+                Ownership = relationship.Ownership.ToString(),
+                ParentChild = relationship.ParentChild,
+                OnDelete = relationship.OnDelete.ToString(),
+                OnUpdate = relationship.OnUpdate.ToString(),
+                LookupEligible = relationship.LookupEligible,
+                ProjectionEligible = relationship.ProjectionEligible
+            });
+        }
+
+        foreach (var embedded in sourceEntityDefinition.Entity?.Relationships ?? [])
+            AddRelationship(embedded);
+
+        foreach (var definition in definitions.Where(item =>
+                     item.Category == MetadataCategory.Relationship &&
+                     item.Scope == MetadataScope.PluginBase &&
+                     item.Owner == sourceEntityDefinition.Owner &&
+                     item.Relationship?.SourceEntity?.DeclarationId == sourceEntityDefinition.Id))
+        {
+            AddRelationship(definition.Relationship!);
+        }
+
+        return result;
+    }
+
+    private static string ResolveFieldId(MetadataReference? reference, IReadOnlyList<MetadataDefinitionRecord> definitions)
+    {
+        if (reference is null)
+            return "";
+        foreach (var definition in definitions)
+        {
+            if (definition.Field is { } standalone && definition.Id == reference.DeclarationId)
+                return standalone.Id.Value;
+            var embedded = definition.Entity?.Fields?.FirstOrDefault(field => field.DeclarationId == reference.DeclarationId);
+            if (embedded is not null)
+                return embedded.Id.Value;
+        }
+
+        return "";
+    }
+
     public static RuntimeEntity Apply(RuntimeEntity runtimeEntity, IReadOnlyList<MetadataDefinitionRecord> definitions)
     {
         var entityDefinition = definitions.FirstOrDefault(item =>
@@ -894,6 +1117,7 @@ internal static class RuntimeMetadataProjector
             List = list,
             Sections = sections,
             Details = runtimeEntity.Details,
+            Relationships = ProjectRelationships(entityDefinition, definitions),
             Actions = runtimeEntity.Actions
         };
     }

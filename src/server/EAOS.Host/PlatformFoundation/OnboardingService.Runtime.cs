@@ -129,8 +129,7 @@ public sealed partial class OnboardingService
     {
         var user = Normalize(actor);
         var entity = RequireEntity(instanceId, applicationCode, routeKey, user, "delete");
-        var raw = RuntimeMetadataCatalogue.Contributions.SelectMany(item => item.Entities).First(item => item.Id == entity.Id);
-        if (!raw.List.AllowDelete)
+        if (!entity.List.AllowDelete)
             throw new RuntimeValidationException("delete-not-supported", "This record cannot be deleted.");
         if (string.IsNullOrWhiteSpace(recordId))
             throw new RuntimeValidationException("invalid-record", "A record id is required.");
@@ -185,19 +184,17 @@ public sealed partial class OnboardingService
     private RuntimeEntity RequireEntity(string? instanceId, string? applicationCode, string? routeKey, AccessActor actor, string operation)
     {
         var instance = Ready(instanceId, applicationCode);
-        var raw = RuntimeMetadataCatalogue.Contributions.SelectMany(item => item.Entities).FirstOrDefault(item => item.RouteKeys.Contains(routeKey ?? ""));
-        if (raw is null)
-            throw new OnboardingException(404, "entity-not-found", "That entity is not available for the active plugins.");
+        var entity = RuntimeMetadataResolver.Find(Compose(instance, actor), routeKey)
+            ?? throw new OnboardingException(404, "entity-not-found", "That entity is not available for the active plugins.");
         var permission = operation switch
         {
-            "update" => raw.UpdatePermission ?? raw.CreatePermission ?? raw.Permission,
-            "write" => raw.CreatePermission ?? raw.UpdatePermission ?? raw.Permission,
-            "delete" => raw.List.DeletePermission ?? raw.UpdatePermission ?? raw.Permission,
-            _ => raw.Permission
+            "update" => entity.UpdatePermission ?? entity.CreatePermission ?? entity.Permission,
+            "write" => entity.CreatePermission ?? entity.UpdatePermission ?? entity.Permission,
+            "delete" => entity.List.DeletePermission ?? entity.UpdatePermission ?? entity.Permission,
+            _ => entity.Permission
         };
-        DemandInstance(instance, actor, operation == "read" ? "read" : "write", permission, raw.Entitlement, true, raw.PluginId);
-        return RuntimeMetadataResolver.Find(Compose(instance, actor), routeKey)
-            ?? throw new OnboardingException(404, "entity-not-found", "That entity is not available for the active plugins.");
+        DemandInstance(instance, actor, operation == "read" ? "read" : "write", permission, entity.Entitlement, true, entity.PluginId);
+        return entity;
     }
 
     private StoredInstance Ready(string? instanceId, string? applicationCode)

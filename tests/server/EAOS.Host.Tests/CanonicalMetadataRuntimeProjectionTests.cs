@@ -1,6 +1,7 @@
 using EAOS.Contracts.Identity;
 using EAOS.Contracts.Metadata;
 using EAOS.Host.PlatformFoundation;
+using EAOS.PluginPlatform.Contributions;
 
 namespace EAOS.Host.Tests;
 
@@ -167,6 +168,16 @@ public sealed class CanonicalMetadataRuntimeProjectionTests
             Fields = [new RuntimeField { Id = "legacy", Label = "Legacy", Component = "text" }]
         };
 
+        var canonicalOnly = RuntimeMetadataProjector.CreateCanonicalEntities(
+            [entityDefinition, formDefinition, listDefinition],
+            new HashSet<string>(["gst"], StringComparer.Ordinal),
+            [],
+            [ (PluginId: "gst", Permission: new PluginPermissionDescriptor("gst.read", "Read GST registrations", "gst", "read")) ],
+            _ => true);
+        var registered = Assert.Single(canonicalOnly);
+        Assert.Equal(new[] { "gstin" }, registered.List.Columns);
+        Assert.Equal(new[] { "gstin" }, Assert.Single(registered.Sections).FieldIds);
+
         var projected = RuntimeMetadataProjector.Apply(runtime, [entityDefinition, formDefinition, listDefinition]);
 
         Assert.Equal(new[] { "gstin", "legacy" }, projected.Fields.Select(item => item.Id));
@@ -228,6 +239,239 @@ public sealed class CanonicalMetadataRuntimeProjectionTests
         Assert.Equal("GST Registration", projected.Name);
         Assert.Contains(projected.Fields, item => item.Id == "gstin" && item.Required);
     }
+
+    [Fact]
+    public void Canonical_entity_registers_without_duplicate_runtime_declaration_when_plugin_handler_and_permissions_exist()
+    {
+        var plugin = PluginId.Parse("sample");
+        var schema = MetadataSchemaVersion.Parse("1.0.0");
+        var version = MetadataDefinitionVersion.Parse("1.0.0");
+        var definition = new MetadataDefinitionRecord
+        {
+            Id = MetadataDefinitionId.Parse("sample-customer"),
+            Owner = DefinitionOwner.ForPlugin(plugin),
+            Scope = MetadataScope.PluginBase,
+            Namespace = PluginMetadataNamespace.Derive(plugin),
+            OwningPlugin = plugin,
+            SchemaVersion = schema,
+            DefinitionVersion = version,
+            Category = MetadataCategory.Entity,
+            Entity = new EntityPayload
+            {
+                Id = EntityId.Parse("sample-customer"),
+                Name = "Customer",
+                OwningPlugin = plugin,
+                SchemaVersion = schema,
+                DefinitionVersion = version,
+                Fields =
+                [
+                    new FieldPayload
+                    {
+                        DeclarationId = MetadataDefinitionId.Parse("sample-customer-field-code"),
+                        Id = FieldId.Parse("code"),
+                        DisplayLabel = "Code",
+                        DataType = MetadataFieldType.Text,
+                        Required = true,
+                        Nullable = false
+                    },
+                    new FieldPayload
+                    {
+                        DeclarationId = MetadataDefinitionId.Parse("sample-customer-field-name"),
+                        Id = FieldId.Parse("name"),
+                        DisplayLabel = "Customer Name",
+                        DataType = MetadataFieldType.Text,
+                        Required = true,
+                        Nullable = false
+                    }
+                ]
+            }
+        };
+        var permissionDescriptors = new[]
+        {
+            (PluginId: "sample", Permission: new PluginPermissionDescriptor("sample.read", "Read customers", "sample", "read")),
+            (PluginId: "sample", Permission: new PluginPermissionDescriptor("sample.create", "Create customers", "sample", "create")),
+            (PluginId: "sample", Permission: new PluginPermissionDescriptor("sample.update", "Update customers", "sample", "update"))
+        };
+
+        var entities = RuntimeMetadataProjector.CreateCanonicalEntities(
+            [definition],
+            new HashSet<string>(["sample"], StringComparer.Ordinal),
+            [],
+            permissionDescriptors,
+            entityId => entityId == "sample-customer");
+
+        var entity = Assert.Single(entities);
+        Assert.Equal("sample-customer", entity.Id);
+        Assert.Equal("sample-customer", Assert.Single(entity.RouteKeys));
+        Assert.Equal("sample.read", entity.Permission);
+        Assert.Equal("sample.create", entity.CreatePermission);
+        Assert.Equal("sample.update", entity.UpdatePermission);
+        Assert.Equal(new[] { "code", "name" }, entity.List.Columns);
+        Assert.Single(entity.Sections);
+        Assert.Equal(new[] { "code", "name" }, entity.Sections[0].FieldIds);
+
+        var foreignPermissions = RuntimeMetadataProjector.CreateCanonicalEntities(
+            [definition],
+            new HashSet<string>(["sample"], StringComparer.Ordinal),
+            [],
+            [("attacker", new PluginPermissionDescriptor("attacker.sample.read", "Foreign permission", "sample", "read"))],
+            _ => true);
+        Assert.Empty(foreignPermissions);
+    }
+
+    [Fact]
+    public void Canonical_entity_is_not_registered_without_an_executable_plugin_handler()
+    {
+        var plugin = PluginId.Parse("sample");
+        var schema = MetadataSchemaVersion.Parse("1.0.0");
+        var version = MetadataDefinitionVersion.Parse("1.0.0");
+        var definition = new MetadataDefinitionRecord
+        {
+            Id = MetadataDefinitionId.Parse("sample-customer"),
+            Owner = DefinitionOwner.ForPlugin(plugin),
+            Scope = MetadataScope.PluginBase,
+            Namespace = PluginMetadataNamespace.Derive(plugin),
+            OwningPlugin = plugin,
+            SchemaVersion = schema,
+            DefinitionVersion = version,
+            Category = MetadataCategory.Entity,
+            Entity = new EntityPayload
+            {
+                Id = EntityId.Parse("sample-customer"),
+                Name = "Customer",
+                OwningPlugin = plugin,
+                SchemaVersion = schema,
+                DefinitionVersion = version
+            }
+        };
+        var permissionDescriptors = new[]
+        {
+            (PluginId: "sample", Permission: new PluginPermissionDescriptor("sample.read", "Read customers", "sample", "read"))
+        };
+
+        var entities = RuntimeMetadataProjector.CreateCanonicalEntities(
+            [definition],
+            new HashSet<string>(["sample"], StringComparer.Ordinal),
+            [],
+            permissionDescriptors,
+            _ => false);
+
+        Assert.Empty(entities);
+    }
+
+    [Fact]
+    public void Canonical_relationships_are_exposed_on_their_source_runtime_entity()
+    {
+        var plugin = PluginId.Parse("sample");
+        var schema = MetadataSchemaVersion.Parse("1.0.0");
+        var version = MetadataDefinitionVersion.Parse("1.0.0");
+        var ns = PluginMetadataNamespace.Derive(plugin);
+        var sourceFieldDeclaration = MetadataDefinitionId.Parse("sample-order-field-customer");
+        var targetFieldDeclaration = MetadataDefinitionId.Parse("sample-customer-field-code");
+        var source = new MetadataDefinitionRecord
+        {
+            Id = MetadataDefinitionId.Parse("sample-order"),
+            Owner = DefinitionOwner.ForPlugin(plugin),
+            Scope = MetadataScope.PluginBase,
+            Namespace = ns,
+            OwningPlugin = plugin,
+            SchemaVersion = schema,
+            DefinitionVersion = version,
+            Category = MetadataCategory.Entity,
+            Entity = new EntityPayload
+            {
+                Id = EntityId.Parse("sample-order"),
+                Name = "Order",
+                OwningPlugin = plugin,
+                SchemaVersion = schema,
+                DefinitionVersion = version,
+                Fields =
+                [
+                    new FieldPayload
+                    {
+                        DeclarationId = sourceFieldDeclaration,
+                        Id = FieldId.Parse("customer-id"),
+                        DataType = MetadataFieldType.Identifier
+                    }
+                ]
+            }
+        };
+        var target = new MetadataDefinitionRecord
+        {
+            Id = MetadataDefinitionId.Parse("sample-customer"),
+            Owner = DefinitionOwner.ForPlugin(plugin),
+            Scope = MetadataScope.PluginBase,
+            Namespace = ns,
+            OwningPlugin = plugin,
+            SchemaVersion = schema,
+            DefinitionVersion = version,
+            Category = MetadataCategory.Entity,
+            Entity = new EntityPayload
+            {
+                Id = EntityId.Parse("sample-customer"),
+                Name = "Customer",
+                OwningPlugin = plugin,
+                SchemaVersion = schema,
+                DefinitionVersion = version,
+                Fields =
+                [
+                    new FieldPayload
+                    {
+                        DeclarationId = targetFieldDeclaration,
+                        Id = FieldId.Parse("code"),
+                        DataType = MetadataFieldType.Text
+                    }
+                ]
+            }
+        };
+        var relationship = new MetadataDefinitionRecord
+        {
+            Id = MetadataDefinitionId.Parse("sample-order-customer"),
+            Owner = DefinitionOwner.ForPlugin(plugin),
+            Scope = MetadataScope.PluginBase,
+            Namespace = ns,
+            OwningPlugin = plugin,
+            SchemaVersion = schema,
+            DefinitionVersion = version,
+            Category = MetadataCategory.Relationship,
+            Relationship = new RelationshipPayload
+            {
+                DeclarationId = MetadataDefinitionId.Parse("sample-order-customer"),
+                Id = RelationshipId.Parse("customer"),
+                SourceEntity = Reference("sample-order", MetadataCategory.Entity, plugin),
+                SourceField = Reference(sourceFieldDeclaration.Value, MetadataCategory.Field, plugin),
+                TargetEntity = Reference("sample-customer", MetadataCategory.Entity, plugin),
+                TargetField = Reference(targetFieldDeclaration.Value, MetadataCategory.Field, plugin),
+                Cardinality = RelationshipCardinality.ManyToOne,
+                Ownership = RelationshipOwnership.SourceOwnsTarget,
+                ParentChild = false,
+                OnDelete = RelationshipReferentialAction.Restrict,
+                OnUpdate = RelationshipReferentialAction.NoAction,
+                LookupEligible = true,
+                ProjectionEligible = true
+            }
+        };
+        var permissions = new[] { (PluginId: "sample", Permission: new PluginPermissionDescriptor("sample.read", "Read", "sample", "read")) };
+
+        var entities = RuntimeMetadataProjector.CreateCanonicalEntities(
+            [source, target, relationship],
+            new HashSet<string>(["sample"], StringComparer.Ordinal),
+            [],
+            permissions,
+            _ => true);
+
+        var sourceEntity = Assert.Single(entities.Where(item => item.Id == "sample-order"));
+        var projectedRelationship = Assert.Single(sourceEntity.Relationships);
+        Assert.Equal("customer", projectedRelationship.Id);
+        Assert.Equal("customer-id", projectedRelationship.SourceFieldId);
+        Assert.Equal("sample-customer", projectedRelationship.TargetMetadataEntityId);
+        Assert.Equal("code", projectedRelationship.TargetFieldId);
+        Assert.Equal(nameof(RelationshipCardinality.ManyToOne), projectedRelationship.Cardinality);
+        Assert.Equal(nameof(RelationshipReferentialAction.Restrict), projectedRelationship.OnDelete);
+        Assert.True(projectedRelationship.LookupEligible);
+        Assert.True(projectedRelationship.ProjectionEligible);
+    }
+
 
     private static MetadataReference Reference(string id, MetadataCategory category, PluginId plugin) => new()
     {

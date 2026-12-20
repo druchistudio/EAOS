@@ -81,3 +81,31 @@ The SQL-backed Host and SaaS Management integration suites require the configure
 - Third-party package download/loading and plugin installation, activation, upgrade, and uninstall orchestration remain separate plugin-lifecycle work.
 - Lookup, Validation, Calculation, Action, Permission, Entitlement, Report, CustomFunction, Workflow, Projection, and Detail remain closed metadata categories without executable category-specific payloads. Their contracts must be designed and validated before runtime execution; Phase 5 does not guess their semantics.
 - GST remains preserved and registered as the first-party plugin.
+
+
+## Canonical metadata-driven runtime registration — follow-on implementation
+
+Canonical plugin-base Entity definitions can now register runtime entities independently of
+declarative entries in `control.PluginMetadata`. Registration is deliberately limited to
+entities whose plugin has an explicitly registered `IPluginEntityHandler` keyed by the canonical
+EntityId; EAOS does not invent persistence or CRUD behavior from a schema alone.
+
+- Canonical entities are scoped to active plugin IDs and the trusted plugin owner. Entity IDs and route keys must be globally unique in the composed runtime document.
+- Plugin permission contributions must declare read/create/update actions against the plugin resource or canonical entity resource. Entities without read permission are not exposed; create/update capabilities are only enabled when their corresponding permissions exist.
+- Runtime routes and entity identities derive from the canonical EntityId.
+- Read/create/update permissions are resolved from the plugin's registered permission
+  contribution. Entities without a read permission or executable handler fail closed.
+- Canonical Field, Form and ListTable payloads build the runtime field, section and list models.
+- Canonical Relationship definitions (both entity-embedded and standalone declarations) are
+  projected onto the source runtime entity, retaining canonical endpoint entity IDs, endpoint
+  fields, cardinality, ownership, referential actions and eligibility flags. These are exposed
+  declarations; they do not execute cascades or infer runtime entity IDs.
+- A navigation entry is generated for each newly registered canonical entity.
+- Existing declarative runtime entities, including GST, remain supported and receive canonical
+  metadata overlays as before.
+- Runtime entity authorization now resolves the composed runtime document, so canonical-only
+  entities use the same authorization path as contributed entities.
+
+The runtime model exposes relationships as declarations only; this does not execute cascade
+operations or automatically create nested detail persistence. Plugin handlers remain responsible
+for data operations and business rules.
