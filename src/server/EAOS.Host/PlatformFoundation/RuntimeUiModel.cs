@@ -1,4 +1,5 @@
 using System.Globalization;
+using EAOS.Contracts.Metadata;
 using System.Text.RegularExpressions;
 
 namespace EAOS.Host.PlatformFoundation;
@@ -268,14 +269,18 @@ internal static class RuntimeMetadataCatalogue
         || (!string.IsNullOrWhiteSpace(commandId) && commandId.StartsWith(entity.PluginId + ".", StringComparison.Ordinal));
 
     private static IReadOnlyList<RuntimeContribution>? _contributions;
+    private static IReadOnlyList<MetadataDefinitionRecord> _canonicalDefinitions = [];
 
     public static IReadOnlyList<RuntimeContribution> Contributions =>
         _contributions ?? throw new InvalidOperationException("Plugin metadata has not been loaded from the database.");
 
-    public static void Bind(IReadOnlyList<RuntimeContribution> contributions)
+    public static IReadOnlyList<MetadataDefinitionRecord> CanonicalDefinitions => _canonicalDefinitions;
+
+    public static void Bind(IReadOnlyList<RuntimeContribution> contributions, IReadOnlyList<MetadataDefinitionRecord>? canonicalDefinitions = null)
     {
         Validate(contributions);
         _contributions = contributions;
+        _canonicalDefinitions = canonicalDefinitions ?? [];
     }
 
     public static void Validate(IReadOnlyList<RuntimeContribution>? contributions) =>
@@ -529,7 +534,7 @@ internal static class RuntimeMetadataResolver
             {
                 if (!Allows(entity.Permission, entity.Entitlement, permissions, entitlements))
                     continue;
-                entities.Add(Project(entity, permissions, entitlements));
+                entities.Add(Project(ApplyCanonicalMetadata(entity), permissions, entitlements));
             }
 
             foreach (var menu in contribution.Menus)
@@ -570,6 +575,83 @@ internal static class RuntimeMetadataResolver
         };
     }
 
+    private static RuntimeEntity ApplyCanonicalMetadata(RuntimeEntity runtimeEntity)
+    {
+        var definition = RuntimeMetadataCatalogue.CanonicalDefinitions.FirstOrDefault(item =>
+            item.Category == MetadataCategory.Entity &&
+            item.Scope == MetadataScope.PluginBase &&
+            item.Owner.IsPlugin &&
+            item.Owner.Plugin.Value == runtimeEntity.PluginId &&
+            item.Entity?.Id.Value == runtimeEntity.Id);
+        if (definition?.Entity is not { } entity)
+            return runtimeEntity;
+
+        var fieldsById = (entity.Fields ?? []).ToDictionary(item => item.Id.Value, StringComparer.Ordinal);
+        var fields = runtimeEntity.Fields.Select(field =>
+        {
+            if (!fieldsById.TryGetValue(field.Id, out var canonical))
+                return field;
+            return CopyRuntimeField(field,
+                canonical.DisplayLabel ?? field.Label,
+                canonical.Required,
+                canonical.ReadOnly,
+                canonical.Numeric?.Precision ?? field.Precision,
+                canonical.Numeric?.Scale ?? field.Scale);
+        }).ToArray();
+
+        return new RuntimeEntity
+        {
+            Id = runtimeEntity.Id,
+            PluginId = runtimeEntity.PluginId,
+            Name = string.IsNullOrWhiteSpace(entity.Name) ? runtimeEntity.Name : entity.Name,
+            Description = string.IsNullOrWhiteSpace(entity.Description) ? runtimeEntity.Description : entity.Description,
+            Notice = runtimeEntity.Notice,
+            RouteKeys = runtimeEntity.RouteKeys,
+            Completeness = runtimeEntity.Completeness,
+            Persistence = runtimeEntity.Persistence,
+            RecordKind = runtimeEntity.RecordKind,
+            SaveCommand = runtimeEntity.SaveCommand,
+            Offline = runtimeEntity.Offline,
+            Permission = runtimeEntity.Permission,
+            CreatePermission = runtimeEntity.CreatePermission,
+            UpdatePermission = runtimeEntity.UpdatePermission,
+            Entitlement = runtimeEntity.Entitlement,
+            RouteDefaults = runtimeEntity.RouteDefaults,
+            Fields = fields,
+            List = runtimeEntity.List,
+            Sections = runtimeEntity.Sections,
+            Details = runtimeEntity.Details,
+            Actions = runtimeEntity.Actions
+        };
+    }
+
+    private static RuntimeField CopyRuntimeField(RuntimeField field, string label, bool required, bool readOnly, int? precision, int? scale) => new()
+    {
+        Id = field.Id,
+        Label = label,
+        Description = field.Description,
+        Component = field.Component,
+        Required = required,
+        ReadOnly = readOnly,
+        MaxLength = field.MaxLength,
+        Precision = precision,
+        Scale = scale,
+        Minimum = field.Minimum,
+        Maximum = field.Maximum,
+        DefaultValue = field.DefaultValue,
+        LookupEntityId = field.LookupEntityId,
+        Options = field.Options,
+        Searchable = field.Searchable,
+        Sortable = field.Sortable,
+        Filterable = field.Filterable,
+        Responsive = field.Responsive,
+        VisibleWhen = field.VisibleWhen,
+        EnabledWhen = field.EnabledWhen,
+        CreateMode = field.CreateMode,
+        EditMode = field.EditMode,
+        ViewMode = field.ViewMode,
+        Permission = field.Permission
+    };
     public static RuntimeEntity? Find(RuntimeDocument document, string? routeKey) =>
         document.Entities.FirstOrDefault(entity => entity.RouteKeys.Contains(routeKey ?? ""));
 
