@@ -41,12 +41,62 @@ public static class MetadataDeclarationNormalizer
         Entity = source.Entity is null ? null : CopyEntity(source.Entity),
         Field = source.Field is null ? null : CopyField(source.Field),
         Relationship = source.Relationship is null ? null : CopyRelationship(source.Relationship),
+        Form = source.Form is null ? null : CopyForm(source.Form),
+        ListTable = source.ListTable is null ? null : CopyListTable(source.ListTable),
         CustomizationTarget = source.CustomizationTarget,
         ExpectedTargetVersions = source.ExpectedTargetVersions,
         BrowserSuppliedPlugin = source.BrowserSuppliedPlugin,
         ConnectionString = source.ConnectionString,
         TenantDatabaseName = source.TenantDatabaseName,
         LayerRecords = source.LayerRecords.Select(CopyLayer).ToArray(),
+    };
+
+    private static FormPayload CopyForm(FormPayload source) => new()
+    {
+        SchemaVersion = source.SchemaVersion,
+        Entity = source.Entity is null ? null : CopyReference(source.Entity),
+        Sections = CopyList(source.Sections, section => new FormSectionDeclaration
+        {
+            Id = section.Id,
+            Label = section.Label,
+            Tab = section.Tab,
+            Order = section.Order,
+            Fields = CopyList(section.Fields, CopyReference),
+            ActionIds = section.ActionIds?.ToArray(),
+        }),
+    };
+
+    private static ListTablePayload CopyListTable(ListTablePayload source) => new()
+    {
+        SchemaVersion = source.SchemaVersion,
+        Entity = source.Entity is null ? null : CopyReference(source.Entity),
+        Columns = CopyList(source.Columns, column => new ListColumnDeclaration
+        {
+            Field = column.Field is null ? null : CopyReference(column.Field),
+            Order = column.Order,
+            Searchable = column.Searchable,
+            Sortable = column.Sortable,
+            Filterable = column.Filterable,
+        }),
+        AvailableColumns = CopyList(source.AvailableColumns, CopyReference),
+        DefaultSortField = source.DefaultSortField is null ? null : CopyReference(source.DefaultSortField),
+        DefaultDirection = source.DefaultDirection,
+        PrimaryField = source.PrimaryField is null ? null : CopyReference(source.PrimaryField),
+        MobileSecondary = CopyList(source.MobileSecondary, CopyReference),
+        MobileStatus = CopyList(source.MobileStatus, CopyReference),
+        MobileValue = source.MobileValue is null ? null : CopyReference(source.MobileValue),
+        Groupable = CopyList(source.Groupable, CopyReference),
+        Search = source.Search,
+        Filter = source.Filter,
+        PageSize = source.PageSize,
+        RowActions = source.RowActions?.ToArray(),
+        BulkActions = source.BulkActions?.ToArray(),
+        AllowCreate = source.AllowCreate,
+        AllowView = source.AllowView,
+        AllowEdit = source.AllowEdit,
+        AllowDelete = source.AllowDelete,
+        AllowClone = source.AllowClone,
+        DeletePermission = source.DeletePermission,
     };
 
     private static EntityPayload CopyEntity(EntityPayload source) => new()
