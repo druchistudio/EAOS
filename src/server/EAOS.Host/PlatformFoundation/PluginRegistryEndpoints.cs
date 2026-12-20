@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using EAOS.Contracts.AppConfiguration;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Data.SqlClient;
 using EAOS.PluginRegistry;
