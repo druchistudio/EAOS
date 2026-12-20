@@ -47,7 +47,9 @@ public static class PluginPackageSignatures
             || string.IsNullOrWhiteSpace(envelope.KeyId)
             || string.IsNullOrWhiteSpace(envelope.Algorithm)
             || string.IsNullOrWhiteSpace(envelope.Signature)
-            || string.IsNullOrWhiteSpace(envelope.SignedManifestSha256))
+            || string.IsNullOrWhiteSpace(envelope.SignedManifestSha256)
+            || envelope.KeyId.Length > 128
+            || !System.Text.RegularExpressions.Regex.IsMatch(envelope.KeyId, "^[A-Za-z0-9][A-Za-z0-9._:-]*$", System.Text.RegularExpressions.RegexOptions.CultureInvariant))
             return false;
         byte[] signature;
         try { signature = Convert.FromBase64String(envelope.Signature); }
