@@ -89,8 +89,13 @@ BEGIN
     IF UPDATE(ReleaseId) OR UPDATE(PluginId) OR UPDATE(PluginCode) OR UPDATE(PluginName)
        OR UPDATE(PublisherId) OR UPDATE(Version) OR UPDATE(PackageSha256) OR UPDATE(ManifestSha256)
        OR UPDATE(KeyId) OR UPDATE(SignatureAlgorithm) OR UPDATE(PackageBytes) OR UPDATE(CreatedAt)
-       OR UPDATE(PublishedAt) AND EXISTS (SELECT 1 FROM inserted i JOIN deleted d ON d.ReleaseId=i.ReleaseId WHERE i.Status<>'Published' OR d.PublishedAt IS NOT NULL)
         THROW 51001, 'Plugin release package and identity are immutable.', 1;
+    IF EXISTS
+    (
+        SELECT 1 FROM inserted i JOIN deleted d ON d.ReleaseId=i.ReleaseId
+        WHERE d.PublishedAt IS NOT NULL AND ISNULL(i.PublishedAt,'19000101')<>d.PublishedAt
+    )
+        THROW 51006, 'Release publication timestamp is immutable once assigned.', 1;
 END;
 GO
 CREATE OR ALTER TRIGGER registry.TR_PluginRelease_NoDelete
