@@ -51,7 +51,7 @@ try
 
     return Usage();
 }
-catch (Exception ex) when (ex is PluginPackageException or IOException or UnauthorizedAccessException or CryptographicException or ArgumentException or InvalidOperationException)
+catch (Exception ex) when (ex is PluginPackageException or IOException or UnauthorizedAccessException or CryptographicException or ArgumentException or InvalidOperationException or FormatException or NotSupportedException)
 {
     Console.Error.WriteLine($"Package operation failed: {ex.Message}");
     return 1;
