@@ -9,6 +9,7 @@ using EAOS.Infrastructure.AppConfiguration;
 using Microsoft.Data.SqlClient;
 using EAOS.Metadata;
 using EAOS.PluginRegistry;
+using EAOS.PluginInstallation;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.Extensions.Configuration;
 
