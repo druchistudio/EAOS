@@ -1,7 +1,7 @@
 /*
   EAOS Phase 6G — additive plugin version ledger and upgrade/rollback journal.
-  Deploy explicitly to SaaSManagementDB after PluginInstallation.sql.
-  No tenant schema or package execution is performed by this script.
+  Embedded and applied by EAOS.Host startup migration runner after PluginInstallation.sql.
+  No tenant schema or package execution is performed by this migration.
 */
 IF SCHEMA_ID(N'installation') IS NULL
     THROW 51200, 'Deploy PluginInstallation.sql before PluginVersionManagement.sql.', 1;
