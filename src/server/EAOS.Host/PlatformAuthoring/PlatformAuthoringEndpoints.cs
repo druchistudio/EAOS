@@ -32,6 +32,8 @@ public static class PlatformAuthoringEndpoints
         group.MapGet("/plugins/{pluginId}/entities", ListPluginEntities);
         group.MapPut("/plugins/{pluginId}/entities", SavePluginEntity);
         group.MapDelete("/plugins/{pluginId}/entities/{entityId}", DeletePluginEntity);
+        group.MapPut("/plugins/{pluginId}/forms", SavePluginForm);
+        group.MapPut("/plugins/{pluginId}/lists", SavePluginListTable);
     }
 
     private static IResult PluginDefinitionMoved(HttpContext http) =>
@@ -94,6 +96,30 @@ public static class PlatformAuthoringEndpoints
 
     private static IResult DeletePluginEntity(HttpContext http, PlatformAuthoringService service, string pluginId, string entityId) =>
         Execute(http, () => Entities(http, service.DeletePluginEntity(pluginId, entityId), StatusCodes.Status204NoContent));
+
+    private static IResult SavePluginForm(HttpContext http, PlatformAuthoringService service, string pluginId, SaveFormMetadataRequest? request) =>
+        Execute(http, () => Metadata(http, service.SavePluginForm(pluginId, request ?? new SaveFormMetadataRequest()), StatusCodes.Status200OK));
+
+    private static IResult SavePluginListTable(HttpContext http, PlatformAuthoringService service, string pluginId, SaveListTableMetadataRequest? request) =>
+        Execute(http, () => Metadata(http, service.SavePluginListTable(pluginId, request ?? new SaveListTableMetadataRequest()), StatusCodes.Status200OK));
+
+    private static IResult Metadata(HttpContext http, PluginMetadataOutcome outcome, int successStatus)
+    {
+        if (outcome.Kind is AuthoringOutcomeKind.Saved or AuthoringOutcomeKind.Opened)
+            return Results.Json(new { items = outcome.Definitions }, statusCode: successStatus);
+        if (outcome.Kind == AuthoringOutcomeKind.NotFound)
+        {
+            var entityMissing = outcome.ProblemCode == "ENTITY_NOT_FOUND";
+            return Problem(http, StatusCodes.Status404NotFound,
+                entityMissing ? "ENTITY_NOT_FOUND" : "PLUGIN_NOT_FOUND",
+                entityMissing ? "Entity not found" : "Plugin not found",
+                entityMissing ? "No entity with this id is saved for the plugin." : "No catalogue plugin is saved for this plugin id.");
+        }
+        return Problem(http, StatusCodes.Status400BadRequest, outcome.ProblemCode,
+            "Metadata authoring rejected", "The metadata definition was not saved.",
+            outcome.Diagnostics.Select(static item => new FieldError(item.Path, item.Code, item.Message)).ToArray(),
+            outcome.Diagnostics);
+    }
 
     private static IResult Entities(HttpContext http, PluginEntityOutcome outcome, int successStatus)
     {
