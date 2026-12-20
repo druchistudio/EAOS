@@ -17,8 +17,7 @@ public sealed partial class OnboardingService
             return false;
         if (!_registry.TryGet(ModuleId.Parse(pluginId), ModuleVersion.Parse(version), out _))
             return false;
-        return PluginContributionRegistry.RuntimeContributions().Any(x => x.PluginId == pluginId)
-            && PluginContributionRegistry.MigrationsFor(pluginId).Count > 0;
+        return PluginContributionRegistry.RuntimeContributions().Any(x => x.PluginId == pluginId);
     }
 
     public bool IsPluginSelectedForInstallation(string? actor, string? permission, string instanceId,
@@ -64,9 +63,6 @@ public sealed partial class OnboardingService
                 ?? throw new OnboardingException(404, "plugin-not-found", "Plugin is not in the platform catalogue.");
             if (!_registry.TryGet(ModuleId.Parse(pluginId), ModuleVersion.Parse(plugin.Version), out _))
                 throw new OnboardingException(409, "trusted-provider-unavailable", "No trusted Host module provider is registered for this plugin.");
-            if (PluginContributionRegistry.MigrationsFor(pluginId).Count == 0)
-                throw new OnboardingException(409, "trusted-migrations-unavailable", "No Host-registered tenant migration source exists for this plugin.");
-
             PrepareDatabase(state, instance);
             AuditManagement(state, actor!.Trim(), "plugin-migrations-ensured", instance.Id,
                 $"Trusted Host migration pipeline verified plugin '{pluginId}'.");
