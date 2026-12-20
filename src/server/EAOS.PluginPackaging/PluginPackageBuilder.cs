@@ -23,6 +23,9 @@ public static class PluginPackageBuilder
         if (!Directory.Exists(artifactRoot))
             throw new DirectoryNotFoundException($"Artifact root '{artifactRoot}' was not found.");
 
+        var manifestInfo = new FileInfo(manifestPath);
+        if (manifestInfo.Length is < 1 or > 1024 * 1024)
+            throw new PluginPackageException("Source manifest must be between 1 byte and 1 MiB.");
         var sourceBytes = File.ReadAllBytes(manifestPath);
         JsonObject root;
         try { root = JsonNode.Parse(sourceBytes)?.AsObject() ?? throw new PluginPackageException("Manifest root must be an object."); }
