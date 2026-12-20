@@ -16,18 +16,13 @@ public static class PluginRegistryEndpoints
         if (!string.IsNullOrEmpty(corsPolicy)) group.RequireCors(corsPolicy);
 
         group.MapGet("/releases", (HttpContext http, string? pluginId, PluginRegistryService registry) =>
-            Execute(http, () => Results.Ok(new { items = registry.ListReleases(pluginId) })));
+            Execute(http, () => Results.Ok(new { items = registry.ListReleases(pluginId).Select(x => new { x.ReleaseId, x.PluginId, x.PluginCode, x.PluginName, x.PublisherId, x.Version, x.PackageSha256, status = x.Status.ToString(), x.CreatedAt, x.PublishedAt }) })));
 
         group.MapGet("/releases/{releaseId:guid}", (HttpContext http, Guid releaseId, IPluginRegistryStore store) =>
             Execute(http, () =>
             {
                 var release = store.GetRelease(releaseId) ?? throw new PluginRegistryException("Release was not found.");
-                return Results.Ok(new
-                {
-                    release.ReleaseId, release.PluginId, release.PluginCode, release.PluginName, release.PublisherId,
-                    release.Version, release.PackageSha256, release.ManifestSha256, release.KeyId,
-                    release.SignatureAlgorithm, release.Status, release.CreatedAt, release.PublishedAt, release.StatusChangedAt
-                });
+                return Results.Ok(new { release.ReleaseId, release.PluginId, release.PluginCode, release.PluginName, release.PublisherId, release.Version, release.PackageSha256, release.ManifestSha256, release.KeyId, release.SignatureAlgorithm, status = release.Status.ToString(), release.CreatedAt, release.PublishedAt, release.StatusChangedAt });
             }));
 
         group.MapGet("/releases/{releaseId:guid}/download", (HttpContext http, Guid releaseId, PluginRegistryService registry) =>
@@ -60,10 +55,10 @@ public static class PluginRegistryEndpoints
 
         group.MapPost("/publishers", (HttpContext http, PublisherCreateRequest request, PluginRegistryService registry) =>
             Execute(http, () => Results.Created($"/api/v1/platform/registry/publishers/{request.PublisherId}",
-                registry.RegisterPublisher(request.PublisherId ?? "", request.DisplayName ?? "", Actor(http)))));
+                PublisherSummary(registry.RegisterPublisher(request.PublisherId ?? "", request.DisplayName ?? "", Actor(http))))));
 
         group.MapGet("/publishers/{publisherId}", (HttpContext http, string publisherId, IPluginRegistryStore store) =>
-            Execute(http, () => Results.Ok(store.GetPublisher(publisherId) ?? throw new PluginRegistryException("Publisher was not found."))));
+            Execute(http, () => Results.Ok(PublisherSummary(store.GetPublisher(publisherId) ?? throw new PluginRegistryException("Publisher was not found.")))));
 
         group.MapPut("/publishers/{publisherId}/status", (HttpContext http, string publisherId, PublisherStatusRequest request, PluginRegistryService registry) =>
             Execute(http, () =>
@@ -74,7 +69,7 @@ public static class PluginRegistryEndpoints
                     "suspended" => registry.SuspendPublisher(publisherId, Actor(http), request.Reason ?? "Suspended by SMP administrator"),
                     _ => throw new PluginRegistryException("Publisher status must be Active or Suspended.")
                 };
-                return Results.Ok(updated);
+                return Results.Ok(PublisherSummary(updated));
             }));
 
         group.MapGet("/publishers/{publisherId}/keys", (HttpContext http, string publisherId, IPluginRegistryStore store) =>
@@ -89,8 +84,8 @@ public static class PluginRegistryEndpoints
 
         group.MapPost("/publishers/{publisherId}/keys", (HttpContext http, string publisherId, PublisherKeyEnrollRequest request, PluginRegistryService registry) =>
             Execute(http, () => Results.Created($"/api/v1/platform/registry/publishers/{publisherId}/keys/{request.KeyId}",
-                registry.EnrollPublisherKey(publisherId, request.KeyId ?? "", request.Algorithm ?? "", request.PublicKeyPem ?? "",
-                    request.AuthorizedPluginIds ?? [], Actor(http), request.NotBefore, request.ExpiresAt))));
+                KeySummary(registry.EnrollPublisherKey(publisherId, request.KeyId ?? "", request.Algorithm ?? "", request.PublicKeyPem ?? "",
+                    request.AuthorizedPluginIds ?? [], Actor(http), request.NotBefore, request.ExpiresAt)))));
 
         group.MapPost("/publishers/{publisherId}/keys/{keyId}/revoke", (HttpContext http, string publisherId, string keyId, PublisherKeyRevokeRequest request, PluginRegistryService registry) =>
             Execute(http, () =>
@@ -100,21 +95,33 @@ public static class PluginRegistryEndpoints
             }));
 
         group.MapPost("/releases/{releaseId:guid}/publish", (HttpContext http, Guid releaseId, RegistryReasonRequest request, PluginRegistryService registry) =>
-            Execute(http, () => Results.Ok(Summary(registry.PublishRelease(releaseId, Actor(http), request.Reason ?? "Approved by SMP administrator")))));
+            Execute(http, () => Results.Ok(ReleaseSummary(registry.PublishRelease(releaseId, Actor(http), request.Reason ?? "Approved by SMP administrator")))));
         group.MapPost("/releases/{releaseId:guid}/deprecate", (HttpContext http, Guid releaseId, RegistryReasonRequest request, PluginRegistryService registry) =>
-            Execute(http, () => Results.Ok(Summary(registry.DeprecateRelease(releaseId, Actor(http), request.Reason ?? "Deprecated by SMP administrator")))));
+            Execute(http, () => Results.Ok(ReleaseSummary(registry.DeprecateRelease(releaseId, Actor(http), request.Reason ?? "Deprecated by SMP administrator")))));
         group.MapPost("/releases/{releaseId:guid}/revoke", (HttpContext http, Guid releaseId, RegistryReasonRequest request, PluginRegistryService registry) =>
-            Execute(http, () => Results.Ok(Summary(registry.RevokeRelease(releaseId, Actor(http), request.Reason ?? "Revoked by SMP administrator")))));
+            Execute(http, () => Results.Ok(ReleaseSummary(registry.RevokeRelease(releaseId, Actor(http), request.Reason ?? "Revoked by SMP administrator")))));
 
         group.MapGet("/audit", (HttpContext http, string? subjectId, PluginRegistryService registry) =>
             Execute(http, () => Results.Ok(new { items = registry.GetAudit(subjectId) })));
     }
 
-    private static object Summary(PluginReleaseRecord release) => new
+    private static object ReleaseSummary(PluginReleaseRecord release) => new
     {
         release.ReleaseId, release.PluginId, release.PluginCode, release.PluginName, release.PublisherId,
         release.Version, release.PackageSha256, release.ManifestSha256, release.KeyId, release.SignatureAlgorithm,
-        release.Status, release.CreatedAt, release.PublishedAt, release.StatusChangedAt
+        status = release.Status.ToString(), release.CreatedAt, release.PublishedAt, release.StatusChangedAt
+    };
+
+
+    private static object PublisherSummary(PublisherRecord publisher) => new
+    {
+        publisher.PublisherId, publisher.DisplayName, status = publisher.Status.ToString(), publisher.CreatedAt
+    };
+
+    private static object KeySummary(PublisherKeyRecord key) => new
+    {
+        key.PublisherId, key.KeyId, key.Algorithm, key.AuthorizedPluginIds,
+        status = key.Status.ToString(), key.CreatedAt, key.NotBefore, key.ExpiresAt
     };
 
     private static string Actor(HttpContext http) => http.Items["eaos.smp.administrator"] as string
