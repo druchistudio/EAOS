@@ -9,6 +9,17 @@ namespace EAOS.Host.PlatformAuthoring;
 
 public sealed partial class PlatformAuthoringService
 {
+    public PluginMetadataOutcome ListPluginRelationships(string? pluginId)
+    {
+        var owner = ResolveMetadataOwner(pluginId);
+        if (owner is null)
+            return PluginMetadataOutcome.NotFound("PLUGIN_NOT_FOUND");
+        var definitions = ListPluginDefinitions(owner.Value.PluginId)
+            .Where(item => item.Category == MetadataCategory.Relationship)
+            .ToArray();
+        return PluginMetadataOutcome.Opened(definitions);
+    }
+
     public PluginMetadataOutcome ListPluginForms(string? pluginId)
     {
         var owner = ResolveMetadataOwner(pluginId);
@@ -250,6 +261,76 @@ public sealed partial class PlatformAuthoringService
                 references.Add(reference);
         }
         return references;
+    }
+
+    public PluginMetadataOutcome SavePluginRelationship(string? pluginId, SaveRelationshipMetadataRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var diagnostics = new List<AuthoringDiagnostic>();
+        var definitionId = ParseId(request.DefinitionId, "definitionId", "Metadata definition id", MetadataDefinitionId.Parse, diagnostics);
+        var relationshipId = ParseId(request.RelationshipId, "relationshipId", "Relationship id", RelationshipId.Parse, diagnostics);
+        var sourceEntityId = ParseId(request.SourceEntityId, "sourceEntityId", "Source entity id", EntityId.Parse, diagnostics);
+        var targetEntityId = ParseId(request.TargetEntityId, "targetEntityId", "Target entity id", EntityId.Parse, diagnostics);
+        var schema = ParseVersion(request.SchemaVersion, "schemaVersion", "Metadata schema version", MetadataSchemaVersion.Parse, diagnostics);
+        var version = ParseVersion(request.DefinitionVersion, "definitionVersion", "Metadata definition version", MetadataDefinitionVersion.Parse, diagnostics);
+
+        RelationshipCardinality cardinality = default;
+        RelationshipOwnership ownership = default;
+        RelationshipReferentialAction onDelete = default;
+        RelationshipReferentialAction onUpdate = default;
+        if (!Enum.TryParse(request.Cardinality, out cardinality) || !Enum.IsDefined(cardinality))
+            diagnostics.Add(Diagnostic("InvalidRelationship", "relationship", "cardinality", "Cardinality must be OneToOne, OneToMany, ManyToOne, or ManyToMany."));
+        if (!Enum.TryParse(request.Ownership, out ownership) || !Enum.IsDefined(ownership))
+            diagnostics.Add(Diagnostic("InvalidRelationship", "relationship", "ownership", "Ownership must be SourceOwnsTarget, TargetOwnsSource, or None."));
+        if (!Enum.TryParse(request.OnDelete, out onDelete) || !Enum.IsDefined(onDelete))
+            diagnostics.Add(Diagnostic("InvalidRelationship", "relationship", "onDelete", "OnDelete must be Restrict, Cascade, SetNull, or NoAction."));
+        if (!Enum.TryParse(request.OnUpdate, out onUpdate) || !Enum.IsDefined(onUpdate))
+            diagnostics.Add(Diagnostic("InvalidRelationship", "relationship", "onUpdate", "OnUpdate must be Restrict, Cascade, SetNull, or NoAction."));
+        if (diagnostics.Count > 0 || definitionId is null || relationshipId is null || sourceEntityId is null || targetEntityId is null || schema is null || version is null)
+            return PluginMetadataOutcome.Rejected(diagnostics);
+
+        var owner = ResolveMetadataOwner(pluginId);
+        if (owner is null)
+            return PluginMetadataOutcome.NotFound("PLUGIN_NOT_FOUND");
+        var current = ListPluginDefinitions(owner.Value.PluginId).ToList();
+        var sourceEntity = current.SingleOrDefault(item => item.Category == MetadataCategory.Entity && item.Entity?.Id == sourceEntityId.Value);
+        var targetEntity = current.SingleOrDefault(item => item.Category == MetadataCategory.Entity && item.Entity?.Id == targetEntityId.Value);
+        if (sourceEntity?.Entity is null || targetEntity?.Entity is null)
+            return PluginMetadataOutcome.NotFound("ENTITY_NOT_FOUND");
+
+        var sourceField = ResolveFieldReference(sourceEntity, request.SourceFieldId, "sourceFieldId", diagnostics);
+        var targetField = ResolveFieldReference(targetEntity, request.TargetFieldId, "targetFieldId", diagnostics);
+        if (diagnostics.Count > 0 || sourceField is null || targetField is null)
+            return PluginMetadataOutcome.Rejected(diagnostics);
+
+        var record = new MetadataDefinitionRecord
+        {
+            Id = definitionId.Value,
+            Owner = sourceEntity.Owner,
+            Scope = MetadataScope.PluginBase,
+            Namespace = sourceEntity.Namespace,
+            OwningPlugin = owner.Value.Plugin,
+            SchemaVersion = schema.Value,
+            DefinitionVersion = version.Value,
+            Category = MetadataCategory.Relationship,
+            Relationship = new RelationshipPayload
+            {
+                DeclarationId = definitionId.Value,
+                Id = relationshipId.Value,
+                SourceEntity = EntityReference(sourceEntity),
+                SourceField = sourceField,
+                TargetEntity = EntityReference(targetEntity),
+                TargetField = targetField,
+                Cardinality = cardinality,
+                Ownership = ownership,
+                ParentChild = request.ParentChild,
+                OnDelete = onDelete,
+                OnUpdate = onUpdate,
+                LookupEligible = request.LookupEligible,
+                ProjectionEligible = request.ProjectionEligible
+            }
+        };
+        return ValidateAndSaveLayout(owner.Value, current, record, sourceEntity);
     }
 
     private PluginMetadataOutcome ValidateAndSaveLayout(
