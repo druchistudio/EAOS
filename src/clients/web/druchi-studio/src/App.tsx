@@ -19,6 +19,7 @@ import type { AdminNavGroup } from "./layout/admin-layout-context";
 import type { QuickAction, StudioThemeTokens } from "./layout/admin-preferences";
 import { PaymentVerificationScreen } from "./payments/PaymentVerificationScreen";
 import { PluginRegistryConsole } from "./management/PluginRegistryConsole";
+import { PluginInstallationConsole } from "./management/PluginInstallationConsole";
 import { ManagementConsole, RegisteredCatalogue, type ManagementSection } from "./management/ManagementConsole";
 import { Button } from "@eaos/ui";
 import { AdminExperienceScreen, type AdminExperienceSection } from "./admin-experience/AdminExperienceScreens";
@@ -47,6 +48,7 @@ const navigation: readonly AdminNavGroup[] = [
       { id: "Applications", label: "Applications", icon: <LayoutGrid size={18} /> },
       { id: "Plugins", label: "Plugins", icon: <Puzzle size={18} /> },
       { id: "Plugin Registry", label: "Plugin Registry", icon: <PackageCheck size={18} /> },
+      { id: "Plugin Installation", label: "Plugin Installation", icon: <PackageCheck size={18} /> },
       { id: "Models", label: "Models", icon: <Database size={18} /> },
       { id: "Preview", label: "Preview", icon: <Eye size={18} /> },
       { id: "Components", label: "Components", icon: <Blocks size={18} /> },
@@ -186,6 +188,7 @@ export default function App() {
       {(section === "Applications" || section === "Plugins" || section === "Models" || section === "Metadata" || section === "Preview") && <PlatformWorkbench section={section} onOpenModels={() => openSection("Models")} />}
       {section === "Payments" && <PaymentVerificationScreen />}
       {section === "Plugin Registry" && <PluginRegistryConsole />}
+      {section === "Plugin Installation" && <PluginInstallationConsole />}
       {isManagementSection(section) && <ManagementConsole section={section} />}
       {isAdminExperienceSection(section) && <AdminExperienceScreen section={section} />}
     </AdminLayout>
