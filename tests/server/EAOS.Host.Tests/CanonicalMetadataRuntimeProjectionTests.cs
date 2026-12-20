@@ -175,6 +175,58 @@ public sealed class CanonicalMetadataRuntimeProjectionTests
         Assert.Equal(50, projected.List.PageSize);
     }
 
+    [Fact]
+    public void Explicit_metadata_entity_binding_supports_distinct_runtime_and_canonical_entity_ids()
+    {
+        var plugin = PluginId.Parse("gst");
+        var schema = MetadataSchemaVersion.Parse("1.0.0");
+        var version = MetadataDefinitionVersion.Parse("1.0.0");
+        var definition = new MetadataDefinitionRecord
+        {
+            Id = MetadataDefinitionId.Parse("gst-registration"),
+            Owner = DefinitionOwner.ForPlugin(plugin),
+            Scope = MetadataScope.PluginBase,
+            Namespace = PluginMetadataNamespace.Derive(plugin),
+            OwningPlugin = plugin,
+            SchemaVersion = schema,
+            DefinitionVersion = version,
+            Category = MetadataCategory.Entity,
+            Entity = new EntityPayload
+            {
+                Id = EntityId.Parse("gst-registration"),
+                Name = "GST Registration",
+                OwningPlugin = plugin,
+                SchemaVersion = schema,
+                DefinitionVersion = version,
+                Fields =
+                [
+                    new FieldPayload
+                    {
+                        DeclarationId = MetadataDefinitionId.Parse("gst-registration-field-gstin"),
+                        Id = FieldId.Parse("gstin"),
+                        DisplayLabel = "GST Identification Number",
+                        DataType = MetadataFieldType.Text,
+                        Required = true,
+                        Nullable = false
+                    }
+                ]
+            }
+        };
+        var runtime = new RuntimeEntity
+        {
+            Id = "gst.registration",
+            MetadataEntityId = "gst-registration",
+            PluginId = "gst",
+            Name = "Runtime name"
+        };
+
+        var projected = RuntimeMetadataProjector.Apply(runtime, [definition]);
+
+        Assert.Equal("gst.registration", projected.Id);
+        Assert.Equal("GST Registration", projected.Name);
+        Assert.Contains(projected.Fields, item => item.Id == "gstin" && item.Required);
+    }
+
     private static MetadataReference Reference(string id, MetadataCategory category, PluginId plugin) => new()
     {
         DeclarationId = MetadataDefinitionId.Parse(id),
