@@ -216,7 +216,7 @@ public sealed partial class PlatformAuthoringService
         var found = FindPlugin(pluginId);
         if (found is null)
             return PluginEntityOutcome.NotFound("PLUGIN_NOT_FOUND");
-        return PluginEntityOutcome.Opened(ListPluginDefinitions(found.PluginId).Select(Project).ToArray());
+        return PluginEntityOutcome.Opened(ListPluginDefinitions(found.PluginId).Where(item => item.Category == MetadataCategory.Entity && item.Entity is not null).Select(Project).ToArray());
     }
 
     public PluginEntityOutcome DeletePluginEntity(string? pluginId, string? entityId)
@@ -398,7 +398,7 @@ public sealed partial class PlatformAuthoringService
         var covered = new HashSet<string>(StringComparer.Ordinal);
         foreach (var plugin in draft.Plugins)
         {
-            var owned = ListPluginDefinitions(plugin.PluginId).Select(Project).ToArray();
+            var owned = ListPluginDefinitions(plugin.PluginId).Where(item => item.Category == MetadataCategory.Entity && item.Entity is not null).Select(Project).ToArray();
             if (owned.Length == 0)
                 continue;
             covered.Add(plugin.PluginId);
