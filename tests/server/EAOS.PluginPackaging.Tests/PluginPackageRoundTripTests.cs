@@ -104,6 +104,53 @@ public sealed class PluginPackageRoundTripTests
         Assert.False(PluginPackageSignatures.Verify(changed, signature, key.ExportSubjectPublicKeyInfoPem()));
     }
 
+    [Fact]
+    public void Rejects_missing_required_manifest_property()
+    {
+        var json = Manifest().Replace("\\"dependencies\\": [],", "", StringComparison.Ordinal);
+        Assert.Throws<PluginPackageException>(() =>
+            PluginPackageManifestValidator.ParseAndValidate(Encoding.UTF8.GetBytes(json)));
+    }
+
+    [Fact]
+    public void Rejects_artifact_bytes_changed_after_signing()
+    {
+        using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var temp = new TemporaryDirectory();
+        var (manifest, root) = CreateInput(temp.Path);
+        var package = Path.Combine(temp.Path, "signed.eaospkg");
+        PluginPackageBuilder.Build(manifest, root, package, "key-1",
+            PluginPackageSignatures.EcdsaP256Sha256, signer.ExportPkcs8PrivateKeyPem());
+
+        var tampered = Path.Combine(temp.Path, "tampered.eaospkg");
+        using (var input = ZipFile.OpenRead(package))
+        using (var output = ZipFile.Open(tampered, ZipArchiveMode.Create))
+        {
+            foreach (var entry in input.Entries)
+            {
+                var copy = output.CreateEntry(entry.FullName);
+                using var source = entry.Open();
+                using var target = copy.Open();
+                if (entry.FullName == "artifacts/metadata/category.json")
+                {
+                    using var buffer = new MemoryStream();
+                    source.CopyTo(buffer);
+                    var bytes = buffer.ToArray();
+                    bytes[0] = (byte)'[';
+                    target.Write(bytes);
+                }
+                else
+                {
+                    source.CopyTo(target);
+                }
+            }
+        }
+
+        var resolver = new InMemoryPluginPublisherKeyResolver();
+        resolver.Add("druchi", "key-1", PluginPackageSignatures.EcdsaP256Sha256, signer.ExportSubjectPublicKeyInfoPem());
+        Assert.Throws<PluginPackageException>(() => PluginPackageValidator.Validate(tampered, resolver));
+    }
+
     private static (string ManifestPath, string ArtifactRoot) CreateInput(string root)
     {
         var artifactRoot = Path.Combine(root, "source");
