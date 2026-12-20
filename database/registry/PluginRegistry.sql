@@ -1,6 +1,7 @@
 /*
-  EAOS Plugin Registry schema — deploy explicitly to SaaSManagementDB.
-  This script is additive/idempotent and does not run during package verification or upload.
+  EAOS Plugin Registry control-plane migration source.
+  Embedded and applied by EAOS.Host startup migration runner to SaaSManagementDB.
+  Additive/idempotent; never executed as package content or against tenant databases.
 */
 IF SCHEMA_ID(N'registry') IS NULL EXEC(N'CREATE SCHEMA registry AUTHORIZATION dbo');
 GO
