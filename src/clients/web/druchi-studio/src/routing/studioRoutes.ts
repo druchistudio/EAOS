@@ -5,6 +5,7 @@ export const studioPaths = {
   "Visual Studio": "/visual-studio",
   Applications: "/applications",
   Plugins: "/plugins",
+  "Plugin Registry": "/plugin-registry",
   Models: "/models",
   /** Legacy address. Authoring is on Models. The page shows a compatibility notice and does not rewrite stored metadata. */
   Metadata: "/metadata",
