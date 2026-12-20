@@ -1,0 +1,36 @@
+name: EAOS SaaS Management Startup Migrations
+
+on:
+  push:
+    branches:
+      - feature/EAOS-PLATFORM-STARTUP-MIGRATIONS
+  pull_request:
+    branches:
+      - feature/EAOS-CORE-METADATA-PHASE5
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eaos-platform-startup-migrations-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Restore
+        run: dotnet restore EAOS.sln
+      - name: Build
+        run: dotnet build EAOS.sln --no-restore --configuration Release
+      - name: Plugin packaging, registry and installation tests
+        run: |
+          dotnet test tests/server/EAOS.PluginPackaging.Tests/EAOS.PluginPackaging.Tests.csproj --no-build --no-restore --configuration Release
+          dotnet test tests/server/EAOS.PluginRegistry.Tests/EAOS.PluginRegistry.Tests.csproj --no-build --no-restore --configuration Release
+          dotnet test tests/server/EAOS.PluginInstallation.Tests/EAOS.PluginInstallation.Tests.csproj --no-build --no-restore --configuration Release
