@@ -93,6 +93,17 @@ BEGIN
     IF EXISTS
     (
         SELECT 1 FROM inserted i JOIN deleted d ON d.ReleaseId=i.ReleaseId
+        WHERE NOT (
+            (d.Status='Draft' AND i.Status='Published')
+            OR (d.Status='Published' AND i.Status IN ('Deprecated','Revoked'))
+            OR (d.Status='Deprecated' AND i.Status='Revoked')
+            OR (d.Status=i.Status)
+        )
+    )
+        THROW 51007, 'Plugin release status transition is not permitted.', 1;
+    IF EXISTS
+    (
+        SELECT 1 FROM inserted i JOIN deleted d ON d.ReleaseId=i.ReleaseId
         WHERE d.PublishedAt IS NOT NULL AND ISNULL(i.PublishedAt,'19000101')<>d.PublishedAt
     )
         THROW 51006, 'Release publication timestamp is immutable once assigned.', 1;
