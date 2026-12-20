@@ -135,7 +135,7 @@ public sealed class TrustedTargetDescriptor
 }
 
 /// <summary>
-/// One metadata definition. Payload members are present only for Entity, Field, and Relationship.
+/// One metadata definition. Payload members are present only for Entity, Field, Relationship, Form, and ListTable.
 /// Deferred categories have no payload.
 /// </summary>
 public sealed class MetadataDefinitionRecord
@@ -171,6 +171,10 @@ public sealed class MetadataDefinitionRecord
     public FieldPayload? Field { get; set; }
 
     public RelationshipPayload? Relationship { get; set; }
+
+    public FormPayload? Form { get; set; }
+
+    public ListTablePayload? ListTable { get; set; }
 
     public CustomizationTargetIdentity CustomizationTarget { get; set; }
 

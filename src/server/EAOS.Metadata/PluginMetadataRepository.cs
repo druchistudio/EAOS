@@ -141,12 +141,16 @@ public sealed class FilePluginMetadataRepository : IPluginMetadataRepository
                 throw new InvalidDataException("Plugin metadata definition cannot claim another owning plugin.");
             var payloadCount = (definition.Entity is null ? 0 : 1)
                 + (definition.Field is null ? 0 : 1)
-                + (definition.Relationship is null ? 0 : 1);
+                + (definition.Relationship is null ? 0 : 1)
+                + (definition.Form is null ? 0 : 1)
+                + (definition.ListTable is null ? 0 : 1);
             var payloadMatchesCategory = definition.Category switch
             {
                 MetadataCategory.Entity => definition.Entity is not null && definition.Field is null && definition.Relationship is null,
                 MetadataCategory.Field => definition.Field is not null && definition.Entity is null && definition.Relationship is null,
-                MetadataCategory.Relationship => definition.Relationship is not null && definition.Entity is null && definition.Field is null,
+                MetadataCategory.Relationship => definition.Relationship is not null && definition.Entity is null && definition.Field is null && definition.Form is null && definition.ListTable is null,
+                MetadataCategory.Form => definition.Form is not null && definition.Entity is null && definition.Field is null && definition.Relationship is null && definition.ListTable is null,
+                MetadataCategory.ListTable => definition.ListTable is not null && definition.Entity is null && definition.Field is null && definition.Relationship is null && definition.Form is null,
                 _ => payloadCount == 0
             };
             if (!payloadMatchesCategory)
