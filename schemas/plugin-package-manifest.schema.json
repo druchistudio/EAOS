@@ -1,0 +1,229 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eaos.dru-chi.com/schemas/plugin-package-manifest-1.0.schema.json",
+  "title": "EAOS Plugin Package Manifest",
+  "description": "Transport envelope for an immutable EAOS plugin package. Values map to the existing EAOS.Contracts identity and plugin manifest contracts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "packageFormatVersion",
+    "plugin",
+    "dependencies",
+    "declaredCapabilities",
+    "requiredCapabilities",
+    "databaseRequirements",
+    "artifacts"
+  ],
+  "properties": {
+    "packageFormatVersion": {
+      "const": "1.0"
+    },
+    "plugin": {
+      "$ref": "#/$defs/plugin"
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/dependency"
+      },
+      "uniqueItems": true
+    },
+    "declaredCapabilities": {
+      "$ref": "#/$defs/identifierArray"
+    },
+    "requiredCapabilities": {
+      "$ref": "#/$defs/identifierArray"
+    },
+    "databaseRequirements": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80,
+        "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+      },
+      "uniqueItems": true
+    },
+    "artifacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/artifact"
+      }
+    }
+  },
+  "$defs": {
+    "stableId": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9][a-z0-9-]{2,63}$"
+    },
+    "semver": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 256,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+    },
+    "versionRange": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "description": "Space-separated EAOS semantic version constraints. Use the grammar implemented by EAOS.Contracts.Identity.SemanticVersionRange; alternative ranges and commas are not supported."
+    },
+    "plugin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "code",
+        "name",
+        "description",
+        "publisherId",
+        "version",
+        "supportedApplications",
+        "contractCompatibility",
+        "metadataSchemaCompatibility"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/stableId"
+        },
+        "code": {
+          "$ref": "#/$defs/stableId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "publisherId": {
+          "$ref": "#/$defs/stableId"
+        },
+        "version": {
+          "$ref": "#/$defs/semver"
+        },
+        "supportedApplications": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "applicationId",
+              "versionRange"
+            ],
+            "properties": {
+              "applicationId": {
+                "$ref": "#/$defs/stableId"
+              },
+              "versionRange": {
+                "$ref": "#/$defs/versionRange"
+              }
+            }
+          }
+        },
+        "contractCompatibility": {
+          "$ref": "#/$defs/versionRange"
+        },
+        "metadataSchemaCompatibility": {
+          "$ref": "#/$defs/versionRange"
+        }
+      }
+    },
+    "dependency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pluginId",
+        "versionRange"
+      ],
+      "properties": {
+        "pluginId": {
+          "$ref": "#/$defs/stableId"
+        },
+        "versionRange": {
+          "$ref": "#/$defs/versionRange"
+        }
+      }
+    },
+    "identifierArray": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/stableId"
+      },
+      "uniqueItems": true
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "target",
+        "path",
+        "mediaType",
+        "sizeBytes",
+        "sha256"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/stableId"
+        },
+        "kind": {
+          "enum": [
+            "server-assembly",
+            "client-module",
+            "metadata-document",
+            "database-migration",
+            "resource"
+          ]
+        },
+        "target": {
+          "enum": [
+            "server",
+            "web",
+            "desktop",
+            "mobile",
+            "metadata",
+            "migration",
+            "resource"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^artifacts/(server|client|metadata|migrations|resources)/[A-Za-z0-9._/-]+$",
+          "not": {
+            "pattern": "(^|/)\\.\\.?(/|$)"
+          }
+        },
+        "mediaType": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9!#$&^_.+-]+/[A-Za-z0-9!#$&^_.+-]+$"
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "entryPoint": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[A-Za-z0-9._:+-]+$"
+        }
+      }
+    }
+  }
+}
