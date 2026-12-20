@@ -50,6 +50,14 @@ public sealed class InMemoryPluginInstallationStore : IPluginInstallationStore
         }
     }
 
+    public IReadOnlyList<PluginInstallationRecord> List(string? applicationInstanceId = null)
+    {
+        lock (_gate)
+            return _records.Values
+                .Where(x => string.IsNullOrWhiteSpace(applicationInstanceId) || x.ApplicationInstanceId == applicationInstanceId)
+                .OrderByDescending(x => x.UpdatedAt).ToArray();
+    }
+
     public IReadOnlyList<PluginInstallationEvent> GetEvents(Guid installationId)
     {
         lock (_gate) return _events.Where(x => x.InstallationId == installationId).ToArray();
