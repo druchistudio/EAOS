@@ -37,4 +37,7 @@ jobs:
           dotnet test tests/server/EAOS.PluginPackaging.Tests/EAOS.PluginPackaging.Tests.csproj --no-build --no-restore --configuration Release
           dotnet test tests/server/EAOS.PluginRegistry.Tests/EAOS.PluginRegistry.Tests.csproj --no-build --no-restore --configuration Release
           dotnet test tests/server/EAOS.PluginInstallation.Tests/EAOS.PluginInstallation.Tests.csproj --no-build --no-restore --configuration Release
-          dotnet test tests/server/EAOS.Host.Tests/EAOS.Host.Tests.csproj --no-build --no-restore --configuration Release --filter FullyQualifiedName~PluginContributionRegistryTests
+      - name: Run versioned provider registry tests
+        env:
+          EAOS_SKIP_SQL_INTEGRATION_TEST_BOOTSTRAP: true
+        run: dotnet test tests/server/EAOS.Host.Tests/EAOS.Host.Tests.csproj --no-build --no-restore --configuration Release --filter FullyQualifiedName~PluginContributionRegistryTests
