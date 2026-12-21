@@ -71,10 +71,13 @@ public sealed partial class OnboardingService
             var plan = RequirePlan(instance.ApplicationCode, instance.PlanId, state);
             var checkout = FindCheckout(state, instance.CheckoutId);
             var composition = Resolve(plan, checkout.SelectedPluginIds, checkout.ApprovedDependencyIds);
-            if (composition.Result.Status != ModuleResolutionStatus.Resolved
+            var instanceResolution = BindResolutionToInstance(instanceId, composition.Result);
+            var selectedVersion = instanceResolution.Modules.SingleOrDefault(item => item.Id.Value == pluginId && item.IsAuthorized);
+            if (instanceResolution.Status != ModuleResolutionStatus.Resolved
                 || composition.Pending.Contains(pluginId, StringComparer.Ordinal)
-                || !composition.Result.Modules.Any(item => item.Id.Value == pluginId && item.IsAuthorized))
-                throw new OnboardingException(409, "plugin-not-authorized", "The plugin is not authorized in the current application composition.");
+                || selectedVersion is null
+                || !string.Equals(selectedVersion.Version.Value, runtimeVersion, StringComparison.Ordinal))
+                throw new OnboardingException(409, "plugin-not-authorized", "The plugin is not authorized at its active application-instance version.");
             PrepareDatabase(state, instance);
             AuditManagement(state, actor!.Trim(), "plugin-migrations-ensured", instance.Id,
                 $"Trusted Host migration pipeline verified plugin '{pluginId}' version '{runtimeVersion}'.");
