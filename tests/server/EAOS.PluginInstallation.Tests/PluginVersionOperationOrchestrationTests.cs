@@ -24,6 +24,7 @@ public sealed class PluginVersionOperationOrchestrationTests
     {
         private readonly Dictionary<Guid, PluginInstallationVersion> _versions = [];
         private readonly Dictionary<Guid, PluginVersionOperation> _operations = [];
+        private readonly List<PluginVersionMigrationCheckpoint> _checkpoints = [];
         public PluginInstallationVersion? GetVersion(Guid id) => _versions.GetValueOrDefault(id);
         public IReadOnlyList<PluginInstallationVersion> ListVersions(Guid id) => _versions.Values.Where(x => x.InstallationId == id).ToArray();
         public PluginInstallationVersion CreateVersion(PluginInstallationVersion version) { _versions.Add(version.VersionRecordId, version); return version; }
@@ -53,8 +54,8 @@ public sealed class PluginVersionOperationOrchestrationTests
             return updated;
         }
         public IReadOnlyList<PluginVersionOperationEvent> GetEvents(Guid id) => [];
-        public PluginVersionMigrationCheckpoint AddCheckpoint(PluginVersionMigrationCheckpoint checkpoint) => throw new NotImplementedException();
-        public IReadOnlyList<PluginVersionMigrationCheckpoint> GetCheckpoints(Guid id) => [];
+        public PluginVersionMigrationCheckpoint AddCheckpoint(PluginVersionMigrationCheckpoint checkpoint) { _checkpoints.Add(checkpoint); return checkpoint; }
+        public IReadOnlyList<PluginVersionMigrationCheckpoint> GetCheckpoints(Guid id) => _checkpoints.Where(x => x.OperationId == id).ToArray();
     }
 
     private sealed class ExecutionAdapter(SchemaReader reader, bool failMigrations = false) : IPluginVersionExecutionAdapter
