@@ -92,8 +92,14 @@ public sealed class PluginVersionUpgradeExecutionService(IPluginVersionManagemen
             }
             if (operation.Status == PluginVersionOperationStatus.RuntimeSwitched)
             {
-                store.PromoteCurrentVersion(operation.InstallationId, source.VersionRecordId, target.VersionRecordId);
-                operation = Advance(operation, PluginVersionOperationStatus.Completed, actor, "Upgrade completed; target version is Current and source version is retained as Previous.");
+                var finalSchema = await schemaReader.ReadAsync(operation.InstallationId, target.PluginId, cancellationToken)
+                    ?? throw new PluginInstallationException("target-schema-ledger-not-confirmed", "Cannot promote target version without authoritative tenant schema state.");
+                if (!finalSchema.IsAuthoritative || finalSchema.HasFailedMigrations
+                    || !compatibility.CanRunAgainstTenantSchema(target.PluginId, target.Version, finalSchema.SchemaVersion))
+                    throw new PluginInstallationException("target-schema-ledger-not-confirmed", "Final tenant schema state is not compatible with the target runtime.");
+                store.PromoteCurrentVersion(operation.InstallationId, source.VersionRecordId,
+                    target.VersionRecordId, finalSchema.SchemaVersion, finalSchema.MigrationWatermark);
+                operation = Advance(operation, PluginVersionOperationStatus.Completed, actor, "Upgrade completed; target version, active runtime binding and active schema watermark were promoted atomically.");
             }
             return operation;
         }
