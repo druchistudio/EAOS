@@ -52,6 +52,17 @@ public sealed class PluginVersionOperationOrchestrationTests
             _versions[targetVersionRecordId] = target;
             return (source, target);
         }
+        public string? PromotedSchemaVersion { get; private set; }
+        public long? PromotedMigrationWatermark { get; private set; }
+        public (PluginInstallationVersion Source, PluginInstallationVersion Target) PromoteCurrentVersion(
+            Guid installationId, Guid sourceVersionRecordId, Guid targetVersionRecordId,
+            string schemaVersion, long migrationWatermark)
+        {
+            var promoted = PromoteCurrentVersion(installationId, sourceVersionRecordId, targetVersionRecordId);
+            PromotedSchemaVersion = schemaVersion;
+            PromotedMigrationWatermark = migrationWatermark;
+            return promoted;
+        }
         public PluginVersionOperation? GetOperation(Guid id) => _operations.GetValueOrDefault(id);
         public PluginVersionOperation? FindOperation(Guid id, string key) => null;
         public PluginVersionOperation StartOperation(PluginVersionOperation operation)
@@ -136,6 +147,8 @@ public sealed class PluginVersionOperationOrchestrationTests
         Assert.Equal(PluginVersionOperationStatus.Completed, completed.Status);
         Assert.Equal(PluginInstallationVersionState.Previous, versions.GetVersion(source.VersionRecordId)!.State);
         Assert.Equal(PluginInstallationVersionState.Current, versions.GetVersion(target.VersionRecordId)!.State);
+        Assert.Equal("2.0.0", versions.PromotedSchemaVersion);
+        Assert.Equal(43, versions.PromotedMigrationWatermark);
         Assert.True(adapter.RuntimeSwitched);
         Assert.Equal(2, versions.GetCheckpoints(operation.OperationId).Count);
     }
