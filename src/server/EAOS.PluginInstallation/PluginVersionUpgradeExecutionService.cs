@@ -67,15 +67,21 @@ public sealed class PluginVersionUpgradeExecutionService(IPluginVersionManagemen
             if (operation.Status == PluginVersionOperationStatus.Staged)
             {
                 var checkpoints = store.GetCheckpoints(operation.OperationId);
-                if (!checkpoints.Any(x => x.MigrationId == SchemaCheckpointId))
+                var checkpoint = checkpoints.SingleOrDefault(x => x.MigrationId == SchemaCheckpointId);
+                if (checkpoint is null)
                 {
-                    var checkpoint = await adapter.CaptureCheckpointAsync(operation, source, target, cancellationToken);
+                    checkpoint = await adapter.CaptureCheckpointAsync(operation, source, target, cancellationToken);
                     ValidateCheckpoint(checkpoint, operation, source);
                     if (checkpoint.Status != "Succeeded" || checkpoint.MigrationId != SchemaCheckpointId)
                         throw new PluginInstallationException("schema-checkpoint-incomplete", "The authoritative tenant schema checkpoint was not successfully captured.");
                     store.AddCheckpoint(checkpoint);
                 }
-                operation = Advance(operation, PluginVersionOperationStatus.CheckpointCaptured, actor, "Authoritative tenant schema checkpoint captured before migration.");
+                var checkpointState = await schemaReader.ReadAsync(operation.InstallationId, source.PluginId, cancellationToken);
+                if (checkpointState is null || !checkpointState.IsAuthoritative || checkpointState.HasFailedMigrations
+                    || checkpoint.Watermark != checkpointState.MigrationWatermark
+                    || !string.Equals(checkpointState.PluginId, source.PluginId, StringComparison.Ordinal))
+                    throw new PluginInstallationException("schema-checkpoint-ledger-mismatch", "Durable schema checkpoint does not match the authoritative tenant schema ledger.");
+                operation = Advance(operation, PluginVersionOperationStatus.CheckpointCaptured, actor, "Authoritative tenant schema ledger checkpoint captured before migration.");
             }
             if (operation.Status == PluginVersionOperationStatus.CheckpointCaptured)
             {
