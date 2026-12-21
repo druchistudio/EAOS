@@ -2,6 +2,7 @@ using ApplicationId = EAOS.Contracts.Identity.ApplicationId;
 using EAOS.Contracts.Identity;
 using EAOS.Contracts.Modules;
 using EAOS.ModulePlatform.Registration;
+using EAOS.PluginPlatform.Contributions;
 
 namespace EAOS.Host.PlatformFoundation;
 
@@ -35,7 +36,21 @@ internal static class PlatformCatalogue
     {
         var registry = new ModuleRegistry();
         foreach (var plugin in Plugins)
-            registry.Register(Manifest(plugin));
+        {
+            var exactVersions = PluginContributionRegistry.VersionedRuntimeContributions()
+                .Where(source => string.Equals(source.PluginId, plugin.Id, StringComparison.Ordinal))
+                .Select(source => source.PluginVersion)
+                .Distinct(StringComparer.Ordinal)
+                .ToArray();
+            if (exactVersions.Length == 0)
+            {
+                registry.Register(Manifest(plugin));
+                continue;
+            }
+
+            foreach (var version in exactVersions)
+                registry.Register(Manifest(plugin, version));
+        }
         return registry;
     }
 
@@ -157,7 +172,7 @@ internal static class PlatformCatalogue
         return plan.DisplayName;
     }
 
-    private static ModuleManifest Manifest(PluginSeed plugin)
+    private static ModuleManifest Manifest(PluginSeed plugin, string? versionOverride = null)
     {
         var applications = Current.PluginApplications.Where(item => item.PluginId == plugin.Id).Select(item => item.ApplicationCode).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
         if (applications.Length == 0)
@@ -171,7 +186,7 @@ internal static class PlatformCatalogue
         return ModuleManifest.Create(
             ModuleId.Parse(plugin.Id),
             plugin.Name,
-            ModuleVersion.Parse(plugin.Version),
+            ModuleVersion.Parse(versionOverride ?? plugin.Version),
             new ModulePublisherDeclaration(PublisherId.Parse(plugin.Publisher), ModulePublisherClassification.FirstParty, null, null),
             mandatory ? ModuleCategory.Foundational : ModuleCategory.Operational,
             plugin.Description,
