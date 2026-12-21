@@ -43,10 +43,13 @@ It does **not**:
 
 ### Host integration
 
+Added `PluginStagedTargetVersionRecordService` to attach a staged global artifact to the existing installation's immutable version ledger. It verifies plugin identity, exact Host provider identity and authoritative tenant schema state, then creates a `Retained` target version record under the existing InstallationId. It never creates a second installation row.
+
 Added authenticated SMP endpoints under `/api/v1/platform/installation`:
 - `POST /release-artifacts/{releaseId}/stage` — validate and stage a published release without tenant or runtime mutation.
 - `GET /release-artifacts?pluginId={pluginId}` — list staged artifacts, optionally filtered by plugin.
 - `GET /release-artifacts/{artifactId}` — retrieve immutable artifact provenance.
+- `POST /records/{installationId}/staged-target-versions` — attach a staged artifact to the existing installation's version ledger using request body `{ "artifactId": "..." }`.
 
 - Added checksum-tracked startup migration `202612210001_PluginReleaseArtifact`.
 - Embedded the SQL migration in EAOS.Host.
@@ -67,7 +70,7 @@ The existing one-installation-per-(application instance, plugin) constraint rema
 1. Implement the Host `IPluginVersionExecutionAdapter` against this independent release artifact store.
 2. Ensure operation staging is idempotent and validates target release ID, package digest, plugin/version and trusted provider identity against the immutable target version record.
 3. Add operation-specific staging state or linkage without converting the staged release artifact into an active installation.
-4. Implement target-version migration execution through the exact Host-registered provider and the authoritative tenant schema ledger.
+4. Preserve the authoritative post-migration watermark for subsequent operations while keeping immutable release provenance intact; the current version-record watermark is captured at target-record creation and is not itself advanced by this phase.\n5. Implement target-version migration execution through the exact Host-registered provider and the authoritative tenant schema ledger.
 5. Atomically switch the per-instance active binding and promote version records only after migration verification.
 6. Validate upgrade interruption/replay, per-instance isolation and rollback compatibility in CI.
 
