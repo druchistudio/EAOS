@@ -37,7 +37,7 @@ internal sealed partial class TenantSqlDatabase
                 WriteHistory(
                     connection,
                     transaction,
-                    new TenantMigration(TenantIdentityMigrationId, IdentityPluginId, "1.0.0", TenantIdentitySchema, ""),
+                    new TenantMigration(TenantIdentityMigrationId, IdentityPluginId, "1.0.0", TenantIdentitySchema, "1.0.0", ""),
                     false,
                     Succeeded,
                     DateTimeOffset.UtcNow,
@@ -230,7 +230,7 @@ internal sealed partial class TenantSqlDatabase
                 WriteHistory(
                     connection,
                     transaction,
-                    new TenantMigration(AccountStateMigrationId, IdentityPluginId, "1.0.0", schemaName, ""),
+                    new TenantMigration(AccountStateMigrationId, IdentityPluginId, "1.0.0", schemaName, "1.0.0", ""),
                     false,
                     Succeeded,
                     DateTimeOffset.UtcNow,

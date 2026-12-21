@@ -33,7 +33,7 @@ internal sealed partial class TenantSqlDatabase
                 WriteHistory(
                     connection,
                     transaction,
-                    new TenantMigration(UserSettingMigrationId, UserSettingPluginId, "1.0.0", UserSettingSchema, ""),
+                    new TenantMigration(UserSettingMigrationId, UserSettingPluginId, "1.0.0", UserSettingSchema, "1.0.0", ""),
                     false,
                     Succeeded,
                     DateTimeOffset.UtcNow,

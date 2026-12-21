@@ -42,7 +42,7 @@ internal sealed partial class TenantSqlDatabase
                 WriteHistory(
                     connection,
                     transaction,
-                    new TenantMigration(IdentitySessionMigrationId, IdentityPluginId, "1.0.0", schemaName, ""),
+                    new TenantMigration(IdentitySessionMigrationId, IdentityPluginId, "1.0.0", schemaName, "1.0.0", ""),
                     false,
                     Succeeded,
                     DateTimeOffset.UtcNow,
