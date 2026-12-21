@@ -6,8 +6,9 @@ public sealed class PluginVersionOperationOrchestrationTests
 {
     private sealed class SchemaReader(TenantPluginSchemaState? state) : IPluginTenantSchemaStateReader
     {
+        public TenantPluginSchemaState? State { get; set; } = state;
         public Task<TenantPluginSchemaState?> ReadAsync(Guid installationId, string pluginId, CancellationToken cancellationToken) =>
-            Task.FromResult(state);
+            Task.FromResult(State);
     }
 
     private sealed class Runtime(bool available = true) : IPluginRuntimeActivationGate
@@ -26,7 +27,14 @@ public sealed class PluginVersionOperationOrchestrationTests
         public PluginInstallationVersion? GetVersion(Guid id) => _versions.GetValueOrDefault(id);
         public IReadOnlyList<PluginInstallationVersion> ListVersions(Guid id) => _versions.Values.Where(x => x.InstallationId == id).ToArray();
         public PluginInstallationVersion CreateVersion(PluginInstallationVersion version) { _versions.Add(version.VersionRecordId, version); return version; }
-        public PluginInstallationVersion TransitionVersionState(Guid id, PluginInstallationVersionState expected, PluginInstallationVersionState next) => throw new NotImplementedException();
+        public PluginInstallationVersion TransitionVersionState(Guid id, PluginInstallationVersionState expected, PluginInstallationVersionState next)
+        {
+            var current = _versions[id];
+            if (current.State != expected) throw new PluginInstallationException("version-state-conflict", "Unexpected version state.");
+            var updated = current with { State = next };
+            _versions[id] = updated;
+            return updated;
+        }
         public PluginVersionOperation? GetOperation(Guid id) => _operations.GetValueOrDefault(id);
         public PluginVersionOperation? FindOperation(Guid id, string key) => null;
         public PluginVersionOperation StartOperation(PluginVersionOperation operation)
@@ -49,6 +57,26 @@ public sealed class PluginVersionOperationOrchestrationTests
         public IReadOnlyList<PluginVersionMigrationCheckpoint> GetCheckpoints(Guid id) => [];
     }
 
+    private sealed class ExecutionAdapter(SchemaReader reader, bool failMigrations = false) : IPluginVersionExecutionAdapter
+    {
+        public bool RuntimeSwitched { get; private set; }
+        public Task StageTargetAsync(PluginVersionOperation operation, PluginInstallationVersion source, PluginInstallationVersion target, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task<PluginVersionMigrationCheckpoint> CaptureCheckpointAsync(PluginVersionOperation operation, PluginInstallationVersion source, PluginInstallationVersion target, CancellationToken cancellationToken) =>
+            Task.FromResult(new PluginVersionMigrationCheckpoint(Guid.NewGuid(), operation.OperationId, "schema-before-upgrade", source.PluginId, source.Version, "Succeeded", source.MigrationWatermark, null, null, DateTimeOffset.UtcNow));
+        public Task<PluginVersionMigrationExecutionResult> ApplyMigrationsAsync(PluginVersionOperation operation, PluginInstallationVersion source, PluginInstallationVersion target, CancellationToken cancellationToken)
+        {
+            if (failMigrations) throw new PluginInstallationException("migration-failed", "Target migration failed after checkpoint.");
+            reader.State = new TenantPluginSchemaState(target.PluginId, "2.0.0", 43, true, false);
+            var checkpoint = new PluginVersionMigrationCheckpoint(Guid.NewGuid(), operation.OperationId, "target-migration-001", target.PluginId, target.Version, "Succeeded", 43, null, null, DateTimeOffset.UtcNow);
+            return Task.FromResult(new PluginVersionMigrationExecutionResult("2.0.0", 43, [checkpoint]));
+        }
+        public Task SwitchRuntimeAsync(PluginVersionOperation operation, PluginInstallationVersion source, PluginInstallationVersion target, CancellationToken cancellationToken)
+        {
+            RuntimeSwitched = true;
+            return Task.CompletedTask;
+        }
+    }
+
     private sealed class Compatibility : IPluginTenantSchemaCompatibilityResolver
     {
         public bool CanRunAgainstTenantSchema(string pluginId, string runtimeVersion, string schemaVersion) => true;
@@ -65,6 +93,62 @@ public sealed class PluginVersionOperationOrchestrationTests
         return new PluginVersionOperationOrchestrationService(installations, versions, reader, new Runtime(runtimeAvailable), preflight);
     }
 
+
+
+    [Fact]
+    public async Task Upgrade_execution_journals_checkpoint_migrations_and_runtime_switch()
+    {
+        var versions = new VersionStore();
+        var installationId = Guid.NewGuid();
+        var now = DateTimeOffset.UtcNow;
+        var source = versions.CreateVersion(new PluginInstallationVersion(Guid.NewGuid(), installationId, "sample.plugin", "1.0.0",
+            Guid.NewGuid(), new string('a', 64), "test.runtime;test.migrations", PluginInstallationVersionState.Current, 42, now, "admin"));
+        var target = versions.CreateVersion(new PluginInstallationVersion(Guid.NewGuid(), installationId, "sample.plugin", "2.0.0",
+            Guid.NewGuid(), new string('b', 64), "test.runtime;test.migrations", PluginInstallationVersionState.Retained, 42, now, "admin"));
+        var requested = new PluginVersionOperation(Guid.NewGuid(), installationId, PluginVersionOperationKind.Upgrade,
+            PluginVersionOperationStatus.Requested, source.VersionRecordId, target.VersionRecordId, "upgrade-safe-1", 0, now, now, "admin");
+        var operation = versions.StartOperation(requested);
+        operation = versions.TransitionOperation(operation.OperationId, operation.ConcurrencyToken,
+            PluginVersionOperationStatus.PreflightPassed, "admin", "Preflight passed.");
+        var reader = new SchemaReader(new("sample.plugin", "1.0.0", 42, true, false));
+        var adapter = new ExecutionAdapter(reader);
+        var service = new PluginVersionUpgradeExecutionService(versions, reader, new Compatibility(), new Runtime(), adapter);
+
+        var completed = await service.ExecuteAsync(operation.OperationId, "admin");
+
+        Assert.Equal(PluginVersionOperationStatus.Completed, completed.Status);
+        Assert.Equal(PluginInstallationVersionState.Previous, versions.GetVersion(source.VersionRecordId)!.State);
+        Assert.Equal(PluginInstallationVersionState.Current, versions.GetVersion(target.VersionRecordId)!.State);
+        Assert.True(adapter.RuntimeSwitched);
+        Assert.Equal(2, versions.GetCheckpoints(operation.OperationId).Count);
+    }
+
+    [Fact]
+    public async Task Upgrade_execution_requires_intervention_when_migrations_fail_after_checkpoint()
+    {
+        var versions = new VersionStore();
+        var installationId = Guid.NewGuid();
+        var now = DateTimeOffset.UtcNow;
+        var source = versions.CreateVersion(new PluginInstallationVersion(Guid.NewGuid(), installationId, "sample.plugin", "1.0.0",
+            Guid.NewGuid(), new string('a', 64), "test.runtime;test.migrations", PluginInstallationVersionState.Current, 42, now, "admin"));
+        var target = versions.CreateVersion(new PluginInstallationVersion(Guid.NewGuid(), installationId, "sample.plugin", "2.0.0",
+            Guid.NewGuid(), new string('b', 64), "test.runtime;test.migrations", PluginInstallationVersionState.Retained, 42, now, "admin"));
+        var requested = new PluginVersionOperation(Guid.NewGuid(), installationId, PluginVersionOperationKind.Upgrade,
+            PluginVersionOperationStatus.Requested, source.VersionRecordId, target.VersionRecordId, "upgrade-safe-2", 0, now, now, "admin");
+        var operation = versions.StartOperation(requested);
+        operation = versions.TransitionOperation(operation.OperationId, operation.ConcurrencyToken,
+            PluginVersionOperationStatus.PreflightPassed, "admin", "Preflight passed.");
+        var reader = new SchemaReader(new("sample.plugin", "1.0.0", 42, true, false));
+        var adapter = new ExecutionAdapter(reader, failMigrations: true);
+        var service = new PluginVersionUpgradeExecutionService(versions, reader, new Compatibility(), new Runtime(), adapter);
+
+        var error = await Assert.ThrowsAsync<PluginInstallationException>(() => service.ExecuteAsync(operation.OperationId, "admin"));
+
+        Assert.Equal("migration-failed", error.Code);
+        Assert.Equal(PluginVersionOperationStatus.NeedsIntervention, versions.GetOperation(operation.OperationId)!.Status);
+        Assert.False(adapter.RuntimeSwitched);
+        Assert.Equal(1, versions.GetCheckpoints(operation.OperationId).Count);
+    }
 
     [Fact]
     public async Task Operation_request_is_preflighted_before_any_later_state_transition()
