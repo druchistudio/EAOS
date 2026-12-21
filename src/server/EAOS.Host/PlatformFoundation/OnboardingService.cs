@@ -527,9 +527,25 @@ public sealed partial class OnboardingService : IPluginTenantSchemaStateSource
                 instanceRegistry.Register(manifest);
         }
         foreach (var binding in bindings.Values)
+        {
+            var current = _activeVersionBindings!.ResolveCurrentVersion(applicationInstanceId, binding.PluginId);
+            if (current is null
+                || current.VersionRecordId != binding.VersionRecordId
+                || current.InstallationId != binding.InstallationId
+                || !string.Equals(current.Version, binding.PluginVersion, StringComparison.Ordinal))
+                throw new OnboardingException(409, "active-version-binding-inconsistent",
+                    $"The active version binding for plugin '{binding.PluginId}' does not resolve to its Current version record.");
+
             if (!instanceRegistry.TryGet(ModuleId.Parse(binding.PluginId), ModuleVersion.Parse(binding.PluginVersion), out _))
                 throw new OnboardingException(409, "active-version-not-registered",
                     $"The active version '{binding.PluginVersion}' for plugin '{binding.PluginId}' is not registered by this Host.");
+
+            if (!PluginContributionRegistry.TryGetRuntimeSource(binding.PluginId, binding.PluginVersion, out var runtime)
+                || !PluginContributionRegistry.TryGetMigrationSource(binding.PluginId, binding.PluginVersion, out var migration)
+                || !runtime.TenantSchemaCompatibility.EqualsContract(migration.TenantSchemaCompatibility))
+                throw new OnboardingException(409, "trusted-provider-unavailable",
+                    $"The active version '{binding.PluginVersion}' for plugin '{binding.PluginId}' has no matching trusted runtime and migration providers.");
+        }
 
         var mandatory = requested.Modules.Where(item => item.Membership == ModuleMembership.MandatoryBaseline)
             .Select(item => item.Id).Distinct().ToArray();
