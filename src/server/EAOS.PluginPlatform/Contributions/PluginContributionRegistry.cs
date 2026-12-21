@@ -167,6 +167,15 @@ public static class PluginContributionRegistry
         lock (Gate) return RuntimeSources.Values.OrderBy(item => item.PluginId, StringComparer.Ordinal).ToArray();
     }
 
+    /// <summary>Returns all explicitly Host-registered exact-version runtime providers for catalogue registration.</summary>
+    public static IReadOnlyList<IVersionedPluginRuntimeContributionSource> VersionedRuntimeContributions()
+    {
+        lock (Gate) return VersionedRuntimeSources.Values
+            .OrderBy(item => item.PluginId, StringComparer.Ordinal)
+            .ThenBy(item => VersionKey(item.PluginVersion), StringComparer.Ordinal)
+            .ToArray();
+    }
+
     public static IReadOnlyList<string> RecordKindsFor(string pluginId)
     {
         lock (Gate) return CatalogueSources.TryGetValue(pluginId, out var source) ? source.Descriptor.RecordKinds.ToArray() : [];
