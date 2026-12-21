@@ -15,6 +15,7 @@ public sealed class HostPluginVersionExecutionAdapter(
     OnboardingService onboarding,
     IPluginTenantSchemaStateReader schemaReader,
     IPluginTenantSchemaCompatibilityResolver compatibility,
+    IPluginActiveSchemaWatermarkReader activeWatermarks,
     IPluginRuntimeActivationGate runtime,
     IPluginVersionManagementStore versions,
     IPluginInstallationStore installations) : IPluginVersionExecutionAdapter
@@ -45,10 +46,18 @@ public sealed class HostPluginVersionExecutionAdapter(
         ValidateOperationIdentity(operation, source, target);
         var state = await schemaReader.ReadAsync(operation.InstallationId, source.PluginId, cancellationToken)
             ?? throw new PluginInstallationException("tenant-schema-state-unavailable", "Cannot capture a checkpoint without authoritative tenant schema state.");
+        var active = activeWatermarks.Get(operation.InstallationId, source.PluginId);
+        var watermarkMatches = active is null
+            ? state.MigrationWatermark == source.MigrationWatermark
+            : active.InstallationId == operation.InstallationId
+                && string.Equals(active.PluginId, source.PluginId, StringComparison.Ordinal)
+                && active.CurrentVersionRecordId == source.VersionRecordId
+                && active.MigrationWatermark == state.MigrationWatermark
+                && string.Equals(active.SchemaVersion, state.SchemaVersion, StringComparison.Ordinal);
         if (!state.IsAuthoritative || state.HasFailedMigrations
             || !string.Equals(state.PluginId, source.PluginId, StringComparison.Ordinal)
-            || state.MigrationWatermark != source.MigrationWatermark)
-            throw new PluginInstallationException("checkpoint-source-schema-mismatch", "Tenant schema state does not match the immutable Current source version.");
+            || !watermarkMatches)
+            throw new PluginInstallationException("checkpoint-source-schema-mismatch", "Tenant schema state does not match the immutable Current source version and its promoted active watermark.");
 
         // This is a durable logical checkpoint of the authoritative schema ledger/watermark.
         // It is not a physical SQL backup and is not presented as a database restore point.
@@ -71,10 +80,13 @@ public sealed class HostPluginVersionExecutionAdapter(
         if (!PluginContributionRegistry.TryGetMigrationSource(target.PluginId, target.Version, out var migrationSource))
             throw new PluginInstallationException("target-migration-provider-unavailable", "Exact target migration provider is not registered.");
         var targetSchemaVersion = migrationSource.TenantSchemaCompatibility.SchemaVersion;
-        var atSource = before.MigrationWatermark == source.MigrationWatermark;
-        var alreadyAtTarget = before.MigrationWatermark >= source.MigrationWatermark
+        var captured = versions.GetCheckpoints(operation.OperationId)
+            .SingleOrDefault(item => item.MigrationId == SchemaCheckpointId)
+            ?? throw new PluginInstallationException("schema-checkpoint-missing", "Durable source schema checkpoint is missing from the operation journal.");
+        var atCheckpoint = before.MigrationWatermark == captured.Watermark;
+        var alreadyAtTarget = before.MigrationWatermark >= captured.Watermark
             && string.Equals(before.SchemaVersion, targetSchemaVersion, StringComparison.Ordinal);
-        if (!atSource && !alreadyAtTarget)
+        if (!atCheckpoint && !alreadyAtTarget)
             throw new PluginInstallationException("migration-source-schema-drift", "Tenant schema changed to an unexpected version after checkpoint capture.");
 
         var installation = installations.Get(operation.InstallationId)
@@ -108,7 +120,7 @@ public sealed class HostPluginVersionExecutionAdapter(
         var checkpoints = history
             .Where(item => item.PluginId == target.PluginId
                 && item.PluginVersion == target.Version
-                && item.ExecutionOrder > source.MigrationWatermark)
+                && item.ExecutionOrder > captured.Watermark)
             .Select(item => new PluginVersionMigrationCheckpoint(
                 Guid.NewGuid(), operation.OperationId, item.MigrationId, item.PluginId,
                 item.PluginVersion, item.Status, item.ExecutionOrder,
