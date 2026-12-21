@@ -486,8 +486,10 @@ public sealed partial class OnboardingService : IPluginTenantSchemaStateSource
         var grants = Grants(resolution);
         foreach (var moduleId in resolution.InstallationOrder)
         {
-            if (!_registry.TryGet(moduleId, ModuleVersion.Parse("1.0.0"), out var manifest))
-                throw new OnboardingException(500, "plugin-missing", $"Plugin '{moduleId.Value}' is not registered.");
+            var selected = resolution.Modules.SingleOrDefault(item => item.Id == moduleId && item.IsAuthorized)
+                ?? throw new OnboardingException(500, "plugin-missing", $"Plugin '{moduleId.Value}' is not present in the authorized instance composition.");
+            if (!_registry.TryGet(moduleId, selected.Version, out var manifest))
+                throw new OnboardingException(500, "plugin-missing", $"Plugin '{moduleId.Value}' version '{selected.Version}' is not registered.");
             var required = manifest.Configuration.Where(item => item.Required).Select(item => item.ConfigurationId).ToArray();
             if (required.Length > 0)
             {
@@ -502,6 +504,61 @@ public sealed partial class OnboardingService : IPluginTenantSchemaStateSource
             if (!activated.Succeeded)
                 throw new OnboardingException(409, "lifecycle", activated.Message);
         }
+    }
+
+
+    private ModuleResolutionResult BindResolutionToInstance(string applicationInstanceId, ModuleResolutionResult requested)
+    {
+        if (_activeVersionBindings is null || requested.Modules.Count == 0) return requested;
+        var bindings = _activeVersionBindings.List(applicationInstanceId).ToDictionary(item => item.PluginId, StringComparer.Ordinal);
+        if (bindings.Count == 0) return requested;
+
+        var instanceRegistry = new ModuleRegistry();
+        foreach (var manifest in _registry.Manifests)
+        {
+            if (!bindings.TryGetValue(manifest.Id.Value, out var binding)
+                || string.Equals(manifest.Version.Value, binding.PluginVersion, StringComparison.Ordinal))
+                instanceRegistry.Register(manifest);
+        }
+        foreach (var binding in bindings.Values)
+            if (!instanceRegistry.TryGet(ModuleId.Parse(binding.PluginId), ModuleVersion.Parse(binding.PluginVersion), out _))
+                throw new OnboardingException(409, "active-version-not-registered",
+                    $"The active version '{binding.PluginVersion}' for plugin '{binding.PluginId}' is not registered by this Host.");
+
+        var mandatory = requested.Modules.Where(item => item.Membership == ModuleMembership.MandatoryBaseline)
+            .Select(item => item.Id).Distinct().ToArray();
+        var selected = requested.Modules.Where(item => item.Membership == ModuleMembership.AlreadySelected)
+            .Select(item => item.Id).Distinct().ToArray();
+        var resolved = ModuleDependencyResolver.Resolve(instanceRegistry, mandatory, selected);
+        if (resolved.Status == ModuleResolutionStatus.Failed)
+        {
+            var detail = resolved.Diagnostics.Count == 0 ? "Instance-specific plugin version resolution failed." : resolved.Diagnostics[0].Message;
+            throw new OnboardingException(409, "instance-version-composition-unresolved", detail);
+        }
+        foreach (var binding in bindings.Values)
+        {
+            var selectedVersion = resolved.Modules.SingleOrDefault(item => item.Id.Value == binding.PluginId);
+            if (selectedVersion is null || !string.Equals(selectedVersion.Version.Value, binding.PluginVersion, StringComparison.Ordinal))
+                throw new OnboardingException(409, "instance-version-composition-conflict",
+                    $"Dependency resolution cannot honor active plugin version '{binding.PluginVersion}' for '{binding.PluginId}'.");
+        }
+        return resolved;
+    }
+
+    public string ResolvePluginVersionForInstance(string applicationInstanceId, string pluginId)
+    {
+        var binding = _activeVersionBindings?.Get(applicationInstanceId, pluginId);
+        if (binding is not null)
+        {
+            if (!PluginContributionRegistry.TryGetRuntimeSource(pluginId, binding.PluginVersion, out var runtime)
+                || !PluginContributionRegistry.TryGetMigrationSource(pluginId, binding.PluginVersion, out var migration)
+                || !runtime.TenantSchemaCompatibility.EqualsContract(migration.TenantSchemaCompatibility))
+                throw new OnboardingException(409, "trusted-provider-unavailable",
+                    $"No matching trusted runtime and migration providers are registered for '{pluginId}' {binding.PluginVersion}.");
+            return binding.PluginVersion;
+        }
+        return PlatformCatalogue.FindPlugin(pluginId)?.Version
+            ?? throw new OnboardingException(404, "plugin-not-found", "Plugin is not in the platform catalogue.");
     }
 
     private List<string> Grants(ModuleResolutionResult resolution)
