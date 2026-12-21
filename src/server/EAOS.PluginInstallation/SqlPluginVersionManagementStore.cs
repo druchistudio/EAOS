@@ -513,6 +513,7 @@ public interface IPluginVersionManagementStore
     IReadOnlyList<PluginInstallationVersion> ListVersions(Guid installationId);
     PluginInstallationVersion CreateVersion(PluginInstallationVersion version);
     PluginInstallationVersion TransitionVersionState(Guid versionRecordId, PluginInstallationVersionState expected, PluginInstallationVersionState next);
+    (PluginInstallationVersion Source, PluginInstallationVersion Target) PromoteCurrentVersion(Guid installationId, Guid sourceVersionRecordId, Guid targetVersionRecordId);
     PluginVersionOperation? GetOperation(Guid operationId);
     PluginVersionOperation? FindOperation(Guid installationId, string idempotencyKey);
     PluginVersionOperation StartOperation(PluginVersionOperation operation);
