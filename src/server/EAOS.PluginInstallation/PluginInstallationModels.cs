@@ -72,6 +72,7 @@ public interface IPluginApplicationCompositionReader
 public interface IPluginRuntimeActivationGate
 {
     bool CanActivate(string pluginId, string version);
+    string? GetTrustedProviderId(string pluginId, string version);
     Task ApplyTenantMigrationsAsync(string applicationInstanceId, string pluginId, string version, string actor, CancellationToken cancellationToken);
     Task ActivateAsync(string applicationInstanceId, string pluginId, string version, string actor, CancellationToken cancellationToken);
     Task DeactivateAsync(string applicationInstanceId, string pluginId, string version, string actor, CancellationToken cancellationToken);
