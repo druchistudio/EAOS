@@ -76,7 +76,7 @@ public sealed partial class OnboardingService
             if (instanceResolution.Status != ModuleResolutionStatus.Resolved
                 || composition.Pending.Contains(pluginId, StringComparer.Ordinal)
                 || selectedVersion is null
-                || !string.Equals(selectedVersion.Version.Value, runtimeVersion, StringComparison.Ordinal))
+                || !string.Equals(selectedVersion.Version.Value.ToString(), runtimeVersion, StringComparison.Ordinal))
                 throw new OnboardingException(409, "plugin-not-authorized", "The plugin is not authorized at its active application-instance version.");
             PrepareDatabase(state, instance);
             AuditManagement(state, actor!.Trim(), "plugin-migrations-ensured", instance.Id,
