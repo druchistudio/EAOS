@@ -106,6 +106,34 @@ public sealed class PluginReleaseArtifactStagingService(
         return packageArtifacts.OpenPackageAsync(artifact.PackageSha256, cancellationToken);
     }
 
+    /// <summary>Revalidates registry publication and signing-key trust at execution time.</summary>
+    public PluginReleaseArtifact RevalidateForExecution(PluginInstallationVersion version)
+    {
+        var artifact = ResolveForVersion(version);
+        var release = registry.GetRelease(artifact.RegistryReleaseId)
+            ?? throw new PluginInstallationException("target-release-not-found", "Staged target registry release no longer exists.");
+        if (release.Status != PluginReleaseStatus.Published
+            || release.PluginId != artifact.PluginId
+            || release.Version != artifact.PluginVersion
+            || !string.Equals(release.PackageSha256, artifact.PackageSha256, StringComparison.Ordinal)
+            || !string.Equals(release.ManifestSha256, artifact.ManifestSha256, StringComparison.Ordinal))
+            throw new PluginInstallationException("target-release-no-longer-authorized", "Staged target release is no longer Published or its immutable identity no longer matches.");
+        if (registry.GetPublisher(release.PublisherId) is not { Status: PublisherStatus.Active })
+            throw new PluginInstallationException("publisher-inactive", "Target release publisher is no longer active.");
+        var key = registry.GetKey(release.PublisherId, release.KeyId, release.SignatureAlgorithm);
+        var now = _clock.UtcNow;
+        if (key is not { Status: PublisherKeyStatus.Active }
+            || !key.AuthorizedPluginIds.Contains(release.PluginId)
+            || (key.NotBefore is not null && now < key.NotBefore)
+            || (key.ExpiresAt is not null && now >= key.ExpiresAt))
+            throw new PluginInstallationException("publisher-key-not-trusted", "Target release signing key is no longer trusted.");
+        var providerId = runtime.GetTrustedProviderId(version.PluginId, version.Version);
+        if (!string.Equals(providerId, artifact.TrustedProviderId, StringComparison.Ordinal)
+            || !runtime.CanActivate(version.PluginId, version.Version))
+            throw new PluginInstallationException("trusted-provider-identity-changed", "Exact trusted provider identity changed after artifact staging.");
+        return artifact;
+    }
+
     private static string Require(string value, string name, int max)
     {
         if (string.IsNullOrWhiteSpace(value) || value.Length > max)
