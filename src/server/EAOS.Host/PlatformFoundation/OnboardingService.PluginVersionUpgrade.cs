@@ -1,5 +1,6 @@
 using EAOS.Contracts.Modules;
 using EAOS.ModulePlatform.Resolution;
+using EAOS.ModulePlatform.Registration;
 using EAOS.PluginInstallation;
 using EAOS.PluginPlatform.Contributions;
 
