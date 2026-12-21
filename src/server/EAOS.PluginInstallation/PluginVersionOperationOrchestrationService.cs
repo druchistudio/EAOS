@@ -23,8 +23,9 @@ public sealed class PluginVersionOperationOrchestrationService(
         if (installation.Status is not (PluginInstallationStatus.Installed or PluginInstallationStatus.Active or PluginInstallationStatus.Deactivated))
             throw new PluginInstallationException("installation-not-ready-for-version-record", "Only an installed plugin can be recorded in the version ledger.");
 
-        if (!runtime.CanActivate(installation.PluginId, installation.PluginVersion))
-            throw new PluginInstallationException("runtime-provider-unavailable", "No explicitly registered trusted runtime provider matches this exact plugin version.");
+        var trustedProviderId = runtime.GetTrustedProviderId(installation.PluginId, installation.PluginVersion);
+        if (string.IsNullOrWhiteSpace(trustedProviderId))
+            throw new PluginInstallationException("runtime-provider-unavailable", "No explicitly registered trusted runtime and migration provider pair matches this exact plugin version.");
 
         var schema = await schemaReader.ReadAsync(installationId, installation.PluginId, cancellationToken);
         if (schema is null || !schema.IsAuthoritative)
@@ -51,7 +52,7 @@ public sealed class PluginVersionOperationOrchestrationService(
 
         var record = new PluginInstallationVersion(Guid.NewGuid(), installationId, installation.PluginId,
             installation.PluginVersion, installation.RegistryReleaseId, installation.PackageSha256,
-            "host-registered", state, schema.MigrationWatermark, DateTimeOffset.UtcNow, actor.Trim());
+            trustedProviderId, state, schema.MigrationWatermark, DateTimeOffset.UtcNow, actor.Trim());
         return versions.CreateVersion(record);
     }
 
