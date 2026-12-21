@@ -39,6 +39,8 @@ internal static class PlatformCatalogue
         {
             var exactVersions = PluginContributionRegistry.VersionedRuntimeContributions()
                 .Where(source => string.Equals(source.PluginId, plugin.Id, StringComparison.Ordinal))
+                .Where(source => PluginContributionRegistry.TryGetMigrationSource(plugin.Id, source.PluginVersion, out var migration)
+                    && source.TenantSchemaCompatibility.EqualsContract(migration.TenantSchemaCompatibility))
                 .Select(source => source.PluginVersion)
                 .Distinct(StringComparer.Ordinal)
                 .ToArray();
