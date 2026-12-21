@@ -41,8 +41,7 @@ builder.Services.AddSingleton<IPluginMetadataRepository>(metadataRepository);
 builder.Services.AddSingleton(serviceProvider => new PlatformAuthoringService(
     serviceProvider.GetRequiredService<AuthoringDraftStore>(),
     serviceProvider.GetRequiredService<PluginCatalogueStore>(),
-    metadataRepository,
-    serviceProvider.GetRequiredService<IPluginActiveVersionBindingReader>()));
+    metadataRepository));
 builder.Services.AddProblemDetails();
 builder.Services.AddSingleton<IPluginRegistryStore>(_ => new SqlPluginRegistryStore(SaaSManagementConnection.Resolve()));
 builder.Services.AddSingleton<PluginRegistryService>();
