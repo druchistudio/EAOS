@@ -57,6 +57,7 @@ if (installationDirectory.Equals(webRoot, StringComparison.OrdinalIgnoreCase)
     throw new InvalidOperationException("PlatformInstallation:PackageDirectory must be outside the web root.");
 builder.Services.AddSingleton<IPluginInstallationStore>(_ => new SqlPluginInstallationStore(SaaSManagementConnection.Resolve()));
 builder.Services.AddSingleton<IPluginVersionManagementStore>(_ => new SqlPluginVersionManagementStore(SaaSManagementConnection.Resolve()));
+builder.Services.AddSingleton<IPluginActiveSchemaWatermarkReader>(_ => new SqlPluginVersionManagementStore(SaaSManagementConnection.Resolve()));
 builder.Services.AddSingleton<IPluginActiveVersionBindingReader>(_ => new SqlPluginActiveVersionBindingStore(SaaSManagementConnection.Resolve()));
 builder.Services.AddSingleton<PluginInstanceRuntimeResolver>();
 builder.Services.AddSingleton<IPluginInstallationArtifactStore>(_ => new FilePluginInstallationArtifactStore(installationDirectory));
