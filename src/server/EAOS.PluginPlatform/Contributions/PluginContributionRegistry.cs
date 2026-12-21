@@ -32,9 +32,15 @@ public static class PluginContributionRegistry
         var id = Required(source.PluginId, "Plugin id");
         lock (Gate)
         {
-            RegisterUnique(Migrations, id, source, "tenant migration source");
             if (source is IVersionedPluginTenantMigrationSource versioned)
+            {
                 RegisterVersioned(VersionedMigrations, (id, Required(versioned.PluginVersion, "Plugin version")), versioned, "tenant migration source");
+                Migrations.TryAdd(id, source);
+            }
+            else
+            {
+                RegisterUnique(Migrations, id, source, "tenant migration source");
+            }
         }
     }
 
@@ -46,9 +52,15 @@ public static class PluginContributionRegistry
             throw new ArgumentException("Runtime contribution plugin id does not match the source.", nameof(source));
         lock (Gate)
         {
-            RegisterUnique(RuntimeSources, id, source, "runtime contribution source");
             if (source is IVersionedPluginRuntimeContributionSource versioned)
+            {
                 RegisterVersioned(VersionedRuntimeSources, (id, Required(versioned.PluginVersion, "Plugin version")), versioned, "runtime contribution source");
+                RuntimeSources.TryAdd(id, source);
+            }
+            else
+            {
+                RegisterUnique(RuntimeSources, id, source, "runtime contribution source");
+            }
         }
     }
 
