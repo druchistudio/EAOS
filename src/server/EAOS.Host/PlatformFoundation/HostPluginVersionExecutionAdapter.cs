@@ -16,7 +16,6 @@ public sealed class HostPluginVersionExecutionAdapter(
     IPluginTenantSchemaStateReader schemaReader,
     IPluginTenantSchemaCompatibilityResolver compatibility,
     IPluginRuntimeActivationGate runtime,
-    IPluginVersionManagementStore versions,
     IPluginInstallationStore installations) : IPluginVersionExecutionAdapter
 {
     private const string SchemaCheckpointId = "__eaos_schema_checkpoint__";
@@ -134,11 +133,9 @@ public sealed class HostPluginVersionExecutionAdapter(
             ?? throw new PluginInstallationException("installation-not-found", "Target plugin installation was not found.");
         onboarding.ValidatePluginVersionForUpgrade(installation.ApplicationInstanceId, target.PluginId, target.Version);
 
-        // Promotion, active binding update and active schema watermark publication share one
-        // SQL transaction. The execution state machine repeats the legacy promotion call after
-        // this method; the store's idempotent Current/Previous path safely accepts that replay.
-        versions.PromoteCurrentVersion(operation.InstallationId, source.VersionRecordId,
-            target.VersionRecordId, state.SchemaVersion, state.MigrationWatermark);
+        // This is the final pre-promotion validation. The execution state machine performs
+        // the atomic version-ledger, active-binding and active-watermark transaction only after
+        // it durably advances the operation to RuntimeSwitched. That ordering makes replay safe.
     }
 
     private void EnsureTrustedProvider(PluginInstallationVersion version)
