@@ -18,7 +18,7 @@ Added `HostPluginVersionExecutionAdapter`, registered as `IPluginVersionExecutio
 
 ### CaptureCheckpointAsync
 
-Captures the authoritative tenant schema version and migration watermark in the durable operation checkpoint journal.
+Captures the authoritative tenant schema version and migration watermark in the durable operation checkpoint journal. For later upgrades, the checkpoint uses the separately persisted active schema watermark associated with the exact Current source version, rather than incorrectly comparing against the source version record's immutable creation-time watermark. The state machine re-reads the tenant ledger and verifies that the durable checkpoint watermark still matches before advancing.
 
 **Checkpoint limitation:** this is a logical schema-ledger checkpoint, not a physical SQL Server backup or database restore point. The current Host configuration does not provide a managed tenant database backup/restore facility. The operation engine therefore never attempts automatic down-migrations or claims that this checkpoint can restore tenant data. A failure after checkpoint capture moves the operation to `NeedsIntervention`.
 
@@ -26,7 +26,7 @@ Captures the authoritative tenant schema version and migration watermark in the 
 
 - Resolves the exact `IVersionedPluginTenantMigrationSource` registered by the Host for the target version.
 - Runs only that provider's migration scripts against the selected plugin's tenant-owned schema using the existing tenant SQL migration pipeline.
-- Reuses the tenant migration history for idempotent replay.
+- Reuses the tenant migration history for idempotent replay. The durable source checkpoint watermark, not the immutable version-record watermark, is the replay baseline for subsequent upgrades.
 - Advances `platform.PluginSchemaVersion` only through the existing all-scripts-succeeded rule.
 - Re-reads and verifies the authoritative schema ledger and target runtime compatibility.
 - Persists failed target migration checkpoints when the tenant migration pipeline reports a failure.
@@ -80,6 +80,14 @@ It invokes the resumable upgrade state machine and returns the operation, journa
 - Replays are supported before and after migration completion and after atomic promotion.
 - Failures after logical checkpoint capture require operator intervention; no automatic down-migration or runtime compensation is attempted.
 
-## Validation still required
+## Validation
 
-The source changes and focused tests are committed, but GitHub Actions validation must complete before Phase 6G.8 can be marked build/test verified. In particular, validate Host and PluginInstallation projects, SQL migration deployment against a fresh and existing SaaS management database, tenant migration replay, active-binding promotion, and interruption recovery.
+GitHub Actions workflow run **50785177099** completed successfully on the implementation branch:
+- .NET restore succeeded.
+- Full `EAOS.sln` Release build succeeded.
+- Plugin Packaging, Plugin Registry and Plugin Installation test suites succeeded.
+- Host versioned-provider registry tests succeeded.
+
+The focused tests cover active schema watermark preflight, execution with a promoted active watermark, and recovery when atomic promotion commits before the Completed journal event.
+
+Still requiring environment-level validation: apply the new control-plane migration against a fresh and an existing SaaS management database, and exercise a real tenant upgrade against SQL Server with a real Host-registered target migration provider. The logical checkpoint is not a physical database backup.
