@@ -31,6 +31,8 @@
                       LogicalName="EAOS.Host.Migrations.PluginActiveVersionBinding.sql" />
     <EmbeddedResource Include="..\..\..\database\installation\PluginReleaseArtifact.sql"
                       LogicalName="EAOS.Host.Migrations.PluginReleaseArtifact.sql" />
+    <EmbeddedResource Include="..\..\..\database\installation\PluginActiveSchemaWatermark.sql"
+                      LogicalName="EAOS.Host.Migrations.PluginActiveSchemaWatermark.sql" />
   </ItemGroup>
   <ItemGroup>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
