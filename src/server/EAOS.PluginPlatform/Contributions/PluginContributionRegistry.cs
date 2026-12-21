@@ -3,16 +3,16 @@ using System.Diagnostics.CodeAnalysis;
 namespace EAOS.PluginPlatform.Contributions;
 
 /// <summary>
-/// Explicit in-memory registration of plugin contributions.
-/// Callers register sources in code. This type does not scan assemblies.
-/// Re-registering the same contribution implementation for an identity is idempotent;
-/// a different implementation attempting to claim that identity is rejected.
+/// Explicit in-memory registration of plugin contributions. No assembly scanning or package loading.
+/// Versioned runtime and migration sources are indexed by the exact (plugin id, plugin version) pair.
 /// </summary>
 public static class PluginContributionRegistry
 {
     private static readonly object Gate = new();
     private static readonly Dictionary<string, IPluginTenantMigrationSource> Migrations = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, IPluginRuntimeContributionSource> RuntimeSources = new(StringComparer.Ordinal);
+    private static readonly Dictionary<(string PluginId, string Version), IVersionedPluginTenantMigrationSource> VersionedMigrations = new();
+    private static readonly Dictionary<(string PluginId, string Version), IVersionedPluginRuntimeContributionSource> VersionedRuntimeSources = new();
     private static readonly Dictionary<string, IPluginPermissionContribution> PermissionSources = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, IPluginCatalogueContribution> CatalogueSources = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, IPluginEntityHandler> Handlers = new(StringComparer.Ordinal);
@@ -23,8 +23,7 @@ public static class PluginContributionRegistry
         var id = Required(source.Descriptor.Id, "Plugin id");
         if (string.IsNullOrWhiteSpace(source.Descriptor.MigrationId))
             throw new ArgumentException("Plugin migration id is required.", nameof(source));
-        lock (Gate)
-            RegisterUnique(CatalogueSources, id, source, "catalogue contribution");
+        lock (Gate) RegisterUnique(CatalogueSources, id, source, "catalogue contribution");
     }
 
     public static void Register(IPluginTenantMigrationSource source)
@@ -32,7 +31,11 @@ public static class PluginContributionRegistry
         ArgumentNullException.ThrowIfNull(source);
         var id = Required(source.PluginId, "Plugin id");
         lock (Gate)
+        {
             RegisterUnique(Migrations, id, source, "tenant migration source");
+            if (source is IVersionedPluginTenantMigrationSource versioned)
+                RegisterVersioned(VersionedMigrations, (id, Required(versioned.PluginVersion, "Plugin version")), versioned, "tenant migration source");
+        }
     }
 
     public static void Register(IPluginRuntimeContributionSource source)
@@ -42,7 +45,11 @@ public static class PluginContributionRegistry
         if (!string.Equals(source.PluginId, source.Contribution.PluginId, StringComparison.Ordinal))
             throw new ArgumentException("Runtime contribution plugin id does not match the source.", nameof(source));
         lock (Gate)
+        {
             RegisterUnique(RuntimeSources, id, source, "runtime contribution source");
+            if (source is IVersionedPluginRuntimeContributionSource versioned)
+                RegisterVersioned(VersionedRuntimeSources, (id, Required(versioned.PluginVersion, "Plugin version")), versioned, "runtime contribution source");
+        }
     }
 
     public static void Register(IPluginPermissionContribution source)
@@ -59,16 +66,12 @@ public static class PluginContributionRegistry
 
             var ids = new HashSet<string>(StringComparer.Ordinal);
             foreach (var other in PermissionSources.Values)
-            {
                 foreach (var permission in other.Permissions)
                     ids.Add(permission.Id);
-            }
 
             foreach (var permission in source.Permissions)
-            {
                 if (string.IsNullOrWhiteSpace(permission.Id) || !ids.Add(permission.Id))
                     throw new ArgumentException($"Permission '{permission.Id}' is already contributed.", nameof(source));
-            }
 
             PermissionSources.Add(id, source);
         }
@@ -78,8 +81,21 @@ public static class PluginContributionRegistry
     {
         ArgumentNullException.ThrowIfNull(handler);
         var id = Required(handler.EntityId, "Entity id");
+        lock (Gate) RegisterUnique(Handlers, id, handler, "entity handler");
+    }
+
+    /// <summary>Returns only migrations declared for the exact trusted plugin version.</summary>
+    public static IReadOnlyList<PluginTenantMigrationScript> MigrationsFor(string pluginId, string version)
+    {
+        var key = (Required(pluginId, "Plugin id"), Required(version, "Plugin version"));
         lock (Gate)
-            RegisterUnique(Handlers, id, handler, "entity handler");
+        {
+            if (VersionedMigrations.TryGetValue(key, out var source))
+                return source.Scripts.ToArray();
+            if (Migrations.TryGetValue(key.Item1, out var legacy))
+                return legacy.Scripts.Where(script => string.Equals(script.PluginVersion, key.Item2, StringComparison.Ordinal)).ToArray();
+            return [];
+        }
     }
 
     public static IReadOnlyList<PluginTenantMigrationScript> MigrationsFor(string pluginId)
@@ -88,50 +104,69 @@ public static class PluginContributionRegistry
             return Migrations.TryGetValue(pluginId, out var source) ? source.Scripts.ToArray() : [];
     }
 
-    public static IReadOnlyList<IPluginCatalogueContribution> CatalogueContributions()
+    /// <summary>Resolves a runtime source only when its exact version was explicitly registered by the Host.</summary>
+    public static bool TryGetRuntimeSource(string pluginId, string version,
+        [NotNullWhen(true)] out IVersionedPluginRuntimeContributionSource? source)
     {
         lock (Gate)
-            return CatalogueSources.Values.OrderBy(item => item.Descriptor.Id, StringComparer.Ordinal).ToArray();
+            return VersionedRuntimeSources.TryGetValue((pluginId, version), out source);
+    }
+
+    /// <summary>Resolves a migration source only when its exact version was explicitly registered by the Host.</summary>
+    public static bool TryGetMigrationSource(string pluginId, string version,
+        [NotNullWhen(true)] out IVersionedPluginTenantMigrationSource? source)
+    {
+        lock (Gate)
+            return VersionedMigrations.TryGetValue((pluginId, version), out source);
+    }
+
+    public static IReadOnlyList<IPluginCatalogueContribution> CatalogueContributions()
+    {
+        lock (Gate) return CatalogueSources.Values.OrderBy(item => item.Descriptor.Id, StringComparer.Ordinal).ToArray();
     }
 
     public static IReadOnlyList<IPluginRuntimeContributionSource> RuntimeContributions()
     {
-        lock (Gate)
-            return RuntimeSources.Values.OrderBy(item => item.PluginId, StringComparer.Ordinal).ToArray();
+        lock (Gate) return RuntimeSources.Values.OrderBy(item => item.PluginId, StringComparer.Ordinal).ToArray();
     }
 
     public static IReadOnlyList<string> RecordKindsFor(string pluginId)
     {
-        lock (Gate)
-            return CatalogueSources.TryGetValue(pluginId, out var source) ? source.Descriptor.RecordKinds.ToArray() : [];
+        lock (Gate) return CatalogueSources.TryGetValue(pluginId, out var source) ? source.Descriptor.RecordKinds.ToArray() : [];
     }
 
     public static IReadOnlyList<IPluginPermissionContribution> PermissionContributions()
     {
-        lock (Gate)
-            return PermissionSources.Values.OrderBy(item => item.PluginId, StringComparer.Ordinal).ToArray();
+        lock (Gate) return PermissionSources.Values.OrderBy(item => item.PluginId, StringComparer.Ordinal).ToArray();
     }
 
     public static IReadOnlyList<PluginPermissionDescriptor> PermissionsFor(string pluginId)
     {
-        lock (Gate)
-            return PermissionSources.TryGetValue(pluginId, out var source) ? source.Permissions.ToArray() : [];
+        lock (Gate) return PermissionSources.TryGetValue(pluginId, out var source) ? source.Permissions.ToArray() : [];
     }
 
     public static bool TryGetHandler(string entityId, [NotNullWhen(true)] out IPluginEntityHandler? handler)
     {
-        lock (Gate)
-            return Handlers.TryGetValue(entityId, out handler);
+        lock (Gate) return Handlers.TryGetValue(entityId, out handler);
     }
 
     private static string Required(string value, string label) =>
         string.IsNullOrWhiteSpace(value) ? throw new ArgumentException($"{label} is required.") : value.Trim();
 
+    private static void RegisterVersioned<TKey, TSource>(
+        IDictionary<TKey, TSource> registry, TKey identity, TSource source, string contributionKind)
+        where TKey : notnull where TSource : class
+    {
+        if (registry.TryGetValue(identity, out var existing))
+        {
+            EnsureSameImplementation(existing, source, identity.ToString()!, contributionKind);
+            return;
+        }
+        registry.Add(identity, source);
+    }
+
     private static void RegisterUnique<TSource>(
-        IDictionary<string, TSource> registry,
-        string identity,
-        TSource source,
-        string contributionKind)
+        IDictionary<string, TSource> registry, string identity, TSource source, string contributionKind)
         where TSource : class
     {
         if (registry.TryGetValue(identity, out var existing))
@@ -139,22 +174,15 @@ public static class PluginContributionRegistry
             EnsureSameImplementation(existing, source, identity, contributionKind);
             return;
         }
-
         registry.Add(identity, source);
     }
 
-    private static void EnsureSameImplementation<TSource>(
-        TSource existing,
-        TSource incoming,
-        string identity,
-        string contributionKind)
+    private static void EnsureSameImplementation<TSource>(TSource existing, TSource incoming, string identity, string contributionKind)
         where TSource : class
     {
         if (existing.GetType() != incoming.GetType())
-        {
             throw new InvalidOperationException(
                 $"Plugin contribution identity '{identity}' is already registered by '{existing.GetType().FullName}'. " +
                 $"The conflicting {contributionKind} '{incoming.GetType().FullName}' cannot replace it.");
-        }
     }
 }

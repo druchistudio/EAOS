@@ -639,7 +639,10 @@ public sealed partial class OnboardingService
         foreach (var pluginId in instance.PluginIds)
         {
             var schema = TenantDatabaseNames.SchemaForPlugin(pluginId);
-            foreach (var script in PluginContributionRegistry.MigrationsFor(pluginId))
+            var plugin = PlatformCatalogue.FindPlugin(pluginId);
+            if (plugin is null)
+                continue;
+            foreach (var script in PluginContributionRegistry.MigrationsFor(pluginId, plugin.Version))
             {
                 migrations.Add(new TenantMigration(
                     script.MigrationId,

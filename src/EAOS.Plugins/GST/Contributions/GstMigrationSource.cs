@@ -2,9 +2,10 @@ using EAOS.PluginPlatform.Contributions;
 
 namespace EAOS.Plugins.GST;
 
-public sealed class GstMigrationSource : IPluginTenantMigrationSource
+public sealed class GstMigrationSource : IVersionedPluginTenantMigrationSource
 {
     public string PluginId => GstPlugin.Id;
+    public string PluginVersion => GstPlugin.Version;
 
     public IReadOnlyList<PluginTenantMigrationScript> Scripts { get; } =
     [

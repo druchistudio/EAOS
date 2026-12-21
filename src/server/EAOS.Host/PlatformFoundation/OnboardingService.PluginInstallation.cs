@@ -8,17 +8,15 @@ namespace EAOS.Host.PlatformFoundation;
 public sealed partial class OnboardingService
 {
     /// <summary>
-    /// Confirms that the installed Host has a trusted, explicitly registered implementation.
-    /// Package files are never considered runtime providers.
+    /// Confirms that the Host has explicitly registered both runtime and migration providers
+    /// for the exact requested plugin version. The package artifact is never a provider.
     /// </summary>
     public bool HasTrustedPluginRuntimeProvider(string pluginId, string version)
     {
-        var plugin = PlatformCatalogue.FindPlugin(pluginId);
-        if (plugin is null || !string.Equals(plugin.Version, version, StringComparison.Ordinal))
+        if (string.IsNullOrWhiteSpace(pluginId) || string.IsNullOrWhiteSpace(version))
             return false;
-        if (!_registry.TryGet(ModuleId.Parse(pluginId), ModuleVersion.Parse(version), out _))
-            return false;
-        return PluginContributionRegistry.RuntimeContributions().Any(x => x.PluginId == pluginId);
+        return PluginContributionRegistry.TryGetRuntimeSource(pluginId, version, out _)
+            && PluginContributionRegistry.TryGetMigrationSource(pluginId, version, out _);
     }
 
     public bool IsPluginSelectedForInstallation(string? actor, string? permission, string instanceId,
@@ -50,10 +48,6 @@ public sealed partial class OnboardingService
         });
     }
 
-    /// <summary>
-    /// Runs the existing, host-owned, idempotent tenant migration pipeline for the instance's
-    /// already-selected plugin composition. It does not execute package-supplied SQL.
-    /// </summary>
     public int ApplySelectedPluginMigrationsFromSmp(string? actor, string? permission,
         string instanceId, string applicationCode, string pluginId)
     {
@@ -69,8 +63,8 @@ public sealed partial class OnboardingService
                 throw new OnboardingException(409, "plugin-not-selected", "The plugin must already be selected in Application Plugin Setup.");
             var plugin = PlatformCatalogue.FindPlugin(pluginId)
                 ?? throw new OnboardingException(404, "plugin-not-found", "Plugin is not in the platform catalogue.");
-            if (!_registry.TryGet(ModuleId.Parse(pluginId), ModuleVersion.Parse(plugin.Version), out _))
-                throw new OnboardingException(409, "trusted-provider-unavailable", "No trusted Host module provider is registered for this plugin.");
+            if (!HasTrustedPluginRuntimeProvider(pluginId, plugin.Version))
+                throw new OnboardingException(409, "trusted-provider-unavailable", "No trusted Host migration and runtime providers are registered for the exact plugin version.");
             var plan = RequirePlan(instance.ApplicationCode, instance.PlanId, state);
             var checkout = FindCheckout(state, instance.CheckoutId);
             var composition = Resolve(plan, checkout.SelectedPluginIds, checkout.ApprovedDependencyIds);
@@ -80,13 +74,12 @@ public sealed partial class OnboardingService
                 throw new OnboardingException(409, "plugin-not-authorized", "The plugin is not authorized in the current application composition.");
             PrepareDatabase(state, instance);
             AuditManagement(state, actor!.Trim(), "plugin-migrations-ensured", instance.Id,
-                $"Trusted Host migration pipeline verified plugin '{pluginId}'.");
+                $"Trusted Host migration pipeline verified plugin '{pluginId}' version '{plugin.Version}'.");
             _store.Save(state);
             return _sql.History(DatabaseName(instance)).Count(item => item.PluginId == pluginId && item.Status == "Succeeded");
         }
     }
 
-    /// <summary>Activates the already-selected application composition through the existing ModuleLifecycle.</summary>
     public void ActivateSelectedPluginFromSmp(string? actor, string? permission,
         string instanceId, string applicationCode, string pluginId)
     {

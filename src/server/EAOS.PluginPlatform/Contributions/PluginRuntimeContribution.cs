@@ -1,14 +1,19 @@
 namespace EAOS.PluginPlatform.Contributions;
 
-/// <summary>
-/// Runtime menu and entity metadata a plugin contributes.
-/// Property names match the host runtime document so the host can map the object without a plugin-specific branch.
-/// </summary>
+/// <summary>Runtime menu and entity metadata a plugin contributes.</summary>
 public interface IPluginRuntimeContributionSource
 {
     string PluginId { get; }
-
     PluginRuntimeContribution Contribution { get; }
+}
+
+/// <summary>
+/// Host-registered runtime contribution bound to one immutable plugin version.
+/// Implementations are compiled into and registered by the trusted Host; package contents are never loaded.
+/// </summary>
+public interface IVersionedPluginRuntimeContributionSource : IPluginRuntimeContributionSource
+{
+    string PluginVersion { get; }
 }
 
 public sealed class PluginRuntimeContribution
