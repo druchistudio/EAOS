@@ -13,6 +13,7 @@ public sealed class PluginVersionOperationOrchestrationTests
     private sealed class Runtime(bool available = true) : IPluginRuntimeActivationGate
     {
         public bool CanActivate(string pluginId, string version) => available;
+        public string? GetTrustedProviderId(string pluginId, string version) => available ? "test.runtime;test.migrations" : null;
         public Task ApplyTenantMigrationsAsync(string applicationInstanceId, string pluginId, string version, string actor, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task ActivateAsync(string applicationInstanceId, string pluginId, string version, string actor, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task DeactivateAsync(string applicationInstanceId, string pluginId, string version, string actor, CancellationToken cancellationToken) => Task.CompletedTask;
@@ -58,7 +59,7 @@ public sealed class PluginVersionOperationOrchestrationTests
         var record = await service.RecordVersionAsync(id, "admin");
 
         Assert.Equal(42, record.MigrationWatermark);
-        Assert.Equal("host-registered", record.TrustedProviderId);
+        Assert.Equal("test.runtime;test.migrations", record.TrustedProviderId);
         Assert.Equal(PluginInstallationVersionState.Current, record.State);
     }
 
