@@ -49,6 +49,12 @@ public sealed class PluginVersionOperationOrchestrationTests
         public IReadOnlyList<PluginVersionMigrationCheckpoint> GetCheckpoints(Guid id) => [];
     }
 
+    private sealed class Compatibility : IPluginTenantSchemaCompatibilityResolver
+    {
+        public bool CanRunAgainstTenantSchema(string pluginId, string runtimeVersion, string schemaVersion) => true;
+        public bool CanUpgradeTenantSchema(string pluginId, string targetVersion, string currentSchemaVersion) => true;
+    }
+
     private static PluginVersionOperationOrchestrationService Create(
         InMemoryPluginInstallationStore installations, VersionStore versions,
         TenantPluginSchemaState? state, bool runtimeAvailable = true)
