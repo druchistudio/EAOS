@@ -15,6 +15,22 @@ public static class PluginInstallationEndpoints
         group.MapGet("/records", (HttpContext http, string? instanceId, IPluginInstallationStore store) =>
             Execute(http, () => Results.Ok(new { items = store.List(instanceId).Select(Summary) })));
 
+        // Release artifacts are global immutable package records, not tenant installations.
+        group.MapGet("/release-artifacts", (HttpContext http, string? pluginId, IPluginReleaseArtifactStore store) =>
+            Execute(http, () => Results.Ok(new { items = store.List(pluginId) })));
+
+        group.MapGet("/release-artifacts/{artifactId:guid}", (HttpContext http, Guid artifactId,
+            PluginReleaseArtifactStagingService service) =>
+            Execute(http, () => Results.Ok(service.GetRequired(artifactId))));
+
+        group.MapPost("/release-artifacts/{releaseId:guid}/stage", async (HttpContext http, Guid releaseId,
+            PluginReleaseArtifactStagingService service) =>
+            await ExecuteAsync(http, async () =>
+            {
+                var artifact = await service.StageAsync(releaseId, Actor(http), http.RequestAborted);
+                return Results.Created($"/api/v1/platform/installation/release-artifacts/{artifact.ArtifactId:D}", artifact);
+            }));
+
         group.MapGet("/records/{installationId:guid}", (HttpContext http, Guid installationId, PluginInstallationService service) =>
             Execute(http, () => Results.Ok(Summary(service.GetRequired(installationId)))));
 
