@@ -9,19 +9,22 @@ public sealed class PluginVersionOperationOrchestrationService(
     IPluginInstallationStore installations,
     IPluginVersionManagementStore versions,
     IPluginTenantSchemaStateReader schemaReader,
+    IPluginRuntimeActivationGate runtime,
     PluginVersionOperationPreflightService preflight)
 {
     public async Task<PluginInstallationVersion> RecordVersionAsync(
-        Guid installationId, string trustedProviderId, string actor,
+        Guid installationId, string actor,
         PluginInstallationVersionState state = PluginInstallationVersionState.Current,
         CancellationToken cancellationToken = default)
     {
-        Require(trustedProviderId, nameof(trustedProviderId), 128);
         Require(actor, nameof(actor), 128);
         var installation = installations.Get(installationId)
             ?? throw new PluginInstallationException("installation-not-found", "Plugin installation was not found.");
         if (installation.Status is not (PluginInstallationStatus.Installed or PluginInstallationStatus.Active or PluginInstallationStatus.Deactivated))
             throw new PluginInstallationException("installation-not-ready-for-version-record", "Only an installed plugin can be recorded in the version ledger.");
+
+        if (!runtime.CanActivate(installation.PluginId, installation.PluginVersion))
+            throw new PluginInstallationException("runtime-provider-unavailable", "No explicitly registered trusted runtime provider matches this exact plugin version.");
 
         var schema = await schemaReader.ReadAsync(installationId, installation.PluginId, cancellationToken);
         if (schema is null || !schema.IsAuthoritative)
@@ -48,7 +51,7 @@ public sealed class PluginVersionOperationOrchestrationService(
 
         var record = new PluginInstallationVersion(Guid.NewGuid(), installationId, installation.PluginId,
             installation.PluginVersion, installation.RegistryReleaseId, installation.PackageSha256,
-            trustedProviderId.Trim(), state, schema.MigrationWatermark, DateTimeOffset.UtcNow, actor.Trim());
+            "host-registered", state, schema.MigrationWatermark, DateTimeOffset.UtcNow, actor.Trim());
         return versions.CreateVersion(record);
     }
 
@@ -72,12 +75,17 @@ public sealed class PluginVersionOperationOrchestrationService(
             PluginVersionOperationStatus.Requested, sourceVersionRecordId, targetVersionRecordId,
             idempotencyKey.Trim(), 0, now, now, actor.Trim());
         var operation = versions.StartOperation(requested);
-        if (operation.Status != PluginVersionOperationStatus.Requested)
+        if (operation.Status == PluginVersionOperationStatus.PreflightPassed)
         {
-            if (operation.Status is PluginVersionOperationStatus.PreflightPassed)
-                return (operation, PluginVersionPreflightResult.Allow("", 0));
-            throw new PluginInstallationException("operation-already-advanced", "The idempotent operation already advanced beyond Requested; it will not be replayed.");
+            var current = await schemaReader.ReadAsync(installationId, source.PluginId, cancellationToken);
+            return current is { IsAuthoritative: true }
+                ? (operation, PluginVersionPreflightResult.Allow(current.SchemaVersion, current.MigrationWatermark))
+                : (operation, PluginVersionPreflightResult.Reject("tenant-schema-state-unknown", "Authoritative tenant schema state is unavailable."));
         }
+        if (operation.Status == PluginVersionOperationStatus.Failed)
+            return (operation, PluginVersionPreflightResult.Reject(operation.FailureCode ?? "preflight-failed", operation.FailureDetail ?? "The operation failed preflight."));
+        if (operation.Status != PluginVersionOperationStatus.Requested)
+            throw new PluginInstallationException("operation-already-advanced", "The idempotent operation already advanced beyond Requested; it will not be replayed.");
 
         return await preflight.RunAsync(operation.OperationId, cancellationToken);
     }
@@ -92,7 +100,6 @@ public sealed class PluginVersionOperationOrchestrationService(
 
 public sealed class PluginVersionRecordRequest
 {
-    public string? TrustedProviderId { get; set; }
     public string? State { get; set; }
 }
 
