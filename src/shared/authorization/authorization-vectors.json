@@ -2,9 +2,9 @@
   "decisions": [
     { "name": "unauthenticated", "input": { "authenticated": false }, "outcome": "Unauthenticated" },
     { "name": "plugin-inactive", "input": { "authenticated": true, "pluginRequired": true, "pluginActive": false, "permission": "product.read", "permissions": ["product.read"] }, "outcome": "PluginNotActive" },
-    { "name": "feature-disabled", "input": { "authenticated": true, "pluginRequired": true, "pluginActive": true, "featureRequired": true, "featureEnabled": false, "minimumLevel": 3, "planLevel": 1, "permission": "inventory.read", "permissions": ["inventory.read"] }, "outcome": "FeatureDisabled" },
-    { "name": "below-threshold", "input": { "authenticated": true, "pluginRequired": true, "pluginActive": true, "featureRequired": true, "featureEnabled": true, "minimumLevel": 3, "planLevel": 1, "permission": "inventory.valuation.read", "permissions": ["inventory.valuation.read"] }, "outcome": "UpgradeRequired" },
-    { "name": "no-threshold", "input": { "authenticated": true, "pluginRequired": true, "pluginActive": true, "featureRequired": true, "featureEnabled": true, "minimumLevel": null, "planLevel": 1, "permission": "sales.read", "permissions": ["sales.read"] }, "outcome": "Available" },
+    { "name": "feature-disabled", "input": { "authenticated": true, "pluginRequired": true, "pluginActive": true, "featureRequired": true, "featureEnabled": false, "minimumLevel": 3, "planLevel": 1, "permission": "sample-plugin-beta.read", "permissions": ["sample-plugin-beta.read"] }, "outcome": "FeatureDisabled" },
+    { "name": "below-threshold", "input": { "authenticated": true, "pluginRequired": true, "pluginActive": true, "featureRequired": true, "featureEnabled": true, "minimumLevel": 3, "planLevel": 1, "permission": "sample-plugin-beta.valuation.read", "permissions": ["sample-plugin-beta.valuation.read"] }, "outcome": "UpgradeRequired" },
+    { "name": "no-threshold", "input": { "authenticated": true, "pluginRequired": true, "pluginActive": true, "featureRequired": true, "featureEnabled": true, "minimumLevel": null, "planLevel": 1, "permission": "sample-plugin-delta.read", "permissions": ["sample-plugin-delta.read"] }, "outcome": "Available" },
     { "name": "permission-missing", "input": { "authenticated": true, "pluginRequired": true, "pluginActive": true, "permission": "product.read", "permissions": ["product.create"] }, "outcome": "PermissionDenied" },
     { "name": "permission-granted", "input": { "authenticated": true, "pluginRequired": true, "pluginActive": true, "permission": "product.read", "permissions": ["product.read"] }, "outcome": "Available" },
     { "name": "update-does-not-grant-archive", "input": { "authenticated": true, "permission": "product.archive", "permissions": ["product.read", "product.update"] }, "outcome": "PermissionDenied" },
@@ -42,7 +42,7 @@
     { "name": "command-other-user", "input": { "authenticated": true, "permission": "product.update", "permissions": ["product.update"], "commandOwnerMatches": false }, "outcome": "CommandOwnerMismatch" },
     { "name": "permission-revoked-after-offline", "input": { "authenticated": true, "permission": "product.update", "permissions": [] }, "outcome": "PermissionDenied" },
     { "name": "membership-revoked-after-offline", "input": { "authenticated": true, "membershipStatus": "Revoked", "permission": "product.update", "permissions": ["product.update"] }, "outcome": "MembershipRevoked" },
-    { "name": "entitlement-downgraded-after-offline", "input": { "authenticated": true, "pluginRequired": true, "pluginActive": true, "featureRequired": true, "featureEnabled": true, "minimumLevel": 3, "planLevel": 1, "permission": "inventory.valuation.read", "permissions": ["inventory.valuation.read"] }, "outcome": "UpgradeRequired" },
+    { "name": "entitlement-downgraded-after-offline", "input": { "authenticated": true, "pluginRequired": true, "pluginActive": true, "featureRequired": true, "featureEnabled": true, "minimumLevel": 3, "planLevel": 1, "permission": "sample-plugin-beta.valuation.read", "permissions": ["sample-plugin-beta.valuation.read"] }, "outcome": "UpgradeRequired" },
     { "name": "duplicate-command-replay", "input": { "authenticated": true, "permission": "product.update", "permissions": ["product.update"], "duplicateReplay": true }, "outcome": "DuplicateCommand" },
     { "name": "rejected-command-recovery", "input": { "authenticated": true, "permission": "product.update", "permissions": ["product.update"], "commandOwnerMatches": false }, "outcome": "CommandOwnerMismatch" }
   ],
@@ -66,8 +66,8 @@
     "planId": "commerce-starter",
     "planName": "Starter",
     "numericLevel": 1,
-    "plugins": ["product-catalogue", "inventory"],
-    "features": [{ "id": "sales.item-discount", "pluginId": "sales", "enabled": true, "minimumLevel": null }],
+    "plugins": ["sample-plugin-alpha", "sample-plugin-beta"],
+    "features": [{ "id": "sample-plugin-delta.item-discount", "pluginId": "sample-plugin-delta", "enabled": true, "minimumLevel": null }],
     "revision": 3,
     "issuedAt": "2026-12-08T00:00:00Z",
     "validFrom": "2026-12-08T00:00:00Z",
@@ -76,7 +76,7 @@
     "offlineGraceHours": 24,
     "offlineAfterExpiry": "read-only",
     "keyId": "eaos-entitlement-1",
-    "payload": "{\"schemaVersion\":1,\"policyVersion\":1,\"tenantId\":\"tenant-a\",\"applicationCode\":\"commerce\",\"instanceId\":\"commerce-1\",\"subscriptionId\":\"sub-1\",\"planId\":\"commerce-starter\",\"planName\":\"Starter\",\"numericLevel\":1,\"plugins\":[\"inventory\",\"product-catalogue\"],\"features\":[{\"id\":\"sales.item-discount\",\"pluginId\":\"sales\",\"enabled\":true,\"minimumLevel\":null}],\"revision\":3,\"issuedAt\":\"2026-12-08T00:00:00Z\",\"validFrom\":\"2026-12-08T00:00:00Z\",\"expiresAt\":\"2026-12-11T00:00:00Z\",\"offlineWindowHours\":72,\"offlineGraceHours\":24,\"offlineAfterExpiry\":\"read-only\",\"keyId\":\"eaos-entitlement-1\"}"
+    "payload": "{\"schemaVersion\":1,\"policyVersion\":1,\"tenantId\":\"tenant-a\",\"applicationCode\":\"commerce\",\"instanceId\":\"commerce-1\",\"subscriptionId\":\"sub-1\",\"planId\":\"commerce-starter\",\"planName\":\"Starter\",\"numericLevel\":1,\"plugins\":[\"sample-plugin-beta\",\"sample-plugin-alpha\"],\"features\":[{\"id\":\"sample-plugin-delta.item-discount\",\"pluginId\":\"sample-plugin-delta\",\"enabled\":true,\"minimumLevel\":null}],\"revision\":3,\"issuedAt\":\"2026-12-08T00:00:00Z\",\"validFrom\":\"2026-12-08T00:00:00Z\",\"expiresAt\":\"2026-12-11T00:00:00Z\",\"offlineWindowHours\":72,\"offlineGraceHours\":24,\"offlineAfterExpiry\":\"read-only\",\"keyId\":\"eaos-entitlement-1\"}"
   },
   "canonicalUser": {
     "schemaVersion": 2,
@@ -95,8 +95,8 @@
     "planId": "commerce-starter",
     "planName": "Starter",
     "numericLevel": 1,
-    "plugins": ["product-catalogue", "inventory"],
-    "features": [{ "id": "sales.item-discount", "pluginId": "sales", "enabled": true, "minimumLevel": null }],
+    "plugins": ["sample-plugin-alpha", "sample-plugin-beta"],
+    "features": [{ "id": "sample-plugin-delta.item-discount", "pluginId": "sample-plugin-delta", "enabled": true, "minimumLevel": null }],
     "revision": 3,
     "permissionRevision": 7,
     "permissions": ["product.read"],
@@ -109,6 +109,6 @@
     "offlineGraceHours": 24,
     "offlineAfterExpiry": "read-only",
     "keyId": "eaos-entitlement-1",
-    "payload": "{\"schemaVersion\":2,\"policyVersion\":1,\"issuer\":\"https://idp.example\",\"subject\":\"subject-a\",\"eaosUserId\":\"user-a\",\"membershipId\":\"membership-a\",\"membershipRevision\":4,\"membershipStatus\":\"Active\",\"tenantId\":\"tenant-a\",\"applicationCode\":\"commerce\",\"applicationProductId\":\"commerce\",\"instanceId\":\"commerce-1\",\"subscriptionId\":\"sub-1\",\"planId\":\"commerce-starter\",\"planName\":\"Starter\",\"numericLevel\":1,\"plugins\":[\"inventory\",\"product-catalogue\"],\"features\":[{\"id\":\"sales.item-discount\",\"pluginId\":\"sales\",\"enabled\":true,\"minimumLevel\":null}],\"revision\":3,\"permissionRevision\":7,\"permissions\":[\"product.read\"],\"denials\":[\"product.archive\"],\"roleIds\":[\"role-reader\"],\"issuedAt\":\"2026-12-08T00:00:00Z\",\"validFrom\":\"2026-12-08T00:00:00Z\",\"expiresAt\":\"2026-12-11T00:00:00Z\",\"offlineWindowHours\":72,\"offlineGraceHours\":24,\"offlineAfterExpiry\":\"read-only\",\"keyId\":\"eaos-entitlement-1\"}"
+    "payload": "{\"schemaVersion\":2,\"policyVersion\":1,\"issuer\":\"https://idp.example\",\"subject\":\"subject-a\",\"eaosUserId\":\"user-a\",\"membershipId\":\"membership-a\",\"membershipRevision\":4,\"membershipStatus\":\"Active\",\"tenantId\":\"tenant-a\",\"applicationCode\":\"commerce\",\"applicationProductId\":\"commerce\",\"instanceId\":\"commerce-1\",\"subscriptionId\":\"sub-1\",\"planId\":\"commerce-starter\",\"planName\":\"Starter\",\"numericLevel\":1,\"plugins\":[\"sample-plugin-beta\",\"sample-plugin-alpha\"],\"features\":[{\"id\":\"sample-plugin-delta.item-discount\",\"pluginId\":\"sample-plugin-delta\",\"enabled\":true,\"minimumLevel\":null}],\"revision\":3,\"permissionRevision\":7,\"permissions\":[\"product.read\"],\"denials\":[\"product.archive\"],\"roleIds\":[\"role-reader\"],\"issuedAt\":\"2026-12-08T00:00:00Z\",\"validFrom\":\"2026-12-08T00:00:00Z\",\"expiresAt\":\"2026-12-11T00:00:00Z\",\"offlineWindowHours\":72,\"offlineGraceHours\":24,\"offlineAfterExpiry\":\"read-only\",\"keyId\":\"eaos-entitlement-1\"}"
   }
 }

@@ -64,7 +64,7 @@ public class ApplicationDefinitionTests
     public void Mandatory_and_optional_plugins_stay_distinct()
     {
         var definition = Commerce();
-        Assert.True(definition.TryGetPluginRequirement(PluginId.Parse("product-catalogue"), out var mandatory));
+        Assert.True(definition.TryGetPluginRequirement(PluginId.Parse("sample-plugin-alpha"), out var mandatory));
         Assert.Equal(PluginRequirement.Mandatory, mandatory);
         Assert.True(definition.TryGetPluginRequirement(PluginId.Parse("payments"), out var optional));
         Assert.Equal(PluginRequirement.Optional, optional);
@@ -155,7 +155,7 @@ public class ApplicationDefinitionTests
         ApplicationDefinitionVersion.Parse(version),
         ApplicationDefinitionStatus.Active,
         [
-            new PluginReference(PluginId.Parse("product-catalogue"), SemanticVersionRange.Parse("^1.0.0"))
+            new PluginReference(PluginId.Parse("sample-plugin-alpha"), SemanticVersionRange.Parse("^1.0.0"))
         ],
         [
             new PluginReference(PluginId.Parse("payments"), SemanticVersionRange.Parse(">=1.2.0 <2.0.0"))

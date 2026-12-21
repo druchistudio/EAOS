@@ -10,17 +10,17 @@ public class DependencyResolutionTests
     {
         var lowerFirst = new[]
         {
-            PluginContractSamples.Manifest("inventory", "1.0.0"),
-            PluginContractSamples.Manifest("inventory", "1.2.0")
+            PluginContractSamples.Manifest("sample-plugin-beta", "1.0.0"),
+            PluginContractSamples.Manifest("sample-plugin-beta", "1.2.0")
         };
         var higherFirst = new[]
         {
-            PluginContractSamples.Manifest("inventory", "1.2.0"),
-            PluginContractSamples.Manifest("inventory", "1.0.0")
+            PluginContractSamples.Manifest("sample-plugin-beta", "1.2.0"),
+            PluginContractSamples.Manifest("sample-plugin-beta", "1.0.0")
         };
 
-        var forward = PluginVersionSelection.Select(PluginId.Parse("inventory"), [SemanticVersionRange.Parse("^1.0.0")], lowerFirst);
-        var reverse = PluginVersionSelection.Select(PluginId.Parse("inventory"), [SemanticVersionRange.Parse("^1.0.0")], higherFirst);
+        var forward = PluginVersionSelection.Select(PluginId.Parse("sample-plugin-beta"), [SemanticVersionRange.Parse("^1.0.0")], lowerFirst);
+        var reverse = PluginVersionSelection.Select(PluginId.Parse("sample-plugin-beta"), [SemanticVersionRange.Parse("^1.0.0")], higherFirst);
 
         Assert.True(forward.IsSelected);
         Assert.Equal("1.2.0", forward.Selected!.Identity.Version.ToString());
@@ -32,10 +32,10 @@ public class DependencyResolutionTests
     {
         var manifests = new[]
         {
-            PluginContractSamples.Manifest("inventory", "2.0.0"),
-            PluginContractSamples.Manifest("inventory", "1.0.0"),
-            PluginContractSamples.Manifest("inventory", "1.4.0"),
-            PluginContractSamples.Manifest("inventory", "1.2.0")
+            PluginContractSamples.Manifest("sample-plugin-beta", "2.0.0"),
+            PluginContractSamples.Manifest("sample-plugin-beta", "1.0.0"),
+            PluginContractSamples.Manifest("sample-plugin-beta", "1.4.0"),
+            PluginContractSamples.Manifest("sample-plugin-beta", "1.2.0")
         };
         var ranges = new[]
         {
@@ -43,7 +43,7 @@ public class DependencyResolutionTests
             SemanticVersionRange.Parse(">=1.2.0 <2.0.0")
         };
 
-        var selected = PluginVersionSelection.Select(PluginId.Parse("inventory"), ranges, manifests);
+        var selected = PluginVersionSelection.Select(PluginId.Parse("sample-plugin-beta"), ranges, manifests);
 
         Assert.True(selected.IsSelected);
         Assert.Equal("1.4.0", selected.Selected!.Identity.Version.ToString());
@@ -54,18 +54,18 @@ public class DependencyResolutionTests
     public void Build_metadata_does_not_change_precedence_or_outrank_the_release()
     {
         var onlyBuild = PluginVersionSelection.Select(
-            PluginId.Parse("inventory"),
+            PluginId.Parse("sample-plugin-beta"),
             [SemanticVersionRange.Parse("^1.0.0")],
             [
-                PluginContractSamples.Manifest("inventory", "1.0.0"),
-                PluginContractSamples.Manifest("inventory", "1.2.0+build.2")
+                PluginContractSamples.Manifest("sample-plugin-beta", "1.0.0"),
+                PluginContractSamples.Manifest("sample-plugin-beta", "1.2.0+build.2")
             ]);
         var tie = PluginVersionSelection.Select(
-            PluginId.Parse("inventory"),
+            PluginId.Parse("sample-plugin-beta"),
             [SemanticVersionRange.Parse("^1.0.0")],
             [
-                PluginContractSamples.Manifest("inventory", "1.2.0+build.2"),
-                PluginContractSamples.Manifest("inventory", "1.2.0")
+                PluginContractSamples.Manifest("sample-plugin-beta", "1.2.0+build.2"),
+                PluginContractSamples.Manifest("sample-plugin-beta", "1.2.0")
             ]);
 
         Assert.Equal("1.2.0+build.2", onlyBuild.Selected!.Identity.Version.ToString());
@@ -79,14 +79,14 @@ public class DependencyResolutionTests
     {
         var present = new[]
         {
-            PluginContractSamples.Manifest("inventory", "1.0.0"),
-            PluginContractSamples.Manifest("inventory", "2.0.0")
+            PluginContractSamples.Manifest("sample-plugin-beta", "1.0.0"),
+            PluginContractSamples.Manifest("sample-plugin-beta", "2.0.0")
         };
 
-        var missing = PluginVersionSelection.Select(PluginId.Parse("purchase"), [SemanticVersionRange.Parse("^1.0.0")], present);
-        var incompatible = PluginVersionSelection.Select(PluginId.Parse("inventory"), [SemanticVersionRange.Parse("^3.0.0")], [present[0]]);
+        var missing = PluginVersionSelection.Select(PluginId.Parse("sample-plugin-gamma"), [SemanticVersionRange.Parse("^1.0.0")], present);
+        var incompatible = PluginVersionSelection.Select(PluginId.Parse("sample-plugin-beta"), [SemanticVersionRange.Parse("^3.0.0")], [present[0]]);
         var conflict = PluginVersionSelection.Select(
-            PluginId.Parse("inventory"),
+            PluginId.Parse("sample-plugin-beta"),
             [SemanticVersionRange.Parse("^1.0.0"), SemanticVersionRange.Parse("^2.0.0")],
             present);
 
@@ -101,11 +101,11 @@ public class DependencyResolutionTests
     public void Reports_unsatisfied_constraints_when_each_range_matches_a_different_version()
     {
         var selected = PluginVersionSelection.Select(
-            PluginId.Parse("inventory"),
+            PluginId.Parse("sample-plugin-beta"),
             [SemanticVersionRange.Parse(">=1.0.0 <1.5.0"), SemanticVersionRange.Parse(">=1.2.0 <2.0.0")],
             [
-                PluginContractSamples.Manifest("inventory", "1.0.0"),
-                PluginContractSamples.Manifest("inventory", "1.6.0")
+                PluginContractSamples.Manifest("sample-plugin-beta", "1.0.0"),
+                PluginContractSamples.Manifest("sample-plugin-beta", "1.6.0")
             ]);
 
         Assert.False(selected.IsSelected);
@@ -115,19 +115,19 @@ public class DependencyResolutionTests
     [Fact]
     public void Selection_does_not_change_an_existing_composition()
     {
-        var definition = PluginContractSamples.Definition([PluginContractSamples.Reference("inventory", "^1.0.0")]);
+        var definition = PluginContractSamples.Definition([PluginContractSamples.Reference("sample-plugin-beta", "^1.0.0")]);
         var composition = InstancePluginComposition.Create(
             PluginContractSamples.Instance(),
             definition,
             CompositionVersion.Parse("1.0.0"),
-            [PluginContractSamples.Member("inventory", "1.0.0", CompositionMembershipOrigin.Mandatory)]);
+            [PluginContractSamples.Member("sample-plugin-beta", "1.0.0", CompositionMembershipOrigin.Mandatory)]);
 
         var selected = PluginVersionSelection.Select(
-            PluginId.Parse("inventory"),
+            PluginId.Parse("sample-plugin-beta"),
             [SemanticVersionRange.Parse("^1.0.0")],
             [
-                PluginContractSamples.Manifest("inventory", "1.0.0"),
-                PluginContractSamples.Manifest("inventory", "1.2.0")
+                PluginContractSamples.Manifest("sample-plugin-beta", "1.0.0"),
+                PluginContractSamples.Manifest("sample-plugin-beta", "1.2.0")
             ]);
 
         Assert.Equal("1.2.0", selected.Selected!.Identity.Version.ToString());
@@ -141,13 +141,13 @@ public class DependencyResolutionTests
         var manifests = new[]
         {
             PluginContractSamples.Manifest("other-plugin", "1.0.0"),
-            PluginContractSamples.Manifest("pricing", "1.0.0", declaredCapabilities: ["pricing-read"])
+            PluginContractSamples.Manifest("sample-plugin-epsilon", "1.0.0", declaredCapabilities: ["sample-plugin-epsilon-read"])
         };
 
-        var selected = CapabilityProviderRules.Resolve(CapabilityId.Parse("pricing-read"), manifests, null);
+        var selected = CapabilityProviderRules.Resolve(CapabilityId.Parse("sample-plugin-epsilon-read"), manifests, null);
 
         Assert.True(selected.IsSelected);
-        Assert.Equal("pricing", selected.ProviderId.Value);
+        Assert.Equal("sample-plugin-epsilon", selected.ProviderId.Value);
         Assert.Equal(ProviderSelectionKind.SingleRegisteredProvider, selected.Kind);
     }
 
@@ -156,10 +156,10 @@ public class DependencyResolutionTests
     {
         var manifests = new[]
         {
-            PluginContractSamples.Manifest("z-plugin", "1.0.0", declaredCapabilities: ["pricing-read"]),
-            PluginContractSamples.Manifest("a-plugin", "9.0.0", declaredCapabilities: ["pricing-read"])
+            PluginContractSamples.Manifest("z-plugin", "1.0.0", declaredCapabilities: ["sample-plugin-epsilon-read"]),
+            PluginContractSamples.Manifest("a-plugin", "9.0.0", declaredCapabilities: ["sample-plugin-epsilon-read"])
         };
-        var capability = CapabilityId.Parse("pricing-read");
+        var capability = CapabilityId.Parse("sample-plugin-epsilon-read");
 
         var ambiguous = CapabilityProviderRules.Resolve(capability, manifests, null);
         var chosen = CapabilityProviderRules.Resolve(
@@ -189,12 +189,12 @@ public class DependencyResolutionTests
     public void Request_keeps_the_instance_and_does_not_record_lifecycle_facts()
     {
         var instance = PluginContractSamples.Instance();
-        var manifests = new List<PluginManifest> { PluginContractSamples.Manifest("inventory", "1.0.0") };
+        var manifests = new List<PluginManifest> { PluginContractSamples.Manifest("sample-plugin-beta", "1.0.0") };
         var request = DependencyResolutionRequest.Create(
             instance,
-            PluginContractSamples.Definition([PluginContractSamples.Reference("inventory", "^1.0.0")]),
-            [PluginId.Parse("inventory")],
-            [new PluginDependencyDeclaration(PluginId.Parse("inventory"), SemanticVersionRange.Parse("^1.0.0"))],
+            PluginContractSamples.Definition([PluginContractSamples.Reference("sample-plugin-beta", "^1.0.0")]),
+            [PluginId.Parse("sample-plugin-beta")],
+            [new PluginDependencyDeclaration(PluginId.Parse("sample-plugin-beta"), SemanticVersionRange.Parse("^1.0.0"))],
             [],
             [],
             manifests);
@@ -229,14 +229,14 @@ public class DependencyResolutionTests
             request.Instance,
             request.Application,
             request.CurrentCompositionVersion,
-            [PluginContractSamples.Member("product-catalogue", "1.0.0", CompositionMembershipOrigin.Mandatory)]);
+            [PluginContractSamples.Member("sample-plugin-alpha", "1.0.0", CompositionMembershipOrigin.Mandatory)]);
         var result = DependencyResolutionResult.Create(
             request,
             null,
             [
-                DependencyDiagnostic.Cycle(PluginId.Parse("inventory")),
-                DependencyDiagnostic.MissingPlugin(PluginId.Parse("purchase")),
-                DependencyDiagnostic.Conflict(PluginId.Parse("inventory"), [SemanticVersionRange.Parse("^1.0.0"), SemanticVersionRange.Parse("^2.0.0")])
+                DependencyDiagnostic.Cycle(PluginId.Parse("sample-plugin-beta")),
+                DependencyDiagnostic.MissingPlugin(PluginId.Parse("sample-plugin-gamma")),
+                DependencyDiagnostic.Conflict(PluginId.Parse("sample-plugin-beta"), [SemanticVersionRange.Parse("^1.0.0"), SemanticVersionRange.Parse("^2.0.0")])
             ],
             null);
 
@@ -250,7 +250,7 @@ public class DependencyResolutionTests
         Assert.Throws<ArgumentException>(() => DependencyResolutionResult.Create(
             request,
             null,
-            [DependencyDiagnostic.Cycle(PluginId.Parse("inventory"))],
+            [DependencyDiagnostic.Cycle(PluginId.Parse("sample-plugin-beta"))],
             CompositionProposal.Create(
                 composition,
                 InstancePluginComposition.Create(
@@ -258,7 +258,7 @@ public class DependencyResolutionTests
                     request.Application,
                     CompositionVersion.Parse("1.1.0"),
                     composition.Memberships),
-                [PluginContractSamples.Manifest("product-catalogue", "1.0.0")],
+                [PluginContractSamples.Manifest("sample-plugin-alpha", "1.0.0")],
                 [])));
     }
 }

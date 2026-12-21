@@ -13,7 +13,7 @@ public class ModuleManifestTests
     {
         var dependencies = new List<ModuleDependencyDeclaration>
         {
-            new(ModuleId.Parse("inventory"), SemanticVersionRange.Parse("~0.0.3"))
+            new(ModuleId.Parse("sample-plugin-beta"), SemanticVersionRange.Parse("~0.0.3"))
         };
         var migrations = new List<DatabaseMigrationVersion> { Migration() };
         var apis = new List<PublicApiDeclaration> { new("catalogue-products", "1.2.0") };
@@ -33,11 +33,11 @@ public class ModuleManifestTests
         };
         var configuration = new List<ConfigurationDeclaration> { new("catalogue-options", true) };
         var ui = new List<UiDeclaration> { new("catalogue-workspace") };
-        var database = DatabaseOwnershipDeclaration.Create("product-catalogue-data", migrations);
+        var database = DatabaseOwnershipDeclaration.Create("sample-plugin-alpha-data", migrations);
 
         var manifest = ModuleManifest.Create(
-            ModuleId.Parse("product-catalogue"),
-            "Product Catalogue",
+            ModuleId.Parse("sample-plugin-alpha"),
+            "Sample Plugin Alpha",
             ModuleVersion.Parse("1.3.0"),
             FirstParty(),
             ModuleCategory.Foundational,
@@ -65,11 +65,11 @@ public class ModuleManifestTests
 
         Assert.Equal("EAOS-COM-002", ModuleManifest.SpecificationId);
         Assert.Equal("0.1", ModuleManifest.SpecificationVersion);
-        Assert.Equal("product-catalogue", manifest.Id.Value);
+        Assert.Equal("sample-plugin-alpha", manifest.Id.Value);
         Assert.IsType<ModuleVersion>(manifest.Version);
         Assert.NotEqual(typeof(PluginVersion), manifest.Version.GetType());
         Assert.NotEqual(typeof(DatabaseMigrationVersion), manifest.Version.GetType());
-        Assert.Equal("Product Catalogue", manifest.Name);
+        Assert.Equal("Sample Plugin Alpha", manifest.Name);
         Assert.Equal("Owns catalogue products.", manifest.Description);
         Assert.Equal(ModuleCategory.Foundational, manifest.Category);
         Assert.Equal("druchi", manifest.Publisher.Publisher.Value);
@@ -77,10 +77,10 @@ public class ModuleManifestTests
         Assert.Null(manifest.Publisher.SignatureReference);
         Assert.Equal("commerce", manifest.Compatibility.Applications[0].ApplicationId.Value);
         Assert.Single(manifest.Dependencies);
-        Assert.Equal("inventory", manifest.Dependencies[0].ModuleId.Value);
+        Assert.Equal("sample-plugin-beta", manifest.Dependencies[0].ModuleId.Value);
         Assert.True(manifest.Dependencies[0].VersionRange.IsSatisfiedBy(SemanticVersion.Parse("0.0.9")));
         Assert.False(manifest.Dependencies[0].VersionRange.IsSatisfiedBy(SemanticVersion.Parse("0.1.0")));
-        Assert.Equal("product-catalogue-data", manifest.Database.SchemaBoundaryId);
+        Assert.Equal("sample-plugin-alpha-data", manifest.Database.SchemaBoundaryId);
         Assert.Equal("20261206120000_ProductCatalogueOwnership", manifest.Database.Migrations[0].Value);
         Assert.Equal("catalogue-products", manifest.PublicApis[0].ApiId);
         Assert.Equal(SemanticVersion.Parse("1.2.0"), manifest.PublicApis[0].Version);
@@ -158,7 +158,7 @@ public class ModuleManifestTests
     {
         Assert.Throws<ArgumentException>(() => ModuleManifest.Create(
             default,
-            "Product Catalogue",
+            "Sample Plugin Alpha",
             ModuleVersion.Parse("1.0.0"),
             FirstParty(),
             ModuleCategory.Foundational,
@@ -175,7 +175,7 @@ public class ModuleManifestTests
             Offline(),
             Included()));
         Assert.Throws<ArgumentException>(() => ModuleManifest.Create(
-            ModuleId.Parse("product-catalogue"),
+            ModuleId.Parse("sample-plugin-alpha"),
             null,
             ModuleVersion.Parse("1.0.0"),
             FirstParty(),
@@ -193,8 +193,8 @@ public class ModuleManifestTests
             Offline(),
             Included()));
         Assert.Throws<ArgumentException>(() => ModuleManifest.Create(
-            ModuleId.Parse("product-catalogue"),
-            "Product Catalogue",
+            ModuleId.Parse("sample-plugin-alpha"),
+            "Sample Plugin Alpha",
             default,
             FirstParty(),
             ModuleCategory.Foundational,
@@ -211,8 +211,8 @@ public class ModuleManifestTests
             Offline(),
             Included()));
         Assert.Throws<ArgumentException>(() => ModuleManifest.Create(
-            ModuleId.Parse("product-catalogue"),
-            "Product Catalogue",
+            ModuleId.Parse("sample-plugin-alpha"),
+            "Sample Plugin Alpha",
             ModuleVersion.Parse("1.0.0"),
             default,
             ModuleCategory.Foundational,
@@ -229,8 +229,8 @@ public class ModuleManifestTests
             Offline(),
             Included()));
         Assert.Throws<ArgumentException>(() => ModuleManifest.Create(
-            ModuleId.Parse("product-catalogue"),
-            "Product Catalogue",
+            ModuleId.Parse("sample-plugin-alpha"),
+            "Sample Plugin Alpha",
             ModuleVersion.Parse("1.0.0"),
             FirstParty(),
             default,
@@ -247,8 +247,8 @@ public class ModuleManifestTests
             Offline(),
             Included()));
         Assert.Throws<ArgumentNullException>(() => ModuleManifest.Create(
-            ModuleId.Parse("product-catalogue"),
-            "Product Catalogue",
+            ModuleId.Parse("sample-plugin-alpha"),
+            "Sample Plugin Alpha",
             ModuleVersion.Parse("1.0.0"),
             FirstParty(),
             ModuleCategory.Foundational,
@@ -265,8 +265,8 @@ public class ModuleManifestTests
             Offline(),
             Included()));
         Assert.Throws<ArgumentNullException>(() => ModuleManifest.Create(
-            ModuleId.Parse("product-catalogue"),
-            "Product Catalogue",
+            ModuleId.Parse("sample-plugin-alpha"),
+            "Sample Plugin Alpha",
             ModuleVersion.Parse("1.0.0"),
             FirstParty(),
             ModuleCategory.Foundational,
@@ -283,8 +283,8 @@ public class ModuleManifestTests
             Offline(),
             Included()));
         Assert.Throws<ArgumentException>(() => ModuleManifest.Create(
-            ModuleId.Parse("product-catalogue"),
-            "Product Catalogue",
+            ModuleId.Parse("sample-plugin-alpha"),
+            "Sample Plugin Alpha",
             ModuleVersion.Parse("1.0.0"),
             FirstParty(),
             ModuleCategory.Foundational,
@@ -301,8 +301,8 @@ public class ModuleManifestTests
             default,
             Included()));
         Assert.Throws<ArgumentException>(() => ModuleManifest.Create(
-            ModuleId.Parse("product-catalogue"),
-            "Product Catalogue",
+            ModuleId.Parse("sample-plugin-alpha"),
+            "Sample Plugin Alpha",
             ModuleVersion.Parse("1.0.0"),
             FirstParty(),
             ModuleCategory.Foundational,
@@ -319,8 +319,8 @@ public class ModuleManifestTests
             Offline(),
             default));
         Assert.Throws<ArgumentNullException>(() => ModuleManifest.Create(
-            ModuleId.Parse("product-catalogue"),
-            "Product Catalogue",
+            ModuleId.Parse("sample-plugin-alpha"),
+            "Sample Plugin Alpha",
             ModuleVersion.Parse("1.0.0"),
             FirstParty(),
             ModuleCategory.Foundational,
@@ -336,7 +336,7 @@ public class ModuleManifestTests
             [],
             Offline(),
             Included()));
-        Assert.Throws<ArgumentNullException>(() => DatabaseOwnershipDeclaration.Create("product-catalogue-data", null));
+        Assert.Throws<ArgumentNullException>(() => DatabaseOwnershipDeclaration.Create("sample-plugin-alpha-data", null));
         Assert.Throws<ArgumentException>(() => ModuleCompatibility.Create(default, [SupportedApplication()]));
         Assert.Throws<ArgumentException>(() => ModuleCompatibility.Create(
             new EaosContractCompatibility(SemanticVersionRange.Parse("^1.0.0")),
@@ -388,25 +388,25 @@ public class ModuleManifestTests
         var otherSchema = Manifest(version: "1.3.0", schema: "other-boundary");
         Assert.Throws<ArgumentException>(() => ModuleManifestRules.EnsureDistinctDeclarations([release, otherSchema]));
 
-        var inventory = Manifest(
-            id: "inventory",
-            name: "Inventory",
-            schema: "product-catalogue-data",
-            migrations: [Migration("20261206120100_InventoryOwnership")]);
-        Assert.Throws<ArgumentException>(() => ModuleManifestRules.EnsureDistinctDeclarations([release, inventory]));
+        var sample-plugin-beta = Manifest(
+            id: "sample-plugin-beta",
+            name: "Sample Plugin Beta",
+            schema: "sample-plugin-alpha-data",
+            migrations: [Migration("20261206120100_Sample Plugin BetaOwnership")]);
+        Assert.Throws<ArgumentException>(() => ModuleManifestRules.EnsureDistinctDeclarations([release, sample-plugin-beta]));
 
         var sharedMigration = Manifest(
-            id: "sales",
-            name: "Sales",
-            schema: "sales-data",
+            id: "sample-plugin-delta",
+            name: "Sample Plugin Delta",
+            schema: "sample-plugin-delta-data",
             migrations: [Migration()]);
         Assert.Throws<ArgumentException>(() => ModuleManifestRules.EnsureDistinctDeclarations([release, sharedMigration]));
 
         var separate = Manifest(
-            id: "purchase",
-            name: "Purchase",
-            schema: "purchase-data",
-            migrations: [Migration("20261206120200_PurchaseOwnership")],
+            id: "sample-plugin-gamma",
+            name: "Sample Plugin Gamma",
+            schema: "sample-plugin-gamma-data",
+            migrations: [Migration("20261206120200_Sample Plugin GammaOwnership")],
             dependencies: [new ModuleDependencyDeclaration(ModuleId.Parse("missing-module"), SemanticVersionRange.Parse("^1.0.0"))]);
         ModuleManifestRules.EnsureDistinctDeclarations([release, separate]);
         Assert.Throws<ArgumentNullException>(() => ModuleManifestRules.EnsureDistinctDeclarations(null));
@@ -421,18 +421,18 @@ public class ModuleManifestTests
         Assert.Throws<ArgumentException>(() => new ModuleDependencyDeclaration(default, SemanticVersionRange.Parse("^1.0.0")));
         Assert.Throws<ArgumentException>(() => Manifest(dependencies:
         [
-            new ModuleDependencyDeclaration(ModuleId.Parse("product-catalogue"), SemanticVersionRange.Parse("^1.0.0"))
+            new ModuleDependencyDeclaration(ModuleId.Parse("sample-plugin-alpha"), SemanticVersionRange.Parse("^1.0.0"))
         ]));
-        var inventory = new ModuleDependencyDeclaration(ModuleId.Parse("inventory"), SemanticVersionRange.Parse("^1.0.0"));
-        Assert.Throws<ArgumentException>(() => Manifest(dependencies: [inventory, inventory]));
+        var sample-plugin-beta = new ModuleDependencyDeclaration(ModuleId.Parse("sample-plugin-beta"), SemanticVersionRange.Parse("^1.0.0"));
+        Assert.Throws<ArgumentException>(() => Manifest(dependencies: [sample-plugin-beta, sample-plugin-beta]));
         Assert.Throws<ArgumentException>(() => Manifest(dependencies: [default]));
 
         Assert.Throws<ArgumentException>(() => DatabaseOwnershipDeclaration.Create("No", []));
         Assert.Throws<ArgumentException>(() => DatabaseOwnershipDeclaration.Create("Server=tcp", []));
         Assert.Throws<ArgumentException>(() => Migration("1.0.0"));
         var migration = Migration();
-        Assert.Throws<ArgumentException>(() => DatabaseOwnershipDeclaration.Create("product-catalogue-data", [migration, migration]));
-        Assert.Throws<ArgumentException>(() => DatabaseOwnershipDeclaration.Create("product-catalogue-data", [default]));
+        Assert.Throws<ArgumentException>(() => DatabaseOwnershipDeclaration.Create("sample-plugin-alpha-data", [migration, migration]));
+        Assert.Throws<ArgumentException>(() => DatabaseOwnershipDeclaration.Create("sample-plugin-alpha-data", [default]));
 
         Assert.Throws<ArgumentException>(() => Manifest(apis: [new PublicApiDeclaration("catalogue-products", "1.0.0"), new PublicApiDeclaration("catalogue-products", "2.0.0")]));
         Assert.Throws<ArgumentException>(() => Manifest(apis: [default]));
@@ -602,14 +602,14 @@ public class ModuleManifestTests
     }
 
     private static ModuleManifest Manifest(
-        string id = "product-catalogue",
+        string id = "sample-plugin-alpha",
         string version = "1.0.0",
-        string name = "Product Catalogue",
-        string? description = "Owns the product catalogue.",
+        string name = "Sample Plugin Alpha",
+        string? description = "Owns the sample plugin alpha.",
         ModuleCategory category = ModuleCategory.Foundational,
         ModulePublisherDeclaration? publisher = null,
         ModuleLicenseDeclaration? license = null,
-        string schema = "product-catalogue-data",
+        string schema = "sample-plugin-alpha-data",
         IReadOnlyList<DatabaseMigrationVersion>? migrations = null,
         IReadOnlyList<ModuleDependencyDeclaration>? dependencies = null,
         IReadOnlyList<PublicApiDeclaration>? apis = null,
@@ -645,7 +645,7 @@ public class ModuleManifestTests
         new(ModuleLicenseModel.Included, null, null, false);
 
     private static DatabaseOwnershipDeclaration Database() =>
-        DatabaseOwnershipDeclaration.Create("product-catalogue-data", [Migration()]);
+        DatabaseOwnershipDeclaration.Create("sample-plugin-alpha-data", [Migration()]);
 
     private static DatabaseMigrationVersion Migration(string value = "20261206120000_ProductCatalogueOwnership") =>
         DatabaseMigrationVersion.Parse(value);

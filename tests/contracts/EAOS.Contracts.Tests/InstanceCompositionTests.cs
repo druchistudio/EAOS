@@ -36,22 +36,22 @@ public class InstanceCompositionTests
     public void Keeps_mandatory_optional_and_transitive_membership_distinct()
     {
         var definition = PluginContractSamples.Definition(
-            [PluginContractSamples.Reference("product-catalogue", "^1.0.0")],
-            [PluginContractSamples.Reference("pricing", "^1.0.0")]);
+            [PluginContractSamples.Reference("sample-plugin-alpha", "^1.0.0")],
+            [PluginContractSamples.Reference("sample-plugin-epsilon", "^1.0.0")]);
         var composition = InstancePluginComposition.Create(
             PluginContractSamples.Instance(),
             definition,
             CompositionVersion.Parse("1.0.0"),
             [
-                PluginContractSamples.Member("billing", "1.0.0", CompositionMembershipOrigin.Transitive),
-                PluginContractSamples.Member("pricing", "1.0.0", CompositionMembershipOrigin.Optional),
-                PluginContractSamples.Member("product-catalogue", "1.0.0", CompositionMembershipOrigin.Mandatory)
+                PluginContractSamples.Member("sample-plugin-zeta", "1.0.0", CompositionMembershipOrigin.Transitive),
+                PluginContractSamples.Member("sample-plugin-epsilon", "1.0.0", CompositionMembershipOrigin.Optional),
+                PluginContractSamples.Member("sample-plugin-alpha", "1.0.0", CompositionMembershipOrigin.Mandatory)
             ]);
 
         Assert.Equal(
             [CompositionMembershipOrigin.Transitive, CompositionMembershipOrigin.Optional, CompositionMembershipOrigin.Mandatory],
             composition.Memberships.Select(membership => membership.Origin));
-        Assert.Equal(["billing", "pricing", "product-catalogue"], composition.Memberships.Select(membership => membership.PluginId.Value));
+        Assert.Equal(["sample-plugin-zeta", "sample-plugin-epsilon", "sample-plugin-alpha"], composition.Memberships.Select(membership => membership.PluginId.Value));
     }
 
     [Fact]
@@ -66,12 +66,12 @@ public class InstanceCompositionTests
         var disabledOptional = InstancePluginComposition.Create(
             PluginContractSamples.Instance(),
             PluginContractSamples.Definition(
-                [PluginContractSamples.Reference("product-catalogue", "^1.0.0")],
-                [PluginContractSamples.Reference("pricing", "^1.0.0")]),
+                [PluginContractSamples.Reference("sample-plugin-alpha", "^1.0.0")],
+                [PluginContractSamples.Reference("sample-plugin-epsilon", "^1.0.0")]),
             CompositionVersion.Parse("1.0.0"),
             [
-                PluginContractSamples.Member("product-catalogue", "1.0.0", CompositionMembershipOrigin.Mandatory),
-                PluginContractSamples.Member("pricing", "1.0.0", CompositionMembershipOrigin.Optional, PluginOperationalState.Disabled)
+                PluginContractSamples.Member("sample-plugin-alpha", "1.0.0", CompositionMembershipOrigin.Mandatory),
+                PluginContractSamples.Member("sample-plugin-epsilon", "1.0.0", CompositionMembershipOrigin.Optional, PluginOperationalState.Disabled)
             ]);
 
         Assert.Null(unrecorded.Memberships[0].OperationalState);
@@ -85,7 +85,7 @@ public class InstanceCompositionTests
             PluginContractSamples.Instance(),
             definition,
             CompositionVersion.Parse("1.0.0"),
-            [PluginContractSamples.Member("product-catalogue", "1.0.0", CompositionMembershipOrigin.Mandatory, PluginOperationalState.Disabled)]));
+            [PluginContractSamples.Member("sample-plugin-alpha", "1.0.0", CompositionMembershipOrigin.Mandatory, PluginOperationalState.Disabled)]));
         Assert.DoesNotContain(
             typeof(InstancePluginComposition).GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             method => method.Name is "Enable" or "Disable" or "Install" or "Activate" or "Load");
@@ -125,9 +125,9 @@ public class InstanceCompositionTests
         var candidate = CandidateComposition();
         var manifests = ReplacementManifests();
         var alternative = new DependencyAlternative(
-            PluginId.Parse("product-catalogue"),
-            PluginId.Parse("pricing"),
-            new PluginDependencyDeclaration(PluginId.Parse("billing"), SemanticVersionRange.Parse("^1.0.0")));
+            PluginId.Parse("sample-plugin-alpha"),
+            PluginId.Parse("sample-plugin-epsilon"),
+            new PluginDependencyDeclaration(PluginId.Parse("sample-plugin-zeta"), SemanticVersionRange.Parse("^1.0.0")));
 
         var accepted = DependencyAlternativeRules.Evaluate(candidate, manifests, [alternative]);
         var proposal = CompositionProposal.Create(current, candidate, manifests, [alternative]);
@@ -137,9 +137,9 @@ public class InstanceCompositionTests
             manifests,
             [
                 new DependencyAlternative(
-                    PluginId.Parse("product-catalogue"),
-                    PluginId.Parse("pricing"),
-                    new PluginDependencyDeclaration(PluginId.Parse("billing"), SemanticVersionRange.Parse("^2.0.0")))
+                    PluginId.Parse("sample-plugin-alpha"),
+                    PluginId.Parse("sample-plugin-epsilon"),
+                    new PluginDependencyDeclaration(PluginId.Parse("sample-plugin-zeta"), SemanticVersionRange.Parse("^2.0.0")))
             ]);
 
         Assert.Empty(accepted);
@@ -148,7 +148,7 @@ public class InstanceCompositionTests
         Assert.Equal(DependencyDiagnosticCode.InvalidReplacement, invalid[0].Code);
         Assert.Throws<ArgumentException>(() => CompositionProposal.Create(current, candidate, manifests, []));
         Assert.Equal("1.0.0", current.CompositionVersion.ToString());
-        Assert.True(current.Contains(PluginId.Parse("pricing")));
+        Assert.True(current.Contains(PluginId.Parse("sample-plugin-epsilon")));
         Assert.DoesNotContain(
             typeof(DependencyAlternativeRules).GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly),
             method => method.Name.Contains("Search", StringComparison.Ordinal) || method.Name.Contains("Discover", StringComparison.Ordinal));
@@ -161,37 +161,37 @@ public class InstanceCompositionTests
         var diagnostics = DependencyAlternativeRules.Evaluate(candidate, ReplacementManifests(), []);
 
         Assert.Equal(DependencyDiagnosticCode.MissingReplacement, diagnostics[0].Code);
-        Assert.Equal("pricing", diagnostics[0].RelatedPluginIds[0].Value);
-        Assert.Contains(candidate.Memberships, membership => membership.PluginId.Value == "billing");
+        Assert.Equal("sample-plugin-epsilon", diagnostics[0].RelatedPluginIds[0].Value);
+        Assert.Contains(candidate.Memberships, membership => membership.PluginId.Value == "sample-plugin-zeta");
     }
 
     private static ApplicationDefinition Baseline() =>
         PluginContractSamples.Definition(
         [
-            PluginContractSamples.Reference("product-catalogue", "^1.0.0"),
-            PluginContractSamples.Reference("inventory", "^1.0.0"),
-            PluginContractSamples.Reference("purchase", "^1.0.0"),
-            PluginContractSamples.Reference("sales", "^1.0.0")
+            PluginContractSamples.Reference("sample-plugin-alpha", "^1.0.0"),
+            PluginContractSamples.Reference("sample-plugin-beta", "^1.0.0"),
+            PluginContractSamples.Reference("sample-plugin-gamma", "^1.0.0"),
+            PluginContractSamples.Reference("sample-plugin-delta", "^1.0.0")
         ]);
 
     private static CompositionMembership[] BaselineMembers() =>
     [
-        PluginContractSamples.Member("product-catalogue", "1.0.0", CompositionMembershipOrigin.Mandatory),
-        PluginContractSamples.Member("inventory", "1.0.0", CompositionMembershipOrigin.Mandatory),
-        PluginContractSamples.Member("purchase", "1.0.0", CompositionMembershipOrigin.Mandatory),
-        PluginContractSamples.Member("sales", "1.0.0", CompositionMembershipOrigin.Mandatory)
+        PluginContractSamples.Member("sample-plugin-alpha", "1.0.0", CompositionMembershipOrigin.Mandatory),
+        PluginContractSamples.Member("sample-plugin-beta", "1.0.0", CompositionMembershipOrigin.Mandatory),
+        PluginContractSamples.Member("sample-plugin-gamma", "1.0.0", CompositionMembershipOrigin.Mandatory),
+        PluginContractSamples.Member("sample-plugin-delta", "1.0.0", CompositionMembershipOrigin.Mandatory)
     ];
 
     private static PluginManifest[] BaselineManifests() =>
     [
-        PluginContractSamples.Manifest("product-catalogue", "1.0.0"),
-        PluginContractSamples.Manifest("inventory", "1.0.0"),
-        PluginContractSamples.Manifest("purchase", "1.0.0"),
-        PluginContractSamples.Manifest("sales", "1.0.0")
+        PluginContractSamples.Manifest("sample-plugin-alpha", "1.0.0"),
+        PluginContractSamples.Manifest("sample-plugin-beta", "1.0.0"),
+        PluginContractSamples.Manifest("sample-plugin-gamma", "1.0.0"),
+        PluginContractSamples.Manifest("sample-plugin-delta", "1.0.0")
     ];
 
     private static ApplicationDefinition CatalogueDefinition() =>
-        PluginContractSamples.Definition([PluginContractSamples.Reference("product-catalogue", "^1.0.0")]);
+        PluginContractSamples.Definition([PluginContractSamples.Reference("sample-plugin-alpha", "^1.0.0")]);
 
     private static InstancePluginComposition CurrentComposition() =>
         InstancePluginComposition.Create(
@@ -199,8 +199,8 @@ public class InstanceCompositionTests
             CatalogueDefinition(),
             CompositionVersion.Parse("1.0.0"),
             [
-                PluginContractSamples.Member("product-catalogue", "1.0.0", CompositionMembershipOrigin.Mandatory),
-                PluginContractSamples.Member("pricing", "1.0.0", CompositionMembershipOrigin.Transitive)
+                PluginContractSamples.Member("sample-plugin-alpha", "1.0.0", CompositionMembershipOrigin.Mandatory),
+                PluginContractSamples.Member("sample-plugin-epsilon", "1.0.0", CompositionMembershipOrigin.Transitive)
             ]);
 
     private static InstancePluginComposition CandidateComposition() =>
@@ -209,14 +209,14 @@ public class InstanceCompositionTests
             CatalogueDefinition(),
             CompositionVersion.Parse("1.1.0"),
             [
-                PluginContractSamples.Member("product-catalogue", "1.0.0", CompositionMembershipOrigin.Mandatory),
-                PluginContractSamples.Member("billing", "1.0.0", CompositionMembershipOrigin.Transitive)
+                PluginContractSamples.Member("sample-plugin-alpha", "1.0.0", CompositionMembershipOrigin.Mandatory),
+                PluginContractSamples.Member("sample-plugin-zeta", "1.0.0", CompositionMembershipOrigin.Transitive)
             ]);
 
     private static PluginManifest[] ReplacementManifests() =>
     [
-        PluginContractSamples.Manifest("product-catalogue", "1.0.0", [("pricing", "^1.0.0")]),
-        PluginContractSamples.Manifest("pricing", "1.0.0"),
-        PluginContractSamples.Manifest("billing", "1.0.0")
+        PluginContractSamples.Manifest("sample-plugin-alpha", "1.0.0", [("sample-plugin-epsilon", "^1.0.0")]),
+        PluginContractSamples.Manifest("sample-plugin-epsilon", "1.0.0"),
+        PluginContractSamples.Manifest("sample-plugin-zeta", "1.0.0")
     ];
 }

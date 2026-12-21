@@ -54,15 +54,15 @@ public class MetadataIdentifierTests
     [Fact]
     public void Plugin_namespace_is_the_trusted_plugin_id()
     {
-        var catalogue = PluginId.Parse("product-catalogue");
-        var billing = PluginId.Parse("billing");
+        var catalogue = PluginId.Parse("sample-plugin-alpha");
+        var sample-plugin-zeta = PluginId.Parse("sample-plugin-zeta");
         var catalogueNamespace = PluginMetadataNamespace.Derive(catalogue);
-        var again = PluginMetadataNamespace.Derive(PluginId.Parse("product-catalogue"));
+        var again = PluginMetadataNamespace.Derive(PluginId.Parse("sample-plugin-alpha"));
 
-        Assert.Equal("product-catalogue", catalogueNamespace.Value);
-        Assert.Equal(MetadataNamespace.Parse("product-catalogue"), catalogueNamespace);
+        Assert.Equal("sample-plugin-alpha", catalogueNamespace.Value);
+        Assert.Equal(MetadataNamespace.Parse("sample-plugin-alpha"), catalogueNamespace);
         Assert.Equal(catalogueNamespace, again);
-        Assert.NotEqual(catalogueNamespace, PluginMetadataNamespace.Derive(billing));
+        Assert.NotEqual(catalogueNamespace, PluginMetadataNamespace.Derive(sample-plugin-zeta));
         Assert.Throws<ArgumentException>(() => PluginMetadataNamespace.Derive(default));
     }
 }

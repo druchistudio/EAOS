@@ -97,12 +97,6 @@ function expandableIds(items: readonly NavigationItem[]): string[] {
 
 /** Registered runtime icon names. The disclosure arrow is a separate control and is not an icon. */
 const NAVIGATION_ICON_PATHS: Record<string, string> = {
-  "product-catalogue": "M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8",
-  inventory: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
-  purchase: "M6 6h15l-1.5 9h-12L6 6zM6 6 5 3H2M9 20a1.2 1.2 0 1 0 0-2.4A1.2 1.2 0 0 0 9 20zM18 20a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4z",
-  sales: "M7 3h10v18l-2.5-1.6L12 21l-2.5-1.6L7 21V3zM9 8h6M9 12h6",
-  accounts: "M4 19V5M4 19h16M8 16v-5M12 16V8M16 16v-3",
-  "academic-structure": "M3 7l9-4 9 4-9 4-9-4zM6 10v5c0 2 2.7 3.5 6 3.5S18 17 18 15v-5",
   "warehouse-management": "M3 10 12 4l9 6v10H3V10zM9 20v-6h6v6",
   box: "M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8"
 };

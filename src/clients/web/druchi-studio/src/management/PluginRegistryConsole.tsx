@@ -154,7 +154,7 @@ export function PluginRegistryConsole() {
       <div className="registry-form-grid">
         <label>Key ID<input value={keyId} onChange={e => setKeyId(e.target.value)} placeholder="publisher-key-2026-01" /></label>
         <label>Algorithm<select value={algorithm} onChange={e => setAlgorithm(e.target.value)}><option>ECDSA-P256-SHA256</option><option>Ed25519</option><option>RSA-PSS-SHA256</option></select></label>
-        <label>Authorized plugin IDs<input value={pluginIds} onChange={e => setPluginIds(e.target.value)} placeholder="product-catalogue, route-sales" /></label>
+        <label>Authorized plugin IDs<input value={pluginIds} onChange={e => setPluginIds(e.target.value)} placeholder="plugin-id-one, plugin-id-two" /></label>
         <label>Public key PEM<textarea rows={5} value={publicKeyPem} onChange={e => setPublicKeyPem(e.target.value)} placeholder="-----BEGIN PUBLIC KEY-----" /></label>
         <button type="button" disabled={busy || !publisherId.trim() || !keyId.trim() || !publicKeyPem.trim() || !pluginIds.trim()} onClick={() => void enrollKey()}>Enroll key</button>
       </div>

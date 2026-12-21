@@ -81,7 +81,7 @@ internal static class PluginContractSamples
         IReadOnlyList<CapabilityProviderSelection>? capabilityProviders = null) =>
         DependencyResolutionRequest.Create(
             instance ?? Instance(),
-            application ?? Definition([Reference("product-catalogue", "^1.0.0")]),
+            application ?? Definition([Reference("sample-plugin-alpha", "^1.0.0")]),
             [],
             [],
             capabilityProviders ?? [],

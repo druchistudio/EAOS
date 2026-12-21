@@ -8,10 +8,10 @@ const plugin: CataloguePlugin = {
   revision: 1,
   savedAtUtc: "2026-12-03T17:15:00Z",
   status: "Active",
-  pluginId: "product-catalogue",
+  pluginId: "sample-plugin-alpha",
   pluginCode: "catalogue",
-  name: "Product Catalogue",
-  description: "Catalogue plugin",
+  name: "Sample Plugin Alpha",
+  description: "Sample plugin",
   publisherId: "druchi",
   version: "1.0.0",
   contractCompatibility: "^1.0.0",
@@ -28,8 +28,8 @@ const product: AuthoringEntity = {
   entityId: "product",
   name: "Product",
   description: "Sellable item",
-  pluginId: "product-catalogue",
-  namespace: "product-catalogue",
+  pluginId: "sample-plugin-alpha",
+  namespace: "sample-plugin-alpha",
   schemaVersion: "1.0.0",
   definitionVersion: "1.2.0",
   fields: [{
@@ -72,7 +72,7 @@ describe("entity and metadata authoring", () => {
     const definition = within(dialog).getByLabelText("Definition id") as HTMLInputElement;
     expect(code.disabled).toBe(true);
     expect(definition.disabled).toBe(true);
-    expect((within(dialog).getByLabelText("Entity namespace") as HTMLInputElement).value).toBe("product-catalogue");
+    expect((within(dialog).getByLabelText("Entity namespace") as HTMLInputElement).value).toBe("sample-plugin-alpha");
     expect((within(dialog).getByLabelText("Entity namespace") as HTMLInputElement).disabled).toBe(true);
     expect((within(dialog).getByLabelText("Definition version") as HTMLInputElement).value).toBe("1.2.0");
 
@@ -119,7 +119,7 @@ describe("entity and metadata authoring", () => {
     expect(within(entityDialog).getByRole("heading", { name: "Entity Properties" })).toBeTruthy();
     expect(within(entityDialog).getByRole("heading", { name: "Entity Metadata" })).toBeTruthy();
     expect(within(entityDialog).getByRole("heading", { name: "Advanced Metadata" })).toBeTruthy();
-    expect((within(entityDialog).getByLabelText("Entity namespace") as HTMLInputElement).value).toBe("product-catalogue");
+    expect((within(entityDialog).getByLabelText("Entity namespace") as HTMLInputElement).value).toBe("sample-plugin-alpha");
 
     await user.click(within(entityDialog).getByRole("button", { name: "Add Field" }));
     let fieldDialog = await screen.findByRole("dialog", { name: "Add Field" });

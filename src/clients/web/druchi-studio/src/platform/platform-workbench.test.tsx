@@ -42,19 +42,19 @@ describe("Platform workbench", () => {
     await user.click(screen.getByRole("button", { name: "Plugins" }));
     expect(screen.getByRole("heading", { name: "Plugins" })).toBeTruthy();
     expect(await screen.findByText("No plugin has been saved in the catalogue.")).toBeTruthy();
-    await user.type(screen.getByLabelText("Plugin id"), "product-catalogue");
+    await user.type(screen.getByLabelText("Plugin id"), "sample-plugin-alpha");
     await user.type(screen.getByLabelText("Plugin code"), "catalogue");
-    await user.type(screen.getByLabelText("Plugin name"), "Product Catalogue");
+    await user.type(screen.getByLabelText("Plugin name"), "Sample Plugin Alpha");
     await user.type(screen.getByLabelText("Supported application id"), "druchi-commerce");
     await user.click(screen.getByRole("button", { name: "Save plugin" }));
-    await screen.findByText(/Saved catalogue plugin product-catalogue/);
+    await screen.findByText(/Saved sample plugin sample-plugin-alpha/);
     expect(requests.some(item => item.method === "POST" && item.url.endsWith("/plugins"))).toBe(true);
     expect(requests.some(item => item.url.includes("/applications/") && item.url.endsWith("/plugins"))).toBe(false);
 
-    await user.click(await screen.findByRole("button", { name: "View product-catalogue" }));
+    await user.click(await screen.findByRole("button", { name: "View sample-plugin-alpha" }));
     expect(await screen.findByRole("heading", { name: "Plugin details" })).toBeTruthy();
-    expect(requests.some(item => item.method === "GET" && item.url.endsWith("/plugins/product-catalogue"))).toBe(true);
-    await user.click(screen.getByRole("button", { name: "Edit product-catalogue" }));
+    expect(requests.some(item => item.method === "GET" && item.url.endsWith("/plugins/sample-plugin-alpha"))).toBe(true);
+    await user.click(screen.getByRole("button", { name: "Edit sample-plugin-alpha" }));
     expect(screen.getByRole("heading", { name: "Edit plugin" })).toBeTruthy();
     expect((screen.getByLabelText("Plugin id") as HTMLInputElement).disabled).toBe(true);
 
@@ -67,13 +67,13 @@ describe("Platform workbench", () => {
     await user.click(screen.getByRole("button", { name: "Create Application" }));
     await screen.findByText(/Saved draft druchi-commerce/);
     expect(screen.getByRole("heading", { name: "DruChi Commerce - Plugin Composition" })).toBeTruthy();
-    await user.selectOptions(screen.getByLabelText("Catalogue plugin"), "product-catalogue");
+    await user.selectOptions(screen.getByLabelText("Sample plugin"), "sample-plugin-alpha");
     await user.click(screen.getByRole("button", { name: "Add to composition" }));
-    await screen.findByText(/Composed product-catalogue/);
+    await screen.findByText(/Composed sample-plugin-alpha/);
 
     await user.click(screen.getByRole("button", { name: "Models" }));
     expect(screen.queryByText(/Compose a plugin into this application/)).toBeNull();
-    expect(await screen.findByText("Plugin: Product Catalogue")).toBeTruthy();
+    expect(await screen.findByText("Plugin: Sample Plugin Alpha")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "New Entity" }));
     const entityDialog = await screen.findByRole("tabpanel", { name: "New Entity" });
     await user.type(within(entityDialog).getByLabelText("Entity name"), "Product");
@@ -87,7 +87,7 @@ describe("Platform workbench", () => {
     await user.click(within(fieldDialog).getByRole("button", { name: "Save Field" }));
     await user.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByText(/Saved entity product/);
-    expect(requests.some(item => item.method === "PUT" && item.url.endsWith("/plugins/product-catalogue/models"))).toBe(true);
+    expect(requests.some(item => item.method === "PUT" && item.url.endsWith("/plugins/sample-plugin-alpha/models"))).toBe(true);
 
     expect(screen.queryByRole("button", { name: "Metadata" })).toBeNull();
     window.history.pushState(null, "", "/metadata");
@@ -106,7 +106,7 @@ describe("Platform workbench", () => {
     expect(localStorage.getItem("eaos.studio.platformAuthoring.v1")).toBeNull();
   }, 120000);
 
-  it("keeps one catalogue plugin composed into two applications and blocks deletion while referenced", async () => {
+  it("keeps one sample plugin composed into two applications and blocks deletion while referenced", async () => {
     const user = userEvent.setup();
     plugins = [cataloguePlugin()];
     drafts = [savedDraft("druchi-commerce", "DruChi Commerce"), savedDraft("druchi-academy", "DruChi Academy")];
@@ -115,34 +115,34 @@ describe("Platform workbench", () => {
     await user.click(screen.getByRole("button", { name: "PLATFORM" }));
     await user.click(screen.getByRole("button", { name: "Applications" }));
     await user.click(await workbenchChoice(/DruChi Commerce/));
-    await user.selectOptions(screen.getByLabelText("Catalogue plugin"), "product-catalogue");
+    await user.selectOptions(screen.getByLabelText("Sample plugin"), "sample-plugin-alpha");
     await user.click(screen.getByRole("button", { name: "Add to composition" }));
-    await screen.findByText(/Composed product-catalogue into druchi-commerce/);
+    await screen.findByText(/Composed sample-plugin-alpha into druchi-commerce/);
     await user.click(await workbenchChoice(/DruChi Academy/));
-    await user.selectOptions(screen.getByLabelText("Catalogue plugin"), "product-catalogue");
+    await user.selectOptions(screen.getByLabelText("Sample plugin"), "sample-plugin-alpha");
     await user.click(screen.getByRole("button", { name: "Add to composition" }));
-    await screen.findByText(/Composed product-catalogue into druchi-academy/);
+    await screen.findByText(/Composed sample-plugin-alpha into druchi-academy/);
     await user.click(await workbenchChoice(/DruChi Commerce/));
     const compositionPuts = () => requests.filter(item => item.method === "PUT" && item.url.includes("/composition")).length;
     const putsBeforeRemove = compositionPuts();
-    await user.click(screen.getByRole("button", { name: "Remove product-catalogue" }));
+    await user.click(screen.getByRole("button", { name: "Remove sample-plugin-alpha" }));
     const removeDialog = await screen.findByRole("dialog", { name: "Remove Plugin" });
     expect(compositionPuts()).toBe(putsBeforeRemove);
-    await user.type(within(removeDialog).getByLabelText("Confirm plugin ID"), "product-catalogue");
+    await user.type(within(removeDialog).getByLabelText("Confirm plugin ID"), "sample-plugin-alpha");
     await user.click(within(removeDialog).getByRole("button", { name: "Remove Plugin" }));
-    await screen.findByText(/Removed product-catalogue from druchi-commerce/);
+    await screen.findByText(/Removed sample-plugin-alpha from druchi-commerce/);
     expect(screen.queryByRole("dialog", { name: "Remove Plugin" })).toBeNull();
     expect(plugins).toHaveLength(1);
     const academy = drafts.find(item => item.applicationId === "druchi-academy") as { plugins: Array<{ pluginId: string }> };
-    expect(academy.plugins.map(item => item.pluginId)).toEqual(["product-catalogue"]);
+    expect(academy.plugins.map(item => item.pluginId)).toEqual(["sample-plugin-alpha"]);
 
     blockDelete = true;
     await user.click(screen.getByRole("button", { name: "Plugins" }));
-    await user.click(await screen.findByRole("button", { name: "Delete product-catalogue" }));
+    await user.click(await screen.findByRole("button", { name: "Delete sample-plugin-alpha" }));
     await user.click(screen.getByRole("button", { name: "Confirm delete" }));
     const diagnostics = await screen.findByRole("list", { name: "Authoring diagnostics" });
     expect(diagnostics.textContent).toContain("PLUGIN_IN_USE");
-    expect(screen.getByRole("button", { name: "Delete product-catalogue" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Delete sample-plugin-alpha" })).toBeTruthy();
     expect(plugins).toHaveLength(1);
   }, 45000);
 
@@ -151,7 +151,7 @@ describe("Platform workbench", () => {
     plugins = [cataloguePlugin()];
     installFetch();
     render(<PlatformWorkbench section="Models" hostUrl="http://host.test" />);
-    expect(await screen.findByText("Plugin: Product Catalogue")).toBeTruthy();
+    expect(await screen.findByText("Plugin: Sample Plugin Alpha")).toBeTruthy();
     const pluginSelect = screen.getByLabelText("Select plugin") as HTMLSelectElement;
     expect(pluginSelect.getAttribute("style")).toContain("--eaos-role-form-label-text-size");
     expect(pluginSelect.options[0]?.getAttribute("style")).toContain("--eaos-role-form-label-text-size");
@@ -211,11 +211,11 @@ describe("Platform workbench", () => {
   it("requires an entity name and edits that name without changing the code or definition", async () => {
     const user = userEvent.setup();
     plugins = [cataloguePlugin()];
-    entities.set("product-catalogue", [{
+    entities.set("sample-plugin-alpha", [{
       definitionId: "legacy-definition",
       entityId: "legacy-item",
-      pluginId: "product-catalogue",
-      namespace: "product-catalogue",
+      pluginId: "sample-plugin-alpha",
+      namespace: "sample-plugin-alpha",
       schemaVersion: "1.0.0",
       definitionVersion: "1.0.0",
       fields: [{ declarationId: "legacy-note", fieldId: "note", displayLabel: "Note", dataType: "Text", required: true, nullable: false, financial: false }]
@@ -263,15 +263,15 @@ describe("Platform workbench", () => {
     expect((within(entityDialog).getByLabelText("Entity code") as HTMLInputElement).disabled).toBe(true);
     expect((within(entityDialog).getByLabelText("Definition id") as HTMLInputElement).disabled).toBe(true);
     await user.clear(within(entityDialog).getByLabelText("Entity name"));
-    await user.type(within(entityDialog).getByLabelText("Entity name"), "Inventory Product");
+    await user.type(within(entityDialog).getByLabelText("Entity name"), "Sample Plugin Beta Product");
     await user.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByText(/Saved entity product/);
     const renamed = requests.filter(item => item.method === "PUT").at(-1)?.body as { name: string; entityId: string; definitionId: string; fields: Array<{ fieldId: string; declarationId: string }> };
-    expect(renamed.name).toBe("Inventory Product");
+    expect(renamed.name).toBe("Sample Plugin Beta Product");
     expect(renamed.entityId).toBe("product");
     expect(renamed.definitionId).toBe("product-definition");
     expect(renamed.fields.map(field => field.declarationId)).toEqual(["product-sku", "product-title"]);
-    expect(screen.getByRole("cell", { name: "Inventory Product" })).toBeTruthy();
+    expect(screen.getByRole("cell", { name: "Sample Plugin Beta Product" })).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: "Edit legacy-item" }));
     entityDialog = await screen.findByRole("tabpanel", { name: "Edit legacy-item" });
@@ -296,7 +296,7 @@ describe("Platform workbench", () => {
     entityPutOverrides = ["network", "missing", "rejected", "conflict", "server"];
     installFetch();
     render(<PlatformWorkbench section="Models" hostUrl="http://127.0.0.1:5000" />);
-    expect(await screen.findByText("Plugin: Product Catalogue")).toBeTruthy();
+    expect(await screen.findByText("Plugin: Sample Plugin Alpha")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "New Entity" }));
     const entityDialog = await screen.findByRole("tabpanel", { name: "New Entity" });
     await user.type(within(entityDialog).getByLabelText("Entity name"), "Product");
@@ -335,7 +335,7 @@ describe("Platform workbench", () => {
     expect(screen.getByRole("tabpanel", { name: "New Entity" })).toBeTruthy();
     expect(screen.queryByRole("dialog", { name: "New Entity" })).toBeNull();
     expect(screen.getAllByText("product").length).toBeGreaterThan(0);
-    const save = requests.filter(item => item.method === "PUT" && item.url === "http://127.0.0.1:5000/api/v1/platform/catalogue/plugins/product-catalogue/models");
+    const save = requests.filter(item => item.method === "PUT" && item.url === "http://127.0.0.1:5000/api/v1/platform/catalogue/plugins/sample-plugin-alpha/models");
     expect(save).toHaveLength(6);
     const savedBody = save[5]?.body as { name: string; entityId: string; definitionId: string; fields: Array<{ fieldId: string }> };
     expect(savedBody.fields.map(field => field.fieldId)).toEqual(["name"]);
@@ -467,7 +467,7 @@ describe("Platform workbench", () => {
   it("edits the selected draft in place and keeps a rejected edit open", async () => {
     const user = userEvent.setup();
     drafts = [
-      savedDraft("druchi-commerce", "DruChi Commerce", [{ pluginId: "product-catalogue", requirement: "Mandatory", versionRange: "^1.0.0" }]),
+      savedDraft("druchi-commerce", "DruChi Commerce", [{ pluginId: "sample-plugin-alpha", requirement: "Mandatory", versionRange: "^1.0.0" }]),
       savedDraft("druchi-academy", "DruChi Academy")
     ];
     installFetch();
@@ -556,28 +556,28 @@ describe("Platform workbench", () => {
     const user = userEvent.setup();
     drafts = [
       savedDraft("studio-probe", "Studio Probe", [
-        { pluginId: "product-catalogue", requirement: "Optional", versionRange: "^1.0.0" },
-        { pluginId: "billing", requirement: "Mandatory", versionRange: "^1.0.0" }
+        { pluginId: "sample-plugin-alpha", requirement: "Optional", versionRange: "^1.0.0" },
+        { pluginId: "sample-plugin-zeta", requirement: "Mandatory", versionRange: "^1.0.0" }
       ]),
       savedDraft("druchi-academy", "DruChi Academy", [
-        { pluginId: "product-catalogue", requirement: "Optional", versionRange: "^1.0.0" }
+        { pluginId: "sample-plugin-alpha", requirement: "Optional", versionRange: "^1.0.0" }
       ])
     ];
     plugins = [
       cataloguePlugin(),
-      cataloguePlugin({ pluginId: "billing", pluginCode: "billing", name: "Billing", supportedApplications: [{ applicationId: "studio-probe", versionRange: "^1.0.0" }] })
+      cataloguePlugin({ pluginId: "sample-plugin-zeta", pluginCode: "sample-plugin-zeta", name: "Sample Plugin Zeta", supportedApplications: [{ applicationId: "studio-probe", versionRange: "^1.0.0" }] })
     ];
     installFetch();
     render(<PlatformWorkbench section="Applications" hostUrl="http://host.test" />);
     await user.click(await screen.findByRole("button", { name: /Studio Probe/ }));
-    expect(screen.getByRole("button", { name: "Remove product-catalogue" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Remove billing" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove sample-plugin-alpha" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove sample-plugin-zeta" })).toBeTruthy();
 
-    await user.click(screen.getByRole("button", { name: "Remove product-catalogue" }));
+    await user.click(screen.getByRole("button", { name: "Remove sample-plugin-alpha" }));
     const dialog = await screen.findByRole("dialog", { name: "Remove Plugin" });
     expect(dialog.querySelector(".destructive-dialog-title")?.textContent).toContain("Remove Plugin");
     expect(dialog.textContent).toContain("This will remove the plugin from this application's composition.");
-    expect(dialog.textContent).toContain("product-catalogue");
+    expect(dialog.textContent).toContain("sample-plugin-alpha");
     expect(dialog.textContent).toContain("Type the plugin ID to confirm");
     expect(requests.filter(item => item.method === "PUT" && item.url.includes("/composition"))).toHaveLength(0);
 
@@ -594,34 +594,34 @@ describe("Platform workbench", () => {
     expect(screen.getByRole("dialog", { name: "Remove Plugin" })).toBeTruthy();
 
     await user.clear(input);
-    await user.type(input, "  product-catalogue  ");
+    await user.type(input, "  sample-plugin-alpha  ");
     expect((within(dialog).getByRole("button", { name: "Remove Plugin" }) as HTMLButtonElement).disabled).toBe(false);
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(requests.filter(item => item.method === "PUT" && item.url.includes("/composition"))).toHaveLength(0);
-    expect(screen.getByRole("button", { name: "Remove product-catalogue" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Remove billing" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove sample-plugin-alpha" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove sample-plugin-zeta" })).toBeTruthy();
 
-    await user.click(screen.getByRole("button", { name: "Remove product-catalogue" }));
+    await user.click(screen.getByRole("button", { name: "Remove sample-plugin-alpha" }));
     const confirmDialog = await screen.findByRole("dialog", { name: "Remove Plugin" });
-    await user.type(within(confirmDialog).getByLabelText("Confirm plugin ID"), "product-catalogue");
+    await user.type(within(confirmDialog).getByLabelText("Confirm plugin ID"), "sample-plugin-alpha");
     await user.click(within(confirmDialog).getByRole("button", { name: "Remove Plugin" }));
-    expect(await screen.findByText(/Removed product-catalogue from studio-probe/)).toBeTruthy();
+    expect(await screen.findByText(/Removed sample-plugin-alpha from studio-probe/)).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Remove product-catalogue" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Remove billing" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Remove sample-plugin-alpha" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Remove sample-plugin-zeta" })).toBeTruthy();
     const probe = drafts.find(item => item.applicationId === "studio-probe") as { plugins: Array<{ pluginId: string }> };
     const academy = drafts.find(item => item.applicationId === "druchi-academy") as { plugins: Array<{ pluginId: string }> };
-    expect(probe.plugins.map(item => item.pluginId)).toEqual(["billing"]);
-    expect(academy.plugins.map(item => item.pluginId)).toEqual(["product-catalogue"]);
-    expect(plugins.map(item => item.pluginId)).toEqual(["product-catalogue", "billing"]);
+    expect(probe.plugins.map(item => item.pluginId)).toEqual(["sample-plugin-zeta"]);
+    expect(academy.plugins.map(item => item.pluginId)).toEqual(["sample-plugin-alpha"]);
+    expect(plugins.map(item => item.pluginId)).toEqual(["sample-plugin-alpha", "sample-plugin-zeta"]);
     expect(requests.filter(item => item.method === "DELETE")).toHaveLength(0);
     expect(requests.filter(item => item.method === "PUT" && /\/plugins\/[^/]+$/.test(item.url))).toHaveLength(0);
   });
 
   it("keeps a rejected plugin removal open and leaves a mandatory membership in place", async () => {
     const user = userEvent.setup();
-    drafts = [savedDraft("studio-probe", "Studio Probe", [{ pluginId: "product-catalogue", requirement: "Mandatory", versionRange: "^1.0.0" }])];
+    drafts = [savedDraft("studio-probe", "Studio Probe", [{ pluginId: "sample-plugin-alpha", requirement: "Mandatory", versionRange: "^1.0.0" }])];
     plugins = [cataloguePlugin({ supportedApplications: [{ applicationId: "studio-probe", versionRange: "^1.0.0" }] })];
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
@@ -630,7 +630,7 @@ describe("Platform workbench", () => {
         return json({
           title: "Authoring rejected",
           detail: "The draft was not saved.",
-          errors: [{ field: "composition", code: "InvalidCombination", message: "Plugin product-catalogue does not declare support for studio-probe 1.0.0." }]
+          errors: [{ field: "composition", code: "InvalidCombination", message: "Plugin sample-plugin-alpha does not declare support for studio-probe 1.0.0." }]
         }, 400);
       if (url.endsWith("/plugins") || url.includes("/available-plugins"))
         return json({ items: plugins });
@@ -638,23 +638,23 @@ describe("Platform workbench", () => {
     }));
     render(<PlatformWorkbench section="Applications" hostUrl="http://host.test" />);
     expect(await screen.findByRole("heading", { name: "Studio Probe - Plugin Composition" })).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Remove product-catalogue" }));
+    await user.click(screen.getByRole("button", { name: "Remove sample-plugin-alpha" }));
     const dialog = await screen.findByRole("dialog", { name: "Remove Plugin" });
-    await user.type(within(dialog).getByLabelText("Confirm plugin ID"), "product-catalogue");
+    await user.type(within(dialog).getByLabelText("Confirm plugin ID"), "sample-plugin-alpha");
     await user.click(within(dialog).getByRole("button", { name: "Remove Plugin" }));
-    expect(await screen.findByText("Plugin product-catalogue does not declare support for studio-probe 1.0.0.")).toBeTruthy();
+    expect(await screen.findByText("Plugin sample-plugin-alpha does not declare support for studio-probe 1.0.0.")).toBeTruthy();
     expect(screen.getByRole("dialog", { name: "Remove Plugin" })).toBeTruthy();
-    expect((screen.getByLabelText("Confirm plugin ID") as HTMLInputElement).value).toBe("product-catalogue");
+    expect((screen.getByLabelText("Confirm plugin ID") as HTMLInputElement).value).toBe("sample-plugin-alpha");
     expect(document.querySelector(".plugin-requirement")?.textContent).toBe("Mandatory");
-    expect(screen.getByRole("button", { name: "Remove product-catalogue" })).toBeTruthy();
-    expect(screen.queryByText(/Removed product-catalogue/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Remove sample-plugin-alpha" })).toBeTruthy();
+    expect(screen.queryByText(/Removed sample-plugin-alpha/)).toBeNull();
     expect(plugins).toHaveLength(1);
   });
 
   it("submits plugin removal once while the composition request is in progress", async () => {
     let release: ((response: Response) => void) | undefined;
     let compositionPuts = 0;
-    drafts = [savedDraft("studio-probe", "Studio Probe", [{ pluginId: "product-catalogue", requirement: "Optional", versionRange: "^1.0.0" }])];
+    drafts = [savedDraft("studio-probe", "Studio Probe", [{ pluginId: "sample-plugin-alpha", requirement: "Optional", versionRange: "^1.0.0" }])];
     plugins = [cataloguePlugin({ supportedApplications: [{ applicationId: "studio-probe", versionRange: "^1.0.0" }] })];
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
@@ -671,9 +671,9 @@ describe("Platform workbench", () => {
     }));
     const user = userEvent.setup();
     render(<PlatformWorkbench section="Applications" hostUrl="http://host.test" />);
-    await user.click(await screen.findByRole("button", { name: "Remove product-catalogue" }));
+    await user.click(await screen.findByRole("button", { name: "Remove sample-plugin-alpha" }));
     const dialog = await screen.findByRole("dialog", { name: "Remove Plugin" });
-    await user.type(within(dialog).getByLabelText("Confirm plugin ID"), "product-catalogue");
+    await user.type(within(dialog).getByLabelText("Confirm plugin ID"), "sample-plugin-alpha");
     const form = dialog.querySelector("form");
     expect(form).toBeTruthy();
     form?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
@@ -684,7 +684,7 @@ describe("Platform workbench", () => {
     expect(compositionPuts).toBe(1);
     const kept = drafts[0];
     release?.(json({ ...kept, plugins: [] }));
-    expect(await screen.findByText(/Removed product-catalogue from studio-probe/)).toBeTruthy();
+    expect(await screen.findByText(/Removed sample-plugin-alpha from studio-probe/)).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
@@ -713,7 +713,7 @@ describe("Platform workbench", () => {
   });
 
   it("separates a long plugin id from its requirement and version range", async () => {
-    const pluginId = "product-catalogue-with-a-very-long-identifier-that-must-wrap";
+    const pluginId = "sample-plugin-alpha-with-a-very-long-identifier-that-must-wrap";
     drafts = [savedDraft("druchi-commerce", "DruChi Commerce", [{ pluginId, requirement: "Mandatory", versionRange: "^1.0.0" }])];
     installFetch();
     render(<PlatformWorkbench section="Applications" hostUrl="http://host.test" />);
@@ -800,7 +800,7 @@ describe("Platform workbench", () => {
   it("restores the selected application and its composition from the host after remounting", async () => {
     const user = userEvent.setup();
     drafts = [
-      savedDraft("druchi-commerce", "DruChi Commerce", [{ pluginId: "product-catalogue", requirement: "Mandatory", versionRange: "^1.0.0" }]),
+      savedDraft("druchi-commerce", "DruChi Commerce", [{ pluginId: "sample-plugin-alpha", requirement: "Mandatory", versionRange: "^1.0.0" }]),
       savedDraft("druchi-academy", "DruChi Academy")
     ];
     plugins = [cataloguePlugin()];
@@ -817,7 +817,7 @@ describe("Platform workbench", () => {
     await user.click(screen.getByRole("button", { name: "Plugins" }));
     expect(await screen.findByRole("heading", { name: "Plugin catalogue" })).toBeTruthy();
     expect(screen.queryByText(/Plugins loaded for/)).toBeNull();
-    expect(screen.queryByText(/Mandatory · product-catalogue/)).toBeNull();
+    expect(screen.queryByText(/Mandatory · sample-plugin-alpha/)).toBeNull();
     expect(sessionStorage.getItem(selectedApplicationStorageKey)).toBe("druchi-commerce");
   });
 
@@ -850,11 +850,11 @@ describe("Platform workbench", () => {
 
   it("loads the Add Plugin catalogue from the application available-plugins route", async () => {
     drafts = [savedDraft("druchi-commerce", "DruChi Commerce")];
-    plugins = [cataloguePlugin({ pluginId: "gst", pluginCode: "gst", name: "GST", supportedApplications: [{ applicationId: "commerce", versionRange: "^1.0.0" }] })];
+    plugins = [cataloguePlugin({ pluginId: "sample-plugin-iota", pluginCode: "sample-plugin-iota", name: "Sample Plugin Iota", supportedApplications: [{ applicationId: "commerce", versionRange: "^1.0.0" }] })];
     installFetch();
     render(<PlatformWorkbench section="Applications" hostUrl="http://host.test" />);
     expect(await screen.findByRole("heading", { name: "DruChi Commerce - Plugin Composition" })).toBeTruthy();
-    expect(await screen.findByRole("option", { name: "GST · gst" })).toBeTruthy();
+    expect(await screen.findByRole("option", { name: "Sample Plugin Iota · sample-plugin-iota" })).toBeTruthy();
     expect(requests.some(item => item.method === "GET" && item.url === "http://host.test/api/v1/platform/authoring/applications/druchi-commerce/available-plugins")).toBe(true);
   });
 
@@ -1002,8 +1002,8 @@ describe("Platform workbench", () => {
       if (url.endsWith("/api/v1/platform/catalogue/plugins"))
         return json({
           items: [{
-            pluginId: "product-catalogue",
-            name: "Product Catalogue",
+            pluginId: "sample-plugin-alpha",
+            name: "Sample Plugin Alpha",
             description: "Products",
             publisher: "DruChi",
             version: "1.0.0",
@@ -1011,15 +1011,15 @@ describe("Platform workbench", () => {
             ownershipNote: "Catalogue owns product records."
           }]
         });
-      if (url.endsWith("/api/v1/platform/catalogue/plugins/product-catalogue/models"))
+      if (url.endsWith("/api/v1/platform/catalogue/plugins/sample-plugin-alpha/models"))
         return json({
           items: [{
-            definitionId: "product-catalogue.product",
-            entityId: "product-catalogue.product",
+            definitionId: "sample-plugin-alpha.product",
+            entityId: "sample-plugin-alpha.product",
             name: "Catalogue product",
             description: "Persisted product",
-            pluginId: "product-catalogue",
-            namespace: "product-catalogue",
+            pluginId: "sample-plugin-alpha",
+            namespace: "sample-plugin-alpha",
             schemaVersion: "1",
             definitionVersion: "1",
             fields: [{ declarationId: "sku", fieldId: "sku", displayLabel: "SKU", dataType: "Text", required: true, nullable: false, financial: false }]
@@ -1029,10 +1029,10 @@ describe("Platform workbench", () => {
     }));
     render(<PlatformWorkbench section="Models" hostUrl="http://host.test" />);
     expect(await screen.findByText("Catalogue product")).toBeTruthy();
-    expect(screen.getAllByText("product-catalogue.product").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("sample-plugin-alpha.product").length).toBeGreaterThan(0);
     expect(screen.getByText("Applications: commerce")).toBeTruthy();
     expect(screen.getByText("Catalogue owns product records.")).toBeTruthy();
-    expect(calls.some(url => url.endsWith("/api/v1/platform/catalogue/plugins/product-catalogue/models"))).toBe(true);
+    expect(calls.some(url => url.endsWith("/api/v1/platform/catalogue/plugins/sample-plugin-alpha/models"))).toBe(true);
     expect(calls.some(url => url.includes("/authoring/plugins/") && url.includes("/entities"))).toBe(false);
   });
 
@@ -1041,7 +1041,7 @@ describe("Platform workbench", () => {
       const url = String(input);
       if (url.endsWith("/api/v1/platform/catalogue/plugins"))
         return json({
-          items: [{ pluginId: "product-catalogue", name: "Product Catalogue", description: "", publisher: "DruChi", version: "1.0.0", applications: ["commerce"] }]
+          items: [{ pluginId: "sample-plugin-alpha", name: "Sample Plugin Alpha", description: "", publisher: "DruChi", version: "1.0.0", applications: ["commerce"] }]
         });
       if (url.includes("/models"))
         return json({ title: "Catalogue models rejected", detail: "The model catalogue could not be read." }, 500);
@@ -1050,7 +1050,7 @@ describe("Platform workbench", () => {
     render(<PlatformWorkbench section="Models" hostUrl="http://host.test" />);
     expect(await screen.findByText("The entities for this plugin could not be loaded.")).toBeTruthy();
     expect(screen.queryByText("Catalogue product")).toBeNull();
-    expect(screen.queryByText("product-catalogue.product")).toBeNull();
+    expect(screen.queryByText("sample-plugin-alpha.product")).toBeNull();
     expect(screen.queryByText("This plugin does not own any entities.")).toBeNull();
   });
 });
@@ -1204,10 +1204,10 @@ function cataloguePlugin(source?: Record<string, unknown>) {
     revision: 1,
     savedAtUtc: "2026-12-03T17:15:00Z",
     status: "Active",
-    pluginId: "product-catalogue",
+    pluginId: "sample-plugin-alpha",
     pluginCode: "catalogue",
-    name: "Product Catalogue",
-    description: "Catalogue plugin",
+    name: "Sample Plugin Alpha",
+    description: "Sample plugin",
     publisherId: "druchi",
     version: "1.0.0",
     contractCompatibility: "^1.0.0",
