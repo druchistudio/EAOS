@@ -26,7 +26,7 @@ public sealed class HostPluginVersionExecutionAdapter(
         CancellationToken cancellationToken)
     {
         ValidateOperationIdentity(operation, source, target);
-        var artifact = artifacts.ResolveForVersion(target);
+        var artifact = artifacts.RevalidateForExecution(target);
         await using var package = await artifacts.OpenPackageForVersionAsync(target, cancellationToken);
         using var hash = SHA256.Create();
         var digest = Convert.ToHexString(await hash.ComputeHashAsync(package, cancellationToken)).ToLowerInvariant();
@@ -79,8 +79,24 @@ public sealed class HostPluginVersionExecutionAdapter(
 
         var installation = installations.Get(operation.InstallationId)
             ?? throw new PluginInstallationException("installation-not-found", "Target plugin installation was not found.");
-        var history = onboarding.ApplyPluginVersionMigrationsForUpgrade(
-            installation.ApplicationInstanceId, target.PluginId, target.Version, cancellationToken);
+        IReadOnlyList<TenantMigrationStatus> history;
+        try
+        {
+            history = onboarding.ApplyPluginVersionMigrationsForUpgrade(
+                installation.ApplicationInstanceId, target.PluginId, target.Version, cancellationToken);
+        }
+        catch
+        {
+            foreach (var failed in onboarding.ReadPluginMigrationHistory(installation.ApplicationInstanceId)
+                .Where(item => item.PluginId == target.PluginId && item.PluginVersion == target.Version && item.Status == "Failed"))
+            {
+                versions.AddCheckpoint(new PluginVersionMigrationCheckpoint(
+                    Guid.NewGuid(), operation.OperationId, failed.MigrationId, failed.PluginId,
+                    failed.PluginVersion, "Failed", Math.Max(0, failed.ExecutionOrder),
+                    "target-migration-failed", failed.ErrorMessage, DateTimeOffset.UtcNow));
+            }
+            throw;
+        }
         var after = await schemaReader.ReadAsync(operation.InstallationId, target.PluginId, cancellationToken)
             ?? throw new PluginInstallationException("target-schema-ledger-not-confirmed", "Tenant schema ledger is unavailable after migration.");
         if (!after.IsAuthoritative || after.HasFailedMigrations)
