@@ -120,6 +120,16 @@ public sealed class PluginVersionUpgradeExecutionService(IPluginVersionManagemen
     {
         var current = store.GetOperation(operation.OperationId);
         if (current is null || PluginVersionOperationPolicy.IsTerminal(current.Status)) return;
+        if (current.Status == PluginVersionOperationStatus.RuntimeSwitched)
+        {
+            var source = store.GetVersion(current.SourceVersionRecordId);
+            var target = store.GetVersion(current.TargetVersionRecordId);
+            // The atomic promotion may have committed before the Completed journal event.
+            // Preserve RuntimeSwitched so a retry can verify the active watermark and finish.
+            if (source?.State == PluginInstallationVersionState.Previous
+                && target?.State == PluginInstallationVersionState.Current)
+                return;
+        }
         var next = current.Status switch
         {
             PluginVersionOperationStatus.PreflightPassed or PluginVersionOperationStatus.Staged => PluginVersionOperationStatus.Failed,
