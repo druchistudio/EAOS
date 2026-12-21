@@ -18,14 +18,14 @@ public sealed class PluginReleaseArtifactPolicyTests
     }
 
     [Theory]
-    [InlineData("GST", "1.2.0", "invalid-release-artifact-digest")]
-    [InlineData("gst", "not-semver", "invalid-release-artifact-version")]
-    public void Validate_RejectsInvalidArtifactIdentity(string pluginId, string version, string expectedCode)
+    [InlineData("gst", "1.2.0", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "invalid-release-artifact-digest")]
+    [InlineData("gst", "not-semver", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "invalid-release-artifact-version")]
+    public void Validate_RejectsInvalidArtifactIdentity(string pluginId, string version, string digest, string expectedCode)
     {
         var artifact = new PluginReleaseArtifact(
             Guid.NewGuid(), Guid.NewGuid(), pluginId, version,
-            new string('A', 64), new string('b', 64),
-            "trusted-provider", "package-location", DateTimeOffset.UtcNow, "test");
+            digest, new string('b', 64), "trusted-provider", "package-location",
+            DateTimeOffset.UtcNow, "test");
 
         var error = Assert.Throws<PluginInstallationException>(() => PluginReleaseArtifactPolicy.Validate(artifact));
 
