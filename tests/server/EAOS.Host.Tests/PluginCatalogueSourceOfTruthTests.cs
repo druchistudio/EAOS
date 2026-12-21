@@ -23,32 +23,32 @@ public sealed class PluginCatalogueSourceOfTruthTests : IDisposable
     [Fact]
     public async Task Available_catalogue_contains_only_registered_plugins()
     {
-        WriteStalePlugin("product-catalogue");
+        WriteStalePlugin("unregistered-sample");
         using var factory = CreateFactory();
         using var client = factory.CreateClient();
 
         var plugins = await ReadItems(client, "/api/v1/platform/authoring/plugins");
         Assert.Equal(RegisteredPluginCatalogue.Ids().Order(StringComparer.Ordinal), plugins.Select(item => item.GetProperty("pluginId").GetString()).Order(StringComparer.Ordinal));
-        Assert.DoesNotContain(plugins, item => item.GetProperty("pluginId").GetString() == "product-catalogue");
+        Assert.DoesNotContain(plugins, item => item.GetProperty("pluginId").GetString() == "unregistered-sample");
         Assert.Contains(plugins, item => item.GetProperty("pluginId").GetString() == "gst");
     }
 
     [Fact]
     public async Task Stale_json_cannot_make_an_unregistered_plugin_available()
     {
-        WriteStalePlugin("product-catalogue");
-        WriteDraft("druchi-commerce", "commerce", "DruChi Commerce", """[{ "pluginId": "product-catalogue", "requirement": "Mandatory", "versionRange": "^1.0.0" }]""");
+        WriteStalePlugin("unregistered-sample");
+        WriteDraft("druchi-commerce", "commerce", "DruChi Commerce", """[{ "pluginId": "unregistered-sample", "requirement": "Mandatory", "versionRange": "^1.0.0" }]""");
         using var factory = CreateFactory();
         using var client = factory.CreateClient();
 
         var plugins = await ReadItems(client, "/api/v1/platform/authoring/plugins");
-        Assert.DoesNotContain(plugins, item => item.GetProperty("pluginId").GetString() == "product-catalogue");
+        Assert.DoesNotContain(plugins, item => item.GetProperty("pluginId").GetString() == "unregistered-sample");
 
         var composition = await client.GetFromJsonAsync<JsonElement>("/api/v1/platform/authoring/applications/druchi-commerce/composition");
         Assert.Empty(composition.GetProperty("items").EnumerateArray());
 
         var available = await ReadItems(client, "/api/v1/platform/authoring/applications/druchi-commerce/available-plugins");
-        Assert.DoesNotContain(available, item => item.GetProperty("pluginId").GetString() == "product-catalogue");
+        Assert.DoesNotContain(available, item => item.GetProperty("pluginId").GetString() == "unregistered-sample");
     }
 
     [Fact]
@@ -174,7 +174,7 @@ public sealed class PluginCatalogueSourceOfTruthTests : IDisposable
     {
         CatalogueDatabase.EnsureLoaded();
         CatalogueDatabase.RestoreOptionalRequirements();
-        Assert.DoesNotContain("product-catalogue", PlatformCatalogue.Mandatory("commerce").Select(item => item.Value));
+        Assert.DoesNotContain("unregistered-sample", PlatformCatalogue.Mandatory("commerce").Select(item => item.Value));
         Assert.False(PlatformCatalogue.IsMandatory("gst", "commerce"));
         Assert.Empty(PlatformCatalogue.Mandatory("academy"));
     }
@@ -204,23 +204,23 @@ public sealed class PluginCatalogueSourceOfTruthTests : IDisposable
             Assert.NotEqual("SaaSManagementDB", connection.Database);
             using var command = connection.CreateCommand();
             command.CommandText = """
-                IF NOT EXISTS (SELECT 1 FROM [control].[Plugin] WHERE Id = N'product-catalogue')
+                IF NOT EXISTS (SELECT 1 FROM [control].[Plugin] WHERE Id = N'unregistered-sample')
                 INSERT INTO [control].[Plugin]
                     (Id, Name, Description, Publisher, Version, Applications, Mandatory, Price, IncludedFromLevel, RequiredConfigurationId, EntitlementId, MigrationId)
                 VALUES
-                    (N'product-catalogue', N'Product Catalogue', N'Stale row', N'druchi', N'1.0.0', N'commerce', 1, NULL, NULL, NULL, N'product-catalogue-use', N'stale');
-                IF NOT EXISTS (SELECT 1 FROM [control].[PluginApplication] WHERE PluginId = N'product-catalogue' AND ApplicationCode = N'commerce')
+                    (N'unregistered-sample', N'Unregistered Sample Plugin', N'Stale row', N'druchi', N'1.0.0', N'commerce', 1, NULL, NULL, NULL, N'unregistered-sample-use', N'stale');
+                IF NOT EXISTS (SELECT 1 FROM [control].[PluginApplication] WHERE PluginId = N'unregistered-sample' AND ApplicationCode = N'commerce')
                 INSERT INTO [control].[PluginApplication] (PluginId, ApplicationCode, Requirement)
-                VALUES (N'product-catalogue', N'commerce', N'Mandatory');
+                VALUES (N'unregistered-sample', N'commerce', N'Mandatory');
                 """;
             command.ExecuteNonQuery();
         }
 
         CatalogueDatabase.ReloadBound();
-        Assert.DoesNotContain(PlatformCatalogue.Plugins, plugin => plugin.Id == "product-catalogue");
-        Assert.False(PlatformCatalogue.IsMandatory("product-catalogue", "commerce"));
+        Assert.DoesNotContain(PlatformCatalogue.Plugins, plugin => plugin.Id == "unregistered-sample");
+        Assert.False(PlatformCatalogue.IsMandatory("unregistered-sample", "commerce"));
         Assert.Contains(PlatformCatalogue.Plugins, plugin => plugin.Id == "gst");
-        Assert.DoesNotContain(CatalogueModelStore.ListPlugins(connectionString!), plugin => plugin.PluginId == "product-catalogue");
+        Assert.DoesNotContain(CatalogueModelStore.ListPlugins(connectionString!), plugin => plugin.PluginId == "unregistered-sample");
     }
 
     [Fact]
@@ -245,9 +245,9 @@ public sealed class PluginCatalogueSourceOfTruthTests : IDisposable
         using var client = factory.CreateClient();
         var response = await client.PostAsJsonAsync("/api/v1/platform/authoring/plugins", new
         {
-            pluginId = "product-catalogue",
+            pluginId = "unregistered-sample",
             pluginCode = "catalogue",
-            name = "Product Catalogue",
+            name = "Unregistered Sample Plugin",
             description = "Owns product",
             publisherId = "druchi",
             version = "1.0.0",
@@ -261,7 +261,7 @@ public sealed class PluginCatalogueSourceOfTruthTests : IDisposable
         });
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var plugins = await ReadItems(client, "/api/v1/platform/authoring/plugins");
-        Assert.DoesNotContain(plugins, item => item.GetProperty("pluginId").GetString() == "product-catalogue");
+        Assert.DoesNotContain(plugins, item => item.GetProperty("pluginId").GetString() == "unregistered-sample");
     }
 
     public void Dispose()
@@ -293,7 +293,7 @@ public sealed class PluginCatalogueSourceOfTruthTests : IDisposable
               "status": "Active",
               "pluginId": "{{pluginId}}",
               "pluginCode": "catalogue",
-              "name": "Product Catalogue",
+              "name": "Unregistered Sample Plugin",
               "description": "Owns product",
               "publisherId": "druchi",
               "version": "1.0.0",

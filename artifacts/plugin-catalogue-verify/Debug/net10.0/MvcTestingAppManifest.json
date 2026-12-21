@@ -1,9 +1,0 @@
-{
-  "EAOS.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "D:\\GitHub\\EAOS\\DruChi-EAOS\\src\\server\\EAOS.Contracts",
-  "EAOS.Host, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "D:\\GitHub\\EAOS\\DruChi-EAOS\\src\\server\\EAOS.Host",
-  "EAOS.Infrastructure, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "D:\\GitHub\\EAOS\\DruChi-EAOS\\src\\server\\EAOS.Infrastructure",
-  "EAOS.ModulePlatform, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "D:\\GitHub\\EAOS\\DruChi-EAOS\\src\\server\\EAOS.ModulePlatform",
-  "EAOS.PluginPlatform, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "D:\\GitHub\\EAOS\\DruChi-EAOS\\src\\server\\EAOS.PluginPlatform",
-  "EAOS.Plugins.GST, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "D:\\GitHub\\EAOS\\DruChi-EAOS\\src\\EAOS.Plugins\\GST",
-  "EAOS.SaaSManagement, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "D:\\GitHub\\EAOS\\DruChi-EAOS\\src\\server\\EAOS.SaaSManagement"
-}

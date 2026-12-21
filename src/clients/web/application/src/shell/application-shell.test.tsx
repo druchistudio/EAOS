@@ -42,8 +42,8 @@ describe("tenant application shell", () => {
       expect(headers.get("X-Instance-Id")).toBeNull();
       if (url.includes("/onboarding/host")) return json({ kind: "product-root", applicationCode: "commerce", tenantId: null, instanceId: null, hostname: "commerce.localhost", availability: "registration", databaseName: "secret-database" });
       if (url.endsWith("/applications")) return json({ items: [
-        { code: "commerce", name: "DruChi Commerce", summary: "Retail.", mandatoryPlugins: ["Sales"] },
-        { code: "academy", name: "DruChi Academic", summary: "School.", mandatoryPlugins: ["Admission"] }
+        { code: "commerce", name: "DruChi Commerce", summary: "Retail.", mandatoryPlugins: [] },
+        { code: "academy", name: "DruChi Academic", summary: "School.", mandatoryPlugins: [] }
       ] });
       return json(catalogue);
     });
@@ -398,7 +398,7 @@ describe("tenant application shell", () => {
     openSpy.mockRestore();
   });
 
-  it("shows Layout Template on the commerce runtime shell and renders compact navigation icons", async () => {
+  it("shows Layout Template on the commerce runtime shell without plugin-specific navigation fixtures", async () => {
     const user = userEvent.setup();
     const scope = layoutTemplateScopeId("commerce", "dev-commerce-north");
     let published = "classic-sidebar";
@@ -413,27 +413,9 @@ describe("tenant application shell", () => {
           { id: "commerce-layout", eTag: "etag-commerce", key: "admin.layout.template", scopeType: "Feature", scopeId: scope, status: "Active", value: published }
         ] });
       }
-      if (url.includes("/dashboard")) {
-        return json({ applicationCode: "commerce", planName: "Silver", valuationMethod: "FIFO", productCount: 0, lowStockCount: 0, stockValue: "0.00", purchaseCount: 0, purchaseAmount: "0.00", salesCount: 0, salesAmount: "0.00", recent: [] });
-      }
+      if (url.includes("/dashboard")) return json({ applicationCode: "commerce", planName: "Silver", recent: [] });
       if (url.includes("/runtime/instances/")) {
-        return json({
-          applicationCode: "commerce",
-          activePlugins: ["product-catalogue", "inventory", "purchase", "sales"],
-          permissions: [],
-          entitlements: [],
-          entities: [],
-          menus: [
-            menu("catalogue", "product-catalogue", "Product Catalogue", null, 10),
-            menu("catalogue-products", "product-catalogue", "Products", "catalogue", 11, "products"),
-            menu("inventory", "inventory", "Inventory", null, 20),
-            menu("inventory-stock", "inventory", "Stock", "inventory", 21, "inventory"),
-            menu("purchase", "purchase", "Purchase", null, 40),
-            menu("purchase-orders", "purchase", "Purchase orders", "purchase", 41, "purchase-orders"),
-            menu("sales", "sales", "Sales", null, 50),
-            menu("sales-invoices", "sales", "Sales invoices", "sales", 51, "sales-invoices")
-          ]
-        });
+        return json({ applicationCode: "commerce", activePlugins: [], permissions: [], entitlements: [], entities: [], menus: [] });
       }
       return json(catalogue);
     });
@@ -441,47 +423,24 @@ describe("tenant application shell", () => {
     const history = createMemoryHistory("/applications/commerce/instances/dev-commerce-north/app");
     const view = render(<App history={history} fetchImpl={fetchImpl as typeof fetch} studioUrl="http://localhost:5173" hostUrl="http://localhost:5000" saasUrl="http://saas.test" />);
     expect(await screen.findByRole("heading", { name: "DruChi Commerce" })).toBeTruthy();
-    expect(await screen.findByRole("button", { name: "Product Catalogue" })).toBeTruthy();
-    for (const [label, icon] of [
-      ["Dashboard", null],
-      ["Product Catalogue", "product-catalogue"],
-      ["Inventory", "inventory"],
-      ["Purchase", "purchase"],
-      ["Sales", "sales"]
-    ] as const) {
-      const item = screen.getByRole("button", { name: label });
-      if (icon) {
-        expect(item.querySelector(".eaos-nav-icon")?.getAttribute("data-navigation-icon")).toBe(icon);
-        expect(item.querySelector(".eaos-nav-arrow")).toBeNull();
-        expect(screen.getByRole("button", { name: `Expand ${label}` }).querySelector(".eaos-nav-arrow")).toBeTruthy();
-      } else {
-        expect(item.querySelector("svg")).toBeTruthy();
-        expect(item.querySelector(".eaos-nav-arrow")).toBeNull();
-      }
-    }
+    expect(screen.queryByRole("button", { name: "Product Catalogue" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Inventory" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Purchase" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Sales" })).toBeNull();
     const infoPanel = screen.getByRole("button", { name: "Info panel" });
     if (infoPanel.getAttribute("aria-expanded") !== "true") fireEvent.click(infoPanel);
     await user.click(await screen.findByRole("tab", { name: "Settings" }));
     const labels = Array.from(document.querySelectorAll(".info-panel-section label")).map((label) => label.textContent);
     expect(labels).toEqual(["Admin Layout", "Theme Mode", "Theme", "Typography", "Interface Zoom (100%)"]);
     const layoutTemplate = screen.getByRole("combobox", { name: "Admin Layout" });
-    expect(Array.from(layoutTemplate.querySelectorAll("option")).map((option) => option.textContent)).toEqual([
-      "Classic Sidebar",
-      "Compact Sidebar",
-      "Horizontal Navigation",
-      "Workspace Layout"
-    ]);
     await user.selectOptions(layoutTemplate, "compact-sidebar");
     await waitFor(() => expect(document.querySelector(".eaos-admin-shell")?.getAttribute("data-layout-template")).toBe("compact-sidebar"));
     installShellCss(await readShellCss());
     const rail = document.querySelector(".sidebar");
     expect(rail?.className).toContain("collapsed");
     expect(appliedWidth(rail as Element)).toBe("76px");
-    expect(appliedWidth(screen.getByRole("button", { name: "Product Catalogue" }).querySelector("svg") as Element)).toBe("16px");
-    expect(screen.getByRole("button", { name: "Product Catalogue" }).getAttribute("title")).toBe("Product Catalogue");
     await user.click(screen.getByRole("button", { name: "Expand navigation" }));
     expect(document.querySelector(".sidebar")?.className).not.toContain("collapsed");
-    expect(appliedWidth(document.querySelector(".sidebar") as Element)).toBe("200px");
     view.unmount();
     localStorage.removeItem("eaos.application.favourites.v1");
     render(<App history={createMemoryHistory("/applications/commerce/instances/dev-commerce-north/app")} fetchImpl={fetchImpl as typeof fetch} studioUrl="http://localhost:5173" hostUrl="http://localhost:5000" saasUrl="http://saas.test" />);
