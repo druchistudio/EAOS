@@ -22,6 +22,19 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'installatio
     CREATE UNIQUE INDEX UX_installation_OneCurrentVersion
       ON installation.PluginInstallationVersion(InstallationId) WHERE State=N'Current';
 GO
+/* Reconcile the binding from the authoritative Current version ledger during first deployment. */
+INSERT installation.PluginActiveVersionBinding
+  (ApplicationInstanceId,PluginId,InstallationId,VersionRecordId,PluginVersion)
+SELECT p.ApplicationInstanceId,v.PluginId,v.InstallationId,v.VersionRecordId,v.PluginVersion
+FROM installation.PluginInstallationVersion v
+JOIN installation.PluginInstallation p ON p.InstallationId=v.InstallationId
+WHERE v.State=N'Current'
+  AND NOT EXISTS
+  (
+      SELECT 1 FROM installation.PluginActiveVersionBinding b
+      WHERE b.ApplicationInstanceId=p.ApplicationInstanceId AND b.PluginId=v.PluginId
+  );
+GO
 CREATE OR ALTER TRIGGER installation.TR_PluginVersion_ActiveBinding
 ON installation.PluginInstallationVersion
 AFTER INSERT, UPDATE
