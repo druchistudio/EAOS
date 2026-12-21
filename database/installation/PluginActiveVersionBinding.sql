@@ -28,27 +28,33 @@ AFTER INSERT, UPDATE
 AS
 BEGIN
     SET NOCOUNT ON;
-    ;WITH CurrentVersions AS
+    DECLARE @current TABLE
     (
-        SELECT i.InstallationId, i.PluginId, i.VersionRecordId, i.PluginVersion,
-               p.ApplicationInstanceId
-        FROM inserted i
-        JOIN installation.PluginInstallation p ON p.InstallationId=i.InstallationId
-        WHERE i.State=N'Current'
-    )
+        ApplicationInstanceId nvarchar(128) NOT NULL,
+        PluginId nvarchar(64) NOT NULL,
+        InstallationId uniqueidentifier NOT NULL,
+        VersionRecordId uniqueidentifier NOT NULL,
+        PluginVersion nvarchar(32) NOT NULL
+    );
+    INSERT @current(ApplicationInstanceId,PluginId,InstallationId,VersionRecordId,PluginVersion)
+    SELECT p.ApplicationInstanceId,i.PluginId,i.InstallationId,i.VersionRecordId,i.PluginVersion
+    FROM inserted i
+    JOIN installation.PluginInstallation p ON p.InstallationId=i.InstallationId
+    WHERE i.State=N'Current';
+
     UPDATE b
        SET InstallationId=c.InstallationId,
            VersionRecordId=c.VersionRecordId,
            PluginVersion=c.PluginVersion,
            UpdatedAt=SYSUTCDATETIME()
     FROM installation.PluginActiveVersionBinding b
-    JOIN CurrentVersions c
+    JOIN @current c
       ON c.ApplicationInstanceId=b.ApplicationInstanceId AND c.PluginId=b.PluginId;
 
     INSERT installation.PluginActiveVersionBinding
       (ApplicationInstanceId,PluginId,InstallationId,VersionRecordId,PluginVersion)
     SELECT c.ApplicationInstanceId,c.PluginId,c.InstallationId,c.VersionRecordId,c.PluginVersion
-    FROM CurrentVersions c
+    FROM @current c
     WHERE NOT EXISTS
     (
         SELECT 1 FROM installation.PluginActiveVersionBinding b WITH (UPDLOCK,HOLDLOCK)
