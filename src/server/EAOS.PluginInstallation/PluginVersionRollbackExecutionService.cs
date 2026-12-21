@@ -1,12 +1,5 @@
 namespace EAOS.PluginInstallation;
 
-/// <summary>Host-owned final validation for a retained runtime rollback. Implementations must not execute migrations.</summary>
-public interface IPluginVersionRollbackExecutionAdapter
-{
-    Task ValidateRollbackAsync(PluginVersionOperation operation, PluginInstallationVersion source,
-        PluginInstallationVersion target, CancellationToken cancellationToken);
-}
-
 /// <summary>
 /// Resumable runtime-only rollback. It never executes down-migrations: rollback is allowed only
 /// when the retained target runtime explicitly supports the authoritative current tenant schema.
