@@ -542,7 +542,9 @@ public sealed partial class OnboardingService : IPluginTenantSchemaStateSource
 
             if (!PluginContributionRegistry.TryGetRuntimeSource(binding.PluginId, binding.PluginVersion, out var runtime)
                 || !PluginContributionRegistry.TryGetMigrationSource(binding.PluginId, binding.PluginVersion, out var migration)
-                || !runtime.TenantSchemaCompatibility.EqualsContract(migration.TenantSchemaCompatibility))
+                || !runtime.TenantSchemaCompatibility.EqualsContract(migration.TenantSchemaCompatibility)
+                || !string.Equals(current.TrustedProviderId,
+                    runtime.GetType().FullName + ";" + migration.GetType().FullName, StringComparison.Ordinal))
                 throw new OnboardingException(409, "trusted-provider-unavailable",
                     $"The active version '{binding.PluginVersion}' for plugin '{binding.PluginId}' has no matching trusted runtime and migration providers.");
         }
