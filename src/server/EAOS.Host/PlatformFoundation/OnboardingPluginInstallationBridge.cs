@@ -54,9 +54,9 @@ public sealed class OnboardingPluginInstallationBridge(OnboardingService onboard
         string actor, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var detail = onboarding.ManagementInstance(actor, ManagementAuthorization.Permission, applicationInstanceId);
-        if (!string.Equals(detail.Plugins.FirstOrDefault(x => x.Id == pluginId)?.Version, version, StringComparison.Ordinal))
-            throw new PluginInstallationException("runtime-version-mismatch", "The registered Host plugin version does not match the staged package version.");
+        var selectedVersion = onboarding.ResolvePluginVersionForInstance(applicationInstanceId, pluginId);
+        if (!string.Equals(selectedVersion, version, StringComparison.Ordinal))
+            throw new PluginInstallationException("runtime-version-mismatch", "The registered Host plugin version does not match the active application-instance binding.");
         onboarding.ApplySelectedPluginMigrationsFromSmp(actor, ManagementAuthorization.Permission,
             applicationInstanceId, detail.Summary.ApplicationCode, pluginId);
         return Task.CompletedTask;
