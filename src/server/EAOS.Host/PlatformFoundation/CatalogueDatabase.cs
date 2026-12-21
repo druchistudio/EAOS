@@ -667,7 +667,7 @@ internal static class CatalogueDatabase
         return new PluginSeed(
             descriptor.Id,
             descriptor.Name,
-            descriptor.Description,
+            string.IsNullOrWhiteSpace(descriptor.Description) ? $"{descriptor.Name} plugin." : descriptor.Description,
             descriptor.FeatureLabels.ToArray(),
             applications,
             false,
