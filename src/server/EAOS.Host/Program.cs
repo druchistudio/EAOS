@@ -74,7 +74,9 @@ builder.Services.AddSingleton<PluginVersionCompatibilityPreflight>();
 builder.Services.AddSingleton<PluginVersionOperationPreflightService>();
 builder.Services.AddSingleton<PluginVersionOperationOrchestrationService>();
 builder.Services.AddSingleton<IPluginVersionExecutionAdapter, HostPluginVersionExecutionAdapter>();
+builder.Services.AddSingleton<IPluginVersionRollbackExecutionAdapter>(sp => (IPluginVersionRollbackExecutionAdapter)sp.GetRequiredService<IPluginVersionExecutionAdapter>());
 builder.Services.AddSingleton<PluginVersionUpgradeExecutionService>();
+builder.Services.AddSingleton<PluginVersionRollbackExecutionService>();
 var foundationDirectory = builder.Configuration["PlatformFoundation:Directory"];
 if (string.IsNullOrWhiteSpace(foundationDirectory))
     foundationDirectory = Path.Combine(builder.Environment.ContentRootPath, "data", "platform-foundation");

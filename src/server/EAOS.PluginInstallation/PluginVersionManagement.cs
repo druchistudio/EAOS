@@ -94,6 +94,7 @@ public static class PluginVersionOperationPolicy
             (PluginVersionOperationStatus.Requested, PluginVersionOperationStatus.PreflightPassed) or
             (PluginVersionOperationStatus.Requested, PluginVersionOperationStatus.Failed) or
             (PluginVersionOperationStatus.PreflightPassed, PluginVersionOperationStatus.Staged) or
+            (PluginVersionOperationStatus.PreflightPassed, PluginVersionOperationStatus.Compensating) or
             (PluginVersionOperationStatus.PreflightPassed, PluginVersionOperationStatus.Failed) or
             (PluginVersionOperationStatus.Staged, PluginVersionOperationStatus.CheckpointCaptured) or
             (PluginVersionOperationStatus.Staged, PluginVersionOperationStatus.Failed) or
@@ -107,4 +108,11 @@ public static class PluginVersionOperationPolicy
             (PluginVersionOperationStatus.RuntimeSwitched, PluginVersionOperationStatus.NeedsIntervention) or
             (PluginVersionOperationStatus.Compensating, PluginVersionOperationStatus.RolledBack) or
             (PluginVersionOperationStatus.Compensating, PluginVersionOperationStatus.NeedsIntervention);
+}
+
+/// <summary>Host-owned final validation for a retained runtime rollback. Implementations must not execute migrations.</summary>
+public interface IPluginVersionRollbackExecutionAdapter
+{
+    Task ValidateRollbackAsync(PluginVersionOperation operation, PluginInstallationVersion source,
+        PluginInstallationVersion target, CancellationToken cancellationToken);
 }

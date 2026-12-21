@@ -18,7 +18,7 @@ public sealed class HostPluginVersionExecutionAdapter(
     IPluginActiveSchemaWatermarkReader activeWatermarks,
     IPluginRuntimeActivationGate runtime,
     IPluginVersionManagementStore versions,
-    IPluginInstallationStore installations) : IPluginVersionExecutionAdapter
+    IPluginInstallationStore installations) : IPluginVersionExecutionAdapter, IPluginVersionRollbackExecutionAdapter
 {
     private const string SchemaCheckpointId = "__eaos_schema_checkpoint__";
 
@@ -150,6 +150,30 @@ public sealed class HostPluginVersionExecutionAdapter(
         // This is the final pre-promotion validation. The execution state machine performs
         // the atomic version-ledger, active-binding and active-watermark transaction only after
         // it durably advances the operation to RuntimeSwitched. That ordering makes replay safe.
+    }
+
+    public async Task ValidateRollbackAsync(PluginVersionOperation operation,
+        PluginInstallationVersion source, PluginInstallationVersion target,
+        CancellationToken cancellationToken)
+    {
+        if (operation.Kind != PluginVersionOperationKind.Rollback
+            || operation.InstallationId != source.InstallationId
+            || operation.InstallationId != target.InstallationId
+            || operation.SourceVersionRecordId != source.VersionRecordId
+            || operation.TargetVersionRecordId != target.VersionRecordId
+            || source.PluginId != target.PluginId)
+            throw new PluginInstallationException("version-record-mismatch", "Rollback adapter received inconsistent operation and version identities.");
+
+        EnsureTrustedProvider(target);
+        var state = await schemaReader.ReadAsync(operation.InstallationId, target.PluginId, cancellationToken)
+            ?? throw new PluginInstallationException("tenant-schema-state-unavailable", "Rollback requires authoritative tenant schema state.");
+        if (!state.IsAuthoritative || state.HasFailedMigrations
+            || !compatibility.CanRunAgainstTenantSchema(target.PluginId, target.Version, state.SchemaVersion))
+            throw new PluginInstallationException("rollback-runtime-incompatible", "Retained target runtime does not support the current tenant schema. No down-migration was attempted.");
+
+        var installation = installations.Get(operation.InstallationId)
+            ?? throw new PluginInstallationException("installation-not-found", "Plugin installation was not found.");
+        onboarding.ValidatePluginVersionForUpgrade(installation.ApplicationInstanceId, target.PluginId, target.Version);
     }
 
     private void EnsureTrustedProvider(PluginInstallationVersion version)
