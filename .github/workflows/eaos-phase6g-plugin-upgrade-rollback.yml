@@ -5,6 +5,7 @@ on:
     branches:
       - feature/EAOS-PLUGIN-UPGRADE-ROLLBACK-PHASE6G
       - feature/EAOS-PLUGIN-UPGRADE-ROLLBACK-PHASE6G-COMPLETION
+      - feature/EAOS-PLUGIN-STAGE-1
   pull_request:
     branches:
       - feature/EAOS-CORE-METADATA-PHASE5
@@ -37,6 +38,26 @@ jobs:
           dotnet test tests/server/EAOS.PluginPackaging.Tests/EAOS.PluginPackaging.Tests.csproj --no-build --no-restore --configuration Release
           dotnet test tests/server/EAOS.PluginRegistry.Tests/EAOS.PluginRegistry.Tests.csproj --no-build --no-restore --configuration Release
           dotnet test tests/server/EAOS.PluginInstallation.Tests/EAOS.PluginInstallation.Tests.csproj --no-build --no-restore --configuration Release
+      - name: Run authorization host tests
+        env:
+          EAOS_SKIP_SQL_INTEGRATION_TEST_BOOTSTRAP: "true"
+        run: dotnet test tests/server/EAOS.Host.Tests/EAOS.Host.Tests.csproj --no-build --no-restore --configuration Release --filter "FullyQualifiedName~AuthorizationTests"
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.4.2
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build frontend workspaces
+        run: pnpm -r build
+      - name: Run frontend workspace tests
+        run: pnpm -r test
+
       - name: Run versioned provider registry tests
         env:
           EAOS_SKIP_SQL_INTEGRATION_TEST_BOOTSTRAP: true
