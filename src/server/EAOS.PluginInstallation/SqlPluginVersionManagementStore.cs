@@ -81,6 +81,92 @@ public sealed class SqlPluginVersionManagementStore(string connectionString) : I
     }
 
     public (PluginInstallationVersion Source, PluginInstallationVersion Target) PromoteCurrentVersion(
+        Guid installationId, Guid sourceVersionRecordId, Guid targetVersionRecordId,
+        string schemaVersion, long migrationWatermark)
+    {
+        if (string.IsNullOrWhiteSpace(schemaVersion) || migrationWatermark < 0)
+            throw new PluginInstallationException("invalid-active-schema-watermark", "A valid resulting schema version and nonnegative watermark are required.");
+        try { _ = EAOS.Contracts.Identity.SemanticVersion.Parse(schemaVersion); }
+        catch (ArgumentException)
+        {
+            throw new PluginInstallationException("invalid-active-schema-watermark", "Resulting tenant schema version must be valid semantic version data.");
+        }
+
+        using var connection = Open();
+        using var transaction = connection.BeginTransaction();
+        var records = new Dictionary<Guid, PluginInstallationVersion>();
+        using (var read = connection.CreateCommand())
+        {
+            read.Transaction = transaction;
+            read.CommandText = VersionSelect + " WITH (UPDLOCK,HOLDLOCK) WHERE InstallationId=@installation AND VersionRecordId IN (@source,@target)";
+            read.Parameters.AddWithValue("@installation", installationId);
+            read.Parameters.AddWithValue("@source", sourceVersionRecordId);
+            read.Parameters.AddWithValue("@target", targetVersionRecordId);
+            using var reader = read.ExecuteReader();
+            while (reader.Read()) { var item = ReadVersion(reader); records[item.VersionRecordId] = item; }
+        }
+        if (!records.TryGetValue(sourceVersionRecordId, out var source)
+            || !records.TryGetValue(targetVersionRecordId, out var target)
+            || source.PluginId != target.PluginId)
+            throw new PluginInstallationException("version-record-mismatch", "Source and target version records must belong to the same plugin installation.");
+        if (source.State == PluginInstallationVersionState.Previous && target.State == PluginInstallationVersionState.Current)
+        {
+            using var verify = connection.CreateCommand();
+            verify.Transaction = transaction;
+            verify.CommandText = "SELECT COUNT(1) FROM installation.PluginActiveSchemaWatermark WHERE InstallationId=@installation AND PluginId=@plugin AND CurrentVersionRecordId=@target AND SchemaVersion=@schema AND MigrationWatermark=@watermark";
+            verify.Parameters.AddWithValue("@installation", installationId);
+            verify.Parameters.AddWithValue("@plugin", target.PluginId);
+            verify.Parameters.AddWithValue("@target", targetVersionRecordId);
+            verify.Parameters.AddWithValue("@schema", schemaVersion);
+            verify.Parameters.AddWithValue("@watermark", migrationWatermark);
+            if (Convert.ToInt32(verify.ExecuteScalar()) != 1)
+                throw new PluginInstallationException("active-schema-watermark-conflict", "Promoted version is not associated with the expected authoritative schema watermark.");
+            transaction.Commit();
+            return (source, target);
+        }
+        if (source.State != PluginInstallationVersionState.Current
+            || target.State is not (PluginInstallationVersionState.Previous or PluginInstallationVersionState.Retained))
+            throw new PluginInstallationException("version-state-conflict", "Version promotion requires a Current source and a Previous or Retained target.");
+
+        using (var updateSource = connection.CreateCommand())
+        {
+            updateSource.Transaction = transaction;
+            updateSource.CommandText = "UPDATE installation.PluginInstallationVersion SET State=N'Previous' WHERE VersionRecordId=@id AND State=N'Current'";
+            updateSource.Parameters.AddWithValue("@id", sourceVersionRecordId);
+            if (updateSource.ExecuteNonQuery() != 1) throw new PluginInstallationException("version-state-conflict", "Current source version changed concurrently.");
+        }
+        using (var updateTarget = connection.CreateCommand())
+        {
+            updateTarget.Transaction = transaction;
+            updateTarget.CommandText = "UPDATE installation.PluginInstallationVersion SET State=N'Current' WHERE VersionRecordId=@id AND State=@expected";
+            updateTarget.Parameters.AddWithValue("@id", targetVersionRecordId);
+            updateTarget.Parameters.AddWithValue("@expected", target.State.ToString());
+            if (updateTarget.ExecuteNonQuery() != 1) throw new PluginInstallationException("version-state-conflict", "Target version changed concurrently.");
+        }
+        using (var watermark = connection.CreateCommand())
+        {
+            watermark.Transaction = transaction;
+            watermark.CommandText = """
+                UPDATE installation.PluginActiveSchemaWatermark WITH (UPDLOCK,HOLDLOCK)
+                SET CurrentVersionRecordId=@target,SchemaVersion=@schema,MigrationWatermark=@watermark,UpdatedAt=SYSUTCDATETIME()
+                WHERE InstallationId=@installation AND PluginId=@plugin;
+                IF @@ROWCOUNT=0
+                    INSERT installation.PluginActiveSchemaWatermark
+                    (InstallationId,PluginId,CurrentVersionRecordId,SchemaVersion,MigrationWatermark,UpdatedAt)
+                    VALUES(@installation,@plugin,@target,@schema,@watermark,SYSUTCDATETIME());
+                """;
+            watermark.Parameters.AddWithValue("@installation", installationId);
+            watermark.Parameters.AddWithValue("@plugin", target.PluginId);
+            watermark.Parameters.AddWithValue("@target", targetVersionRecordId);
+            watermark.Parameters.AddWithValue("@schema", schemaVersion);
+            watermark.Parameters.AddWithValue("@watermark", migrationWatermark);
+            watermark.ExecuteNonQuery();
+        }
+        transaction.Commit();
+        return (GetVersion(sourceVersionRecordId)!, GetVersion(targetVersionRecordId)!);
+    }
+
+    public (PluginInstallationVersion Source, PluginInstallationVersion Target) PromoteCurrentVersion(
         Guid installationId, Guid sourceVersionRecordId, Guid targetVersionRecordId)
     {
         using var connection = Open();
@@ -514,6 +600,8 @@ public interface IPluginVersionManagementStore
     PluginInstallationVersion CreateVersion(PluginInstallationVersion version);
     PluginInstallationVersion TransitionVersionState(Guid versionRecordId, PluginInstallationVersionState expected, PluginInstallationVersionState next);
     (PluginInstallationVersion Source, PluginInstallationVersion Target) PromoteCurrentVersion(Guid installationId, Guid sourceVersionRecordId, Guid targetVersionRecordId);
+    (PluginInstallationVersion Source, PluginInstallationVersion Target) PromoteCurrentVersion(Guid installationId, Guid sourceVersionRecordId, Guid targetVersionRecordId, string schemaVersion, long migrationWatermark)
+        => PromoteCurrentVersion(installationId, sourceVersionRecordId, targetVersionRecordId);
     PluginVersionOperation? GetOperation(Guid operationId);
     PluginVersionOperation? FindOperation(Guid installationId, string idempotencyKey);
     PluginVersionOperation StartOperation(PluginVersionOperation operation);
