@@ -66,6 +66,42 @@ public sealed class PluginVersionCompatibilityPreflightTests
         Assert.Equal("tenant-migration-watermark-mismatch", result.FailureCode);
     }
 
+    private sealed class ActiveWatermarkReader(PluginActiveSchemaWatermark? watermark) : IPluginActiveSchemaWatermarkReader
+    {
+        public PluginActiveSchemaWatermark? Get(Guid installationId, string pluginId) => watermark;
+    }
+
+    [Fact]
+    public async Task Promoted_version_uses_separate_active_schema_watermark_after_upgrade()
+    {
+        var x = Records();
+        var state = new TenantPluginSchemaState("sample.plugin", "2.0.0", 43, true, false);
+        var active = new PluginActiveSchemaWatermark(x.Operation.InstallationId, "sample.plugin",
+            x.Source.VersionRecordId, "2.0.0", 43, DateTimeOffset.UtcNow);
+        var gate = new PluginVersionCompatibilityPreflight(
+            new Reader(state), new Compatibility(true, true, true), new ActiveWatermarkReader(active));
+
+        var result = await gate.EvaluateAsync(x.Operation, x.Source, x.Target);
+
+        Assert.True(result.IsAllowed);
+        Assert.Equal(43, result.CurrentMigrationWatermark);
+    }
+
+    [Fact]
+    public async Task Active_schema_watermark_must_reference_current_source_version()
+    {
+        var x = Records();
+        var state = new TenantPluginSchemaState("sample.plugin", "2.0.0", 43, true, false);
+        var active = new PluginActiveSchemaWatermark(x.Operation.InstallationId, "sample.plugin",
+            Guid.NewGuid(), "2.0.0", 43, DateTimeOffset.UtcNow);
+        var gate = new PluginVersionCompatibilityPreflight(
+            new Reader(state), new Compatibility(true, true, true), new ActiveWatermarkReader(active));
+
+        var result = await gate.EvaluateAsync(x.Operation, x.Source, x.Target);
+
+        Assert.Equal("active-schema-watermark-mismatch", result.FailureCode);
+    }
+
     [Fact]
     public async Task Failed_migration_history_blocks_preflight()
     {
