@@ -523,7 +523,7 @@ public sealed partial class OnboardingService : IPluginTenantSchemaStateSource
         foreach (var manifest in _registry.Manifests)
         {
             if (!bindings.TryGetValue(manifest.Id.Value, out var binding)
-                || string.Equals(manifest.Version.Value, binding.PluginVersion, StringComparison.Ordinal))
+                || string.Equals(manifest.Version.Value.ToString(), binding.PluginVersion, StringComparison.Ordinal))
                 instanceRegistry.Register(manifest);
         }
         foreach (var binding in bindings.Values)
@@ -562,7 +562,7 @@ public sealed partial class OnboardingService : IPluginTenantSchemaStateSource
         foreach (var binding in bindings.Values)
         {
             var selectedVersion = resolved.Modules.SingleOrDefault(item => item.Id.Value == binding.PluginId);
-            if (selectedVersion is null || !string.Equals(selectedVersion.Version.Value, binding.PluginVersion, StringComparison.Ordinal))
+            if (selectedVersion is null || !string.Equals(selectedVersion.Version.Value.ToString(), binding.PluginVersion, StringComparison.Ordinal))
                 throw new OnboardingException(409, "instance-version-composition-conflict",
                     $"Dependency resolution cannot honor active plugin version '{binding.PluginVersion}' for '{binding.PluginId}'.");
         }
