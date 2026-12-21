@@ -43,6 +43,11 @@ It does **not**:
 
 ### Host integration
 
+Added authenticated SMP endpoints under `/api/v1/platform/installation`:
+- `POST /release-artifacts/{releaseId}/stage` — validate and stage a published release without tenant or runtime mutation.
+- `GET /release-artifacts?pluginId={pluginId}` — list staged artifacts, optionally filtered by plugin.
+- `GET /release-artifacts/{artifactId}` — retrieve immutable artifact provenance.
+
 - Added checksum-tracked startup migration `202612210001_PluginReleaseArtifact`.
 - Embedded the SQL migration in EAOS.Host.
 - Registered `IPluginReleaseArtifactStore` and `PluginReleaseArtifactStagingService` in Host DI.
