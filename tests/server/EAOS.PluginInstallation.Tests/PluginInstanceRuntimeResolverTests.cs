@@ -25,6 +25,55 @@ public sealed class PluginInstanceRuntimeResolverTests
     }
 
     [Fact]
+    public void Resolve_SelectsDifferentVersionsForDifferentApplicationInstances()
+    {
+        var first = CreateBinding("commerce-a", "1.0.0");
+        var second = CreateBinding("commerce-b", "1.1.0");
+        var reader = new MultiInstanceBindingReader([first.Binding, second.Binding], [first.Version, second.Version]);
+        var providers = new VersionProviderGate();
+
+        var resolver = new PluginInstanceRuntimeResolver(reader, providers);
+
+        Assert.Equal("1.0.0", resolver.Resolve("commerce-a", "gst").PluginVersion);
+        Assert.Equal("1.1.0", resolver.Resolve("commerce-b", "gst").PluginVersion);
+    }
+
+    private static (PluginActiveVersionBinding Binding, PluginInstallationVersion Version) CreateBinding(string instanceId, string version)
+    {
+        var versionId = Guid.NewGuid();
+        var installationId = Guid.NewGuid();
+        var provider = "runtime-" + version + ";migration-" + version;
+        return (
+            new PluginActiveVersionBinding(instanceId, "gst", installationId, versionId, version, DateTimeOffset.UtcNow),
+            new PluginInstallationVersion(versionId, installationId, "gst", version, Guid.NewGuid(),
+                new string('c', 64), provider, PluginInstallationVersionState.Current, 1, DateTimeOffset.UtcNow, "test"));
+    }
+
+    private sealed class MultiInstanceBindingReader(
+        IReadOnlyList<PluginActiveVersionBinding> bindings,
+        IReadOnlyList<PluginInstallationVersion> versions) : IPluginActiveVersionBindingReader
+    {
+        public PluginActiveVersionBinding? Get(string applicationInstanceId, string pluginId) =>
+            bindings.SingleOrDefault(item => item.ApplicationInstanceId == applicationInstanceId && item.PluginId == pluginId);
+        public IReadOnlyList<PluginActiveVersionBinding> List(string applicationInstanceId) =>
+            bindings.Where(item => item.ApplicationInstanceId == applicationInstanceId).ToArray();
+        public PluginInstallationVersion? ResolveCurrentVersion(string applicationInstanceId, string pluginId)
+        {
+            var binding = Get(applicationInstanceId, pluginId);
+            return binding is null ? null : versions.Single(item => item.VersionRecordId == binding.VersionRecordId);
+        }
+    }
+
+    private sealed class VersionProviderGate : IPluginRuntimeActivationGate
+    {
+        public bool CanActivate(string pluginId, string version) => true;
+        public string? GetTrustedProviderId(string pluginId, string version) => "runtime-" + version + ";migration-" + version;
+        public Task ApplyTenantMigrationsAsync(string applicationInstanceId, string pluginId, string version, string actor, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task ActivateAsync(string applicationInstanceId, string pluginId, string version, string actor, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task DeactivateAsync(string applicationInstanceId, string pluginId, string version, string actor, CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    [Fact]
     public void Resolve_RejectsMissingBinding()
     {
         var resolver = new PluginInstanceRuntimeResolver(new FakeBindingReader(null, null),
