@@ -10,7 +10,8 @@ public sealed class PluginVersionOperationOrchestrationService(
     IPluginVersionManagementStore versions,
     IPluginTenantSchemaStateReader schemaReader,
     IPluginRuntimeActivationGate runtime,
-    PluginVersionOperationPreflightService preflight)
+    PluginVersionOperationPreflightService preflight,
+    IPluginActiveSchemaWatermarkReader? activeWatermarks = null)
 {
     public async Task<PluginInstallationVersion> RecordVersionAsync(
         Guid installationId, string actor,
@@ -89,11 +90,17 @@ public sealed class PluginVersionOperationOrchestrationService(
         if (operation.Status == PluginVersionOperationStatus.PreflightPassed)
         {
             var current = await schemaReader.ReadAsync(installationId, source.PluginId, cancellationToken);
+            var active = activeWatermarks?.Get(installationId, source.PluginId);
+            var watermarkMatches = active is null
+                ? current is not null && current.MigrationWatermark == source.MigrationWatermark
+                : current is not null && active.InstallationId == installationId
+                    && active.CurrentVersionRecordId == source.VersionRecordId
+                    && active.MigrationWatermark == current.MigrationWatermark
+                    && string.Equals(active.SchemaVersion, current.SchemaVersion, StringComparison.Ordinal);
             if (current is null || !current.IsAuthoritative
                 || !string.Equals(current.PluginId, source.PluginId, StringComparison.Ordinal)
-                || current.MigrationWatermark != source.MigrationWatermark
-                || current.HasFailedMigrations)
-                throw new PluginInstallationException("operation-preflight-state-drift", "The tenant schema state no longer matches the source version watermark; a new operation and operator reconciliation are required.");
+                || !watermarkMatches || current.HasFailedMigrations)
+                throw new PluginInstallationException("operation-preflight-state-drift", "The authoritative tenant schema state does not match the immutable Current version and promoted active schema watermark.");
             return (operation, PluginVersionPreflightResult.Allow(current.SchemaVersion, current.MigrationWatermark));
         }
         if (operation.Status == PluginVersionOperationStatus.Failed)
