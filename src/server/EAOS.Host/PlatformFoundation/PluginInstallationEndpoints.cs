@@ -67,6 +67,15 @@ public static class PluginInstallationEndpoints
                 return Results.Ok(new { operation, events = store.GetEvents(operationId), checkpoints = store.GetCheckpoints(operationId) });
             }));
 
+        group.MapPost("/version-operations/{operationId:guid}/execute", async (HttpContext http, Guid operationId,
+            PluginVersionUpgradeExecutionService execution) =>
+            await ExecuteAsync(http, async () =>
+            {
+                var operation = await execution.ExecuteAsync(operationId, Actor(http), http.RequestAborted);
+                return Results.Ok(new { operation, events = http.RequestServices.GetRequiredService<IPluginVersionManagementStore>().GetEvents(operationId),
+                    checkpoints = http.RequestServices.GetRequiredService<IPluginVersionManagementStore>().GetCheckpoints(operationId) });
+            }));
+
         group.MapPost("/records/{installationId:guid}/versions", async (HttpContext http, Guid installationId,
             PluginVersionRecordRequest request, PluginVersionOperationOrchestrationService orchestration) =>
             await ExecuteAsync(http, async () =>
