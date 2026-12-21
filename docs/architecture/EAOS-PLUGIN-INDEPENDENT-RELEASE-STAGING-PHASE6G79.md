@@ -54,7 +54,7 @@ Added authenticated SMP endpoints under `/api/v1/platform/installation`:
 
 ### Validation tests
 
-Added policy tests for valid immutable release identity, invalid digest and invalid semantic version.
+Added policy and target-resolution tests for valid immutable release identity, invalid digest, invalid semantic version, and trusted-provider identity drift.
 
 ## Execution boundary
 
