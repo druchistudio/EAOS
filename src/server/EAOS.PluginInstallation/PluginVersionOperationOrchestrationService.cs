@@ -89,9 +89,12 @@ public sealed class PluginVersionOperationOrchestrationService(
         if (operation.Status == PluginVersionOperationStatus.PreflightPassed)
         {
             var current = await schemaReader.ReadAsync(installationId, source.PluginId, cancellationToken);
-            return current is { IsAuthoritative: true }
-                ? (operation, PluginVersionPreflightResult.Allow(current.SchemaVersion, current.MigrationWatermark))
-                : (operation, PluginVersionPreflightResult.Reject("tenant-schema-state-unknown", "Authoritative tenant schema state is unavailable."));
+            if (current is null || !current.IsAuthoritative
+                || !string.Equals(current.PluginId, source.PluginId, StringComparison.Ordinal)
+                || current.MigrationWatermark != source.MigrationWatermark
+                || current.HasFailedMigrations)
+                throw new PluginInstallationException("operation-preflight-state-drift", "The tenant schema state no longer matches the source version watermark; a new operation and operator reconciliation are required.");
+            return (operation, PluginVersionPreflightResult.Allow(current.SchemaVersion, current.MigrationWatermark));
         }
         if (operation.Status == PluginVersionOperationStatus.Failed)
             return (operation, PluginVersionPreflightResult.Reject(operation.FailureCode ?? "preflight-failed", operation.FailureDetail ?? "The operation failed preflight."));
