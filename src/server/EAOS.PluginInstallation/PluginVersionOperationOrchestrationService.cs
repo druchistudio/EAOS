@@ -18,6 +18,8 @@ public sealed class PluginVersionOperationOrchestrationService(
         CancellationToken cancellationToken = default)
     {
         Require(actor, nameof(actor), 128);
+        if (state is not (PluginInstallationVersionState.Current or PluginInstallationVersionState.Previous or PluginInstallationVersionState.Retained))
+            throw new PluginInstallationException("invalid-version-state", "A newly recorded version must be Current, Previous, or Retained.");
         var installation = installations.Get(installationId)
             ?? throw new PluginInstallationException("installation-not-found", "Plugin installation was not found.");
         if (installation.Status is not (PluginInstallationStatus.Installed or PluginInstallationStatus.Active or PluginInstallationStatus.Deactivated))
