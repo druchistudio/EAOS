@@ -65,8 +65,17 @@ public sealed class HostPluginVersionExecutionAdapter(
         EnsureTrustedProvider(target);
         var before = await schemaReader.ReadAsync(operation.InstallationId, target.PluginId, cancellationToken)
             ?? throw new PluginInstallationException("tenant-schema-state-unavailable", "Target migration requires authoritative tenant schema state.");
-        if (!before.IsAuthoritative || before.HasFailedMigrations || before.MigrationWatermark != source.MigrationWatermark)
-            throw new PluginInstallationException("migration-source-schema-drift", "Tenant schema changed after checkpoint capture; target migrations are blocked.");
+        if (!before.IsAuthoritative || before.HasFailedMigrations || before.MigrationWatermark < source.MigrationWatermark)
+            throw new PluginInstallationException("migration-source-schema-drift", "Tenant schema watermark regressed or failed after checkpoint capture.");
+
+        if (!PluginContributionRegistry.TryGetMigrationSource(target.PluginId, target.Version, out var migrationSource))
+            throw new PluginInstallationException("target-migration-provider-unavailable", "Exact target migration provider is not registered.");
+        var targetSchemaVersion = migrationSource.TenantSchemaCompatibility.SchemaVersion;
+        var atSource = before.MigrationWatermark == source.MigrationWatermark;
+        var alreadyAtTarget = before.MigrationWatermark >= source.MigrationWatermark
+            && string.Equals(before.SchemaVersion, targetSchemaVersion, StringComparison.Ordinal);
+        if (!atSource && !alreadyAtTarget)
+            throw new PluginInstallationException("migration-source-schema-drift", "Tenant schema changed to an unexpected version after checkpoint capture.");
 
         var installation = installations.Get(operation.InstallationId)
             ?? throw new PluginInstallationException("installation-not-found", "Target plugin installation was not found.");
