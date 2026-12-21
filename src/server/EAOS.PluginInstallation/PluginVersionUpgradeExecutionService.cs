@@ -24,7 +24,12 @@ public sealed class PluginVersionUpgradeExecutionService(IPluginVersionManagemen
             throw new PluginInstallationException("operation-not-executable", "Upgrade operation is not in a resumable execution state.");
         var source = store.GetVersion(operation.SourceVersionRecordId) ?? throw new PluginInstallationException("source-version-not-found", "Source plugin version record was not found.");
         var target = store.GetVersion(operation.TargetVersionRecordId) ?? throw new PluginInstallationException("target-version-not-found", "Target plugin version record was not found.");
-        if (source.InstallationId != operation.InstallationId || target.InstallationId != operation.InstallationId || source.PluginId != target.PluginId || source.State == PluginInstallationVersionState.Retired || target.State == PluginInstallationVersionState.Retired)
+        var statesReady = operation.Status == PluginVersionOperationStatus.RuntimeSwitched
+            ? (source.State == PluginInstallationVersionState.Current && target.State is PluginInstallationVersionState.Previous or PluginInstallationVersionState.Retained)
+                || (source.State == PluginInstallationVersionState.Previous && target.State == PluginInstallationVersionState.Current)
+            : source.State == PluginInstallationVersionState.Current && target.State is PluginInstallationVersionState.Previous or PluginInstallationVersionState.Retained;
+        if (source.InstallationId != operation.InstallationId || target.InstallationId != operation.InstallationId
+            || source.PluginId != target.PluginId || !statesReady)
             throw new PluginInstallationException("version-record-mismatch", "Upgrade source and target version records are not in an executable state.");
         if (!string.Equals(runtime.GetTrustedProviderId(source.PluginId, source.Version), source.TrustedProviderId, StringComparison.Ordinal) || !string.Equals(runtime.GetTrustedProviderId(target.PluginId, target.Version), target.TrustedProviderId, StringComparison.Ordinal))
             throw new PluginInstallationException("trusted-provider-identity-changed", "Exact trusted runtime and migration provider identities changed after preflight.");
