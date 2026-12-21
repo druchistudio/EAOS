@@ -45,6 +45,22 @@ public sealed class PluginContributionRegistryTests
     }
 
     [Fact]
+    public void Versioned_runtime_contribution_enumeration_exposes_each_exact_registered_version()
+    {
+        var pluginId = "registry-enumeration-test-" + Guid.NewGuid().ToString("N");
+        PluginContributionRegistry.Register(new VersionedRuntimeSource(pluginId, "1.0.0"));
+        PluginContributionRegistry.Register(new AlternateVersionedRuntimeSource(pluginId, "1.1.0"));
+
+        var versions = PluginContributionRegistry.VersionedRuntimeContributions()
+            .Where(source => source.PluginId == pluginId)
+            .Select(source => source.PluginVersion)
+            .OrderBy(version => version, StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.Equal(new[] { "1.0.0", "1.1.0" }, versions);
+    }
+
+    [Fact]
     public void Migration_provider_resolution_requires_exact_plugin_version_and_schema_compatibility()
     {
         var pluginId = "registry-version-test-" + Guid.NewGuid().ToString("N");
