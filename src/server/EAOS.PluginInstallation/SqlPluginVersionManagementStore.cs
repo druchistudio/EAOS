@@ -7,13 +7,30 @@ namespace EAOS.PluginInstallation;
 /// append-only operation events, and migration checkpoints.
 /// Operation creation is serialized per installation with a transaction-owned application lock.
 /// </summary>
-public sealed class SqlPluginVersionManagementStore(string connectionString) : IPluginVersionManagementStore
+public sealed class SqlPluginVersionManagementStore(string connectionString) : IPluginVersionManagementStore, IPluginActiveSchemaWatermarkReader
 {
     private SqlConnection Open()
     {
         var connection = new SqlConnection(connectionString);
         connection.Open();
         return connection;
+    }
+
+    public PluginActiveSchemaWatermark? Get(Guid installationId, string pluginId)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT InstallationId,PluginId,CurrentVersionRecordId,SchemaVersion,MigrationWatermark,UpdatedAt
+            FROM installation.PluginActiveSchemaWatermark
+            WHERE InstallationId=@installation AND PluginId=@plugin
+            """;
+        command.Parameters.AddWithValue("@installation", installationId);
+        command.Parameters.AddWithValue("@plugin", pluginId);
+        using var reader = command.ExecuteReader();
+        return reader.Read() ? new PluginActiveSchemaWatermark(
+            reader.GetGuid(0), reader.GetString(1), reader.GetGuid(2), reader.GetString(3),
+            reader.GetInt64(4), new DateTimeOffset(DateTime.SpecifyKind(reader.GetDateTime(5), DateTimeKind.Utc))) : null;
     }
 
     public PluginInstallationVersion? GetVersion(Guid versionRecordId)
