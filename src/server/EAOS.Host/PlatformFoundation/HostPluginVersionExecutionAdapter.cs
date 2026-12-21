@@ -16,6 +16,7 @@ public sealed class HostPluginVersionExecutionAdapter(
     IPluginTenantSchemaStateReader schemaReader,
     IPluginTenantSchemaCompatibilityResolver compatibility,
     IPluginRuntimeActivationGate runtime,
+    IPluginVersionManagementStore versions,
     IPluginInstallationStore installations) : IPluginVersionExecutionAdapter
 {
     private const string SchemaCheckpointId = "__eaos_schema_checkpoint__";
