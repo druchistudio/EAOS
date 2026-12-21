@@ -80,6 +80,32 @@ public sealed class PluginReleaseArtifactStagingService(
     public PluginReleaseArtifact? Find(Guid registryReleaseId, string packageSha256) =>
         releaseArtifacts.Find(registryReleaseId, packageSha256);
 
+    /// <summary>
+    /// Resolves a target version record to its exact staged package artifact. Every immutable
+    /// identity field is compared; a release/digest match alone is not sufficient.
+    /// </summary>
+    public PluginReleaseArtifact ResolveForVersion(PluginInstallationVersion version)
+    {
+        ArgumentNullException.ThrowIfNull(version);
+        var artifact = releaseArtifacts.Find(version.RegistryReleaseId, version.PackageSha256)
+            ?? throw new PluginInstallationException("target-artifact-not-staged", "The exact target release package has not been staged.");
+        if (artifact.PluginId != version.PluginId
+            || artifact.PluginVersion != version.Version
+            || artifact.RegistryReleaseId != version.RegistryReleaseId
+            || !string.Equals(artifact.PackageSha256, version.PackageSha256, StringComparison.Ordinal)
+            || !string.Equals(artifact.TrustedProviderId, version.TrustedProviderId, StringComparison.Ordinal))
+            throw new PluginInstallationException("target-artifact-identity-mismatch",
+                "Staged package artifact identity does not match the immutable target version record.");
+        return artifact;
+    }
+
+    public Task<Stream> OpenPackageForVersionAsync(
+        PluginInstallationVersion version, CancellationToken cancellationToken = default)
+    {
+        var artifact = ResolveForVersion(version);
+        return packageArtifacts.OpenPackageAsync(artifact.PackageSha256, cancellationToken);
+    }
+
     private static string Require(string value, string name, int max)
     {
         if (string.IsNullOrWhiteSpace(value) || value.Length > max)
