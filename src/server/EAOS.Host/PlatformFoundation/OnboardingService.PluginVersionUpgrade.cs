@@ -46,6 +46,17 @@ public sealed partial class OnboardingService
         }
     }
 
+    internal IReadOnlyList<TenantMigrationStatus> ReadPluginMigrationHistory(string applicationInstanceId)
+    {
+        lock (_gate)
+        {
+            using var planeLock = _store.AcquireLock();
+            var state = _store.Load();
+            var instance = FindInstance(state, applicationInstanceId);
+            return _sql.History(DatabaseName(instance));
+        }
+    }
+
     /// <summary>
     /// Validates that the target release can participate in the application's explicitly
     /// selected dependency composition. It does not mutate lifecycle or active bindings.
