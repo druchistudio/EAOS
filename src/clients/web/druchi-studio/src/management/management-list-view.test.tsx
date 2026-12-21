@@ -51,7 +51,7 @@ describe("SMP management lists", () => {
       applications: [{ code: "commerce", name: "DruChi Commerce", version: "1.0.0", status: "active", summary: "Shop" }],
       plugins: [{ id: "sample-plugin-alpha", name: "Sample Plugin Alpha", version: "1.0.0", publisher: "DruChi", category: "catalogue", status: "registered", price: null, dependencies: [] }],
       payments: [{ paymentId: "pay-1", tenantName: "North", applicationCode: "commerce", invoiceNumber: "INV-1", amount: 10, currencyCode: "USD", state: "UnderVerification", submittedAtUtc: "2026-12-08T00:00:00Z", statusLabel: "Verification in Progress" }],
-      plans: [{ id: "commerce-growth", applicationCode: "commerce", displayName: "Growth", priceAmount: 20, currencyCode: "USD", sample-plugin-zetaPeriod: "month", status: "active", revision: 2, internalLevel: 3, description: "Growth plan" }],
+      plans: [{ id: "commerce-growth", applicationCode: "commerce", displayName: "Growth", priceAmount: 20, currencyCode: "USD", billingPeriod: "month", status: "active", revision: 2, internalLevel: 3, description: "Growth plan" }],
       entitlements: [{ id: "commerce-growth", applicationCode: "commerce", displayName: "Growth", revision: 2, features: [{ id: "feature-1", name: "Variants", pluginId: "sample-plugin-alpha", enabled: true, internalMinimumLevel: 2, customerUpgrade: "Growth" }] }],
       tenants: [{ id: "tenant-1", name: "North Trading", status: "active", applicationCount: 1, instanceCount: 1, registeredAtUtc: "2026-12-01" }],
       instances: [{ id: "inst-1", tenantName: "North Trading", applicationCode: "commerce", hostname: "north.example", planName: "Growth", provisioningState: "Completed", status: "ready" }],

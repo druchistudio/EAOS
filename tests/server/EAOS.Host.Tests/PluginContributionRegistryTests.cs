@@ -121,11 +121,11 @@ public sealed class PluginContributionRegistryTests
 
     private sealed class CatalogueSource(string pluginId) : IPluginCatalogueContribution
     {
-        public PluginCatalogueDescriptor Descriptor { get; } = new() { Id = pluginId, Name = pluginId, MigrationId = "initial" };
+        public PluginCatalogueDescriptor Descriptor { get; } = new() { Id = pluginId, Name = pluginId, MigrationId = "initial", Applications = ["commerce"] };
     }
     private sealed class ConflictingCatalogueSource(string pluginId) : IPluginCatalogueContribution
     {
-        public PluginCatalogueDescriptor Descriptor { get; } = new() { Id = pluginId, Name = pluginId + "-conflict", MigrationId = "initial" };
+        public PluginCatalogueDescriptor Descriptor { get; } = new() { Id = pluginId, Name = pluginId + "-conflict", MigrationId = "initial", Applications = ["commerce"] };
     }
     private sealed class PermissionSource(string pluginId, string permissionId) : IPluginPermissionContribution
     {
