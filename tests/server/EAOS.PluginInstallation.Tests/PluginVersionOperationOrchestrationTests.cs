@@ -22,14 +22,28 @@ public sealed class PluginVersionOperationOrchestrationTests
     private sealed class VersionStore : IPluginVersionManagementStore
     {
         private readonly Dictionary<Guid, PluginInstallationVersion> _versions = [];
+        private readonly Dictionary<Guid, PluginVersionOperation> _operations = [];
         public PluginInstallationVersion? GetVersion(Guid id) => _versions.GetValueOrDefault(id);
         public IReadOnlyList<PluginInstallationVersion> ListVersions(Guid id) => _versions.Values.Where(x => x.InstallationId == id).ToArray();
         public PluginInstallationVersion CreateVersion(PluginInstallationVersion version) { _versions.Add(version.VersionRecordId, version); return version; }
         public PluginInstallationVersion TransitionVersionState(Guid id, PluginInstallationVersionState expected, PluginInstallationVersionState next) => throw new NotImplementedException();
-        public PluginVersionOperation? GetOperation(Guid id) => null;
+        public PluginVersionOperation? GetOperation(Guid id) => _operations.GetValueOrDefault(id);
         public PluginVersionOperation? FindOperation(Guid id, string key) => null;
-        public PluginVersionOperation StartOperation(PluginVersionOperation operation) => throw new NotImplementedException();
-        public PluginVersionOperation TransitionOperation(Guid id, long token, PluginVersionOperationStatus next, string actor, string reason, string? failureCode = null, string? failureDetail = null) => throw new NotImplementedException();
+        public PluginVersionOperation StartOperation(PluginVersionOperation operation)
+        {
+            var existing = _operations.Values.FirstOrDefault(x => x.InstallationId == operation.InstallationId && x.IdempotencyKey == operation.IdempotencyKey);
+            if (existing is not null) return existing;
+            _operations.Add(operation.OperationId, operation);
+            return operation;
+        }
+        public PluginVersionOperation TransitionOperation(Guid id, long token, PluginVersionOperationStatus next, string actor, string reason, string? failureCode = null, string? failureDetail = null)
+        {
+            var current = _operations[id];
+            if (current.ConcurrencyToken != token || !PluginVersionOperationPolicy.CanTransition(current.Status, next)) throw new PluginInstallationException("operation-conflict", "Invalid operation transition.");
+            var updated = current with { Status = next, ConcurrencyToken = token + 1, Actor = actor, FailureCode = failureCode, FailureDetail = failureDetail };
+            _operations[id] = updated;
+            return updated;
+        }
         public IReadOnlyList<PluginVersionOperationEvent> GetEvents(Guid id) => [];
         public PluginVersionMigrationCheckpoint AddCheckpoint(PluginVersionMigrationCheckpoint checkpoint) => throw new NotImplementedException();
         public IReadOnlyList<PluginVersionMigrationCheckpoint> GetCheckpoints(Guid id) => [];
@@ -40,9 +54,36 @@ public sealed class PluginVersionOperationOrchestrationTests
         TenantPluginSchemaState? state, bool runtimeAvailable = true)
     {
         var reader = new SchemaReader(state);
-        var gate = new PluginVersionCompatibilityPreflight(reader, new RegisteredPluginTenantSchemaCompatibilityResolver());
+        var gate = new PluginVersionCompatibilityPreflight(reader, new Compatibility());
         var preflight = new PluginVersionOperationPreflightService(versions, gate);
         return new PluginVersionOperationOrchestrationService(installations, versions, reader, new Runtime(runtimeAvailable), preflight);
+    }
+
+
+    [Fact]
+    public async Task Operation_request_is_preflighted_before_any_later_state_transition()
+    {
+        var installations = new InMemoryPluginInstallationStore();
+        var versions = new VersionStore();
+        var installationId = Guid.NewGuid();
+        var now = DateTimeOffset.UtcNow;
+        versions.CreateVersion(new PluginInstallationVersion(Guid.NewGuid(), installationId, "sample.plugin", "1.0.0",
+            Guid.NewGuid(), new string('a', 64), "source.runtime;source.migrations", PluginInstallationVersionState.Current, 42, now, "admin"));
+        var source = versions.ListVersions(installationId).Single();
+        versions.CreateVersion(new PluginInstallationVersion(Guid.NewGuid(), installationId, "sample.plugin", "2.0.0",
+            Guid.NewGuid(), new string('b', 64), "target.runtime;target.migrations", PluginInstallationVersionState.Retained, 42, now, "admin"));
+        var target = versions.ListVersions(installationId).Single(x => x.Version == "2.0.0");
+        var reader = new SchemaReader(new("sample.plugin", "1.0.0", 42, true, false));
+        var gate = new PluginVersionCompatibilityPreflight(reader, new Compatibility());
+        var preflight = new PluginVersionOperationPreflightService(versions, gate);
+        var service = new PluginVersionOperationOrchestrationService(installations, versions, reader, new Runtime(), preflight);
+
+        var result = await service.RequestAsync(installationId, PluginVersionOperationKind.Upgrade,
+            source.VersionRecordId, target.VersionRecordId, "upgrade-42", "admin");
+
+        Assert.Equal(PluginVersionOperationStatus.PreflightPassed, result.Operation.Status);
+        Assert.True(result.Preflight.IsAllowed);
+        Assert.Equal(42, result.Preflight.CurrentMigrationWatermark);
     }
 
     [Fact]
