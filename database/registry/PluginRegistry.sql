@@ -20,7 +20,7 @@ CREATE TABLE registry.PublisherKey
     PublisherId nvarchar(64) NOT NULL,
     KeyId nvarchar(128) NOT NULL,
     Algorithm nvarchar(40) NOT NULL,
-    PublicKeyPem nvarchar(16384) NOT NULL,
+    PublicKeyPem nvarchar(max) NOT NULL,
     AuthorizedPluginIds nvarchar(max) NOT NULL,
     Status nvarchar(16) NOT NULL CONSTRAINT CK_registry_PublisherKey_Status CHECK (Status IN (N'Active',N'Revoked')),
     CreatedAt datetime2(7) NOT NULL,
