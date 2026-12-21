@@ -43,8 +43,8 @@ public static class PluginInstallationEndpoints
             {
                 if (!Enum.TryParse<PluginInstallationVersionState>(request.State ?? "Current", true, out var state))
                     throw new PluginInstallationException("invalid-version-state", "Version state must be Current, Previous, or Retained.");
-                var record = await orchestration.RecordVersionAsync(installationId, request.TrustedProviderId ?? "",
-                    Actor(http), state, http.RequestAborted);
+                var record = await orchestration.RecordVersionAsync(installationId, Actor(http),
+                    state, http.RequestAborted);
                 return Results.Created($"/api/v1/platform/installation/records/{installationId:D}/versions/{record.VersionRecordId:D}", record);
             }));
 
