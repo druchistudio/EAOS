@@ -16,7 +16,8 @@ public sealed class HostPluginVersionExecutionAdapter(
     IPluginTenantSchemaStateReader schemaReader,
     IPluginTenantSchemaCompatibilityResolver compatibility,
     IPluginRuntimeActivationGate runtime,
-    IPluginVersionManagementStore versions) : IPluginVersionExecutionAdapter
+    IPluginVersionManagementStore versions,
+    IPluginInstallationStore installations) : IPluginVersionExecutionAdapter
 {
     private const string SchemaCheckpointId = "__eaos_schema_checkpoint__";
 
@@ -32,7 +33,9 @@ public sealed class HostPluginVersionExecutionAdapter(
         if (!string.Equals(digest, artifact.PackageSha256, StringComparison.Ordinal))
             throw new PluginInstallationException("target-package-digest-mismatch", "Staged target package bytes no longer match their immutable SHA-256 identity.");
         EnsureTrustedProvider(target);
-        onboarding.ValidatePluginVersionForUpgrade(operation.InstallationId, target.PluginId, target.Version);
+        var installation = installations.Get(operation.InstallationId)
+            ?? throw new PluginInstallationException("installation-not-found", "Target plugin installation was not found.");
+        onboarding.ValidatePluginVersionForUpgrade(installation.ApplicationInstanceId, target.PluginId, target.Version);
     }
 
     public async Task<PluginVersionMigrationCheckpoint> CaptureCheckpointAsync(
@@ -65,8 +68,10 @@ public sealed class HostPluginVersionExecutionAdapter(
         if (!before.IsAuthoritative || before.HasFailedMigrations || before.MigrationWatermark != source.MigrationWatermark)
             throw new PluginInstallationException("migration-source-schema-drift", "Tenant schema changed after checkpoint capture; target migrations are blocked.");
 
+        var installation = installations.Get(operation.InstallationId)
+            ?? throw new PluginInstallationException("installation-not-found", "Target plugin installation was not found.");
         var history = onboarding.ApplyPluginVersionMigrationsForUpgrade(
-            operation.InstallationId, target.PluginId, target.Version, cancellationToken);
+            installation.ApplicationInstanceId, target.PluginId, target.Version, cancellationToken);
         var after = await schemaReader.ReadAsync(operation.InstallationId, target.PluginId, cancellationToken)
             ?? throw new PluginInstallationException("target-schema-ledger-not-confirmed", "Tenant schema ledger is unavailable after migration.");
         if (!after.IsAuthoritative || after.HasFailedMigrations)
@@ -100,7 +105,9 @@ public sealed class HostPluginVersionExecutionAdapter(
             || !compatibility.CanRunAgainstTenantSchema(target.PluginId, target.Version, state.SchemaVersion))
             throw new PluginInstallationException("target-runtime-incompatible", "Target runtime cannot be selected for the authoritative tenant schema.");
 
-        onboarding.ValidatePluginVersionForUpgrade(operation.InstallationId, target.PluginId, target.Version);
+        var installation = installations.Get(operation.InstallationId)
+            ?? throw new PluginInstallationException("installation-not-found", "Target plugin installation was not found.");
+        onboarding.ValidatePluginVersionForUpgrade(installation.ApplicationInstanceId, target.PluginId, target.Version);
 
         // Promotion, active binding update and active schema watermark publication share one
         // SQL transaction. The execution state machine repeats the legacy promotion call after
