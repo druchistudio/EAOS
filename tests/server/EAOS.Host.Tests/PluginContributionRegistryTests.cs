@@ -37,7 +37,6 @@ public sealed class PluginContributionRegistryTests
         var pluginId = "registry-version-test-" + Guid.NewGuid().ToString("N");
         PluginContributionRegistry.Register(new VersionedRuntimeSource(pluginId, "1.0.0"));
         PluginContributionRegistry.Register(new AlternateVersionedRuntimeSource(pluginId, "1.1.0"));
-
         Assert.True(PluginContributionRegistry.TryGetRuntimeSource(pluginId, "1.0.0", out var oldProvider));
         Assert.True(PluginContributionRegistry.TryGetRuntimeSource(pluginId, "1.1.0", out var newProvider));
         Assert.Equal("1.0.0", oldProvider!.PluginVersion);
@@ -46,7 +45,7 @@ public sealed class PluginContributionRegistryTests
     }
 
     [Fact]
-    public void Migration_provider_resolution_requires_exact_plugin_version()
+    public void Migration_provider_resolution_requires_exact_plugin_version_and_schema_compatibility()
     {
         var pluginId = "registry-version-test-" + Guid.NewGuid().ToString("N");
         PluginContributionRegistry.Register(new VersionedMigrationSource(pluginId, "2.0.0"));
@@ -89,36 +88,31 @@ public sealed class PluginContributionRegistryTests
     {
         public PluginCatalogueDescriptor Descriptor { get; } = new() { Id = pluginId, Name = pluginId, MigrationId = "initial" };
     }
-
     private sealed class ConflictingCatalogueSource(string pluginId) : IPluginCatalogueContribution
     {
         public PluginCatalogueDescriptor Descriptor { get; } = new() { Id = pluginId, Name = pluginId + "-conflict", MigrationId = "initial" };
     }
-
     private sealed class PermissionSource(string pluginId, string permissionId) : IPluginPermissionContribution
     {
         public string PluginId { get; } = pluginId;
         public IReadOnlyList<PluginPermissionDescriptor> Permissions { get; } = [new(permissionId, "Registry test permission", "registry-test", "read")];
     }
-
     private sealed class VersionedRuntimeSource(string pluginId, string version) : IVersionedPluginRuntimeContributionSource
     {
         public string PluginId { get; } = pluginId;
         public string PluginVersion { get; } = version;
-        public PluginTenantSchemaCompatibility TenantSchemaCompatibility { get; } =
-            new(version, version == "2.0.0" ? "=2.0.0" : ">=2.0.0 <3.0.0", "=2.0.0");
+        public PluginTenantSchemaCompatibility TenantSchemaCompatibility { get; } = new(version,
+            version == "2.0.0" ? "=2.0.0" : ">=2.0.0 <3.0.0", "=2.0.0");
         public PluginRuntimeContribution Contribution { get; } = new() { PluginId = pluginId };
     }
-
     private sealed class AlternateVersionedRuntimeSource(string pluginId, string version) : IVersionedPluginRuntimeContributionSource
     {
         public string PluginId { get; } = pluginId;
         public string PluginVersion { get; } = version;
-        public PluginTenantSchemaCompatibility TenantSchemaCompatibility { get; } =
-            new(version, version == "2.0.0" ? "=2.0.0" : ">=2.0.0 <3.0.0", "=2.0.0");
+        public PluginTenantSchemaCompatibility TenantSchemaCompatibility { get; } = new(version,
+            version == "2.0.0" ? "=2.0.0" : ">=2.0.0 <3.0.0", "=2.0.0");
         public PluginRuntimeContribution Contribution { get; } = new() { PluginId = pluginId };
     }
-
     private sealed class VersionedMigrationSource(string pluginId, string version) : IVersionedPluginTenantMigrationSource
     {
         public string PluginId { get; } = pluginId;
@@ -126,7 +120,6 @@ public sealed class PluginContributionRegistryTests
         public PluginTenantSchemaCompatibility TenantSchemaCompatibility { get; } = new(version, "=2.0.0", "=2.0.0");
         public IReadOnlyList<PluginTenantMigrationScript> Scripts { get; } = [new("migration-" + version, version, _ => "")];
     }
-
     private sealed class AlternateVersionedMigrationSource(string pluginId, string version) : IVersionedPluginTenantMigrationSource
     {
         public string PluginId { get; } = pluginId;

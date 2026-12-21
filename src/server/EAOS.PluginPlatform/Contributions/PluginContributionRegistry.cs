@@ -34,7 +34,8 @@ public static class PluginContributionRegistry
         {
             if (source is IVersionedPluginTenantMigrationSource versioned)
             {
-                RegisterVersioned(VersionedMigrations, (id, Required(versioned.PluginVersion, "Plugin version")), versioned, "tenant migration source");
+                ValidateVersionedMigrationSource(versioned);
+                RegisterVersioned(VersionedMigrations, (id, VersionKey(versioned.PluginVersion)), versioned, "tenant migration source");
                 Migrations.TryAdd(id, source);
             }
             else
@@ -54,7 +55,8 @@ public static class PluginContributionRegistry
         {
             if (source is IVersionedPluginRuntimeContributionSource versioned)
             {
-                RegisterVersioned(VersionedRuntimeSources, (id, Required(versioned.PluginVersion, "Plugin version")), versioned, "runtime contribution source");
+                ValidateVersionedRuntimeSource(versioned);
+                RegisterVersioned(VersionedRuntimeSources, (id, VersionKey(versioned.PluginVersion)), versioned, "runtime contribution source");
                 RuntimeSources.TryAdd(id, source);
             }
             else
@@ -99,7 +101,7 @@ public static class PluginContributionRegistry
     /// <summary>Returns only migrations declared for the exact trusted plugin version.</summary>
     public static IReadOnlyList<PluginTenantMigrationScript> MigrationsFor(string pluginId, string version)
     {
-        var key = (Required(pluginId, "Plugin id"), Required(version, "Plugin version"));
+        var key = (Required(pluginId, "Plugin id"), VersionKey(version));
         lock (Gate)
         {
             if (VersionedMigrations.TryGetValue(key, out var source))
@@ -121,7 +123,7 @@ public static class PluginContributionRegistry
         [NotNullWhen(true)] out IVersionedPluginRuntimeContributionSource? source)
     {
         lock (Gate)
-            return VersionedRuntimeSources.TryGetValue((pluginId, version), out source);
+            return VersionedRuntimeSources.TryGetValue((Required(pluginId, "Plugin id"), VersionKey(version)), out source);
     }
 
     /// <summary>Resolves a migration source only when its exact version was explicitly registered by the Host.</summary>
@@ -129,7 +131,7 @@ public static class PluginContributionRegistry
         [NotNullWhen(true)] out IVersionedPluginTenantMigrationSource? source)
     {
         lock (Gate)
-            return VersionedMigrations.TryGetValue((pluginId, version), out source);
+            return VersionedMigrations.TryGetValue((Required(pluginId, "Plugin id"), VersionKey(version)), out source);
     }
 
     /// <summary>Checks whether the target release declares a safe migration path from the current tenant schema.</summary>
@@ -185,6 +187,34 @@ public static class PluginContributionRegistry
         lock (Gate) return Handlers.TryGetValue(entityId, out handler);
     }
 
+    private static void ValidateVersionedRuntimeSource(IVersionedPluginRuntimeContributionSource source)
+    {
+        var version = EAOS.Contracts.Identity.SemanticVersion.Parse(Required(source.PluginVersion, "Plugin version")).ToString();
+        ArgumentNullException.ThrowIfNull(source.TenantSchemaCompatibility);
+        if (!string.Equals(version, source.TenantSchemaCompatibility.SchemaVersion, StringComparison.Ordinal))
+            throw new ArgumentException("Runtime provider schema version must match its plugin version.", nameof(source));
+    }
+
+    private static void ValidateVersionedMigrationSource(IVersionedPluginTenantMigrationSource source)
+    {
+        var version = EAOS.Contracts.Identity.SemanticVersion.Parse(Required(source.PluginVersion, "Plugin version")).ToString();
+        ArgumentNullException.ThrowIfNull(source.TenantSchemaCompatibility);
+        if (!string.Equals(version, source.TenantSchemaCompatibility.SchemaVersion, StringComparison.Ordinal))
+            throw new ArgumentException("Migration provider schema version must match its plugin version.", nameof(source));
+        var migrationIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var script in source.Scripts)
+        {
+            if (string.IsNullOrWhiteSpace(script.MigrationId) || !migrationIds.Add(script.MigrationId))
+                throw new ArgumentException("Versioned migration source must declare unique, non-empty migration ids.", nameof(source));
+            if (!string.Equals(script.PluginVersion, version, StringComparison.Ordinal))
+                throw new ArgumentException($"Migration '{script.MigrationId}' version must match its provider version.", nameof(source));
+            ArgumentNullException.ThrowIfNull(script.Script);
+        }
+    }
+
+    private static string VersionKey(string value) =>
+        EAOS.Contracts.Identity.SemanticVersion.Parse(Required(value, "Plugin version")).ToString();
+
     private static string Required(string value, string label) =>
         string.IsNullOrWhiteSpace(value) ? throw new ArgumentException($"{label} is required.") : value.Trim();
 
@@ -195,6 +225,14 @@ public static class PluginContributionRegistry
         if (registry.TryGetValue(identity, out var existing))
         {
             EnsureSameImplementation(existing, source, identity.ToString()!, contributionKind);
+            if (existing is IVersionedPluginRuntimeContributionSource existingRuntime
+                && source is IVersionedPluginRuntimeContributionSource incomingRuntime
+                && !existingRuntime.TenantSchemaCompatibility.EqualsContract(incomingRuntime.TenantSchemaCompatibility))
+                throw new InvalidOperationException($"Conflicting runtime schema compatibility for '{identity}'.");
+            if (existing is IVersionedPluginTenantMigrationSource existingMigration
+                && source is IVersionedPluginTenantMigrationSource incomingMigration
+                && !existingMigration.TenantSchemaCompatibility.EqualsContract(incomingMigration.TenantSchemaCompatibility))
+                throw new InvalidOperationException($"Conflicting migration schema compatibility for '{identity}'.");
             return;
         }
         registry.Add(identity, source);
