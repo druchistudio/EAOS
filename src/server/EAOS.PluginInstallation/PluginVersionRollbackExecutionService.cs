@@ -54,9 +54,9 @@ public sealed class PluginVersionRollbackExecutionService(
 
         try
         {
+            await adapter.ValidateRollbackAsync(operation, source, target, cancellationToken);
             if (operation.Status == PluginVersionOperationStatus.PreflightPassed)
             {
-                await adapter.ValidateRollbackAsync(operation, source, target, cancellationToken);
                 operation = store.TransitionOperation(operation.OperationId, operation.ConcurrencyToken,
                     PluginVersionOperationStatus.Compensating, actor,
                     "Retained target runtime and unchanged tenant schema validated; runtime-only rollback promotion started.");
