@@ -191,8 +191,7 @@ public static class PluginContributionRegistry
     {
         var version = EAOS.Contracts.Identity.SemanticVersion.Parse(Required(source.PluginVersion, "Plugin version")).ToString();
         ArgumentNullException.ThrowIfNull(source.TenantSchemaCompatibility);
-        if (!string.Equals(version, source.TenantSchemaCompatibility.SchemaVersion, StringComparison.Ordinal))
-            throw new ArgumentException("Runtime provider schema version must match its plugin version.", nameof(source));
+        _ = EAOS.Contracts.Identity.SemanticVersion.Parse(source.TenantSchemaCompatibility.SchemaVersion);
         if (!source.TenantSchemaCompatibility.RuntimeSupports(source.TenantSchemaCompatibility.SchemaVersion))
             throw new ArgumentException("Runtime provider must support its own declared tenant schema version.", nameof(source));
     }
@@ -201,8 +200,7 @@ public static class PluginContributionRegistry
     {
         var version = EAOS.Contracts.Identity.SemanticVersion.Parse(Required(source.PluginVersion, "Plugin version")).ToString();
         ArgumentNullException.ThrowIfNull(source.TenantSchemaCompatibility);
-        if (!string.Equals(version, source.TenantSchemaCompatibility.SchemaVersion, StringComparison.Ordinal))
-            throw new ArgumentException("Migration provider schema version must match its plugin version.", nameof(source));
+        _ = EAOS.Contracts.Identity.SemanticVersion.Parse(source.TenantSchemaCompatibility.SchemaVersion);
         var migrationIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (var script in source.Scripts)
         {

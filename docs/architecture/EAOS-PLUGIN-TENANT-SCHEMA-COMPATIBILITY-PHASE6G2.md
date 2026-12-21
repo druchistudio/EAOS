@@ -16,7 +16,7 @@ Each versioned runtime and migration provider declares the same `PluginTenantSch
 - **RuntimeCompatibleSchemaVersionRange** — semantic-version range of tenant schemas against which this runtime is declared compatible.
 - **MigrationSourceSchemaVersionRange** — semantic-version range of starting tenant schemas from which this release's migration source can upgrade.
 
-The versioned provider's schema version must equal its plugin version. Semantic version ranges use the EAOS Contracts implementation; malformed ranges are rejected. An inverted range is valid syntax but matches no schema version.
+The tenant schema version is independent of the plugin release version: a plugin release may leave the schema unchanged. Semantic version ranges use the EAOS Contracts implementation; malformed ranges are rejected. An inverted range is valid syntax but matches no schema version.
 
 ## Preflight rules
 
@@ -42,7 +42,7 @@ No down migration is implied. If the old runtime does not support the current sc
 
 ## Registration validation
 
-The Host registry rejects versioned providers with invalid semantic versions, missing compatibility declarations, mismatched provider/schema versions, duplicate or empty migration IDs, migration scripts whose declared version differs from the provider version, and conflicting compatibility declarations for the same exact provider identity.
+The Host registry rejects versioned providers with invalid semantic versions, missing compatibility declarations, runtime declarations that do not support their own declared schema, duplicate or empty migration IDs, migration scripts whose declared version differs from the provider version, and conflicting compatibility declarations for the same exact provider identity.
 
 ## GST baseline
 

@@ -77,11 +77,30 @@ public sealed class PluginContributionRegistryTests
     }
 
     [Fact]
+    public void Plugin_release_version_can_advance_without_advancing_tenant_schema_version()
+    {
+        var pluginId = "registry-schema-stable-" + Guid.NewGuid().ToString("N");
+        PluginContributionRegistry.Register(new SchemaStableRuntimeSource(pluginId));
+        Assert.True(PluginContributionRegistry.TryGetRuntimeSource(pluginId, "1.1.0", out var provider));
+        Assert.Equal("1.1.0", provider!.PluginVersion);
+        Assert.Equal("1.0.0", provider.TenantSchemaCompatibility.SchemaVersion);
+        Assert.True(provider.TenantSchemaCompatibility.RuntimeSupports("1.0.0"));
+    }
+
+    [Fact]
     public void Invalid_tenant_schema_ranges_are_rejected_and_inverted_ranges_match_nothing()
     {
         Assert.Throws<ArgumentException>(() => new PluginTenantSchemaCompatibility("1.0.0", "not-a-range", "=1.0.0"));
         var inverted = new PluginTenantSchemaCompatibility("1.0.0", "=1.0.0", ">=2.0.0 <1.0.0");
         Assert.False(inverted.MigrationCanStartFrom("1.0.0"));
+    }
+
+    private sealed class SchemaStableRuntimeSource(string pluginId) : IVersionedPluginRuntimeContributionSource
+    {
+        public string PluginId { get; } = pluginId;
+        public string PluginVersion => "1.1.0";
+        public PluginTenantSchemaCompatibility TenantSchemaCompatibility { get; } = new("1.0.0", "=1.0.0", "=1.0.0");
+        public PluginRuntimeContribution Contribution { get; } = new() { PluginId = pluginId };
     }
 
     private sealed class CatalogueSource(string pluginId) : IPluginCatalogueContribution
