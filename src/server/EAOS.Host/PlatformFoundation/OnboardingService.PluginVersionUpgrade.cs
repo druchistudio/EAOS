@@ -90,7 +90,7 @@ public sealed partial class OnboardingService
                 var requiredVersion = string.Equals(manifest.Id.Value, pluginId, StringComparison.Ordinal)
                     ? targetVersion
                     : bindings.TryGetValue(manifest.Id.Value, out var binding) ? binding.PluginVersion : null;
-                if (requiredVersion is null || string.Equals(manifest.Version.Value, requiredVersion, StringComparison.Ordinal))
+                if (requiredVersion is null || string.Equals(manifest.Version.Value.ToString(), requiredVersion, StringComparison.Ordinal))
                     constrained.Register(manifest);
             }
             var mandatory = requested.Modules.Where(item => item.Membership == ModuleMembership.MandatoryBaseline).Select(item => item.Id).Distinct().ToArray();
@@ -98,7 +98,7 @@ public sealed partial class OnboardingService
             var resolved = ModuleDependencyResolver.Resolve(constrained, mandatory, selected);
             var target = resolved.Modules.SingleOrDefault(item => item.Id.Value == pluginId && item.IsAuthorized);
             if (resolved.Status != ModuleResolutionStatus.Resolved || target is null
-                || !string.Equals(target.Version.Value, targetVersion, StringComparison.Ordinal))
+                || !string.Equals(target.Version.Value.ToString(), targetVersion, StringComparison.Ordinal))
                 throw new OnboardingException(409, "target-composition-unresolved", "Dependency resolution cannot honor the exact target plugin version in this application instance.");
         }
     }
