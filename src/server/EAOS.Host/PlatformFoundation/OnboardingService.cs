@@ -513,7 +513,10 @@ public sealed partial class OnboardingService : IPluginTenantSchemaStateSource
     private ModuleResolutionResult BindResolutionToInstance(string applicationInstanceId, ModuleResolutionResult requested)
     {
         if (_activeVersionBindings is null || requested.Modules.Count == 0) return requested;
-        var bindings = _activeVersionBindings.List(applicationInstanceId).ToDictionary(item => item.PluginId, StringComparer.Ordinal);
+        var requestedPluginIds = requested.Modules.Select(item => item.Id.Value).ToHashSet(StringComparer.Ordinal);
+        var bindings = _activeVersionBindings.List(applicationInstanceId)
+            .Where(item => requestedPluginIds.Contains(item.PluginId))
+            .ToDictionary(item => item.PluginId, StringComparer.Ordinal);
         if (bindings.Count == 0) return requested;
 
         var instanceRegistry = new ModuleRegistry();
