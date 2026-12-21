@@ -41,7 +41,8 @@ builder.Services.AddSingleton<IPluginMetadataRepository>(metadataRepository);
 builder.Services.AddSingleton(serviceProvider => new PlatformAuthoringService(
     serviceProvider.GetRequiredService<AuthoringDraftStore>(),
     serviceProvider.GetRequiredService<PluginCatalogueStore>(),
-    metadataRepository));
+    metadataRepository,
+    serviceProvider.GetRequiredService<IPluginActiveVersionBindingReader>()));
 builder.Services.AddProblemDetails();
 builder.Services.AddSingleton<IPluginRegistryStore>(_ => new SqlPluginRegistryStore(SaaSManagementConnection.Resolve()));
 builder.Services.AddSingleton<PluginRegistryService>();
@@ -90,7 +91,7 @@ builder.Services.AddScoped(serviceProvider => new IdentityAuthenticationService(
     serviceProvider.GetRequiredService<IdentityLockoutOptions>()));
 builder.Services.AddScoped(_ => new IdentityBoundaryResolver(tenantDatabases));
 HostPluginRegistration.RegisterContributions();
-builder.Services.AddSingleton(new OnboardingService(
+builder.Services.AddSingleton(serviceProvider => new OnboardingService(
     foundationDirectory,
     TenantDatabaseOptions.From(builder.Configuration),
     PaymentVerificationOptions.From(builder.Configuration),
