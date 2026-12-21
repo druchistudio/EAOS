@@ -79,7 +79,7 @@ public sealed class PluginVersionOperationOrchestrationTests
         public bool RuntimeSwitched { get; private set; }
         public Task StageTargetAsync(PluginVersionOperation operation, PluginInstallationVersion source, PluginInstallationVersion target, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task<PluginVersionMigrationCheckpoint> CaptureCheckpointAsync(PluginVersionOperation operation, PluginInstallationVersion source, PluginInstallationVersion target, CancellationToken cancellationToken) =>
-            Task.FromResult(new PluginVersionMigrationCheckpoint(Guid.NewGuid(), operation.OperationId, "schema-before-upgrade", source.PluginId, source.Version, "Succeeded", source.MigrationWatermark, null, null, DateTimeOffset.UtcNow));
+            Task.FromResult(new PluginVersionMigrationCheckpoint(Guid.NewGuid(), operation.OperationId, "__eaos_schema_checkpoint__", source.PluginId, source.Version, "Succeeded", source.MigrationWatermark, null, null, DateTimeOffset.UtcNow));
         public Task<PluginVersionMigrationExecutionResult> ApplyMigrationsAsync(PluginVersionOperation operation, PluginInstallationVersion source, PluginInstallationVersion target, CancellationToken cancellationToken)
         {
             if (failMigrations) throw new PluginInstallationException("migration-failed", "Target migration failed after checkpoint.");
