@@ -77,6 +77,10 @@ public sealed class PluginVersionOperationOrchestrationService(
             || source.PluginId != target.PluginId)
             throw new PluginInstallationException("version-record-mismatch", "Source and target versions must belong to the requested plugin installation.");
 
+        if (!string.Equals(runtime.GetTrustedProviderId(source.PluginId, source.Version), source.TrustedProviderId, StringComparison.Ordinal)
+            || !string.Equals(runtime.GetTrustedProviderId(target.PluginId, target.Version), target.TrustedProviderId, StringComparison.Ordinal))
+            throw new PluginInstallationException("trusted-provider-identity-changed", "The Host-registered runtime or migration provider identity no longer matches the immutable version record.");
+
         var now = DateTimeOffset.UtcNow;
         var requested = new PluginVersionOperation(Guid.NewGuid(), installationId, kind,
             PluginVersionOperationStatus.Requested, sourceVersionRecordId, targetVersionRecordId,
