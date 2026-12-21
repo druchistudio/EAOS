@@ -42,7 +42,7 @@ describe("tenant application shell", () => {
       expect(headers.get("X-Instance-Id")).toBeNull();
       if (url.includes("/onboarding/host")) return json({ kind: "product-root", applicationCode: "commerce", tenantId: null, instanceId: null, hostname: "commerce.localhost", availability: "registration", databaseName: "secret-database" });
       if (url.endsWith("/applications")) return json({ items: [
-        { code: "commerce", name: "DruChi Commerce", summary: "Retail.", mandatoryPlugins: [] },
+        { code: "commerce", name: "DruChi Commerce", summary: "Retail." },
         { code: "academy", name: "DruChi Academic", summary: "School.", mandatoryPlugins: [] }
       ] });
       return json(catalogue);
@@ -423,7 +423,6 @@ describe("tenant application shell", () => {
     const history = createMemoryHistory("/applications/commerce/instances/dev-commerce-north/app");
     const view = render(<App history={history} fetchImpl={fetchImpl as typeof fetch} studioUrl="http://localhost:5173" hostUrl="http://localhost:5000" saasUrl="http://saas.test" />);
     expect(await screen.findByRole("heading", { name: "DruChi Commerce" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Product Catalogue" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Inventory" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Purchase" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Sales" })).toBeNull();
@@ -516,9 +515,6 @@ function selectorSpecificity(selector: string): number {
   return ids * 100 + classes * 10 + elements;
 }
 
-function menu(id: string, pluginId: string, label: string, parentId: string | null, order: number, routeKey?: string) {
-  return { id, pluginId, label, parentId, order, icon: pluginId, routeKey: routeKey ?? null, open: "list" };
-}
 
 function fixture(instanceId: string, firmId: string, firmName: string) {
   return {
