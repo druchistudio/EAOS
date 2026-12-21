@@ -49,14 +49,13 @@ public sealed partial class OnboardingService
     /// Validates that the target release can participate in the application's explicitly
     /// selected dependency composition. It does not mutate lifecycle or active bindings.
     /// </summary>
-    internal void ValidatePluginVersionForUpgrade(Guid installationId, string pluginId, string targetVersion)
+    internal void ValidatePluginVersionForUpgrade(string applicationInstanceId, string pluginId, string targetVersion)
     {
         lock (_gate)
         {
             using var planeLock = _store.AcquireLock();
             var state = _store.Load();
-            var instance = state.Instances.SingleOrDefault(item => item.Id == installationId.ToString())
-                ?? state.Instances.SingleOrDefault(item => item.Id == installationId.ToString("D"));
+            var instance = state.Instances.SingleOrDefault(item => item.Id == applicationInstanceId);
             if (instance is null)
                 throw new OnboardingException(404, "instance-not-found", "Application instance for the plugin installation was not found.");
             if (instance.Status != "ready" || !instance.PluginIds.Contains(pluginId, StringComparer.Ordinal))
