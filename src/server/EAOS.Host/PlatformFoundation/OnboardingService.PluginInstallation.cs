@@ -65,8 +65,9 @@ public sealed partial class OnboardingService
                 throw new OnboardingException(409, "plugin-not-selected", "The plugin must already be selected in Application Plugin Setup.");
             var plugin = PlatformCatalogue.FindPlugin(pluginId)
                 ?? throw new OnboardingException(404, "plugin-not-found", "Plugin is not in the platform catalogue.");
-            if (!HasTrustedPluginRuntimeProvider(pluginId, plugin.Version))
-                throw new OnboardingException(409, "trusted-provider-unavailable", "No trusted Host migration and runtime providers are registered for the exact plugin version.");
+            var runtimeVersion = ResolvePluginVersionForInstance(instanceId, pluginId);
+            if (!HasTrustedPluginRuntimeProvider(pluginId, runtimeVersion))
+                throw new OnboardingException(409, "trusted-provider-unavailable", "No trusted Host migration and runtime providers are registered for the active instance version.");
             var plan = RequirePlan(instance.ApplicationCode, instance.PlanId, state);
             var checkout = FindCheckout(state, instance.CheckoutId);
             var composition = Resolve(plan, checkout.SelectedPluginIds, checkout.ApprovedDependencyIds);
@@ -76,7 +77,7 @@ public sealed partial class OnboardingService
                 throw new OnboardingException(409, "plugin-not-authorized", "The plugin is not authorized in the current application composition.");
             PrepareDatabase(state, instance);
             AuditManagement(state, actor!.Trim(), "plugin-migrations-ensured", instance.Id,
-                $"Trusted Host migration pipeline verified plugin '{pluginId}' version '{plugin.Version}'.");
+                $"Trusted Host migration pipeline verified plugin '{pluginId}' version '{runtimeVersion}'.");
             _store.Save(state);
             return _sql.History(DatabaseName(instance)).Count(item => item.PluginId == pluginId && item.Status == "Succeeded");
         }
