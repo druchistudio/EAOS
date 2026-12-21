@@ -90,10 +90,16 @@ public sealed class PluginVersionOperationOrchestrationService(
         if (operation.Status == PluginVersionOperationStatus.PreflightPassed)
         {
             var current = await schemaReader.ReadAsync(installationId, source.PluginId, cancellationToken);
-            var active = activeWatermarks?.Get(installationId, source.PluginId);
+            PluginActiveSchemaWatermark? active;
+            try { active = activeWatermarks?.Get(installationId, source.PluginId); }
+            catch
+            {
+                throw new PluginInstallationException("active-schema-watermark-unavailable", "The promoted active schema watermark could not be read; operation replay is blocked.");
+            }
             var watermarkMatches = active is null
                 ? current is not null && current.MigrationWatermark == source.MigrationWatermark
                 : current is not null && active.InstallationId == installationId
+                    && string.Equals(active.PluginId, source.PluginId, StringComparison.Ordinal)
                     && active.CurrentVersionRecordId == source.VersionRecordId
                     && active.MigrationWatermark == current.MigrationWatermark
                     && string.Equals(active.SchemaVersion, current.SchemaVersion, StringComparison.Ordinal);
