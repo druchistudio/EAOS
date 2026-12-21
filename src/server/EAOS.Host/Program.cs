@@ -62,6 +62,7 @@ builder.Services.AddSingleton<PluginInstanceRuntimeResolver>();
 builder.Services.AddSingleton<IPluginInstallationArtifactStore>(_ => new FilePluginInstallationArtifactStore(installationDirectory));
 builder.Services.AddSingleton<IPluginReleaseArtifactStore>(_ => new SqlPluginReleaseArtifactStore(SaaSManagementConnection.Resolve()));
 builder.Services.AddSingleton<PluginReleaseArtifactStagingService>();
+builder.Services.AddSingleton<PluginStagedTargetVersionRecordService>();
 builder.Services.AddSingleton<OnboardingPluginInstallationBridge>();
 builder.Services.AddSingleton<IPluginApplicationCompositionReader>(sp => sp.GetRequiredService<OnboardingPluginInstallationBridge>());
 builder.Services.AddSingleton<IPluginRuntimeActivationGate>(sp => sp.GetRequiredService<OnboardingPluginInstallationBridge>());
