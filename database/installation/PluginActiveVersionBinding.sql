@@ -1,0 +1,67 @@
+/*
+  EAOS Phase 6G.7 — per-application-instance active plugin version binding.
+  Applied after PluginVersionManagement.sql. The binding is control-plane state only.
+*/
+IF OBJECT_ID(N'installation.PluginActiveVersionBinding', N'U') IS NULL
+CREATE TABLE installation.PluginActiveVersionBinding
+(
+    ApplicationInstanceId nvarchar(128) NOT NULL,
+    PluginId nvarchar(64) NOT NULL,
+    InstallationId uniqueidentifier NOT NULL,
+    VersionRecordId uniqueidentifier NOT NULL,
+    PluginVersion nvarchar(32) NOT NULL,
+    UpdatedAt datetime2(7) NOT NULL CONSTRAINT DF_installation_ActiveVersion_UpdatedAt DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT PK_installation_PluginActiveVersionBinding PRIMARY KEY(ApplicationInstanceId, PluginId),
+    CONSTRAINT FK_installation_ActiveVersion_Installation FOREIGN KEY(InstallationId)
+        REFERENCES installation.PluginInstallation(InstallationId),
+    CONSTRAINT FK_installation_ActiveVersion_Version FOREIGN KEY(VersionRecordId)
+        REFERENCES installation.PluginInstallationVersion(VersionRecordId)
+);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'installation.PluginInstallationVersion') AND name=N'UX_installation_OneCurrentVersion')
+    CREATE UNIQUE INDEX UX_installation_OneCurrentVersion
+      ON installation.PluginInstallationVersion(InstallationId) WHERE State=N'Current';
+GO
+CREATE OR ALTER TRIGGER installation.TR_PluginVersion_ActiveBinding
+ON installation.PluginInstallationVersion
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    ;WITH CurrentVersions AS
+    (
+        SELECT i.InstallationId, i.PluginId, i.VersionRecordId, i.PluginVersion,
+               p.ApplicationInstanceId
+        FROM inserted i
+        JOIN installation.PluginInstallation p ON p.InstallationId=i.InstallationId
+        WHERE i.State=N'Current'
+    )
+    UPDATE b
+       SET InstallationId=c.InstallationId,
+           VersionRecordId=c.VersionRecordId,
+           PluginVersion=c.PluginVersion,
+           UpdatedAt=SYSUTCDATETIME()
+    FROM installation.PluginActiveVersionBinding b
+    JOIN CurrentVersions c
+      ON c.ApplicationInstanceId=b.ApplicationInstanceId AND c.PluginId=b.PluginId;
+
+    INSERT installation.PluginActiveVersionBinding
+      (ApplicationInstanceId,PluginId,InstallationId,VersionRecordId,PluginVersion)
+    SELECT c.ApplicationInstanceId,c.PluginId,c.InstallationId,c.VersionRecordId,c.PluginVersion
+    FROM CurrentVersions c
+    WHERE NOT EXISTS
+    (
+        SELECT 1 FROM installation.PluginActiveVersionBinding b WITH (UPDLOCK,HOLDLOCK)
+        WHERE b.ApplicationInstanceId=c.ApplicationInstanceId AND b.PluginId=c.PluginId
+    );
+END;
+GO
+CREATE OR ALTER TRIGGER installation.TR_PluginActiveVersionBinding_NoMutation
+ON installation.PluginActiveVersionBinding
+AFTER DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    THROW 51301, 'Active plugin version bindings must be changed by promoting a version record.', 1;
+END;
+GO
