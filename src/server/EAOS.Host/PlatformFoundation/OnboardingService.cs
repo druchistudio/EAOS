@@ -572,9 +572,17 @@ public sealed partial class OnboardingService : IPluginTenantSchemaStateSource
         var binding = _activeVersionBindings?.Get(applicationInstanceId, pluginId);
         if (binding is not null)
         {
+            var current = _activeVersionBindings!.ResolveCurrentVersion(applicationInstanceId, pluginId);
+            if (current is null || current.VersionRecordId != binding.VersionRecordId
+                || current.InstallationId != binding.InstallationId
+                || !string.Equals(current.Version, binding.PluginVersion, StringComparison.Ordinal))
+                throw new OnboardingException(409, "active-version-binding-inconsistent",
+                    $"The active version binding for plugin '{pluginId}' does not resolve to its Current version record.");
             if (!PluginContributionRegistry.TryGetRuntimeSource(pluginId, binding.PluginVersion, out var runtime)
                 || !PluginContributionRegistry.TryGetMigrationSource(pluginId, binding.PluginVersion, out var migration)
-                || !runtime.TenantSchemaCompatibility.EqualsContract(migration.TenantSchemaCompatibility))
+                || !runtime.TenantSchemaCompatibility.EqualsContract(migration.TenantSchemaCompatibility)
+                || !string.Equals(current.TrustedProviderId,
+                    runtime.GetType().FullName + ";" + migration.GetType().FullName, StringComparison.Ordinal))
                 throw new OnboardingException(409, "trusted-provider-unavailable",
                     $"No matching trusted runtime and migration providers are registered for '{pluginId}' {binding.PluginVersion}.");
             return binding.PluginVersion;
