@@ -5,8 +5,9 @@ using EAOS.PluginPlatform.Contributions;
 namespace EAOS.Host.PlatformFoundation;
 
 /// <summary>
-/// Bridges package installation to existing Host-owned composition, migration and ModuleLifecycle
-/// services. It never loads assemblies from the package artifact store.
+/// Bridges package installation to Host-owned composition and lifecycle services.
+/// Runtime identity is always checked against the durable application-instance version binding.
+/// Package contents are never loaded as executable providers.
 /// </summary>
 public sealed class OnboardingPluginInstallationBridge(OnboardingService onboarding)
     : IPluginApplicationCompositionReader, IPluginRuntimeActivationGate
@@ -23,14 +24,14 @@ public sealed class OnboardingPluginInstallationBridge(OnboardingService onboard
         string versionRange, string actor, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        cancellationToken.ThrowIfCancellationRequested();
         var detail = onboarding.ManagementInstance(actor, ManagementAuthorization.Permission, applicationInstanceId);
         var dependency = detail.Plugins.FirstOrDefault(x => x.Id == dependencyPluginId && x.Selected);
         if (dependency is null) return Task.FromResult(false);
         try
         {
+            var activeVersion = onboarding.ResolvePluginVersionForInstance(applicationInstanceId, dependencyPluginId);
             return Task.FromResult(SemanticVersionRange.Parse(versionRange)
-                .IsSatisfiedBy(SemanticVersion.Parse(dependency.Version)));
+                .IsSatisfiedBy(SemanticVersion.Parse(activeVersion)));
         }
         catch (ArgumentException)
         {
@@ -54,9 +55,8 @@ public sealed class OnboardingPluginInstallationBridge(OnboardingService onboard
         string actor, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var selectedVersion = onboarding.ResolvePluginVersionForInstance(applicationInstanceId, pluginId);
-        if (!string.Equals(selectedVersion, version, StringComparison.Ordinal))
-            throw new PluginInstallationException("runtime-version-mismatch", "The registered Host plugin version does not match the active application-instance binding.");
+        var detail = onboarding.ManagementInstance(actor, ManagementAuthorization.Permission, applicationInstanceId);
+        EnsureBoundVersion(applicationInstanceId, pluginId, version);
         onboarding.ApplySelectedPluginMigrationsFromSmp(actor, ManagementAuthorization.Permission,
             applicationInstanceId, detail.Summary.ApplicationCode, pluginId);
         return Task.CompletedTask;
@@ -67,8 +67,7 @@ public sealed class OnboardingPluginInstallationBridge(OnboardingService onboard
     {
         cancellationToken.ThrowIfCancellationRequested();
         var detail = onboarding.ManagementInstance(actor, ManagementAuthorization.Permission, applicationInstanceId);
-        if (!string.Equals(detail.Plugins.FirstOrDefault(x => x.Id == pluginId)?.Version, version, StringComparison.Ordinal))
-            throw new PluginInstallationException("runtime-version-mismatch", "The registered Host plugin version does not match the staged package version.");
+        EnsureBoundVersion(applicationInstanceId, pluginId, version);
         onboarding.ActivateSelectedPluginFromSmp(actor, ManagementAuthorization.Permission,
             applicationInstanceId, detail.Summary.ApplicationCode, pluginId);
         return Task.CompletedTask;
@@ -79,10 +78,17 @@ public sealed class OnboardingPluginInstallationBridge(OnboardingService onboard
     {
         cancellationToken.ThrowIfCancellationRequested();
         var detail = onboarding.ManagementInstance(actor, ManagementAuthorization.Permission, applicationInstanceId);
-        if (!string.Equals(detail.Plugins.FirstOrDefault(x => x.Id == pluginId)?.Version, version, StringComparison.Ordinal))
-            throw new PluginInstallationException("runtime-version-mismatch", "The registered Host plugin version does not match the staged package version.");
+        EnsureBoundVersion(applicationInstanceId, pluginId, version);
         onboarding.DeactivateSelectedPluginFromSmp(actor, ManagementAuthorization.Permission,
             applicationInstanceId, detail.Summary.ApplicationCode, pluginId);
         return Task.CompletedTask;
+    }
+
+    private void EnsureBoundVersion(string applicationInstanceId, string pluginId, string requestedVersion)
+    {
+        var activeVersion = onboarding.ResolvePluginVersionForInstance(applicationInstanceId, pluginId);
+        if (!string.Equals(activeVersion, requestedVersion, StringComparison.Ordinal))
+            throw new PluginInstallationException("runtime-version-mismatch",
+                "The requested plugin version does not match the active application-instance binding.");
     }
 }
