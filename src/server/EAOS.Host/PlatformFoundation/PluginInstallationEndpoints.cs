@@ -37,6 +37,20 @@ public static class PluginInstallationEndpoints
             }));
 
 
+        group.MapGet("/records/{installationId:guid}/versions", (HttpContext http, Guid installationId, IPluginVersionManagementStore store) =>
+            Execute(http, () =>
+            {
+                return Results.Ok(new { items = store.ListVersions(installationId) });
+            }));
+
+        group.MapGet("/version-operations/{operationId:guid}", (HttpContext http, Guid operationId, IPluginVersionManagementStore store) =>
+            Execute(http, () =>
+            {
+                var operation = store.GetOperation(operationId)
+                    ?? throw new PluginInstallationException("operation-not-found", "Plugin version operation was not found.");
+                return Results.Ok(new { operation, events = store.GetEvents(operationId), checkpoints = store.GetCheckpoints(operationId) });
+            }));
+
         group.MapPost("/records/{installationId:guid}/versions", async (HttpContext http, Guid installationId,
             PluginVersionRecordRequest request, PluginVersionOperationOrchestrationService orchestration) =>
             await ExecuteAsync(http, async () =>
