@@ -98,6 +98,7 @@ public static class PluginVersionOperationPolicy
             (PluginVersionOperationStatus.Staged, PluginVersionOperationStatus.CheckpointCaptured) or
             (PluginVersionOperationStatus.Staged, PluginVersionOperationStatus.Failed) or
             (PluginVersionOperationStatus.CheckpointCaptured, PluginVersionOperationStatus.MigrationsApplied) or
+            (PluginVersionOperationStatus.CheckpointCaptured, PluginVersionOperationStatus.NeedsIntervention) or
             (PluginVersionOperationStatus.CheckpointCaptured, PluginVersionOperationStatus.Failed) or
             (PluginVersionOperationStatus.MigrationsApplied, PluginVersionOperationStatus.RuntimeSwitched) or
             (PluginVersionOperationStatus.MigrationsApplied, PluginVersionOperationStatus.NeedsIntervention) or
