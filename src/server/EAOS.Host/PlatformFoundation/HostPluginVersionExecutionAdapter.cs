@@ -79,6 +79,7 @@ public sealed class HostPluginVersionExecutionAdapter(
 
         var installation = installations.Get(operation.InstallationId)
             ?? throw new PluginInstallationException("installation-not-found", "Target plugin installation was not found.");
+        onboarding.ValidatePluginVersionForUpgrade(installation.ApplicationInstanceId, target.PluginId, target.Version);
         IReadOnlyList<TenantMigrationStatus> history;
         try
         {
