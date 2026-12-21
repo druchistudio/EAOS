@@ -52,6 +52,10 @@ public sealed class PluginVersionOperationOrchestrationService(
             return existing;
         }
 
+        if (state == PluginInstallationVersionState.Current
+            && versions.ListVersions(installationId).Any(x => x.State == PluginInstallationVersionState.Current))
+            throw new PluginInstallationException("current-version-already-recorded", "A Current version already exists for this installation; transition it through an approved version operation before recording another Current version.");
+
         var record = new PluginInstallationVersion(Guid.NewGuid(), installationId, installation.PluginId,
             installation.PluginVersion, installation.RegistryReleaseId, installation.PackageSha256,
             trustedProviderId, state, schema.MigrationWatermark, DateTimeOffset.UtcNow, actor.Trim());
