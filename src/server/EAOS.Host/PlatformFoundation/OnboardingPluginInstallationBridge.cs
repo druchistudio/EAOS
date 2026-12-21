@@ -1,5 +1,6 @@
 using EAOS.PluginInstallation;
 using EAOS.Contracts.Identity;
+using EAOS.PluginPlatform.Contributions;
 
 namespace EAOS.Host.PlatformFoundation;
 
@@ -38,7 +39,16 @@ public sealed class OnboardingPluginInstallationBridge(OnboardingService onboard
     }
 
     public bool CanActivate(string pluginId, string version) =>
-        onboarding.HasTrustedPluginRuntimeProvider(pluginId, version);
+        GetTrustedProviderId(pluginId, version) is not null;
+
+    public string? GetTrustedProviderId(string pluginId, string version)
+    {
+        if (!onboarding.HasTrustedPluginRuntimeProvider(pluginId, version)
+            || !PluginContributionRegistry.TryGetRuntimeSource(pluginId, version, out var runtime)
+            || !PluginContributionRegistry.TryGetMigrationSource(pluginId, version, out var migration))
+            return null;
+        return runtime.GetType().FullName + ";" + migration.GetType().FullName;
+    }
 
     public Task ApplyTenantMigrationsAsync(string applicationInstanceId, string pluginId, string version,
         string actor, CancellationToken cancellationToken)
