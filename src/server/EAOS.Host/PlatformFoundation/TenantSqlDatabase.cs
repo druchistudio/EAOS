@@ -133,7 +133,17 @@ internal sealed partial class TenantSqlDatabase
                 throw new OnboardingException(500, "invalid-migration-schema-version", $"Migration '{migration.Id}' declares an invalid tenant schema version.");
             }
             ApplyOne(databaseName, migration);
-            RecordPluginSchemaVersion(databaseName, migration.PluginId, migration.SchemaVersion);
+        }
+
+        // Advance each plugin's schema watermark only after every script in this batch
+        // has succeeded. A process interruption between scripts must never publish a
+        // partially migrated schema as the target schema version.
+        foreach (var group in migrations.GroupBy(item => item.PluginId, StringComparer.Ordinal))
+        {
+            var schemaVersions = group.Select(item => item.SchemaVersion).Distinct(StringComparer.Ordinal).ToArray();
+            if (schemaVersions.Length != 1)
+                throw new OnboardingException(409, "inconsistent-plugin-schema-version", $"Plugin '{group.Key}' migration scripts declare conflicting tenant schema versions.");
+            RecordPluginSchemaVersion(databaseName, group.Key, schemaVersions[0]);
         }
     }
 
