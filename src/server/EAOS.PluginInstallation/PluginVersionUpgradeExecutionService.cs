@@ -48,6 +48,7 @@ public sealed class PluginVersionUpgradeExecutionService(IPluginVersionManagemen
                 var watermarkMatches = active is null
                     ? before is not null && before.MigrationWatermark == source.MigrationWatermark
                     : before is not null && active.InstallationId == operation.InstallationId
+                        && string.Equals(active.PluginId, source.PluginId, StringComparison.Ordinal)
                         && active.CurrentVersionRecordId == source.VersionRecordId
                         && active.MigrationWatermark == before.MigrationWatermark
                         && string.Equals(active.SchemaVersion, before.SchemaVersion, StringComparison.Ordinal);
