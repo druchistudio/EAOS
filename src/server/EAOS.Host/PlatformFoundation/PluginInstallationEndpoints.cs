@@ -36,6 +36,29 @@ public static class PluginInstallationEndpoints
                 return Results.Created($"/api/v1/platform/installation/records/{record.InstallationId:D}", Summary(record));
             }));
 
+
+        group.MapPost("/records/{installationId:guid}/versions", async (HttpContext http, Guid installationId,
+            PluginVersionRecordRequest request, PluginVersionOperationOrchestrationService orchestration) =>
+            await ExecuteAsync(http, async () =>
+            {
+                if (!Enum.TryParse<PluginInstallationVersionState>(request.State ?? "Current", true, out var state))
+                    throw new PluginInstallationException("invalid-version-state", "Version state must be Current, Previous, or Retained.");
+                var record = await orchestration.RecordVersionAsync(installationId, request.TrustedProviderId ?? "",
+                    Actor(http), state, http.RequestAborted);
+                return Results.Created($"/api/v1/platform/installation/records/{installationId:D}/versions/{record.VersionRecordId:D}", record);
+            }));
+
+        group.MapPost("/records/{installationId:guid}/version-operations", async (HttpContext http, Guid installationId,
+            PluginVersionOperationRequest request, PluginVersionOperationOrchestrationService orchestration) =>
+            await ExecuteAsync(http, async () =>
+            {
+                if (!Enum.TryParse<PluginVersionOperationKind>(request.Kind, true, out var kind))
+                    throw new PluginInstallationException("invalid-operation-kind", "Operation kind must be Upgrade or Rollback.");
+                var result = await orchestration.RequestAsync(installationId, kind, request.SourceVersionRecordId,
+                    request.TargetVersionRecordId, request.IdempotencyKey ?? "", Actor(http), http.RequestAborted);
+                return Results.Ok(new { operation = result.Operation, preflight = result.Preflight });
+            }));
+
         group.MapPost("/records/{installationId:guid}/install", async (HttpContext http, Guid installationId,
             PluginInstallationService service) =>
             await ExecuteAsync(http, async () =>
