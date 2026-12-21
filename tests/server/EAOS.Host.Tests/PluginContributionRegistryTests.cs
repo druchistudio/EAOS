@@ -102,7 +102,8 @@ public sealed class PluginContributionRegistryTests
         public string PluginId { get; } = pluginId;
         public string PluginVersion { get; } = version;
         public PluginTenantSchemaCompatibility TenantSchemaCompatibility { get; } = new(version,
-            version == "2.0.0" ? "=2.0.0" : ">=2.0.0 <3.0.0", "=2.0.0");
+            version switch { "2.0.0" => "=2.0.0", "2.1.0" => ">=2.0.0 <3.0.0", _ => "=" + version }, 
+            version is "2.0.0" or "2.1.0" ? "=2.0.0" : "=" + version);
         public PluginRuntimeContribution Contribution { get; } = new() { PluginId = pluginId };
     }
     private sealed class AlternateVersionedRuntimeSource(string pluginId, string version) : IVersionedPluginRuntimeContributionSource

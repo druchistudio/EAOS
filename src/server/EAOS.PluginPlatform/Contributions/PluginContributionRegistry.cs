@@ -193,6 +193,8 @@ public static class PluginContributionRegistry
         ArgumentNullException.ThrowIfNull(source.TenantSchemaCompatibility);
         if (!string.Equals(version, source.TenantSchemaCompatibility.SchemaVersion, StringComparison.Ordinal))
             throw new ArgumentException("Runtime provider schema version must match its plugin version.", nameof(source));
+        if (!source.TenantSchemaCompatibility.RuntimeSupports(source.TenantSchemaCompatibility.SchemaVersion))
+            throw new ArgumentException("Runtime provider must support its own declared tenant schema version.", nameof(source));
     }
 
     private static void ValidateVersionedMigrationSource(IVersionedPluginTenantMigrationSource source)
