@@ -68,10 +68,10 @@ public sealed class PluginVersionOperationOrchestrationTests
         var installationId = Guid.NewGuid();
         var now = DateTimeOffset.UtcNow;
         versions.CreateVersion(new PluginInstallationVersion(Guid.NewGuid(), installationId, "sample.plugin", "1.0.0",
-            Guid.NewGuid(), new string('a', 64), "source.runtime;source.migrations", PluginInstallationVersionState.Current, 42, now, "admin"));
+            Guid.NewGuid(), new string('a', 64), "test.runtime;test.migrations", PluginInstallationVersionState.Current, 42, now, "admin"));
         var source = versions.ListVersions(installationId).Single();
         versions.CreateVersion(new PluginInstallationVersion(Guid.NewGuid(), installationId, "sample.plugin", "2.0.0",
-            Guid.NewGuid(), new string('b', 64), "target.runtime;target.migrations", PluginInstallationVersionState.Retained, 42, now, "admin"));
+            Guid.NewGuid(), new string('b', 64), "test.runtime;test.migrations", PluginInstallationVersionState.Retained, 42, now, "admin"));
         var target = versions.ListVersions(installationId).Single(x => x.Version == "2.0.0");
         var reader = new SchemaReader(new("sample.plugin", "1.0.0", 42, true, false));
         var gate = new PluginVersionCompatibilityPreflight(reader, new Compatibility());
