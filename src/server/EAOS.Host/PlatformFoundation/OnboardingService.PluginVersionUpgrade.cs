@@ -81,6 +81,7 @@ public sealed partial class OnboardingService
             var requested = Resolve(plan, checkout.SelectedPluginIds, checkout.ApprovedDependencyIds).Result;
             if (requested.Status != ModuleResolutionStatus.Resolved)
                 throw new OnboardingException(409, "composition-unresolved", "Current Application Plugin Setup does not resolve.");
+            requested = BindResolutionToInstance(instance.Id, requested);
             var bindings = _activeVersionBindings?.List(instance.Id)
                 .ToDictionary(item => item.PluginId, StringComparer.Ordinal) ?? new Dictionary<string, PluginActiveVersionBinding>(StringComparer.Ordinal);
             var constrained = new ModuleRegistry();
