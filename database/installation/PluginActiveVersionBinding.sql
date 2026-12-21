@@ -75,12 +75,31 @@ BEGIN
     );
 END;
 GO
-CREATE OR ALTER TRIGGER installation.TR_PluginActiveVersionBinding_NoMutation
+CREATE OR ALTER TRIGGER installation.TR_PluginActiveVersionBinding_Validate
 ON installation.PluginActiveVersionBinding
-AFTER DELETE
+AFTER INSERT, UPDATE, DELETE
 AS
 BEGIN
     SET NOCOUNT ON;
-    THROW 51301, 'Active plugin version bindings must be changed by promoting a version record.', 1;
+    IF EXISTS (SELECT 1 FROM deleted) AND NOT EXISTS (SELECT 1 FROM inserted)
+        THROW 51301, 'Active plugin version bindings cannot be deleted.', 1;
+
+    IF EXISTS
+    (
+        SELECT 1
+        FROM inserted b
+        LEFT JOIN installation.PluginInstallationVersion v
+          ON v.VersionRecordId=b.VersionRecordId
+         AND v.InstallationId=b.InstallationId
+         AND v.PluginId=b.PluginId
+         AND v.PluginVersion=b.PluginVersion
+         AND v.State=N'Current'
+        LEFT JOIN installation.PluginInstallation p
+          ON p.InstallationId=b.InstallationId
+         AND p.ApplicationInstanceId=b.ApplicationInstanceId
+         AND p.PluginId=b.PluginId
+        WHERE v.VersionRecordId IS NULL OR p.InstallationId IS NULL
+    )
+        THROW 51302, 'Active plugin version binding must reference the Current version for the same application instance and plugin.', 1;
 END;
 GO
