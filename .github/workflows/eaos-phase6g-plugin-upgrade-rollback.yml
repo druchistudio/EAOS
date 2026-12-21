@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/EAOS-PLUGIN-UPGRADE-ROLLBACK-PHASE6G
+      - feature/EAOS-PLUGIN-UPGRADE-ROLLBACK-PHASE6G-COMPLETION
   pull_request:
     branches:
       - feature/EAOS-CORE-METADATA-PHASE5
@@ -36,3 +37,4 @@ jobs:
           dotnet test tests/server/EAOS.PluginPackaging.Tests/EAOS.PluginPackaging.Tests.csproj --no-build --no-restore --configuration Release
           dotnet test tests/server/EAOS.PluginRegistry.Tests/EAOS.PluginRegistry.Tests.csproj --no-build --no-restore --configuration Release
           dotnet test tests/server/EAOS.PluginInstallation.Tests/EAOS.PluginInstallation.Tests.csproj --no-build --no-restore --configuration Release
+          dotnet test tests/server/EAOS.Host.Tests/EAOS.Host.Tests.csproj --no-build --no-restore --configuration Release --filter FullyQualifiedName~PluginContributionRegistryTests
