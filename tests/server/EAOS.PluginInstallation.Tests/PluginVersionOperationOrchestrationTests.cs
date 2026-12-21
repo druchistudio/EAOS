@@ -140,6 +140,41 @@ public sealed class PluginVersionOperationOrchestrationTests
         Assert.Equal(2, versions.GetCheckpoints(operation.OperationId).Count);
     }
 
+
+    [Fact]
+    public async Task Upgrade_execution_recovers_after_atomic_version_promotion_before_completion_event()
+    {
+        var versions = new VersionStore();
+        var installationId = Guid.NewGuid();
+        var now = DateTimeOffset.UtcNow;
+        var source = versions.CreateVersion(new PluginInstallationVersion(Guid.NewGuid(), installationId, "sample.plugin", "1.0.0",
+            Guid.NewGuid(), new string('a', 64), "test.runtime;test.migrations", PluginInstallationVersionState.Previous, 42, now, "admin"));
+        var target = versions.CreateVersion(new PluginInstallationVersion(Guid.NewGuid(), installationId, "sample.plugin", "2.0.0",
+            Guid.NewGuid(), new string('b', 64), "test.runtime;test.migrations", PluginInstallationVersionState.Current, 43, now, "admin"));
+        var requested = new PluginVersionOperation(Guid.NewGuid(), installationId, PluginVersionOperationKind.Upgrade,
+            PluginVersionOperationStatus.Requested, source.VersionRecordId, target.VersionRecordId, "upgrade-recover-1", 0, now, now, "admin");
+        var operation = versions.StartOperation(requested);
+        operation = versions.TransitionOperation(operation.OperationId, operation.ConcurrencyToken,
+            PluginVersionOperationStatus.PreflightPassed, "admin", "Preflight passed.");
+        operation = versions.TransitionOperation(operation.OperationId, operation.ConcurrencyToken,
+            PluginVersionOperationStatus.Staged, "admin", "Target staged.");
+        operation = versions.TransitionOperation(operation.OperationId, operation.ConcurrencyToken,
+            PluginVersionOperationStatus.CheckpointCaptured, "admin", "Checkpoint captured.");
+        operation = versions.TransitionOperation(operation.OperationId, operation.ConcurrencyToken,
+            PluginVersionOperationStatus.MigrationsApplied, "admin", "Migrations applied.");
+        operation = versions.TransitionOperation(operation.OperationId, operation.ConcurrencyToken,
+            PluginVersionOperationStatus.RuntimeSwitched, "admin", "Runtime switched.");
+        var reader = new SchemaReader(new("sample.plugin", "2.0.0", 43, true, false));
+        var adapter = new ExecutionAdapter(reader);
+        var service = new PluginVersionUpgradeExecutionService(versions, reader, new Compatibility(), new Runtime(), adapter);
+
+        var completed = await service.ExecuteAsync(operation.OperationId, "admin");
+
+        Assert.Equal(PluginVersionOperationStatus.Completed, completed.Status);
+        Assert.Equal(PluginInstallationVersionState.Previous, versions.GetVersion(source.VersionRecordId)!.State);
+        Assert.Equal(PluginInstallationVersionState.Current, versions.GetVersion(target.VersionRecordId)!.State);
+    }
+
     [Fact]
     public async Task Upgrade_execution_requires_intervention_when_migrations_fail_after_checkpoint()
     {
