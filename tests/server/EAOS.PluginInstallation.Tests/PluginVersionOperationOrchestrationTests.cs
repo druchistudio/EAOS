@@ -54,6 +54,7 @@ public sealed class PluginVersionOperationOrchestrationTests
         }
         public string? PromotedSchemaVersion { get; private set; }
         public long? PromotedMigrationWatermark { get; private set; }
+        public bool FailCompletedTransitionOnce { get; set; }
         public (PluginInstallationVersion Source, PluginInstallationVersion Target) PromoteCurrentVersion(
             Guid installationId, Guid sourceVersionRecordId, Guid targetVersionRecordId,
             string schemaVersion, long migrationWatermark)
@@ -75,6 +76,11 @@ public sealed class PluginVersionOperationOrchestrationTests
         public PluginVersionOperation TransitionOperation(Guid id, long token, PluginVersionOperationStatus next, string actor, string reason, string? failureCode = null, string? failureDetail = null)
         {
             var current = _operations[id];
+            if (next == PluginVersionOperationStatus.Completed && FailCompletedTransitionOnce)
+            {
+                FailCompletedTransitionOnce = false;
+                throw new PluginInstallationException("simulated-journal-interruption", "Completed event write interrupted after promotion.");
+            }
             if (current.ConcurrencyToken != token || !PluginVersionOperationPolicy.CanTransition(current.Status, next)) throw new PluginInstallationException("operation-conflict", "Invalid operation transition.");
             var updated = current with { Status = next, ConcurrencyToken = token + 1, Actor = actor, FailureCode = failureCode, FailureDetail = failureDetail };
             _operations[id] = updated;
@@ -186,6 +192,35 @@ public sealed class PluginVersionOperationOrchestrationTests
         Assert.Equal(PluginVersionOperationStatus.Completed, completed.Status);
         Assert.Equal(PluginInstallationVersionState.Previous, versions.GetVersion(source.VersionRecordId)!.State);
         Assert.Equal(PluginInstallationVersionState.Current, versions.GetVersion(target.VersionRecordId)!.State);
+    }
+
+    [Fact]
+    public async Task Upgrade_replays_when_atomic_promotion_commits_before_completed_event()
+    {
+        var versions = new VersionStore { FailCompletedTransitionOnce = true };
+        var installationId = Guid.NewGuid();
+        var now = DateTimeOffset.UtcNow;
+        var source = versions.CreateVersion(new PluginInstallationVersion(Guid.NewGuid(), installationId, "sample.plugin", "1.0.0",
+            Guid.NewGuid(), new string('a', 64), "test.runtime;test.migrations", PluginInstallationVersionState.Current, 42, now, "admin"));
+        var target = versions.CreateVersion(new PluginInstallationVersion(Guid.NewGuid(), installationId, "sample.plugin", "2.0.0",
+            Guid.NewGuid(), new string('b', 64), "test.runtime;test.migrations", PluginInstallationVersionState.Retained, 42, now, "admin"));
+        var operation = versions.StartOperation(new PluginVersionOperation(Guid.NewGuid(), installationId,
+            PluginVersionOperationKind.Upgrade, PluginVersionOperationStatus.RuntimeSwitched,
+            source.VersionRecordId, target.VersionRecordId, "upgrade-replay-promote-1", 0, now, now, "admin"));
+        var reader = new SchemaReader(new("sample.plugin", "2.0.0", 43, true, false));
+        var service = new PluginVersionUpgradeExecutionService(versions, reader, new Compatibility(),
+            new Runtime(), new ExecutionAdapter(reader));
+
+        await Assert.ThrowsAsync<PluginInstallationException>(() => service.ExecuteAsync(operation.OperationId, "admin"));
+        Assert.Equal(PluginVersionOperationStatus.RuntimeSwitched, versions.GetOperation(operation.OperationId)!.Status);
+        Assert.Equal(PluginInstallationVersionState.Previous, versions.GetVersion(source.VersionRecordId)!.State);
+        Assert.Equal(PluginInstallationVersionState.Current, versions.GetVersion(target.VersionRecordId)!.State);
+
+        var completed = await service.ExecuteAsync(operation.OperationId, "admin");
+
+        Assert.Equal(PluginVersionOperationStatus.Completed, completed.Status);
+        Assert.Equal("2.0.0", versions.PromotedSchemaVersion);
+        Assert.Equal(43, versions.PromotedMigrationWatermark);
     }
 
     [Fact]
