@@ -81,13 +81,20 @@ public sealed class PluginVersionCompatibilityPreflight(
         if (state.MigrationWatermark < 0)
             return PluginVersionPreflightResult.Reject("tenant-migration-watermark-invalid", "The authoritative tenant migration watermark is invalid.", state.SchemaVersion, state.MigrationWatermark);
 
-        var activeWatermark = activeWatermarks?.Get(operation.InstallationId, source.PluginId);
+        PluginActiveSchemaWatermark? activeWatermark;
+        try { activeWatermark = activeWatermarks?.Get(operation.InstallationId, source.PluginId); }
+        catch
+        {
+            return PluginVersionPreflightResult.Reject("active-schema-watermark-unavailable", "The promoted active schema watermark could not be read; preflight is blocked.", state.SchemaVersion, state.MigrationWatermark);
+        }
         if (activeWatermark is null)
         {
             if (source.MigrationWatermark != state.MigrationWatermark)
                 return PluginVersionPreflightResult.Reject("tenant-migration-watermark-mismatch", "The tenant migration watermark does not match the immutable source version provenance and no promoted active watermark exists; operator reconciliation is required.", state.SchemaVersion, state.MigrationWatermark);
         }
-        else if (activeWatermark.CurrentVersionRecordId != source.VersionRecordId
+        else if (activeWatermark.InstallationId != operation.InstallationId
+            || !string.Equals(activeWatermark.PluginId, source.PluginId, StringComparison.Ordinal)
+            || activeWatermark.CurrentVersionRecordId != source.VersionRecordId
             || activeWatermark.MigrationWatermark != state.MigrationWatermark
             || !string.Equals(activeWatermark.SchemaVersion, state.SchemaVersion, StringComparison.Ordinal))
             return PluginVersionPreflightResult.Reject("active-schema-watermark-mismatch", "The promoted active schema watermark does not match the current version record and authoritative tenant schema ledger.", state.SchemaVersion, state.MigrationWatermark);
