@@ -27,6 +27,8 @@
                       LogicalName="EAOS.Host.Migrations.PluginInstallation.sql" />
     <EmbeddedResource Include="..\..\..\database\installation\PluginVersionManagement.sql"
                       LogicalName="EAOS.Host.Migrations.PluginVersionManagement.sql" />
+    <EmbeddedResource Include="..\..\..\database\installation\PluginActiveVersionBinding.sql"
+                      LogicalName="EAOS.Host.Migrations.PluginActiveVersionBinding.sql" />
   </ItemGroup>
   <ItemGroup>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
