@@ -107,7 +107,7 @@ public sealed class SqlPluginReleaseArtifactStore(string connectionString) : IPl
         reader.GetString(4), reader.GetString(5), reader.GetString(6), reader.GetString(7),
         new DateTimeOffset(DateTime.SpecifyKind(reader.GetDateTime(8), DateTimeKind.Utc)), reader.GetString(9));
 
-    private static SqlConnection Open()
+    private SqlConnection Open()
     {
         var connection = new SqlConnection(connectionString);
         connection.Open();
