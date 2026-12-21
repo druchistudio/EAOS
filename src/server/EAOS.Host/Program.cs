@@ -66,6 +66,7 @@ builder.Services.AddSingleton<IPluginTenantSchemaStateReader, HostPluginTenantSc
 builder.Services.AddSingleton<IPluginTenantSchemaCompatibilityResolver, RegisteredPluginTenantSchemaCompatibilityResolver>();
 builder.Services.AddSingleton<PluginVersionCompatibilityPreflight>();
 builder.Services.AddSingleton<PluginVersionOperationPreflightService>();
+builder.Services.AddSingleton<PluginVersionOperationOrchestrationService>();
 var foundationDirectory = builder.Configuration["PlatformFoundation:Directory"];
 if (string.IsNullOrWhiteSpace(foundationDirectory))
     foundationDirectory = Path.Combine(builder.Environment.ContentRootPath, "data", "platform-foundation");
