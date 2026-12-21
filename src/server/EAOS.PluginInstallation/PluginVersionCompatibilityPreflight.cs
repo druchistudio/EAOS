@@ -46,7 +46,8 @@ public sealed record PluginVersionPreflightResult(
 /// <summary>Read-only compatibility gate that runs before any tenant or runtime mutation.</summary>
 public sealed class PluginVersionCompatibilityPreflight(
     IPluginTenantSchemaStateReader schemaReader,
-    IPluginTenantSchemaCompatibilityResolver compatibility)
+    IPluginTenantSchemaCompatibilityResolver compatibility,
+    IPluginActiveSchemaWatermarkReader? activeWatermarks = null)
 {
     public async Task<PluginVersionPreflightResult> EvaluateAsync(
         PluginVersionOperation operation, PluginInstallationVersion source,
@@ -77,8 +78,19 @@ public sealed class PluginVersionCompatibilityPreflight(
             return PluginVersionPreflightResult.Reject("tenant-schema-state-unknown", "No authoritative tenant schema version is available; the operation is blocked.");
         if (!string.Equals(state.PluginId, source.PluginId, StringComparison.Ordinal))
             return PluginVersionPreflightResult.Reject("tenant-schema-plugin-mismatch", "The tenant schema state belongs to a different plugin.");
-        if (state.MigrationWatermark < 0 || source.MigrationWatermark != state.MigrationWatermark)
-            return PluginVersionPreflightResult.Reject("tenant-migration-watermark-mismatch", "The tenant migration watermark does not match the recorded source version; operator reconciliation is required.", state.SchemaVersion, state.MigrationWatermark);
+        if (state.MigrationWatermark < 0)
+            return PluginVersionPreflightResult.Reject("tenant-migration-watermark-invalid", "The authoritative tenant migration watermark is invalid.", state.SchemaVersion, state.MigrationWatermark);
+
+        var activeWatermark = activeWatermarks?.Get(operation.InstallationId, source.PluginId);
+        if (activeWatermark is null)
+        {
+            if (source.MigrationWatermark != state.MigrationWatermark)
+                return PluginVersionPreflightResult.Reject("tenant-migration-watermark-mismatch", "The tenant migration watermark does not match the immutable source version provenance and no promoted active watermark exists; operator reconciliation is required.", state.SchemaVersion, state.MigrationWatermark);
+        }
+        else if (activeWatermark.CurrentVersionRecordId != source.VersionRecordId
+            || activeWatermark.MigrationWatermark != state.MigrationWatermark
+            || !string.Equals(activeWatermark.SchemaVersion, state.SchemaVersion, StringComparison.Ordinal))
+            return PluginVersionPreflightResult.Reject("active-schema-watermark-mismatch", "The promoted active schema watermark does not match the current version record and authoritative tenant schema ledger.", state.SchemaVersion, state.MigrationWatermark);
         if (state.HasFailedMigrations)
             return PluginVersionPreflightResult.Reject("tenant-migration-failure-present", "The tenant migration ledger contains a failed migration; compatibility preflight is blocked.", state.SchemaVersion, state.MigrationWatermark);
 
