@@ -36,6 +36,22 @@ public sealed class PluginVersionOperationOrchestrationTests
             _versions[id] = updated;
             return updated;
         }
+        public (PluginInstallationVersion Source, PluginInstallationVersion Target) PromoteCurrentVersion(Guid installationId, Guid sourceVersionRecordId, Guid targetVersionRecordId)
+        {
+            var source = _versions[sourceVersionRecordId];
+            var target = _versions[targetVersionRecordId];
+            if (source.InstallationId != installationId || target.InstallationId != installationId)
+                throw new PluginInstallationException("version-record-mismatch", "Wrong installation.");
+            if (source.State == PluginInstallationVersionState.Previous && target.State == PluginInstallationVersionState.Current)
+                return (source, target);
+            if (source.State != PluginInstallationVersionState.Current || target.State is not (PluginInstallationVersionState.Previous or PluginInstallationVersionState.Retained))
+                throw new PluginInstallationException("version-state-conflict", "Unexpected version state.");
+            source = source with { State = PluginInstallationVersionState.Previous };
+            target = target with { State = PluginInstallationVersionState.Current };
+            _versions[sourceVersionRecordId] = source;
+            _versions[targetVersionRecordId] = target;
+            return (source, target);
+        }
         public PluginVersionOperation? GetOperation(Guid id) => _operations.GetValueOrDefault(id);
         public PluginVersionOperation? FindOperation(Guid id, string key) => null;
         public PluginVersionOperation StartOperation(PluginVersionOperation operation)
