@@ -59,3 +59,21 @@ Run the Phase 6G plugin upgrade/rollback GitHub Actions workflow on this branch.
 ## Next implementation increment
 
 Complete Host runtime composition integration and separate target artifact staging. Then implement the Host execution adapter against the exact target provider, tenant schema ledger, and atomic binding switch. Only after that should the Phase 6G.6 execution service be exposed through a protected Host endpoint.
+
+
+## Phase 6G.7.8 — Host runtime composition integration
+
+The Host activation path now consumes the durable active-version binding:
+
+- `OnboardingService` receives the SQL-backed `IPluginActiveVersionBindingReader` from Host DI.
+- Before lifecycle installation/configuration/activation, the Host rebuilds the module resolution against a per-instance registry view. For each selected plugin with a binding, only that exact registered manifest version is eligible.
+- The Host verifies the binding points to the authoritative Current version record and that the exact Host-registered runtime and migration providers still match the recorded trusted provider identity.
+- Dependency resolution is rerun against the constrained registry. If a dependency range conflicts with an instance-bound version, activation fails closed instead of silently selecting another version.
+- Lifecycle configuration and activation now resolve the manifest using the selected module's exact version. The previous hard-coded `1.0.0` manifest lookup was removed.
+- `OnboardingPluginInstallationBridge` uses the per-instance active version for dependency checks, migration preflight, activation and deactivation version checks.
+
+Bindings for plugins outside the requested application composition are ignored for that composition; this allows a retained historical binding for a currently unselected optional plugin without blocking unrelated activation.
+
+### Scope limitation
+
+This integration changes Host runtime composition and activation selection. It does not provide a package-side-by-side staging lifecycle or a transactional Host execution adapter for 6G.6. A target version still cannot be staged alongside an existing installation through the current `PluginInstallationService.StageAsync` uniqueness model. The execution endpoint therefore remains unavailable.
