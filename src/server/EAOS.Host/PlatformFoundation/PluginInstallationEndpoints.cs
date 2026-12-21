@@ -78,6 +78,14 @@ public static class PluginInstallationEndpoints
                 return Results.Created($"/api/v1/platform/installation/records/{installationId:D}/versions/{record.VersionRecordId:D}", record);
             }));
 
+        group.MapPost("/records/{installationId:guid}/staged-target-versions", async (HttpContext http, Guid installationId,
+            PluginStagedTargetVersionRecordRequest request, PluginStagedTargetVersionRecordService service) =>
+            await ExecuteAsync(http, async () =>
+            {
+                var record = await service.RecordAsync(installationId, request.ArtifactId, Actor(http), http.RequestAborted);
+                return Results.Created($"/api/v1/platform/installation/records/{installationId:D}/versions/{record.VersionRecordId:D}", record);
+            }));
+
         group.MapPost("/records/{installationId:guid}/version-operations", async (HttpContext http, Guid installationId,
             PluginVersionOperationRequest request, PluginVersionOperationOrchestrationService orchestration) =>
             await ExecuteAsync(http, async () =>
