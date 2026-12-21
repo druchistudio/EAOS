@@ -111,6 +111,11 @@ public sealed class PluginVersionOperationOrchestrationTests
         }
     }
 
+    private sealed class ActiveWatermarkReader(PluginActiveSchemaWatermark watermark) : IPluginActiveSchemaWatermarkReader
+    {
+        public PluginActiveSchemaWatermark? Get(Guid installationId, string pluginId) => watermark;
+    }
+
     private sealed class Compatibility : IPluginTenantSchemaCompatibilityResolver
     {
         public bool CanRunAgainstTenantSchema(string pluginId, string runtimeVersion, string schemaVersion) => true;
@@ -159,6 +164,32 @@ public sealed class PluginVersionOperationOrchestrationTests
         Assert.Equal(2, versions.GetCheckpoints(operation.OperationId).Count);
     }
 
+
+    [Fact]
+    public async Task Upgrade_execution_accepts_immutable_source_watermark_with_promoted_active_watermark()
+    {
+        var versions = new VersionStore();
+        var installationId = Guid.NewGuid();
+        var now = DateTimeOffset.UtcNow;
+        var source = versions.CreateVersion(new PluginInstallationVersion(Guid.NewGuid(), installationId, "sample.plugin", "1.0.0",
+            Guid.NewGuid(), new string('a', 64), "test.runtime;test.migrations", PluginInstallationVersionState.Current, 42, now, "admin"));
+        var target = versions.CreateVersion(new PluginInstallationVersion(Guid.NewGuid(), installationId, "sample.plugin", "2.0.0",
+            Guid.NewGuid(), new string('b', 64), "test.runtime;test.migrations", PluginInstallationVersionState.Retained, 42, now, "admin"));
+        var operation = versions.StartOperation(new PluginVersionOperation(Guid.NewGuid(), installationId,
+            PluginVersionOperationKind.Upgrade, PluginVersionOperationStatus.PreflightPassed,
+            source.VersionRecordId, target.VersionRecordId, "upgrade-active-watermark-1", 0, now, now, "admin"));
+        var reader = new SchemaReader(new("sample.plugin", "2.0.0", 43, true, false));
+        var active = new ActiveWatermarkReader(new PluginActiveSchemaWatermark(installationId,
+            "sample.plugin", source.VersionRecordId, "2.0.0", 43, now));
+        var service = new PluginVersionUpgradeExecutionService(versions, reader, new Compatibility(),
+            new Runtime(), new ExecutionAdapter(reader), active);
+
+        var completed = await service.ExecuteAsync(operation.OperationId, "admin");
+
+        Assert.Equal(PluginVersionOperationStatus.Completed, completed.Status);
+        Assert.Equal(PluginInstallationVersionState.Current, versions.GetVersion(target.VersionRecordId)!.State);
+        Assert.Equal(43, versions.PromotedMigrationWatermark);
+    }
 
     [Fact]
     public async Task Upgrade_execution_recovers_after_atomic_version_promotion_before_completion_event()
