@@ -80,6 +80,63 @@ public sealed class SqlPluginVersionManagementStore(string connectionString) : I
         return GetVersion(versionRecordId)!;
     }
 
+    public (PluginInstallationVersion Source, PluginInstallationVersion Target) PromoteCurrentVersion(
+        Guid installationId, Guid sourceVersionRecordId, Guid targetVersionRecordId)
+    {
+        using var connection = Open();
+        using var transaction = connection.BeginTransaction();
+        var records = new Dictionary<Guid, PluginInstallationVersion>();
+        using (var read = connection.CreateCommand())
+        {
+            read.Transaction = transaction;
+            read.CommandText = VersionSelect + " WITH (UPDLOCK,HOLDLOCK) WHERE InstallationId=@installation AND VersionRecordId IN (@source,@target)";
+            read.Parameters.AddWithValue("@installation", installationId);
+            read.Parameters.AddWithValue("@source", sourceVersionRecordId);
+            read.Parameters.AddWithValue("@target", targetVersionRecordId);
+            using var reader = read.ExecuteReader();
+            while (reader.Read())
+            {
+                var item = ReadVersion(reader);
+                records[item.VersionRecordId] = item;
+            }
+        }
+
+        if (!records.TryGetValue(sourceVersionRecordId, out var source)
+            || !records.TryGetValue(targetVersionRecordId, out var target))
+            throw new PluginInstallationException("version-record-mismatch", "Source and target version records must belong to the same installation.");
+        if (source.PluginId != target.PluginId || source.InstallationId != installationId || target.InstallationId != installationId)
+            throw new PluginInstallationException("version-record-mismatch", "Source and target version records do not belong to the same plugin installation.");
+
+        if (source.State == PluginInstallationVersionState.Previous && target.State == PluginInstallationVersionState.Current)
+        {
+            transaction.Commit();
+            return (source, target);
+        }
+        if (source.State != PluginInstallationVersionState.Current
+            || target.State is not (PluginInstallationVersionState.Previous or PluginInstallationVersionState.Retained))
+            throw new PluginInstallationException("version-state-conflict", "Version promotion requires a Current source and a Previous or Retained target.");
+
+        using (var updateSource = connection.CreateCommand())
+        {
+            updateSource.Transaction = transaction;
+            updateSource.CommandText = "UPDATE installation.PluginInstallationVersion SET State=N'Previous' WHERE VersionRecordId=@id AND State=N'Current'";
+            updateSource.Parameters.AddWithValue("@id", sourceVersionRecordId);
+            if (updateSource.ExecuteNonQuery() != 1)
+                throw new PluginInstallationException("version-state-conflict", "Current source version changed concurrently.");
+        }
+        using (var updateTarget = connection.CreateCommand())
+        {
+            updateTarget.Transaction = transaction;
+            updateTarget.CommandText = "UPDATE installation.PluginInstallationVersion SET State=N'Current' WHERE VersionRecordId=@id AND State=@expected";
+            updateTarget.Parameters.AddWithValue("@id", targetVersionRecordId);
+            updateTarget.Parameters.AddWithValue("@expected", target.State.ToString());
+            if (updateTarget.ExecuteNonQuery() != 1)
+                throw new PluginInstallationException("version-state-conflict", "Target version changed concurrently.");
+        }
+        transaction.Commit();
+        return (GetVersion(sourceVersionRecordId)!, GetVersion(targetVersionRecordId)!);
+    }
+
     public PluginVersionOperation? GetOperation(Guid operationId)
     {
         using var connection = Open();
