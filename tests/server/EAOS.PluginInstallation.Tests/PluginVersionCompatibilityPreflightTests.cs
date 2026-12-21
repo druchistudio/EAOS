@@ -13,7 +13,7 @@ public sealed class PluginVersionCompatibilityPreflightTests
         : IPluginTenantSchemaCompatibilityResolver
     {
         public bool CanRunAgainstTenantSchema(string pluginId, string runtimeVersion, string schemaVersion) =>
-            runtimeVersion == "1.0.0" ? sourceSupported : rollbackSupported;
+            runtimeVersion == "2.0.0" ? true : runtimeVersion == "1.0.0" ? (sourceSupported && rollbackSupported) : false;
         public bool CanUpgradeTenantSchema(string pluginId, string targetVersion, string currentSchemaVersion) => upgradeSupported;
     }
 
@@ -24,9 +24,11 @@ public sealed class PluginVersionCompatibilityPreflightTests
         var sourceId = Guid.NewGuid();
         var targetId = Guid.NewGuid();
         var now = DateTimeOffset.UtcNow;
-        var source = new PluginInstallationVersion(sourceId, installation, "sample.plugin", "1.0.0",
+        var sourceVersion = kind == PluginVersionOperationKind.Rollback ? "2.0.0" : "1.0.0";
+        var targetVersion = kind == PluginVersionOperationKind.Rollback ? "1.0.0" : "2.0.0";
+        var source = new PluginInstallationVersion(sourceId, installation, "sample.plugin", sourceVersion,
             Guid.NewGuid(), new string('a', 64), "host", PluginInstallationVersionState.Current, 7, now, "admin");
-        var target = new PluginInstallationVersion(targetId, installation, "sample.plugin", "2.0.0",
+        var target = new PluginInstallationVersion(targetId, installation, "sample.plugin", targetVersion,
             Guid.NewGuid(), new string('b', 64), "host", PluginInstallationVersionState.Retained, 7, now, "admin");
         var operation = new PluginVersionOperation(Guid.NewGuid(), installation, kind,
             PluginVersionOperationStatus.Requested, sourceId, targetId, "key", 0, now, now, "admin");
