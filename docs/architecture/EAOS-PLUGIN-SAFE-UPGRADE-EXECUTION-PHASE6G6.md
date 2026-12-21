@@ -10,7 +10,7 @@
 4. Apply the exact target-version migration batch and persist per-migration checkpoints.
 5. Verify the authoritative tenant schema ledger matches the migration adapter's resulting schema version and watermark, contains no failed migrations, and is supported by the target runtime.
 6. Switch runtime composition to the exact target version.
-7. Transition source Current → Previous and target Previous/Retained → Current, then mark the operation Completed.
+7. Atomically transition source Current → Previous and target Previous/Retained → Current, then mark the operation Completed.
 
 ## Failure and recovery policy
 
@@ -19,7 +19,7 @@
 - A migration batch must publish its final schema ledger state before runtime switching is permitted.
 - A target migration watermark lower than the source checkpoint is rejected.
 - Runtime/provider identity is rechecked immediately before execution.
-- Operation journal and migration checkpoints are persisted using the existing durable version-management store.
+- Operation journal and migration checkpoints are persisted using the existing durable version-management store. The executor can resume from Staged, CheckpointCaptured, MigrationsApplied, or RuntimeSwitched; staging, migration application and runtime switching must therefore be idempotent. Version promotion is a single SQL transaction and can be safely replayed if the process stops before the Completed event is recorded.
 
 ## Host integration boundary — intentionally fail closed
 
