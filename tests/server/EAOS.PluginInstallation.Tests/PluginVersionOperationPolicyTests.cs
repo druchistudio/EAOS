@@ -16,6 +16,17 @@ public sealed class PluginVersionOperationPolicyTests
     }
 
     [Fact]
+    public void Rollback_uses_validated_compensation_transition_and_never_enters_migration_states()
+    {
+        Assert.True(PluginVersionOperationPolicy.CanTransition(PluginVersionOperationStatus.PreflightPassed, PluginVersionOperationStatus.Compensating));
+        Assert.True(PluginVersionOperationPolicy.CanTransition(PluginVersionOperationStatus.Compensating, PluginVersionOperationStatus.RolledBack));
+        Assert.True(PluginVersionOperationPolicy.CanTransition(PluginVersionOperationStatus.Compensating, PluginVersionOperationStatus.NeedsIntervention));
+        Assert.False(PluginVersionOperationPolicy.CanTransition(PluginVersionOperationStatus.PreflightPassed, PluginVersionOperationStatus.RolledBack));
+        Assert.False(PluginVersionOperationPolicy.CanTransition(PluginVersionOperationStatus.Compensating, PluginVersionOperationStatus.MigrationsApplied));
+        Assert.False(PluginVersionOperationPolicy.CanTransition(PluginVersionOperationStatus.Compensating, PluginVersionOperationStatus.Completed));
+    }
+
+    [Fact]
     public void Runtime_switch_cannot_precede_migration_completion()
     {
         Assert.False(PluginVersionOperationPolicy.CanTransition(PluginVersionOperationStatus.CheckpointCaptured, PluginVersionOperationStatus.RuntimeSwitched));
