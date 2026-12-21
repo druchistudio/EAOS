@@ -14,6 +14,7 @@ public interface IPluginRuntimeContributionSource
 public interface IVersionedPluginRuntimeContributionSource : IPluginRuntimeContributionSource
 {
     string PluginVersion { get; }
+    PluginTenantSchemaCompatibility TenantSchemaCompatibility { get; }
 }
 
 public sealed class PluginRuntimeContribution

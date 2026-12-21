@@ -7,10 +7,11 @@ public interface IPluginTenantMigrationSource
     IReadOnlyList<PluginTenantMigrationScript> Scripts { get; }
 }
 
-/// <summary>Host-registered migration source bound to one immutable plugin version.</summary>
+/// <summary>Host-registered migration source bound to one immutable plugin version and schema contract.</summary>
 public interface IVersionedPluginTenantMigrationSource : IPluginTenantMigrationSource
 {
     string PluginVersion { get; }
+    PluginTenantSchemaCompatibility TenantSchemaCompatibility { get; }
 }
 
 /// <summary>One idempotent tenant migration. Script receives the plugin schema name.</summary>

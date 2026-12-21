@@ -132,6 +132,29 @@ public static class PluginContributionRegistry
             return VersionedMigrations.TryGetValue((pluginId, version), out source);
     }
 
+    /// <summary>Checks whether the target release declares a safe migration path from the current tenant schema.</summary>
+    public static bool CanUpgradeTenantSchema(string pluginId, string targetVersion, string currentSchemaVersion)
+    {
+        if (!TryGetMigrationSource(pluginId, targetVersion, out var migration))
+            return false;
+        if (!TryGetRuntimeSource(pluginId, targetVersion, out var runtime))
+            return false;
+        return migration.TenantSchemaCompatibility.MigrationCanStartFrom(currentSchemaVersion)
+            && runtime.TenantSchemaCompatibility.RuntimeSupports(migration.TenantSchemaCompatibility.SchemaVersion)
+            && migration.TenantSchemaCompatibility.EqualsContract(runtime.TenantSchemaCompatibility);
+    }
+
+    /// <summary>Checks whether an exact historical runtime release supports the tenant's current schema.</summary>
+    public static bool CanRunAgainstTenantSchema(string pluginId, string runtimeVersion, string tenantSchemaVersion)
+    {
+        if (!TryGetRuntimeSource(pluginId, runtimeVersion, out var runtime))
+            return false;
+        if (!TryGetMigrationSource(pluginId, runtimeVersion, out var migration))
+            return false;
+        return runtime.TenantSchemaCompatibility.EqualsContract(migration.TenantSchemaCompatibility)
+            && runtime.TenantSchemaCompatibility.RuntimeSupports(tenantSchemaVersion);
+    }
+
     public static IReadOnlyList<IPluginCatalogueContribution> CatalogueContributions()
     {
         lock (Gate) return CatalogueSources.Values.OrderBy(item => item.Descriptor.Id, StringComparer.Ordinal).ToArray();

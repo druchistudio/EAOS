@@ -51,49 +51,87 @@ public sealed class PluginContributionRegistryTests
         var pluginId = "registry-version-test-" + Guid.NewGuid().ToString("N");
         PluginContributionRegistry.Register(new VersionedMigrationSource(pluginId, "2.0.0"));
         PluginContributionRegistry.Register(new AlternateVersionedMigrationSource(pluginId, "2.1.0"));
+        PluginContributionRegistry.Register(new VersionedRuntimeSource(pluginId, "2.0.0"));
+        PluginContributionRegistry.Register(new AlternateVersionedRuntimeSource(pluginId, "2.1.0"));
 
         Assert.True(PluginContributionRegistry.TryGetMigrationSource(pluginId, "2.0.0", out var oldProvider));
         Assert.True(PluginContributionRegistry.TryGetMigrationSource(pluginId, "2.1.0", out var newProvider));
         Assert.Equal("2.0.0", oldProvider!.PluginVersion);
         Assert.Equal("2.1.0", newProvider!.PluginVersion);
         Assert.False(PluginContributionRegistry.TryGetMigrationSource(pluginId, "2.2.0", out _));
+        Assert.True(PluginContributionRegistry.CanUpgradeTenantSchema(pluginId, "2.1.0", "2.0.0"));
+        Assert.False(PluginContributionRegistry.CanUpgradeTenantSchema(pluginId, "2.1.0", "2.1.0"));
+        Assert.True(PluginContributionRegistry.CanRunAgainstTenantSchema(pluginId, "2.0.0", "2.0.0"));
+        Assert.False(PluginContributionRegistry.CanRunAgainstTenantSchema(pluginId, "2.0.0", "2.1.0"));
+        Assert.True(PluginContributionRegistry.CanRunAgainstTenantSchema(pluginId, "2.1.0", "2.1.0"));
+    }
+
+    [Fact]
+    public void Tenant_schema_compatibility_uses_semantic_version_ranges()
+    {
+        var contract = new PluginTenantSchemaCompatibility("1.1.0", ">=1.0.0 <2.0.0", ">=1.0.0 <1.1.0");
+        Assert.True(contract.RuntimeSupports("1.0.0"));
+        Assert.True(contract.RuntimeSupports("1.1.0"));
+        Assert.False(contract.RuntimeSupports("2.0.0"));
+        Assert.True(contract.MigrationCanStartFrom("1.0.0"));
+        Assert.False(contract.MigrationCanStartFrom("1.1.0"));
+    }
+
+    [Fact]
+    public void Invalid_tenant_schema_ranges_are_rejected_and_inverted_ranges_match_nothing()
+    {
+        Assert.Throws<ArgumentException>(() => new PluginTenantSchemaCompatibility("1.0.0", "not-a-range", "=1.0.0"));
+        var inverted = new PluginTenantSchemaCompatibility("1.0.0", "=1.0.0", ">=2.0.0 <1.0.0");
+        Assert.False(inverted.MigrationCanStartFrom("1.0.0"));
     }
 
     private sealed class CatalogueSource(string pluginId) : IPluginCatalogueContribution
     {
         public PluginCatalogueDescriptor Descriptor { get; } = new() { Id = pluginId, Name = pluginId, MigrationId = "initial" };
     }
+
     private sealed class ConflictingCatalogueSource(string pluginId) : IPluginCatalogueContribution
     {
         public PluginCatalogueDescriptor Descriptor { get; } = new() { Id = pluginId, Name = pluginId + "-conflict", MigrationId = "initial" };
     }
+
     private sealed class PermissionSource(string pluginId, string permissionId) : IPluginPermissionContribution
     {
         public string PluginId { get; } = pluginId;
         public IReadOnlyList<PluginPermissionDescriptor> Permissions { get; } = [new(permissionId, "Registry test permission", "registry-test", "read")];
     }
+
     private sealed class VersionedRuntimeSource(string pluginId, string version) : IVersionedPluginRuntimeContributionSource
     {
         public string PluginId { get; } = pluginId;
         public string PluginVersion { get; } = version;
+        public PluginTenantSchemaCompatibility TenantSchemaCompatibility { get; } =
+            new(version, version == "2.0.0" ? "=2.0.0" : ">=2.0.0 <3.0.0", "=2.0.0");
         public PluginRuntimeContribution Contribution { get; } = new() { PluginId = pluginId };
     }
+
     private sealed class AlternateVersionedRuntimeSource(string pluginId, string version) : IVersionedPluginRuntimeContributionSource
     {
         public string PluginId { get; } = pluginId;
         public string PluginVersion { get; } = version;
+        public PluginTenantSchemaCompatibility TenantSchemaCompatibility { get; } =
+            new(version, version == "2.0.0" ? "=2.0.0" : ">=2.0.0 <3.0.0", "=2.0.0");
         public PluginRuntimeContribution Contribution { get; } = new() { PluginId = pluginId };
     }
+
     private sealed class VersionedMigrationSource(string pluginId, string version) : IVersionedPluginTenantMigrationSource
     {
         public string PluginId { get; } = pluginId;
         public string PluginVersion { get; } = version;
+        public PluginTenantSchemaCompatibility TenantSchemaCompatibility { get; } = new(version, "=2.0.0", "=2.0.0");
         public IReadOnlyList<PluginTenantMigrationScript> Scripts { get; } = [new("migration-" + version, version, _ => "")];
     }
+
     private sealed class AlternateVersionedMigrationSource(string pluginId, string version) : IVersionedPluginTenantMigrationSource
     {
         public string PluginId { get; } = pluginId;
         public string PluginVersion { get; } = version;
+        public PluginTenantSchemaCompatibility TenantSchemaCompatibility { get; } = new(version, ">=2.0.0 <3.0.0", "=2.0.0");
         public IReadOnlyList<PluginTenantMigrationScript> Scripts { get; } = [new("migration-" + version, version, _ => "")];
     }
 }

@@ -16,8 +16,9 @@ public sealed partial class OnboardingService
         if (string.IsNullOrWhiteSpace(pluginId) || string.IsNullOrWhiteSpace(version))
             return false;
         return _registry.TryGet(ModuleId.Parse(pluginId), ModuleVersion.Parse(version), out _)
-            && PluginContributionRegistry.TryGetRuntimeSource(pluginId, version, out _)
-            && PluginContributionRegistry.TryGetMigrationSource(pluginId, version, out _);
+            && PluginContributionRegistry.TryGetRuntimeSource(pluginId, version, out var runtime)
+            && PluginContributionRegistry.TryGetMigrationSource(pluginId, version, out var migration)
+            && runtime.TenantSchemaCompatibility.EqualsContract(migration.TenantSchemaCompatibility);
     }
 
     public bool IsPluginSelectedForInstallation(string? actor, string? permission, string instanceId,
