@@ -7,6 +7,7 @@
   <ItemGroup>
     <ProjectReference Include="..\EAOS.PluginPackaging\EAOS.PluginPackaging.csproj" />
     <ProjectReference Include="..\EAOS.PluginRegistry\EAOS.PluginRegistry.csproj" />
+    <ProjectReference Include="..\EAOS.PluginPlatform\EAOS.PluginPlatform.csproj" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.3" />
   </ItemGroup>
 </Project>
