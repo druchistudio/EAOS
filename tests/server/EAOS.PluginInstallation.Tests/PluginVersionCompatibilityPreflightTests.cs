@@ -13,7 +13,7 @@ public sealed class PluginVersionCompatibilityPreflightTests
         : IPluginTenantSchemaCompatibilityResolver
     {
         public bool CanRunAgainstTenantSchema(string pluginId, string runtimeVersion, string schemaVersion) =>
-            runtimeVersion == "2.0.0" ? true : runtimeVersion == "1.0.0" ? (sourceSupported && rollbackSupported) : false;
+            runtimeVersion == schemaVersion ? sourceSupported : rollbackSupported;
         public bool CanUpgradeTenantSchema(string pluginId, string targetVersion, string currentSchemaVersion) => upgradeSupported;
     }
 

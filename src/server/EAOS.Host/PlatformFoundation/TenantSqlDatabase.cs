@@ -1,6 +1,7 @@
 using System.Data;
 using System.Text.Json;
 using EAOS.Infrastructure.AppConfiguration;
+using EAOS.PluginInstallation;
 using Microsoft.Data.SqlClient;
 
 namespace EAOS.Host.PlatformFoundation;
@@ -81,6 +82,13 @@ internal sealed partial class TenantSqlDatabase
                 ErrorMessage nvarchar(2000) NULL,
                 ExecutionOrder int NOT NULL
             );
+            IF OBJECT_ID(N'[platform].[PluginSchemaVersion]', N'U') IS NULL
+            CREATE TABLE [platform].[PluginSchemaVersion] (
+                PluginId nvarchar(64) NOT NULL CONSTRAINT PK_platform_PluginSchemaVersion PRIMARY KEY,
+                SchemaVersion nvarchar(64) NOT NULL,
+                MigrationWatermark bigint NOT NULL,
+                UpdatedAtUtc datetimeoffset NOT NULL
+            );
             IF OBJECT_ID(N'[platform].[SchemaOwner]', N'U') IS NULL
             CREATE TABLE [platform].[SchemaOwner] (
                 SchemaName nvarchar(128) NOT NULL CONSTRAINT PK_platform_SchemaOwner PRIMARY KEY,
@@ -116,7 +124,16 @@ internal sealed partial class TenantSqlDatabase
                 throw new OnboardingException(500, "invalid-migration", $"Migration '{migration.Id}' has no script.");
             if (TenantMigrationScripts.ReferencesForeignSchema(migration.Sql, migration.SchemaName))
                 throw new OnboardingException(409, "schema-ownership", $"Plugin '{migration.PluginId}' cannot migrate another plugin's schema.");
+            try
+            {
+                _ = EAOS.Contracts.Identity.SemanticVersion.Parse(migration.SchemaVersion);
+            }
+            catch (ArgumentException)
+            {
+                throw new OnboardingException(500, "invalid-migration-schema-version", $"Migration '{migration.Id}' declares an invalid tenant schema version.");
+            }
             ApplyOne(databaseName, migration);
+            RecordPluginSchemaVersion(databaseName, migration.PluginId, migration.SchemaVersion);
         }
     }
 
@@ -163,6 +180,76 @@ internal sealed partial class TenantSqlDatabase
         command.Parameters.Add(new SqlParameter("@key", key));
         var value = command.ExecuteScalar();
         return value is null or DBNull ? null : (string)value;
+    }
+
+    /// <summary>
+    /// Reads the plugin-owned schema watermark from the tenant database. Missing rows remain
+    /// unknown; legacy MigrationHistory.PluginVersion values are never used to infer schema.
+    /// </summary>
+    internal TenantPluginSchemaState? ReadPluginSchemaState(string databaseName, string pluginId)
+    {
+        if (string.IsNullOrWhiteSpace(pluginId))
+            return null;
+        if (!ObjectExists(databaseName, "platform", "PluginSchemaVersion"))
+            return null;
+
+        using var connection = OpenDatabase(databaseName);
+        using var command = Command(connection, null, """
+            SELECT s.PluginId, s.SchemaVersion, s.MigrationWatermark,
+                   CASE WHEN EXISTS (
+                       SELECT 1 FROM [platform].[MigrationHistory] h
+                       WHERE h.PluginId = s.PluginId AND h.Status = N'Failed'
+                   ) THEN CAST(1 AS bit) ELSE CAST(0 AS bit) END
+            FROM [platform].[PluginSchemaVersion] s
+            WHERE s.PluginId = @pluginId
+            """);
+        command.Parameters.Add(new SqlParameter("@pluginId", pluginId));
+        using var reader = command.ExecuteReader();
+        if (!reader.Read())
+            return null;
+        return new TenantPluginSchemaState(reader.GetString(0), reader.GetString(1),
+            reader.GetInt64(2), true, reader.GetBoolean(3));
+    }
+
+    /// <summary>
+    /// Advances a plugin schema watermark only after its trusted migration script is known
+    /// to have succeeded. The ledger update is atomic with respect to concurrent writers.
+    /// </summary>
+    private void RecordPluginSchemaVersion(string databaseName, string pluginId, string schemaVersion)
+    {
+        using var connection = OpenDatabase(databaseName);
+        using var transaction = connection.BeginTransaction(IsolationLevel.Serializable);
+        using (var read = Command(connection, transaction, """
+            SELECT
+                CASE WHEN EXISTS (
+                    SELECT 1 FROM [platform].[MigrationHistory]
+                    WHERE PluginId = @pluginId AND Status = N'Failed'
+                ) THEN 1 ELSE 0 END,
+                ISNULL(MAX(CASE WHEN Status = N'Succeeded' THEN CONVERT(bigint, ExecutionOrder) END), 0)
+            FROM [platform].[MigrationHistory]
+            WHERE PluginId = @pluginId
+            """))
+        {
+            read.Parameters.Add(new SqlParameter("@pluginId", pluginId));
+            using var reader = read.ExecuteReader();
+            reader.Read();
+            if (reader.GetInt32(0) != 0)
+                throw new OnboardingException(409, "tenant-migration-failed", $"Plugin '{pluginId}' has a failed tenant migration and its schema watermark cannot advance.");
+            var watermark = reader.GetInt64(1);
+            reader.Close();
+            Execute(connection, transaction, """
+                UPDATE [platform].[PluginSchemaVersion] WITH (UPDLOCK, HOLDLOCK)
+                SET SchemaVersion = @schemaVersion, MigrationWatermark = @watermark, UpdatedAtUtc = SYSUTCDATETIME()
+                WHERE PluginId = @pluginId;
+                IF @@ROWCOUNT = 0
+                    INSERT INTO [platform].[PluginSchemaVersion] (PluginId, SchemaVersion, MigrationWatermark, UpdatedAtUtc)
+                    VALUES (@pluginId, @schemaVersion, @watermark, SYSUTCDATETIME());
+                """,
+                new SqlParameter("@pluginId", pluginId),
+                new SqlParameter("@schemaVersion", schemaVersion),
+                new SqlParameter("@watermark", watermark));
+        }
+        transaction.Commit();
     }
 
     public IReadOnlyList<TenantMigrationStatus> History(string databaseName)

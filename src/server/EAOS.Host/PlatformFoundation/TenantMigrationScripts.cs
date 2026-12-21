@@ -47,7 +47,7 @@ internal static class TenantMigrationScripts
     }
 }
 
-internal sealed record TenantMigration(string Id, string PluginId, string PluginVersion, string SchemaName, string Sql);
+internal sealed record TenantMigration(string Id, string PluginId, string PluginVersion, string SchemaName, string SchemaVersion, string Sql);
 
 internal sealed record TenantMigrationStatus(
     string MigrationId,

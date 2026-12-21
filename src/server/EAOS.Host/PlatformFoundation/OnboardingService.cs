@@ -6,6 +6,7 @@ using EAOS.Metadata;
 using EAOS.ModulePlatform.Registration;
 using EAOS.ModulePlatform.Resolution;
 using EAOS.PluginPlatform.Contributions;
+using EAOS.PluginInstallation;
 
 namespace EAOS.Host.PlatformFoundation;
 
@@ -15,7 +16,7 @@ namespace EAOS.Host.PlatformFoundation;
 /// Each application instance gets its own SQL Server database.
 /// Installed plugins receive tenant scripts registered with PluginContributionRegistry.
 /// </summary>
-public sealed partial class OnboardingService
+public sealed partial class OnboardingService : IPluginTenantSchemaStateSource
 {
     private const string Currency = "USD";
     private readonly object _gate = new();
@@ -642,13 +643,16 @@ public sealed partial class OnboardingService
             var plugin = PlatformCatalogue.FindPlugin(pluginId);
             if (plugin is null)
                 continue;
-            foreach (var script in PluginContributionRegistry.MigrationsFor(pluginId, plugin.Version))
+            if (!PluginContributionRegistry.TryGetMigrationSource(pluginId, plugin.Version, out var source))
+                continue;
+            foreach (var script in source.Scripts)
             {
                 migrations.Add(new TenantMigration(
                     script.MigrationId,
                     pluginId,
                     script.PluginVersion,
                     schema,
+                    source.TenantSchemaCompatibility.SchemaVersion,
                     script.Script(schema)));
             }
         }

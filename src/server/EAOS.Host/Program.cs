@@ -61,6 +61,11 @@ builder.Services.AddSingleton<OnboardingPluginInstallationBridge>();
 builder.Services.AddSingleton<IPluginApplicationCompositionReader>(sp => sp.GetRequiredService<OnboardingPluginInstallationBridge>());
 builder.Services.AddSingleton<IPluginRuntimeActivationGate>(sp => sp.GetRequiredService<OnboardingPluginInstallationBridge>());
 builder.Services.AddSingleton<PluginInstallationService>();
+builder.Services.AddSingleton<IPluginTenantSchemaStateSource>(sp => sp.GetRequiredService<OnboardingService>());
+builder.Services.AddSingleton<IPluginTenantSchemaStateReader, HostPluginTenantSchemaStateReader>();
+builder.Services.AddSingleton<IPluginTenantSchemaCompatibilityResolver, RegisteredPluginTenantSchemaCompatibilityResolver>();
+builder.Services.AddSingleton<PluginVersionCompatibilityPreflight>();
+builder.Services.AddSingleton<PluginVersionOperationPreflightService>();
 var foundationDirectory = builder.Configuration["PlatformFoundation:Directory"];
 if (string.IsNullOrWhiteSpace(foundationDirectory))
     foundationDirectory = Path.Combine(builder.Environment.ContentRootPath, "data", "platform-foundation");

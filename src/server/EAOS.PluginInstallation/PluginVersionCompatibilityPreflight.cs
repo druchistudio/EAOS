@@ -2,6 +2,12 @@ using EAOS.PluginPlatform.Contributions;
 
 namespace EAOS.PluginInstallation;
 
+/// <summary>Host bridge for reading schema state from an application instance's tenant database.</summary>
+public interface IPluginTenantSchemaStateSource
+{
+    TenantPluginSchemaState? ReadPluginTenantSchemaState(string applicationInstanceId, string pluginId);
+}
+
 public sealed record TenantPluginSchemaState(
     string PluginId, string SchemaVersion, long MigrationWatermark,
     bool IsAuthoritative, bool HasFailedMigrations);
