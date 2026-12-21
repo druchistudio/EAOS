@@ -21,6 +21,7 @@ public sealed partial class OnboardingService : IPluginTenantSchemaStateSource
     private const string Currency = "USD";
     private readonly object _gate = new();
     private readonly ModuleRegistry _registry;
+    private readonly IPluginActiveVersionBindingReader? _activeVersionBindings;
     private readonly ModuleLifecycle _lifecycle;
     private readonly OnboardingStore _store;
     private readonly TenantDatabaseOptions _databases;
@@ -38,9 +39,10 @@ public sealed partial class OnboardingService : IPluginTenantSchemaStateSource
     private readonly bool _auditEnabled;
     internal int ProvisionFailuresRemaining { get; set; }
 
-    public OnboardingService(string directory, TenantDatabaseOptions? databases = null, PaymentVerificationOptions? payments = null, AuthorizationOptions? authorization = null, IdentityProviderOptions? identity = null, IReadOnlyCollection<string>? trustedProxies = null, bool auditEnabled = true, IPluginMetadataRepository? metadataRepository = null)
+    public OnboardingService(string directory, TenantDatabaseOptions? databases = null, PaymentVerificationOptions? payments = null, AuthorizationOptions? authorization = null, IdentityProviderOptions? identity = null, IReadOnlyCollection<string>? trustedProxies = null, bool auditEnabled = true, IPluginMetadataRepository? metadataRepository = null, IPluginActiveVersionBindingReader? activeVersionBindings = null)
     {
         _auditEnabled = auditEnabled;
+        _activeVersionBindings = activeVersionBindings;
         _store = new OnboardingStore(directory);
         HostPluginRegistration.RegisterContributions();
         CatalogueDatabase.ConfigureMetadataRepository(metadataRepository);
@@ -473,6 +475,7 @@ public sealed partial class OnboardingService : IPluginTenantSchemaStateSource
 
     private void Activate(StoredInstance instance, ModuleResolutionResult resolution)
     {
+        resolution = BindResolutionToInstance(instance.Id, resolution);
         if (resolution.Status == ModuleResolutionStatus.Resolved && resolution.InstallationOrder.Count == 0)
             return;
 
