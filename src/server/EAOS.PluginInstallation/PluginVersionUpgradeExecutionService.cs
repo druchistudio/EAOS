@@ -12,7 +12,7 @@ public interface IPluginVersionExecutionAdapter
 }
 
 /// <summary>Resumable journaled upgrade state machine. Migration failures never trigger automatic down-migrations.</summary>
-public sealed class PluginVersionUpgradeExecutionService(IPluginVersionManagementStore store, IPluginTenantSchemaStateReader schemaReader, IPluginTenantSchemaCompatibilityResolver compatibility, IPluginRuntimeActivationGate runtime, IPluginVersionExecutionAdapter adapter)
+public sealed class PluginVersionUpgradeExecutionService(IPluginVersionManagementStore store, IPluginTenantSchemaStateReader schemaReader, IPluginTenantSchemaCompatibilityResolver compatibility, IPluginRuntimeActivationGate runtime, IPluginVersionExecutionAdapter adapter, IPluginActiveSchemaWatermarkReader? activeWatermarks = null)
 {
     private const string SchemaCheckpointId = "__eaos_schema_checkpoint__";
 
@@ -39,8 +39,24 @@ public sealed class PluginVersionUpgradeExecutionService(IPluginVersionManagemen
             if (operation.Status is PluginVersionOperationStatus.PreflightPassed or PluginVersionOperationStatus.Staged)
             {
                 var before = await schemaReader.ReadAsync(operation.InstallationId, source.PluginId, cancellationToken);
-                if (before is null || !before.IsAuthoritative || before.HasFailedMigrations || !string.Equals(before.PluginId, source.PluginId, StringComparison.Ordinal) || before.MigrationWatermark != source.MigrationWatermark || !compatibility.CanRunAgainstTenantSchema(source.PluginId, source.Version, before.SchemaVersion) || !compatibility.CanUpgradeTenantSchema(target.PluginId, target.Version, before.SchemaVersion))
-                    throw new PluginInstallationException("preflight-state-drift", "Tenant schema or provider compatibility changed after preflight; execution is blocked before migration.");
+                PluginActiveSchemaWatermark? active = null;
+                try { active = activeWatermarks?.Get(operation.InstallationId, source.PluginId); }
+                catch
+                {
+                    throw new PluginInstallationException("active-schema-watermark-unavailable", "The promoted active schema watermark cannot be verified; execution is blocked.");
+                }
+                var watermarkMatches = active is null
+                    ? before is not null && before.MigrationWatermark == source.MigrationWatermark
+                    : before is not null && active.InstallationId == operation.InstallationId
+                        && active.CurrentVersionRecordId == source.VersionRecordId
+                        && active.MigrationWatermark == before.MigrationWatermark
+                        && string.Equals(active.SchemaVersion, before.SchemaVersion, StringComparison.Ordinal);
+                if (before is null || !before.IsAuthoritative || before.HasFailedMigrations
+                    || !string.Equals(before.PluginId, source.PluginId, StringComparison.Ordinal)
+                    || !watermarkMatches
+                    || !compatibility.CanRunAgainstTenantSchema(source.PluginId, source.Version, before.SchemaVersion)
+                    || !compatibility.CanUpgradeTenantSchema(target.PluginId, target.Version, before.SchemaVersion))
+                    throw new PluginInstallationException("preflight-state-drift", "Tenant schema or promoted active watermark changed after preflight; execution is blocked before migration.");
             }
             if (operation.Status == PluginVersionOperationStatus.PreflightPassed)
             {
