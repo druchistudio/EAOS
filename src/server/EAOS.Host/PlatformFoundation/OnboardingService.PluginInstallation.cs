@@ -15,7 +15,8 @@ public sealed partial class OnboardingService
     {
         if (string.IsNullOrWhiteSpace(pluginId) || string.IsNullOrWhiteSpace(version))
             return false;
-        return PluginContributionRegistry.TryGetRuntimeSource(pluginId, version, out _)
+        return _registry.TryGet(ModuleId.Parse(pluginId), ModuleVersion.Parse(version), out _)
+            && PluginContributionRegistry.TryGetRuntimeSource(pluginId, version, out _)
             && PluginContributionRegistry.TryGetMigrationSource(pluginId, version, out _);
     }
 
