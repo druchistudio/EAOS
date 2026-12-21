@@ -36,7 +36,7 @@ public sealed class PluginContributionRegistryTests
     {
         var pluginId = "registry-version-test-" + Guid.NewGuid().ToString("N");
         PluginContributionRegistry.Register(new VersionedRuntimeSource(pluginId, "1.0.0"));
-        PluginContributionRegistry.Register(new VersionedRuntimeSource(pluginId, "1.1.0"));
+        PluginContributionRegistry.Register(new AlternateVersionedRuntimeSource(pluginId, "1.1.0"));
 
         Assert.True(PluginContributionRegistry.TryGetRuntimeSource(pluginId, "1.0.0", out var oldProvider));
         Assert.True(PluginContributionRegistry.TryGetRuntimeSource(pluginId, "1.1.0", out var newProvider));
@@ -50,7 +50,7 @@ public sealed class PluginContributionRegistryTests
     {
         var pluginId = "registry-version-test-" + Guid.NewGuid().ToString("N");
         PluginContributionRegistry.Register(new VersionedMigrationSource(pluginId, "2.0.0"));
-        PluginContributionRegistry.Register(new VersionedMigrationSource(pluginId, "2.1.0"));
+        PluginContributionRegistry.Register(new AlternateVersionedMigrationSource(pluginId, "2.1.0"));
 
         Assert.True(PluginContributionRegistry.TryGetMigrationSource(pluginId, "2.0.0", out var oldProvider));
         Assert.True(PluginContributionRegistry.TryGetMigrationSource(pluginId, "2.1.0", out var newProvider));
@@ -78,7 +78,19 @@ public sealed class PluginContributionRegistryTests
         public string PluginVersion { get; } = version;
         public PluginRuntimeContribution Contribution { get; } = new() { PluginId = pluginId };
     }
+    private sealed class AlternateVersionedRuntimeSource(string pluginId, string version) : IVersionedPluginRuntimeContributionSource
+    {
+        public string PluginId { get; } = pluginId;
+        public string PluginVersion { get; } = version;
+        public PluginRuntimeContribution Contribution { get; } = new() { PluginId = pluginId };
+    }
     private sealed class VersionedMigrationSource(string pluginId, string version) : IVersionedPluginTenantMigrationSource
+    {
+        public string PluginId { get; } = pluginId;
+        public string PluginVersion { get; } = version;
+        public IReadOnlyList<PluginTenantMigrationScript> Scripts { get; } = [new("migration-" + version, version, _ => "")];
+    }
+    private sealed class AlternateVersionedMigrationSource(string pluginId, string version) : IVersionedPluginTenantMigrationSource
     {
         public string PluginId { get; } = pluginId;
         public string PluginVersion { get; } = version;
