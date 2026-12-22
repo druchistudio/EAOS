@@ -34,10 +34,9 @@ Added `EAOS.DruChi.Studio.Tests` with tests for:
 
 This increment is a domain foundation, not a complete backend feature. The following work remains:
 
-1. Controlled Studio schema initialization in the tenant provisioning/migration lifecycle (not SMP migrations and not per-request DDL).
-2. Authenticated Studio API endpoints and permission definitions.
-3. Frontend website-management route consuming the authenticated APIs.
-4. Runtime build/test execution and tenant-isolation integration verification.
+1. Authenticated Studio API endpoints and permission definitions.
+2. Frontend website-management route consuming the authenticated APIs.
+3. Runtime build/test execution and tenant-isolation integration verification.
 
 ## Security and tenancy notes
 
@@ -76,3 +75,18 @@ After persistence is proven, add Studio website APIs and connect the existing St
 - No local .NET build, unit test execution, SQL Server migration, or live tenant API test has been performed in this environment.
 - Schema creation is still exposed as an authorized adapter operation but is not yet wired into the controlled tenant provisioning lifecycle.
 - Revision persistence is source-implemented; it is not yet exposed as authenticated HTTP endpoints.
+
+
+## Controlled tenant schema initialization increment
+
+- Wired `StudioTenantSchema` into the existing `PrepareDatabase` provisioning/migration lifecycle after platform and selected-plugin migrations. Studio tables are created in the resolved tenant application database, not the SMP database.
+- Added a schema-version readiness check. Normal requests that pass through the existing completed-instance preparation path perform a lightweight version check; they do not execute Studio DDL once the current schema version is installed.
+- Schema creation runs in a serializable transaction and takes a SQL Server application lock, preventing concurrent initializers from racing to create the same Studio objects. Lock acquisition failure aborts initialization rather than proceeding unsafely.
+- Added a Host integration test using an isolated, run-owned SQL Server test database. It checks initial not-current state, concurrent initialization, idempotent repeat initialization, required Studio tables and schema-version row, and absence of a Studio Website table under the SMP/control schema.
+- The test uses the repository's integration-test database ownership and cleanup safeguards.
+
+## Verification boundary after schema lifecycle integration
+
+- The provisioning hook and integration test are committed as source.
+- The integration test has **not** been executed in this environment. No .NET build or SQL Server test result is claimed.
+- The schema initialization lifecycle is now source-wired; runtime proof still requires running the Host test suite against the configured SQL Server Express test environment.
