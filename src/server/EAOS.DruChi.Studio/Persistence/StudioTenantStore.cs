@@ -249,9 +249,8 @@ public sealed class StudioTenantStore
     {
         if (!Enum.TryParse<ContentRevisionState>(reader.GetString(5), out var state))
             throw new InvalidOperationException("The stored revision state is invalid.");
-        var revision = ContentRevision.Create(reader.GetGuid(0), reader.GetGuid(1), reader.GetGuid(2),
-            reader.GetInt32(3), reader.GetString(4), reader.GetString(7), reader.GetFieldValue<DateTimeOffset>(6));
-        return state == ContentRevisionState.Draft ? revision : revision.TransitionTo(state);
+        return ContentRevision.Restore(reader.GetGuid(0), reader.GetGuid(1), reader.GetGuid(2),
+            reader.GetInt32(3), reader.GetString(4), state, reader.GetFieldValue<DateTimeOffset>(6), reader.GetString(7));
     }
 
     /// <summary>
