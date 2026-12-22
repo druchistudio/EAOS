@@ -1,3 +1,4 @@
+using EAOS.DruChi.Studio.Persistence;
 using ApplicationId = EAOS.Contracts.Identity.ApplicationId;
 using EAOS.Contracts.Identity;
 using EAOS.Contracts.Modules;
@@ -679,6 +680,9 @@ public sealed partial class OnboardingService : IPluginTenantSchemaStateSource
             _sql.EnsureTenantIdentity(databaseName, instance.TenantId, instance.Id);
             _sql.EnsureUserSetting(databaseName);
             _sql.Apply(databaseName, MigrationsFor(instance));
+            // Studio owns this additive schema in the tenant application database.
+            // Run it only in the controlled provisioning/migration lifecycle, never per API request.
+            EnsureStudioTenantSchema(databaseName);
             if (!upgrade)
                 SetProvisioning(state, instance, "Initializing");
             var plan = RequirePlan(instance.ApplicationCode, instance.PlanId, state);
@@ -702,6 +706,13 @@ public sealed partial class OnboardingService : IPluginTenantSchemaStateSource
                 throw;
             throw new OnboardingException(500, "provisioning-failed", Sanitize(exception.Message));
         }
+    }
+
+    private void EnsureStudioTenantSchema(string databaseName)
+    {
+        using var connection = new SqlConnection(_sql.ConnectionString(databaseName));
+        connection.Open();
+        StudioTenantSchema.EnsureCreated(connection);
     }
 
     private void RejectBusy(StoredInstance instance)
