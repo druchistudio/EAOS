@@ -20,11 +20,14 @@ public static class StudioTenantSchema
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = """
-            EXEC sys.sp_getapplock
+            DECLARE @studioSchemaLockResult int;
+            EXEC @studioSchemaLockResult = sys.sp_getapplock
                 @Resource = N'EAOS.DruChi.Studio.TenantSchema',
                 @LockMode = N'Exclusive',
                 @LockOwner = N'Transaction',
                 @LockTimeout = 30000;
+            IF @studioSchemaLockResult < 0
+                THROW 51010, 'Could not acquire the Studio tenant schema initialization lock.', 1;
 
             IF SCHEMA_ID(N'studio') IS NULL EXEC(N'CREATE SCHEMA [studio]');
             IF OBJECT_ID(N'[studio].[SchemaVersion]', N'U') IS NULL
