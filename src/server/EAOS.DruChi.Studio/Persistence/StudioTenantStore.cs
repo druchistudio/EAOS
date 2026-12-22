@@ -203,6 +203,8 @@ public sealed class StudioTenantStore
     public ContentRevision TransitionRevision(DbConnection connection, Guid websiteId, Guid pageId,
         Guid revisionId, ContentRevisionState expectedState, ContentRevisionState nextState)
     {
+        if (nextState == ContentRevisionState.Published)
+            throw new InvalidOperationException("Use the transactional publication operation to publish a revision.");
         using var transaction = connection.BeginTransaction(IsolationLevel.Serializable);
         var revision = GetRevisionForUpdate(connection, transaction, websiteId, pageId, revisionId)
             ?? throw new DBConcurrencyException("The revision does not exist in this website and page.");
