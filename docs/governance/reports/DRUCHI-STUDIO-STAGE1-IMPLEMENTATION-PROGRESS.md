@@ -163,3 +163,19 @@ A frontend API-client test file has been authored for bearer-token handling, req
 - Archival now runs inside a serializable tenant-store transaction and refuses to archive a page that has active child pages. This avoids creating an active page whose parent is archived.
 - The store returns a domain-level result for this policy check; the Host adapter surfaces a structured Studio validation error rather than leaking a SQL exception as the expected business outcome.
 - This guard and the page management UI are source-implemented; runtime SQL behavior remains unverified until the test suite is run.
+
+
+## Versioned tenant migration and Host startup execution
+
+- Replaced the inline Studio schema DDL initializer with a versioned SQL migration resource:
+  `src/server/EAOS.DruChi.Studio/Persistence/Migrations/202612220001_InitialStudioTenantSchema.sql`.
+- Added `StudioTenantMigrationRunner` in the Studio-owned backend module. It applies migrations in a serializable transaction, obtains a tenant-database application lock, records migration ID and SHA-256 checksum in `studio.SchemaMigration`, and refuses to continue if an already-applied migration's checksum differs.
+- The migration creates the Studio-owned `studio` schema and its website, page, section, revision and publication tables. It retains the existing `studio.SchemaVersion` row for compatibility with the initial schema version. This migration runs in each tenant application database, not the SMP/control-plane database.
+- Host startup now enumerates ready, completed application instances from the trusted platform store and applies pending Studio migrations to each existing registered tenant database before the Host begins accepting requests. Missing registered databases are skipped and logged as warnings; existing recovery behavior remains responsible for those instances.
+- Tenant provisioning and the existing database preparation path also checks the migration history and applies the migration if required, so databases provisioned after Host startup receive the schema. Once current, the steady-state path performs only the migration readiness check.
+- Updated the SQL integration test to verify concurrent migration execution applies the initial migration exactly once, that repeat execution is a no-op, and that Studio tables/history exist in the tenant DB rather than the control schema.
+
+## Migration verification boundary
+
+- Migration SQL, embedded-resource registration, runner, startup invocation, provisioning hook, and integration-test source are committed.
+- The migration has **not** been executed against SQL Server in this environment. No .NET build or test execution is claimed. Runtime migration correctness, checksum behavior, startup enumeration and tenant isolation still require execution in the configured EAOS test environment.
