@@ -43,6 +43,8 @@ export function createStudioWebsiteApi(baseUrl: string, fetchImpl: typeof fetch 
   return {
     createWebsite: (scope: StudioWebsiteScope, input: { name: string; primaryHost: string }) =>
       send<StudioWebsite>(`${base(scope)}/websites${query(scope)}`, "POST", { name: input.name, primaryHost: input.primaryHost }),
+    listWebsites: (scope: StudioWebsiteScope) =>
+      send<{ items: StudioWebsite[] }>(`${base(scope)}/websites${query(scope)}`, "GET"),
     getWebsite: (scope: StudioWebsiteScope, websiteId: string) =>
       send<StudioWebsite>(`${base(scope)}/websites/${encodeURIComponent(websiteId)}${query(scope)}`, "GET"),
     listPages: (scope: StudioWebsiteScope, websiteId: string) =>
