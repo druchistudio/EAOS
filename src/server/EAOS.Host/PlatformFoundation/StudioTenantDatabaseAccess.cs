@@ -108,7 +108,7 @@ public sealed class StudioTenantDatabaseAccess(OnboardingService onboarding)
                 || _store.GetPage(connection, websiteId, pageId) is null)
                 throw new OnboardingException(404, "studio-page-not-found", "The page does not exist in this website.");
             return _store.CreateRevision(connection, websiteId, pageId, snapshotJson,
-                actor.Subject, DateTimeOffset.UtcNow);
+                string.IsNullOrWhiteSpace(actor.Subject) ? actor.UserId : actor.Subject, DateTimeOffset.UtcNow);
         }
     }
 
@@ -162,7 +162,8 @@ public sealed class StudioTenantDatabaseAccess(OnboardingService onboarding)
             using var transaction = connection.BeginTransaction(System.Data.IsolationLevel.Serializable);
             var revision = _store.GetRevision(connection, websiteId, pageId, revisionId)
                 ?? throw new OnboardingException(404, "studio-revision-not-found", "The revision does not exist in this page.");
-            var snapshot = PublishedWebsiteSnapshot.Create(Guid.NewGuid(), revision, DateTimeOffset.UtcNow, actor.Subject);
+            var snapshot = PublishedWebsiteSnapshot.Create(Guid.NewGuid(), revision, DateTimeOffset.UtcNow,
+                string.IsNullOrWhiteSpace(actor.Subject) ? actor.UserId : actor.Subject);
             _store.Publish(connection, transaction, snapshot);
             transaction.Commit();
             return snapshot;
