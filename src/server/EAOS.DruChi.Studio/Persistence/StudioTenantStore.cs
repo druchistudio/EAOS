@@ -34,20 +34,40 @@ public sealed class StudioTenantStore
     public void SavePage(DbConnection connection, WebsitePage page)
     {
         ArgumentNullException.ThrowIfNull(page);
-        using var command = connection.CreateCommand();
-        command.CommandText = """
-            INSERT INTO [studio].[WebsitePage]
-                ([Id], [WebsiteId], [ParentPageId], [Title], [Slug], [SortOrder], [Status])
-            VALUES (@id, @websiteId, @parentId, @title, @slug, @sortOrder, @status);
-            """;
-        Add(command, "@id", page.Id);
-        Add(command, "@websiteId", page.WebsiteId);
-        Add(command, "@parentId", page.ParentPageId);
-        Add(command, "@title", page.Title);
-        Add(command, "@slug", page.Slug);
-        Add(command, "@sortOrder", page.SortOrder);
-        Add(command, "@status", page.Status.ToString());
-        command.ExecuteNonQuery();
+        using var transaction = connection.BeginTransaction(IsolationLevel.Serializable);
+        using (var validate = connection.CreateCommand())
+        {
+            validate.Transaction = transaction;
+            validate.CommandText = """
+                IF NOT EXISTS (SELECT 1 FROM [studio].[Website] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = @websiteId)
+                    THROW 51001, 'Website does not exist.', 1;
+                IF @parentId IS NOT NULL AND NOT EXISTS
+                    (SELECT 1 FROM [studio].[WebsitePage] WITH (UPDLOCK, HOLDLOCK)
+                     WHERE [Id] = @parentId AND [WebsiteId] = @websiteId)
+                    THROW 51002, 'Parent page must belong to the same website.', 1;
+                """;
+            Add(validate, "@websiteId", page.WebsiteId);
+            Add(validate, "@parentId", page.ParentPageId);
+            validate.ExecuteNonQuery();
+        }
+        using (var command = connection.CreateCommand())
+        {
+            command.Transaction = transaction;
+            command.CommandText = """
+                INSERT INTO [studio].[WebsitePage]
+                    ([Id], [WebsiteId], [ParentPageId], [Title], [Slug], [SortOrder], [Status])
+                VALUES (@id, @websiteId, @parentId, @title, @slug, @sortOrder, @status);
+                """;
+            Add(command, "@id", page.Id);
+            Add(command, "@websiteId", page.WebsiteId);
+            Add(command, "@parentId", page.ParentPageId);
+            Add(command, "@title", page.Title);
+            Add(command, "@slug", page.Slug);
+            Add(command, "@sortOrder", page.SortOrder);
+            Add(command, "@status", page.Status.ToString());
+            command.ExecuteNonQuery();
+        }
+        transaction.Commit();
     }
 
     public void SaveSection(DbConnection connection, WebsiteSection section, SectionComposition? composition = null)
@@ -74,21 +94,38 @@ public sealed class StudioTenantStore
     public void SaveRevision(DbConnection connection, ContentRevision revision)
     {
         ArgumentNullException.ThrowIfNull(revision);
-        using var command = connection.CreateCommand();
-        command.CommandText = """
-            INSERT INTO [studio].[ContentRevision]
-                ([Id], [WebsiteId], [PageId], [RevisionNumber], [ContentSnapshotJson], [State], [CreatedAtUtc], [CreatedBy])
-            VALUES (@id, @websiteId, @pageId, @number, @snapshot, @state, @createdAt, @createdBy);
-            """;
-        Add(command, "@id", revision.Id);
-        Add(command, "@websiteId", revision.WebsiteId);
-        Add(command, "@pageId", revision.PageId);
-        Add(command, "@number", revision.RevisionNumber);
-        Add(command, "@snapshot", revision.ContentSnapshotJson);
-        Add(command, "@state", revision.State.ToString());
-        Add(command, "@createdAt", revision.CreatedAtUtc);
-        Add(command, "@createdBy", revision.CreatedBy);
-        command.ExecuteNonQuery();
+        using var transaction = connection.BeginTransaction(IsolationLevel.Serializable);
+        using (var validate = connection.CreateCommand())
+        {
+            validate.Transaction = transaction;
+            validate.CommandText = """
+                IF NOT EXISTS (SELECT 1 FROM [studio].[WebsitePage] WITH (UPDLOCK, HOLDLOCK)
+                               WHERE [Id] = @pageId AND [WebsiteId] = @websiteId)
+                    THROW 51004, 'Revision page must belong to the specified website.', 1;
+                """;
+            Add(validate, "@pageId", revision.PageId);
+            Add(validate, "@websiteId", revision.WebsiteId);
+            validate.ExecuteNonQuery();
+        }
+        using (var command = connection.CreateCommand())
+        {
+            command.Transaction = transaction;
+            command.CommandText = """
+                INSERT INTO [studio].[ContentRevision]
+                    ([Id], [WebsiteId], [PageId], [RevisionNumber], [ContentSnapshotJson], [State], [CreatedAtUtc], [CreatedBy])
+                VALUES (@id, @websiteId, @pageId, @number, @snapshot, @state, @createdAt, @createdBy);
+                """;
+            Add(command, "@id", revision.Id);
+            Add(command, "@websiteId", revision.WebsiteId);
+            Add(command, "@pageId", revision.PageId);
+            Add(command, "@number", revision.RevisionNumber);
+            Add(command, "@snapshot", revision.ContentSnapshotJson);
+            Add(command, "@state", revision.State.ToString());
+            Add(command, "@createdAt", revision.CreatedAtUtc);
+            Add(command, "@createdBy", revision.CreatedBy);
+            command.ExecuteNonQuery();
+        }
+        transaction.Commit();
     }
 
     /// <summary>
@@ -208,7 +245,16 @@ public sealed class StudioTenantStore
                     (SELECT 1 FROM [studio].[WebsitePage] WITH (UPDLOCK, HOLDLOCK)
                      WHERE [Id] = @parentId AND [WebsiteId] = @websiteId AND [Id] <> @pageId)
                     THROW 51002, 'Parent page must belong to the same website.', 1;
-                IF EXISTS (SELECT 1 FROM [studio].[WebsitePage] WHERE [Id] = @parentId AND [ParentPageId] = @pageId)
+                IF EXISTS (
+                    WITH [Ancestors] AS (
+                        SELECT [Id], [ParentPageId] FROM [studio].[WebsitePage] WHERE [Id] = @parentId
+                        UNION ALL
+                        SELECT p.[Id], p.[ParentPageId]
+                        FROM [studio].[WebsitePage] p
+                        INNER JOIN [Ancestors] a ON p.[Id] = a.[ParentPageId]
+                    )
+                    SELECT 1 FROM [Ancestors] WHERE [Id] = @pageId
+                )
                     THROW 51003, 'Page hierarchy cycle detected.', 1;
                 """;
             Add(validate, "@websiteId", page.WebsiteId);
