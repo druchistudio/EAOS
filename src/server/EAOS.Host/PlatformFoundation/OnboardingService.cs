@@ -710,7 +710,7 @@ public sealed partial class OnboardingService : IPluginTenantSchemaStateSource
 
     private void EnsureStudioTenantSchema(string databaseName)
     {
-        using var connection = new SqlConnection(_sql.ConnectionString(databaseName));
+        using var connection = new SqlConnection(_sql.TenantConnectionString(databaseName));
         connection.Open();
         StudioTenantSchema.EnsureCreated(connection);
     }
