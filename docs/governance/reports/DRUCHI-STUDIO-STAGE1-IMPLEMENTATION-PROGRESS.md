@@ -2,7 +2,7 @@
 
 **Branch:** `EAOS-DruChi-Studio-Stage-1`  
 **Date:** 2026-12-22  
-**Status:** Tenant-scoped website/page/section and revision persistence, controlled tenant schema initialization, granular Studio permission contribution, and authenticated Host API routes are source-implemented. Runtime build/test execution and tenant-isolation verification remain outstanding.
+**Status:** Tenant-scoped website/page/section and revision persistence, controlled tenant schema initialization, granular Studio permissions, authenticated Host APIs, and the first frontend website/page-management workflow are source-implemented. Runtime build/test execution and tenant-isolation verification remain outstanding.
 
 ## Completed in this increment
 
