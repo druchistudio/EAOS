@@ -19,3 +19,15 @@
 
 .registry-form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;align-items:end;margin:14px 0 20px}.registry-form-grid label,.registry-detail label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600}.registry-form-grid input,.registry-form-grid select,.registry-form-grid textarea,.registry-detail input{width:100%;min-width:0;border:1px solid var(--border,#d8dee8);border-radius:8px;padding:9px 10px;background:var(--surface,#fff);color:inherit;font:inherit}.registry-detail{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--border,#e5e7eb);border-bottom:1px solid var(--border,#e5e7eb);margin:12px 0}.registry-detail label{min-width:240px;flex:1}.registry-table-wrap{width:100%;overflow-x:auto;margin-top:14px}.registry-table-wrap table{width:100%;border-collapse:collapse;font-size:13px}.registry-table-wrap th,.registry-table-wrap td{text-align:left;padding:10px;border-bottom:1px solid var(--border,#e5e7eb);vertical-align:top}.registry-table-wrap th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#667085)}.registry-table-wrap td small{display:block;color:var(--muted,#667085);margin-top:3px}.registry-actions{display:flex;gap:6px;flex-wrap:wrap}.registry-actions button,.registry-table-wrap button{white-space:nowrap}
 @media(max-width:720px){.registry-form-grid{grid-template-columns:1fr}.registry-detail{align-items:stretch;flex-direction:column}}
+
+
+/* Tenant website management */
+.website-context { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-bottom:16px; }
+.website-form { display:grid; gap:12px; }
+.website-form label { display:grid; gap:6px; color:var(--color-foreground,#111); font-size:12px; font-weight:550; }
+.website-form input { width:100%; min-height:38px; border:1px solid var(--admin-line,#d5deea); border-radius:7px; padding:8px 10px; background:var(--color-surface,#fff); color:var(--color-foreground,#111); }
+.website-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.website-record { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; border-bottom:1px solid var(--admin-line,#e5eaf0); }
+.website-record button { border:1px solid var(--admin-line,#d5deea); border-radius:6px; padding:7px 10px; background:var(--color-surface,#fff); color:var(--color-foreground,#111); cursor:pointer; }
+.website-message { margin:10px 0; padding:10px 12px; border-radius:7px; background:var(--color-secondary,#eef2f7); color:var(--color-foreground,#111); font-size:12px; }
+@media(max-width:760px){.website-context{grid-template-columns:1fr}.website-record{align-items:flex-start;flex-direction:column}}
