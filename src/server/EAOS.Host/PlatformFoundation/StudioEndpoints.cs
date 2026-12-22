@@ -45,7 +45,7 @@ public static class StudioEndpoints
 
         group.MapGet("/instances/{instanceId}/websites/{websiteId:guid}/pages/{pageId:guid}/sections", (HttpContext http,
             string instanceId, Guid websiteId, Guid pageId, string? applicationCode, OnboardingService onboarding, StudioTenantDatabaseAccess studio) =>
-            Execute(http => Results.Ok(new { items = studio.ListSections(instanceId, RequireApplication(applicationCode), Actor(http, onboarding), websiteId, pageId) })));
+            Execute(http, () => Results.Ok(new { items = studio.ListSections(instanceId, RequireApplication(applicationCode), Actor(http, onboarding), websiteId, pageId) })));
 
         group.MapPut("/instances/{instanceId}/websites/{websiteId:guid}/pages/{pageId:guid}/sections/{sectionId:guid}", (HttpContext http,
             string instanceId, Guid websiteId, Guid pageId, Guid sectionId, string? applicationCode, StudioSectionRequest request,
