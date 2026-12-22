@@ -682,7 +682,10 @@ public sealed partial class OnboardingService : IPluginTenantSchemaStateSource
             _sql.Apply(databaseName, MigrationsFor(instance));
             // Apply versioned Studio migrations to this tenant application database.
             using (var studioConnection = _sql.OpenTenant(databaseName))
-                StudioTenantMigrationRunner.ApplyPending(studioConnection);
+            {
+                if (!StudioTenantMigrationRunner.IsCurrent(studioConnection))
+                    StudioTenantMigrationRunner.ApplyPending(studioConnection);
+            }
             if (!upgrade)
                 SetProvisioning(state, instance, "Initializing");
             var plan = RequirePlan(instance.ApplicationCode, instance.PlanId, state);
