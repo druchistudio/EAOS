@@ -98,6 +98,77 @@ public sealed class StudioTenantDatabaseAccess(OnboardingService onboarding)
         }
     }
 
+    public ContentRevision CreateRevision(string instanceId, string applicationCode, AccessActor actor,
+        Guid websiteId, Guid pageId, string snapshotJson)
+    {
+        var (scope, connection) = Open(instanceId, applicationCode, actor, write: true);
+        using (connection)
+        {
+            if (_store.GetWebsite(connection, websiteId, scope.TenantId, scope.ApplicationInstanceId) is null
+                || _store.GetPage(connection, websiteId, pageId) is null)
+                throw new OnboardingException(404, "studio-page-not-found", "The page does not exist in this website.");
+            return _store.CreateRevision(connection, websiteId, pageId, snapshotJson,
+                actor.Subject, DateTimeOffset.UtcNow);
+        }
+    }
+
+    public ContentRevision? GetRevision(string instanceId, string applicationCode, AccessActor actor,
+        Guid websiteId, Guid pageId, Guid revisionId)
+    {
+        var (scope, connection) = Open(instanceId, applicationCode, actor, write: false);
+        using (connection)
+        {
+            if (_store.GetWebsite(connection, websiteId, scope.TenantId, scope.ApplicationInstanceId) is null)
+                return null;
+            return _store.GetRevision(connection, websiteId, pageId, revisionId);
+        }
+    }
+
+    public IReadOnlyList<ContentRevision> ListRevisions(string instanceId, string applicationCode, AccessActor actor,
+        Guid websiteId, Guid pageId)
+    {
+        var (scope, connection) = Open(instanceId, applicationCode, actor, write: false);
+        using (connection)
+        {
+            if (_store.GetWebsite(connection, websiteId, scope.TenantId, scope.ApplicationInstanceId) is null
+                || _store.GetPage(connection, websiteId, pageId) is null)
+                throw new OnboardingException(404, "studio-page-not-found", "The page does not exist in this website.");
+            return _store.ListRevisions(connection, websiteId, pageId);
+        }
+    }
+
+    public ContentRevision TransitionRevision(string instanceId, string applicationCode, AccessActor actor,
+        Guid websiteId, Guid pageId, Guid revisionId, ContentRevisionState expectedState, ContentRevisionState nextState)
+    {
+        var (scope, connection) = Open(instanceId, applicationCode, actor, write: true);
+        using (connection)
+        {
+            if (_store.GetWebsite(connection, websiteId, scope.TenantId, scope.ApplicationInstanceId) is null
+                || _store.GetPage(connection, websiteId, pageId) is null)
+                throw new OnboardingException(404, "studio-page-not-found", "The page does not exist in this website.");
+            return _store.TransitionRevision(connection, websiteId, pageId, revisionId, expectedState, nextState);
+        }
+    }
+
+    public PublishedWebsiteSnapshot PublishRevision(string instanceId, string applicationCode, AccessActor actor,
+        Guid websiteId, Guid pageId, Guid revisionId)
+    {
+        var (scope, connection) = Open(instanceId, applicationCode, actor, write: true);
+        using (connection)
+        {
+            if (_store.GetWebsite(connection, websiteId, scope.TenantId, scope.ApplicationInstanceId) is null
+                || _store.GetPage(connection, websiteId, pageId) is null)
+                throw new OnboardingException(404, "studio-page-not-found", "The page does not exist in this website.");
+            using var transaction = connection.BeginTransaction(System.Data.IsolationLevel.Serializable);
+            var revision = _store.GetRevision(connection, websiteId, pageId, revisionId)
+                ?? throw new OnboardingException(404, "studio-revision-not-found", "The revision does not exist in this page.");
+            var snapshot = PublishedWebsiteSnapshot.Create(Guid.NewGuid(), revision, DateTimeOffset.UtcNow, actor.Subject);
+            _store.Publish(connection, transaction, snapshot);
+            transaction.Commit();
+            return snapshot;
+        }
+    }
+
     private (StudioTenantDatabaseScope Scope, SqlConnection Connection) Open(
         string instanceId, string applicationCode, AccessActor actor, bool write)
     {
