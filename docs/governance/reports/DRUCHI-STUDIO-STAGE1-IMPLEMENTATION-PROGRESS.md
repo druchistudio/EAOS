@@ -139,3 +139,20 @@ A frontend API-client test file has been authored for bearer-token handling, req
 - Added the frontend API method and a website collection area with refresh and select actions. Selecting a website loads its pages; direct GUID loading remains available.
 - Added a frontend API-client test for collection retrieval and the request's instance/application scope.
 - No frontend tests, TypeScript build, .NET build, SQL integration tests or live tenant API tests have been executed. Runtime behavior and tenant isolation remain unverified.
+
+
+## Page management workflow increment
+
+- Extended the authenticated tenant-scoped page workflow with a dedicated archive operation and the permission `druchi-studio.page.archive`. Archiving updates the page status to `Archived`; it does not physically delete the page, sections, or revision records.
+- Added `POST /api/v1/studio/instances/{instanceId}/websites/{websiteId}/pages/{pageId}/archive`. The Host adapter resolves the tenant/application database through the existing authorization boundary, verifies website ownership and page membership, and performs the status update through the tenant store.
+- Extended the Studio API client with page update and archive operations.
+- Updated the Websites screen to create child pages, change a page's parent, edit title and slug, set sibling sort order, and archive pages. Archived pages remain visible in the page collection but cannot be edited or archived again through the UI.
+- Parent selection excludes the page being edited and archived pages. Existing backend ancestry-cycle and same-website parent checks remain authoritative.
+- The page update operation preserves the existing lifecycle status; the browser cannot silently reset a published or archived page to Draft through the editable properties form.
+- Added an assertion for the dedicated archive permission.
+
+## Verification boundary after page management increment
+
+- Source changes are committed to `EAOS-DruChi-Studio-Stage-1`.
+- No .NET build, unit tests, frontend tests, TypeScript check, SQL integration test, or live API test has been run. This increment is source-implemented, not runtime-verified.
+- The current archive behavior is intentionally non-destructive. A separate restore workflow and policies for archival of pages with active descendants have not been added. Section editing, content revision workflow UI, and catalog-reference resolution remain separate follow-on work.
