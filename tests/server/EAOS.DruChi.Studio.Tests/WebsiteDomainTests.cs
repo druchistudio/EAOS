@@ -87,6 +87,28 @@ public sealed class WebsiteDomainTests
         Assert.Equal(ContentRevisionState.Approved, revision.State);
     }
 
+    [Theory]
+    [InlineData(ContentRevisionState.InReview)]
+    [InlineData(ContentRevisionState.Approved)]
+    [InlineData(ContentRevisionState.Published)]
+    [InlineData(ContentRevisionState.Rejected)]
+    [InlineData(ContentRevisionState.Superseded)]
+    public void Persisted_revision_state_can_be_restored(ContentRevisionState state)
+    {
+        var revision = ContentRevision.Restore(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 2,
+            """{"title":"Persisted"}""", state, DateTimeOffset.UtcNow, "editor-1");
+
+        Assert.Equal(state, revision.State);
+    }
+
+    [Fact]
+    public void Restoring_an_undefined_revision_state_is_rejected()
+    {
+        Assert.Throws<StudioDomainException>(() => ContentRevision.Restore(Guid.NewGuid(), Guid.NewGuid(),
+            Guid.NewGuid(), 1, """{"title":"Invalid"}""", (ContentRevisionState)999,
+            DateTimeOffset.UtcNow, "editor-1"));
+    }
+
     [Fact]
     public void Published_revision_cannot_be_returned_to_draft()
     {
