@@ -15,6 +15,7 @@ public sealed class StudioPermissionTests
         Assert.Contains(permissions, item => item.Id == "druchi-studio.website.read");
         Assert.Contains(permissions, item => item.Id == "druchi-studio.website.create");
         Assert.Contains(permissions, item => item.Id == "druchi-studio.page.update");
+        Assert.Contains(permissions, item => item.Id == "druchi-studio.page.archive");
         Assert.Contains(permissions, item => item.Id == "druchi-studio.revision.review");
         Assert.Contains(permissions, item => item.Id == "druchi-studio.revision.publish");
     }
