@@ -163,6 +163,15 @@ var startupMigrations = new SaaSManagementStartupMigrationRunner(
     SaaSManagementConnection.Resolve(),
     app.Services.GetRequiredService<ILogger<SaaSManagementStartupMigrationRunner>>());
 await startupMigrations.ApplyPendingAsync();
+var studioStartupMigrations = app.Services.GetRequiredService<OnboardingService>()
+    .ApplyStudioTenantMigrationsAtStartup();
+app.Logger.LogInformation(
+    "Studio tenant startup migrations checked {DatabaseCount} database(s), applied {MigrationCount} migration(s), and skipped {MissingDatabaseCount} missing database(s).",
+    studioStartupMigrations.DatabasesChecked,
+    studioStartupMigrations.MigrationsApplied,
+    studioStartupMigrations.MissingDatabases);
+if (studioStartupMigrations.MissingDatabases > 0)
+    app.Logger.LogWarning("One or more ready tenant instances reference a missing database; Studio migrations were not applied to those instances.");
 app.UseExceptionHandler();
 app.Use(async (context, next) =>
 {
