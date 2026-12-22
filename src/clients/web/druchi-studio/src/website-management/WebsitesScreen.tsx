@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Globe2, Plus, RefreshCw } from "lucide-react";
+import { Globe2, Plus, RefreshCw, Archive, Pencil, X } from "lucide-react";
 import { Button } from "@eaos/ui";
 import { studioHostConfig } from "../platform/eaosHostConfig";
-import { createStudioWebsiteApi, type StudioPage, type StudioWebsite } from "./studioWebsiteApi";
+import { createStudioWebsiteApi, type StudioPage, type StudioWebsite, type StudioPageInput } from "./studioWebsiteApi";
 
 export function WebsitesScreen() {
   const host = studioHostConfig();
@@ -13,6 +13,9 @@ export function WebsitesScreen() {
   const [primaryHost, setPrimaryHost] = useState("");
   const [pageTitle, setPageTitle] = useState("");
   const [pageSlug, setPageSlug] = useState("");
+  const [parentPageId, setParentPageId] = useState("");
+  const [sortOrder, setSortOrder] = useState("0");
+  const [editingPage, setEditingPage] = useState<StudioPage | null>(null);
   const [website, setWebsite] = useState<StudioWebsite | null>(null);
   const [websites, setWebsites] = useState<StudioWebsite[]>([]);
   const [pages, setPages] = useState<StudioPage[]>([]);
@@ -28,6 +31,11 @@ export function WebsitesScreen() {
     catch (error) { setMessage(error instanceof Error ? error.message : "The Studio request failed."); }
     finally { setBusy(false); }
   }
+  async function refreshPages(websiteIdValue: string) {
+    if (!api) return;
+    const result = await api.listPages(scope, websiteIdValue);
+    setPages(result.items);
+  }
   async function loadWebsites() {
     if (!api || !ready) return;
     await run(async () => {
@@ -41,7 +49,7 @@ export function WebsitesScreen() {
     await run(async () => {
       const record = await api.getWebsite(scope, id.trim());
       const result = await api.listPages(scope, record.id);
-      setWebsite(record); setWebsiteId(record.id); setPages(result.items);
+      setWebsite(record); setWebsiteId(record.id); setPages(result.items); setEditingPage(null);
       setWebsites(current => current.some(item => item.id === record.id) ? current : [record, ...current]);
       setMessage("Website loaded from its tenant application database.");
     });
@@ -55,15 +63,41 @@ export function WebsitesScreen() {
       setMessage("Website created in the tenant application database.");
     });
   }
-  async function createPage() {
+  function beginEdit(page: StudioPage) {
+    setEditingPage(page); setPageTitle(page.title); setPageSlug(page.slug);
+    setParentPageId(page.parentPageId ?? ""); setSortOrder(String(page.sortOrder));
+  }
+  function cancelEdit() {
+    setEditingPage(null); setPageTitle(""); setPageSlug(""); setParentPageId(""); setSortOrder(String(pages.length));
+  }
+  async function savePage() {
     if (!api || !website || !pageTitle.trim() || !pageSlug.trim()) return;
+    const input: StudioPageInput = { title: pageTitle.trim(), slug: pageSlug.trim(), parentPageId: parentPageId || null, sortOrder: Math.max(0, Number.parseInt(sortOrder, 10) || 0) };
     await run(async () => {
-      await api.createPage(scope, website.id, { title: pageTitle.trim(), slug: pageSlug.trim(), parentPageId: null, sortOrder: pages.length });
-      const result = await api.listPages(scope, website.id);
-      setPages(result.items); setPageTitle(""); setPageSlug("");
-      setMessage("Page created.");
+      if (editingPage) {
+        await api.updatePage(scope, website.id, editingPage.id, input);
+        setMessage("Page properties and hierarchy updated.");
+      } else {
+        await api.createPage(scope, website.id, input);
+        setMessage("Page created.");
+      }
+      await refreshPages(website.id);
+      cancelEdit();
     });
   }
+  async function archivePage(page: StudioPage) {
+    if (!api || !website || page.status === "Archived") return;
+    await run(async () => {
+      await api.archivePage(scope, website.id, page.id);
+      await refreshPages(website.id);
+      if (editingPage?.id === page.id) cancelEdit();
+      setMessage("Page archived. Its content and revision history were retained.");
+    });
+  }
+  const pageLabel = (page: StudioPage) => {
+    const parent = pages.find(item => item.id === page.parentPageId);
+    return parent ? `${parent.title} / ${page.title}` : page.title;
+  };
 
   return <div>
     <div className="page-heading"><div><div className="eyebrow">DRUCHI STUDIO · TENANT CONTENT</div><h1>Websites</h1><p>Manage tenant websites and their page structure. Design and content editing are separate workflows.</p></div></div>
@@ -94,13 +128,19 @@ export function WebsitesScreen() {
     </section>
     {website && <section className="panel website-form" style={{marginTop:16}}>
       <div className="panel-head"><div><h3>{website.name}</h3><p>{website.primaryHost} · {website.id}</p></div><span className="scope-pill">Tenant website</span></div>
-      <div className="section-title"><h2>Pages</h2><p>Page records are managed here; section composition and publishing are separate next steps.</p></div>
+      <div className="section-title"><h2>Page management</h2><p>Set parent pages to build a hierarchy. Sort order controls sibling ordering. Archiving preserves content and revisions.</p></div>
       <div className="website-context">
         <label>Page title<input value={pageTitle} onChange={e=>setPageTitle(e.target.value)} placeholder="Home"/></label>
         <label>Page slug<input value={pageSlug} onChange={e=>setPageSlug(e.target.value)} placeholder="home"/></label>
+        <label>Parent page<select value={parentPageId} onChange={e=>setParentPageId(e.target.value)}><option value="">No parent (top-level)</option>{pages.filter(page=>page.status!=="Archived" && page.id!==editingPage?.id).map(page=><option key={page.id} value={page.id}>{pageLabel(page)}</option>)}</select></label>
+        <label>Sibling sort order<input type="number" min="0" value={sortOrder} onChange={e=>setSortOrder(e.target.value)}/></label>
       </div>
-      <div><Button type="button" disabled={!pageTitle.trim() || !pageSlug.trim() || busy} onClick={()=>void createPage()}><Plus size={15}/> Add page</Button></div>
-      {pages.length === 0 ? <p className="empty">No pages have been created for this website.</p> : pages.map(page=><div className="website-record" key={page.id}><div><strong>{page.title}</strong><div><code>/{page.slug}</code> · {page.status}</div></div><small>{page.id}</small></div>)}
+      <div className="website-actions">
+        <Button type="button" disabled={!pageTitle.trim() || !pageSlug.trim() || busy} onClick={()=>void savePage()}><Plus size={15}/>{editingPage ? "Save page changes" : "Add page"}</Button>
+        {editingPage && <Button type="button" variant="outline" disabled={busy} onClick={cancelEdit}><X size={15}/> Cancel edit</Button>}
+      </div>
+      <div className="section-title"><h3>Pages</h3><p>{pages.length} page record(s), including archived pages.</p></div>
+      {pages.length === 0 ? <p className="empty">No pages have been created for this website.</p> : pages.map(page=><div className="website-record" key={page.id}><div><strong>{pageLabel(page)}</strong><div><code>/{page.slug}</code> · {page.status} · order {page.sortOrder}</div><small>{page.id}</small></div><div className="website-actions"><button type="button" disabled={busy || page.status==="Archived"} onClick={()=>beginEdit(page)}><Pencil size={14}/> Edit</button><button type="button" disabled={busy || page.status==="Archived"} onClick={()=>void archivePage(page)}><Archive size={14}/> Archive</button></div></div>)}
     </section>}
     {message && <p className="website-message" role="status">{message}</p>}
     {busy && <p role="status">Working…</p>}
