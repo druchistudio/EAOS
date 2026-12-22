@@ -145,6 +145,14 @@ Every capability must be labelled accurately as one of:
 
 A design proposal is not implementation evidence. A passing test is not automatically owner acceptance. Detailed contracts and schemas should be finalized only when their implementation phase requires them.
 
-## 11. Related specification
+## 11. Tenant database migration governance
+
+- Studio-owned content schema changes are versioned SQL migrations owned by the `EAOS.DruChi.Studio` module.
+- Studio migrations execute only against the tenant application database resolved by trusted EAOS Host instance state. They must never create Studio website/content tables in the SMP/control-plane database.
+- EAOS.Host applies pending Studio migrations to existing ready tenant application instances during startup, before accepting requests. Tenant provisioning also applies pending migrations when creating or preparing a tenant database after startup.
+- Migration execution must be transactional, concurrency-safe, idempotent, and recorded in a tenant-local migration history with a content checksum. An applied migration must not be edited; schema changes require a new migration.
+- A migration failure must be visible and must not be silently marked as applied. A missing tenant database must not be recreated by the Studio migration runner.
+
+## 12. Related specification
 
 See `DRUCHI-STUDIO-SPECIFICATION.md` for the concise product scope and staged implementation plan.
