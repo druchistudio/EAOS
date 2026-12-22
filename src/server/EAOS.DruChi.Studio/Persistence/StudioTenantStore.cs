@@ -141,10 +141,11 @@ public sealed class StudioTenantStore
             update.CommandText = """
                 UPDATE [studio].[ContentRevision]
                 SET [State] = N'Published'
-                WHERE [Id] = @revisionId AND [PageId] = @pageId AND [State] = N'Approved'
+                WHERE [Id] = @revisionId AND [WebsiteId] = @websiteId AND [PageId] = @pageId AND [State] = N'Approved'
                   AND [RevisionNumber] = @revisionNumber;
                 """;
             Add(update, "@revisionId", snapshot.RevisionId);
+            Add(update, "@websiteId", snapshot.WebsiteId);
             Add(update, "@pageId", snapshot.PageId);
             Add(update, "@revisionNumber", snapshot.RevisionNumber);
             if (update.ExecuteNonQuery() != 1)
