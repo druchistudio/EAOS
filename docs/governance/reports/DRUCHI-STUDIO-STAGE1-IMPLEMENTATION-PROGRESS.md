@@ -104,3 +104,18 @@ Connect the existing Studio frontend to the authenticated website-management API
 - No local .NET build or test execution has been performed. Compilation, route startup, authorization behavior, SQL persistence behavior and cross-tenant denial are therefore not yet runtime-verified.
 - The section API currently provides a section upsert operation; catalog reference existence/version resolution remains a follow-on validation requirement before public publishing.
 - Website/page/revision API payload validation is domain-backed, but comprehensive HTTP-level tests and tenant-isolation integration tests remain outstanding.
+
+
+## Frontend website-management increment
+
+The Studio frontend now has a **Websites** workspace route at `/websites`, with a dedicated API client for the authenticated `/api/v1/studio` tenant endpoints. The screen supports:
+- Supplying an application instance ID and application code as the trusted server-side tenant scope.
+- Creating a tenant website and loading an existing website by its GUID.
+- Listing pages and creating top-level pages for the selected website.
+- Surfacing host authorization, validation, and network errors.
+
+The browser does not submit a tenant database name or connection string. The API client sends the SMP bearer token and the Host resolves the tenant database from the application instance. The first version intentionally does not implement website discovery/listing because the current backend API exposes create and get-by-ID, not a website collection endpoint.
+
+This is a foundational website-management screen only. It is not the Visual Website Builder, Simple Content Editor, section editor, or publication UI. Those remain separate follow-on work.
+
+A frontend API-client test file has been authored for bearer-token handling, request scope and host error propagation. Tests and typecheck/build have **not** been executed in this environment. Live authenticated API behavior and tenant isolation remain unverified.
