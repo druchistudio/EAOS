@@ -16,6 +16,10 @@ public static class StudioEndpoints
             Execute(http, () => Results.Created($"/api/v1/studio/instances/{instanceId}/websites",
                 studio.CreateWebsite(instanceId, RequireApplication(applicationCode), Actor(http, onboarding), request.Name, request.PrimaryHost))));
 
+        group.MapGet("/instances/{instanceId}/websites", (HttpContext http, string instanceId,
+            string? applicationCode, OnboardingService onboarding, StudioTenantDatabaseAccess studio) =>
+            Execute(http, () => Results.Ok(new { items = studio.ListWebsites(instanceId, RequireApplication(applicationCode), Actor(http, onboarding)) })));
+
         group.MapGet("/instances/{instanceId}/websites/{websiteId:guid}", (HttpContext http, string instanceId, Guid websiteId,
             string? applicationCode, OnboardingService onboarding, StudioTenantDatabaseAccess studio) =>
             Execute(http, () => studio.GetWebsite(instanceId, RequireApplication(applicationCode), Actor(http, onboarding), websiteId) is { } website
