@@ -16,15 +16,15 @@ public static class StudioTenantSchema
         if (connection.State != System.Data.ConnectionState.Open)
             throw new InvalidOperationException("The tenant database connection must be open.");
 
+        using (var exists = connection.CreateCommand())
+        {
+            exists.CommandText = "SELECT OBJECT_ID(N'[studio].[SchemaVersion]', N'U')";
+            if (exists.ExecuteScalar() is null or DBNull)
+                return false;
+        }
+
         using var command = connection.CreateCommand();
-        command.CommandText = """
-            IF OBJECT_ID(N'[studio].[SchemaVersion]', N'U') IS NULL
-                SELECT CAST(0 AS bit);
-            ELSE IF EXISTS (SELECT 1 FROM [studio].[SchemaVersion] WHERE [Version] >= @version)
-                SELECT CAST(1 AS bit);
-            ELSE
-                SELECT CAST(0 AS bit);
-            """;
+        command.CommandText = "SELECT CASE WHEN EXISTS (SELECT 1 FROM [studio].[SchemaVersion] WHERE [Version] >= @version) THEN CAST(1 AS bit) ELSE CAST(0 AS bit) END";
         var parameter = command.CreateParameter();
         parameter.ParameterName = "@version";
         parameter.Value = CurrentVersion;
