@@ -34,7 +34,7 @@ public static class StudioTenantSchema
                     [TenantId] nvarchar(64) NOT NULL,
                     [ApplicationInstanceId] nvarchar(64) NOT NULL,
                     [Name] nvarchar(160) NOT NULL,
-                    [PrimaryHost] nvarchar(253) NULL,
+                    [PrimaryHost] nvarchar(253) NOT NULL,
                     [CreatedAtUtc] datetimeoffset NOT NULL,
                     CONSTRAINT [UQ_studio_Website_Tenant_Instance_Name] UNIQUE ([TenantId], [ApplicationInstanceId], [Name])
                 );
