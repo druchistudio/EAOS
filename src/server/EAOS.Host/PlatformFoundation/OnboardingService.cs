@@ -8,7 +8,6 @@ using EAOS.ModulePlatform.Registration;
 using EAOS.ModulePlatform.Resolution;
 using EAOS.PluginPlatform.Contributions;
 using EAOS.PluginInstallation;
-using Microsoft.Data.SqlClient;
 
 namespace EAOS.Host.PlatformFoundation;
 
@@ -711,8 +710,7 @@ public sealed partial class OnboardingService : IPluginTenantSchemaStateSource
 
     private void EnsureStudioTenantSchema(string databaseName)
     {
-        using var connection = new SqlConnection(_sql.TenantConnectionString(databaseName));
-        connection.Open();
+        using var connection = _sql.OpenTenant(databaseName);
         if (!StudioTenantSchema.IsCurrent(connection))
             StudioTenantSchema.EnsureCreated(connection);
     }
