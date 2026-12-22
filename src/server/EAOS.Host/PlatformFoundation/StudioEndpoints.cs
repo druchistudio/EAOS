@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using EAOS.Contracts.AppConfiguration;
 using EAOS.DruChi.Studio.Domain;
 
 namespace EAOS.Host.PlatformFoundation;
