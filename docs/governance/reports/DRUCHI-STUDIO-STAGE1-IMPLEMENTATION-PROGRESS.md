@@ -2,7 +2,7 @@
 
 **Branch:** `EAOS-DruChi-Studio-Stage-1`  
 **Date:** 2026-12-22  
-**Status:** Tenant-scoped website/page/section and revision persistence operations committed behind the Host tenant authorization adapter; schema lifecycle integration, authenticated APIs and runtime verification remain outstanding.
+**Status:** Tenant-scoped website/page/section and revision persistence, controlled tenant schema initialization, granular Studio permission contribution, and authenticated Host API routes are source-implemented. Runtime build/test execution and tenant-isolation verification remain outstanding.
 
 ## Completed in this increment
 
@@ -34,9 +34,8 @@ Added `EAOS.DruChi.Studio.Tests` with tests for:
 
 This increment is a domain foundation, not a complete backend feature. The following work remains:
 
-1. Authenticated Studio API endpoints and permission definitions.
-2. Frontend website-management route consuming the authenticated APIs.
-3. Runtime build/test execution and tenant-isolation integration verification.
+1. Frontend website-management route consuming the authenticated APIs.
+2. Runtime build/test execution and tenant-isolation integration verification.
 
 ## Security and tenancy notes
 
@@ -55,9 +54,7 @@ This increment is a domain foundation, not a complete backend feature. The follo
 
 ## Next implementation target
 
-Implement the tenant-scoped persistence boundary. The Host must resolve the authenticated request to an existing application instance and tenant database using the established onboarding/identity boundary. The Studio module will own its SQL schema and repository behavior; Host integration will supply only the trusted tenant database connection/context.
-
-After persistence is proven, add Studio website APIs and connect the existing Studio frontend. Continue on this branch; do not create sub-phase branches.
+Connect the existing Studio frontend to the authenticated website-management APIs, then execute the .NET build and tests and add/run tenant-isolation API integration tests. Continue on this branch; do not create sub-phase branches.
 
 
 ## Revision persistence increment
@@ -90,3 +87,20 @@ After persistence is proven, add Studio website APIs and connect the existing St
 - The provisioning hook and integration test are committed as source.
 - The integration test has **not** been executed in this environment. No .NET build or SQL Server test result is claimed.
 - The schema initialization lifecycle is now source-wired; runtime proof still requires running the Host test suite against the configured SQL Server Express test environment.
+
+
+## Authenticated Studio API and permission contribution increment
+
+- Added the Studio-owned `StudioPermissions` contribution through the existing `IPluginPermissionContribution` contract. The Host explicitly registers the contribution alongside existing first-party registrations; no shared EAOS authorization source or permission catalogue was modified.
+- Added granular permission identifiers for website read/create, page read/create/update, section read/create, revision read/create/review and revision publish.
+- Updated the Host-owned tenant database adapter to call the existing `OnboardingService.Authorize` boundary with the operation-specific Studio permission before opening tenant persistence. Existing tenant and application-instance resolution remains server-controlled.
+- Added authenticated routes under `/api/v1/studio` for website creation/retrieval; page listing/creation/update; section listing/upsert; revision creation/retrieval/listing; guarded revision state transitions; and approved revision publication.
+- Studio API routes use the existing `RequestIdentity.Resolve` bearer/development identity boundary and the Studio CORS policy. Request payloads do not accept tenant IDs, database names or connection strings as authority.
+- Added a focused unit test for the Studio permission contribution and its distinct operation permissions.
+
+## Verification boundary after authenticated API increment
+
+- The permission contribution, Host registration, adapter permission checks, HTTP route mappings, and test source are committed on this branch.
+- No local .NET build or test execution has been performed. Compilation, route startup, authorization behavior, SQL persistence behavior and cross-tenant denial are therefore not yet runtime-verified.
+- The section API currently provides a section upsert operation; catalog reference existence/version resolution remains a follow-on validation requirement before public publishing.
+- Website/page/revision API payload validation is domain-backed, but comprehensive HTTP-level tests and tenant-isolation integration tests remain outstanding.
