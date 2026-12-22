@@ -82,6 +82,20 @@ public sealed class StudioTenantDatabaseAccess(OnboardingService onboarding)
         }
     }
 
+    public void ArchivePage(string instanceId, string applicationCode, AccessActor actor, Guid websiteId, Guid pageId)
+    {
+        var (scope, connection) = Open(instanceId, applicationCode, actor, write: true, permission: "druchi-studio.page.archive");
+        using (connection)
+        {
+            if (_store.GetWebsite(connection, websiteId, scope.TenantId, scope.ApplicationInstanceId) is null)
+                throw new OnboardingException(404, "studio-website-not-found", "The website does not exist in this application instance.");
+            var existing = _store.GetPage(connection, websiteId, pageId)
+                ?? throw new OnboardingException(404, "studio-page-not-found", "The page does not exist in this website.");
+            if (existing.Status == WebsitePageStatus.Archived) return;
+            _store.UpdatePage(connection, existing.WithStatus(WebsitePageStatus.Archived));
+        }
+    }
+
     public IReadOnlyList<WebsiteSection> ListSections(string instanceId, string applicationCode, AccessActor actor, Guid websiteId, Guid pageId)
     {
         var (scope, connection) = Open(instanceId, applicationCode, actor, write: false, permission: "druchi-studio.section.read");
