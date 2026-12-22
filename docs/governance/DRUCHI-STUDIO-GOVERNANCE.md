@@ -86,13 +86,13 @@ Use the composition hierarchy:
 
 Maintain clear catalog responsibilities:
 - UI Elements: atomic visual/functional components, primarily from DruChi Elements.
-- Visual Treatments: reusable appearance definitions.
-- Interaction Presets: reusable behavior definitions.
+- **Visual Treatments:** versioned, reusable appearance configurations for elements, blocks, sections and pages. They may define token-backed typography roles, colors, surfaces/backgrounds, borders, radii, shadows, spacing, sizing, alignment, overlays and responsive variants. Treatments must reference approved design tokens and supported component slots rather than inject arbitrary CSS or executable code. They must support preview, validation, compatibility checks and controlled tenant derivation.
+- **Interaction Presets:** versioned, reusable, declarative behavior configurations such as navigation/menu behavior, accordions, tabs, carousels, dialogs, sticky behavior, hover/focus/active states and transitions. Presets must use approved interaction primitives, support keyboard and assistive-technology behavior, respect reduced-motion preferences, and must not execute arbitrary JavaScript.
 - Blocks and Sections: reusable content/composition structures.
 - Design Composition Library: industry profiles, page archetypes and composition patterns.
 - Page and Website Templates: reusable page/site arrangements and navigation/content starting points.
 
-Catalog entries require stable identifiers, ownership/scope, version and compatibility information, validation and lifecycle state. Tenant customizations must be derivatives; they must not silently mutate platform-owned originals. Published versions should be immutable. Changes create new versions.
+Catalog entries—including Visual Treatments and Interaction Presets—require stable identifiers, ownership/scope, version and compatibility information, schema validation, preview metadata and lifecycle state. Visual Treatments and Interaction Presets are separate catalogs: appearance must not be encoded as interaction behavior, and behavior must not be hidden inside styling definitions. Both must be composable with approved UI Elements, Blocks and Sections and must declare supported targets/slots and responsive or state variants where applicable. Tenant customizations must be derivatives; they must not silently mutate platform-owned originals. Published versions should be immutable. Changes create new versions.
 
 AI should normally reuse, customize or compose approved catalog entries and produce validated declarative configuration. Generated source code is a controlled fallback only; it must be isolated, validated and approved before use. Untrusted generated code must never execute in the trusted Studio or public renderer.
 
@@ -113,6 +113,9 @@ A shared renderer should serve all industries. Avoid separate industry-specific 
 
 ## 8. Media, fonts, themes and design system
 
+- Visual Treatments must resolve through the approved theme/design-token system and expose controlled variants for supported component slots, responsive breakpoints and interaction states. Do not permit arbitrary CSS, style injection or unvalidated values in trusted rendering.
+- Interaction Presets must be declarative and allow-listed. They must define trigger, behavior, state transitions and accessibility expectations; they must not contain executable scripts. Keyboard operation, focus management, semantic state announcements and reduced-motion behavior are required where relevant.
+- The Visual Builder must let authorized designers select and configure these catalog entries through supported controls. The public renderer must resolve the same versioned definitions so editor preview and published output remain consistent.
 - Use the shared EAOS Media Service and tenant-authorized Media Library. Do not build a competing Studio-only media platform.
 - Public website media and private business documents must retain their appropriate access classification.
 - Media references in page content should use stable file identities, not provider-specific storage paths.
