@@ -136,6 +136,141 @@ public sealed class StudioTenantStore
         command.ExecuteNonQuery();
     }
 
+
+    public Website? GetWebsite(DbConnection connection, Guid websiteId, string tenantId, string applicationInstanceId)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT [Id], [TenantId], [ApplicationInstanceId], [Name], [PrimaryHost], [CreatedAtUtc]
+            FROM [studio].[Website]
+            WHERE [Id] = @id AND [TenantId] = @tenantId AND [ApplicationInstanceId] = @instanceId;
+            """;
+        Add(command, "@id", websiteId);
+        Add(command, "@tenantId", tenantId);
+        Add(command, "@instanceId", applicationInstanceId);
+        using var reader = command.ExecuteReader();
+        return reader.Read()
+            ? Website.Create(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetString(3),
+                reader.IsDBNull(4) ? "" : reader.GetString(4), reader.GetFieldValue<DateTimeOffset>(5))
+            : null;
+    }
+
+    public IReadOnlyList<WebsitePage> ListPages(DbConnection connection, Guid websiteId)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT [Id], [WebsiteId], [ParentPageId], [Title], [Slug], [SortOrder], [Status]
+            FROM [studio].[WebsitePage] WHERE [WebsiteId] = @websiteId ORDER BY [SortOrder], [Title];
+            """;
+        Add(command, "@websiteId", websiteId);
+        using var reader = command.ExecuteReader();
+        var pages = new List<WebsitePage>();
+        while (reader.Read())
+        {
+            var page = WebsitePage.Create(reader.GetGuid(0), reader.GetGuid(1),
+                reader.IsDBNull(2) ? null : reader.GetGuid(2), reader.GetString(3),
+                reader.GetString(4), reader.GetInt32(5));
+            if (Enum.TryParse<WebsitePageStatus>(reader.GetString(6), out var status))
+                page = page.WithStatus(status);
+            pages.Add(page);
+        }
+        return pages;
+    }
+
+    public WebsitePage? GetPage(DbConnection connection, Guid websiteId, Guid pageId)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT [Id], [WebsiteId], [ParentPageId], [Title], [Slug], [SortOrder], [Status]
+            FROM [studio].[WebsitePage] WHERE [WebsiteId] = @websiteId AND [Id] = @pageId;
+            """;
+        Add(command, "@websiteId", websiteId);
+        Add(command, "@pageId", pageId);
+        using var reader = command.ExecuteReader();
+        if (!reader.Read()) return null;
+        var page = WebsitePage.Create(reader.GetGuid(0), reader.GetGuid(1),
+            reader.IsDBNull(2) ? null : reader.GetGuid(2), reader.GetString(3),
+            reader.GetString(4), reader.GetInt32(5));
+        return Enum.TryParse<WebsitePageStatus>(reader.GetString(6), out var status) ? page.WithStatus(status) : page;
+    }
+
+    public void UpdatePage(DbConnection connection, WebsitePage page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        using var transaction = connection.BeginTransaction(IsolationLevel.Serializable);
+        using (var validate = connection.CreateCommand())
+        {
+            validate.Transaction = transaction;
+            validate.CommandText = """
+                IF NOT EXISTS (SELECT 1 FROM [studio].[Website] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = @websiteId)
+                    THROW 51001, 'Website does not exist.', 1;
+                IF @parentId IS NOT NULL AND NOT EXISTS
+                    (SELECT 1 FROM [studio].[WebsitePage] WITH (UPDLOCK, HOLDLOCK)
+                     WHERE [Id] = @parentId AND [WebsiteId] = @websiteId AND [Id] <> @pageId)
+                    THROW 51002, 'Parent page must belong to the same website.', 1;
+                IF EXISTS (SELECT 1 FROM [studio].[WebsitePage] WHERE [Id] = @parentId AND [ParentPageId] = @pageId)
+                    THROW 51003, 'Page hierarchy cycle detected.', 1;
+                """;
+            Add(validate, "@websiteId", page.WebsiteId);
+            Add(validate, "@parentId", page.ParentPageId);
+            Add(validate, "@pageId", page.Id);
+            validate.ExecuteNonQuery();
+        }
+        using (var update = connection.CreateCommand())
+        {
+            update.Transaction = transaction;
+            update.CommandText = """
+                UPDATE [studio].[WebsitePage]
+                SET [ParentPageId] = @parentId, [Title] = @title, [Slug] = @slug,
+                    [SortOrder] = @sortOrder, [Status] = @status
+                WHERE [Id] = @pageId AND [WebsiteId] = @websiteId;
+                """;
+            Add(update, "@parentId", page.ParentPageId);
+            Add(update, "@title", page.Title);
+            Add(update, "@slug", page.Slug);
+            Add(update, "@sortOrder", page.SortOrder);
+            Add(update, "@status", page.Status.ToString());
+            Add(update, "@pageId", page.Id);
+            Add(update, "@websiteId", page.WebsiteId);
+            if (update.ExecuteNonQuery() != 1)
+                throw new DBConcurrencyException("The page does not exist in this website.");
+        }
+        transaction.Commit();
+    }
+
+    public IReadOnlyList<WebsiteSection> ListSections(DbConnection connection, Guid websiteId, Guid pageId)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT s.[Id], s.[PageId], s.[SectionType], s.[SchemaId], s.[SchemaVersion], s.[SortOrder], s.[ContentJson]
+            FROM [studio].[WebsiteSection] s
+            INNER JOIN [studio].[WebsitePage] p ON p.[Id] = s.[PageId]
+            WHERE p.[WebsiteId] = @websiteId AND p.[Id] = @pageId
+            ORDER BY s.[SortOrder], s.[Id];
+            """;
+        Add(command, "@websiteId", websiteId);
+        Add(command, "@pageId", pageId);
+        using var reader = command.ExecuteReader();
+        var sections = new List<WebsiteSection>();
+        while (reader.Read())
+            sections.Add(WebsiteSection.Create(reader.GetGuid(0), reader.GetGuid(1), reader.GetString(2),
+                reader.GetString(3), reader.GetInt32(4), reader.GetInt32(5), reader.GetString(6)));
+        return sections;
+    }
+
+    public int NextRevisionNumber(DbConnection connection, DbTransaction transaction, Guid pageId)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = """
+            SELECT ISNULL(MAX([RevisionNumber]), 0) + 1
+            FROM [studio].[ContentRevision] WITH (UPDLOCK, HOLDLOCK)
+            WHERE [PageId] = @pageId;
+            """;
+        Add(command, "@pageId", pageId);
+        return Convert.ToInt32(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     private static void Add(DbCommand command, string name, object? value)
     {
         var parameter = command.CreateParameter();
