@@ -128,6 +128,132 @@ public sealed class StudioTenantStore
         transaction.Commit();
     }
 
+    public ContentRevision CreateRevision(DbConnection connection, Guid websiteId, Guid pageId, string snapshotJson, string createdBy, DateTimeOffset createdAtUtc)
+    {
+        using var transaction = connection.BeginTransaction(IsolationLevel.Serializable);
+        using (var validate = connection.CreateCommand())
+        {
+            validate.Transaction = transaction;
+            validate.CommandText = """
+                IF NOT EXISTS (SELECT 1 FROM [studio].[WebsitePage] WITH (UPDLOCK, HOLDLOCK)
+                               WHERE [Id] = @pageId AND [WebsiteId] = @websiteId)
+                    THROW 51004, 'Revision page must belong to the specified website.', 1;
+                """;
+            Add(validate, "@pageId", pageId);
+            Add(validate, "@websiteId", websiteId);
+            validate.ExecuteNonQuery();
+        }
+
+        var revision = ContentRevision.Create(Guid.NewGuid(), websiteId, pageId,
+            NextRevisionNumber(connection, transaction, pageId), snapshotJson, createdBy, createdAtUtc);
+        using (var command = connection.CreateCommand())
+        {
+            command.Transaction = transaction;
+            command.CommandText = """
+                INSERT INTO [studio].[ContentRevision]
+                    ([Id], [WebsiteId], [PageId], [RevisionNumber], [ContentSnapshotJson], [State], [CreatedAtUtc], [CreatedBy])
+                VALUES (@id, @websiteId, @pageId, @number, @snapshot, @state, @createdAt, @createdBy);
+                """;
+            Add(command, "@id", revision.Id);
+            Add(command, "@websiteId", revision.WebsiteId);
+            Add(command, "@pageId", revision.PageId);
+            Add(command, "@number", revision.RevisionNumber);
+            Add(command, "@snapshot", revision.ContentSnapshotJson);
+            Add(command, "@state", revision.State.ToString());
+            Add(command, "@createdAt", revision.CreatedAtUtc);
+            Add(command, "@createdBy", revision.CreatedBy);
+            command.ExecuteNonQuery();
+        }
+        transaction.Commit();
+        return revision;
+    }
+
+    public ContentRevision? GetRevision(DbConnection connection, Guid websiteId, Guid pageId, Guid revisionId)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT [Id], [WebsiteId], [PageId], [RevisionNumber], [ContentSnapshotJson], [State], [CreatedAtUtc], [CreatedBy]
+            FROM [studio].[ContentRevision]
+            WHERE [WebsiteId] = @websiteId AND [PageId] = @pageId AND [Id] = @revisionId;
+            """;
+        Add(command, "@websiteId", websiteId);
+        Add(command, "@pageId", pageId);
+        Add(command, "@revisionId", revisionId);
+        using var reader = command.ExecuteReader();
+        return reader.Read() ? ReadRevision(reader) : null;
+    }
+
+    public IReadOnlyList<ContentRevision> ListRevisions(DbConnection connection, Guid websiteId, Guid pageId)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT [Id], [WebsiteId], [PageId], [RevisionNumber], [ContentSnapshotJson], [State], [CreatedAtUtc], [CreatedBy]
+            FROM [studio].[ContentRevision]
+            WHERE [WebsiteId] = @websiteId AND [PageId] = @pageId
+            ORDER BY [RevisionNumber] DESC;
+            """;
+        Add(command, "@websiteId", websiteId);
+        Add(command, "@pageId", pageId);
+        using var reader = command.ExecuteReader();
+        var revisions = new List<ContentRevision>();
+        while (reader.Read()) revisions.Add(ReadRevision(reader));
+        return revisions;
+    }
+
+    public ContentRevision TransitionRevision(DbConnection connection, Guid websiteId, Guid pageId,
+        Guid revisionId, ContentRevisionState expectedState, ContentRevisionState nextState)
+    {
+        using var transaction = connection.BeginTransaction(IsolationLevel.Serializable);
+        var revision = GetRevisionForUpdate(connection, transaction, websiteId, pageId, revisionId)
+            ?? throw new DBConcurrencyException("The revision does not exist in this website and page.");
+        if (revision.State != expectedState)
+            throw new DBConcurrencyException("The revision state changed before the requested transition.");
+        var transitioned = revision.TransitionTo(nextState);
+        using (var command = connection.CreateCommand())
+        {
+            command.Transaction = transaction;
+            command.CommandText = """
+                UPDATE [studio].[ContentRevision] SET [State] = @nextState
+                WHERE [Id] = @revisionId AND [WebsiteId] = @websiteId AND [PageId] = @pageId AND [State] = @expectedState;
+                """;
+            Add(command, "@nextState", nextState.ToString());
+            Add(command, "@revisionId", revisionId);
+            Add(command, "@websiteId", websiteId);
+            Add(command, "@pageId", pageId);
+            Add(command, "@expectedState", expectedState.ToString());
+            if (command.ExecuteNonQuery() != 1)
+                throw new DBConcurrencyException("The revision state changed before the requested transition.");
+        }
+        transaction.Commit();
+        return transitioned;
+    }
+
+    private static ContentRevision? GetRevisionForUpdate(DbConnection connection, DbTransaction transaction,
+        Guid websiteId, Guid pageId, Guid revisionId)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = """
+            SELECT [Id], [WebsiteId], [PageId], [RevisionNumber], [ContentSnapshotJson], [State], [CreatedAtUtc], [CreatedBy]
+            FROM [studio].[ContentRevision] WITH (UPDLOCK, HOLDLOCK)
+            WHERE [WebsiteId] = @websiteId AND [PageId] = @pageId AND [Id] = @revisionId;
+            """;
+        Add(command, "@websiteId", websiteId);
+        Add(command, "@pageId", pageId);
+        Add(command, "@revisionId", revisionId);
+        using var reader = command.ExecuteReader();
+        return reader.Read() ? ReadRevision(reader) : null;
+    }
+
+    private static ContentRevision ReadRevision(DbDataReader reader)
+    {
+        if (!Enum.TryParse<ContentRevisionState>(reader.GetString(5), out var state))
+            throw new InvalidOperationException("The stored revision state is invalid.");
+        var revision = ContentRevision.Create(reader.GetGuid(0), reader.GetGuid(1), reader.GetGuid(2),
+            reader.GetInt32(3), reader.GetString(4), reader.GetString(7), reader.GetFieldValue<DateTimeOffset>(6));
+        return state == ContentRevisionState.Draft ? revision : revision.TransitionTo(state);
+    }
+
     /// <summary>
     /// Publishes an approved revision atomically and replaces the page's current publication
     /// pointer. The revision state and pointer cannot diverge on transaction failure.
