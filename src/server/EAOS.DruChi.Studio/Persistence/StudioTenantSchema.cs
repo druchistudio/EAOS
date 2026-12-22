@@ -10,6 +10,28 @@ public static class StudioTenantSchema
 {
     public const int CurrentVersion = 1;
 
+    public static bool IsCurrent(DbConnection connection)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+        if (connection.State != System.Data.ConnectionState.Open)
+            throw new InvalidOperationException("The tenant database connection must be open.");
+
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            IF OBJECT_ID(N'[studio].[SchemaVersion]', N'U') IS NULL
+                SELECT CAST(0 AS bit);
+            ELSE IF EXISTS (SELECT 1 FROM [studio].[SchemaVersion] WHERE [Version] >= @version)
+                SELECT CAST(1 AS bit);
+            ELSE
+                SELECT CAST(0 AS bit);
+            """;
+        var parameter = command.CreateParameter();
+        parameter.ParameterName = "@version";
+        parameter.Value = CurrentVersion;
+        command.Parameters.Add(parameter);
+        return Convert.ToBoolean(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     public static void EnsureCreated(DbConnection connection)
     {
         ArgumentNullException.ThrowIfNull(connection);
