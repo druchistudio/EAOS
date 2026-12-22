@@ -119,3 +119,13 @@ The browser does not submit a tenant database name or connection string. The API
 This is a foundational website-management screen only. It is not the Visual Website Builder, Simple Content Editor, section editor, or publication UI. Those remain separate follow-on work.
 
 A frontend API-client test file has been authored for bearer-token handling, request scope and host error propagation. Tests and typecheck/build have **not** been executed in this environment. Live authenticated API behavior and tenant isolation remain unverified.
+
+
+## Website collection discovery increment
+
+- Added an authenticated `GET /api/v1/studio/instances/{instanceId}/websites` endpoint.
+- The Host adapter authorizes `druchi-studio.website.read` and resolves tenant ID and application-instance ID from trusted onboarding state.
+- Tenant persistence queries only rows matching both resolved ownership values and orders the result by creation time and name. No browser-provided tenant selector is used.
+- Added a frontend API method and updated the Websites screen with refresh/list/select behavior while retaining direct GUID loading as a fallback.
+- Added a frontend API-client test for the collection request and application-instance scope.
+- Source changes are committed; no frontend tests, TypeScript build, .NET build, SQL integration tests or live tenant API tests have been executed. Runtime behavior and isolation remain unverified.
