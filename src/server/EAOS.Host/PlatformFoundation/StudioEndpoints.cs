@@ -47,6 +47,14 @@ public static class StudioEndpoints
                 return Results.Ok(page);
             }));
 
+        group.MapPost("/instances/{instanceId}/websites/{websiteId:guid}/pages/{pageId:guid}/archive", (HttpContext http, string instanceId,
+            Guid websiteId, Guid pageId, string? applicationCode, OnboardingService onboarding, StudioTenantDatabaseAccess studio) =>
+            Execute(http, () =>
+            {
+                studio.ArchivePage(instanceId, RequireApplication(applicationCode), Actor(http, onboarding), websiteId, pageId);
+                return Results.NoContent();
+            }));
+
         group.MapGet("/instances/{instanceId}/websites/{websiteId:guid}/pages/{pageId:guid}/sections", (HttpContext http,
             string instanceId, Guid websiteId, Guid pageId, string? applicationCode, OnboardingService onboarding, StudioTenantDatabaseAccess studio) =>
             Execute(http, () => Results.Ok(new { items = studio.ListSections(instanceId, RequireApplication(applicationCode), Actor(http, onboarding), websiteId, pageId) })));
