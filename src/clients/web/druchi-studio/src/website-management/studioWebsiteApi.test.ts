@@ -23,6 +23,21 @@ describe("Studio website API", () => {
       })
     );
   });
+  it("lists websites scoped to the selected application instance", async () => {
+    sessionStorage.setItem("eaos.smp.identity.access", "test-access-token");
+    const fetcher = vi.fn(async () => new Response(JSON.stringify({ items: [{
+      id: "website-2", tenantId: "tenant-1", applicationInstanceId: "instance-1",
+      name: "Retail storefront", primaryHost: "shop.example.com", createdAtUtc: "2026-12-22T00:00:00Z"
+    }] }), { status: 200, headers: { "content-type": "application/json" } }));
+    const api = createStudioWebsiteApi("https://localhost:5000", fetcher as typeof fetch);
+    const result = await api.listWebsites({ instanceId: "instance-1", applicationCode: "druchi-commerce" });
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]?.name).toBe("Retail storefront");
+    expect(fetcher).toHaveBeenCalledWith(
+      "https://localhost:5000/api/v1/studio/instances/instance-1/websites?applicationCode=druchi-commerce",
+      expect.objectContaining({ method: "GET" })
+    );
+  });
   it("refuses tenant website operations without an authenticated SMP token", async () => {
     const fetcher = vi.fn();
     const api = createStudioWebsiteApi("https://localhost:5000", fetcher as typeof fetch);
