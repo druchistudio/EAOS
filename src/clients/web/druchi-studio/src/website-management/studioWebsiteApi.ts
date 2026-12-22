@@ -27,7 +27,7 @@ export function createStudioWebsiteApi(baseUrl: string, fetchImpl: typeof fetch 
     if (!token) throw new StudioWebsiteApiError("Sign in to the EAOS SMP session before managing tenant websites.", 401);
     let response: Response;
     try {
-      response = await fetchImpl(`${baseUrl.replace(/\\/$/, "")}${path}`, {
+      response = await fetchImpl(`${baseUrl.replace(/\/$/, "")}${path}`, {
         method,
         headers: { Accept: "application/json", Authorization: `Bearer ${token}`, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
         ...(body === undefined ? {} : { body: JSON.stringify(body) })
