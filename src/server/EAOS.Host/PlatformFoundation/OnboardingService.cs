@@ -682,7 +682,7 @@ public sealed partial class OnboardingService : IPluginTenantSchemaStateSource
             _sql.EnsureUserSetting(databaseName);
             _sql.Apply(databaseName, MigrationsFor(instance));
             // Studio owns this additive schema in the tenant application database.
-            // Run it only in the controlled provisioning/migration lifecycle, never per API request.
+            // PrepareDatabase is reused by runtime entry points; the version check keeps steady-state requests DDL-free.
             EnsureStudioTenantSchema(databaseName);
             if (!upgrade)
                 SetProvisioning(state, instance, "Initializing");
