@@ -13,7 +13,7 @@ export function WebsitesScreen() {
   const [primaryHost, setPrimaryHost] = useState("");
   const [pageTitle, setPageTitle] = useState("");
   const [pageSlug, setPageSlug] = useState("");
-  const [website, setWebsite] = useState<StudioWebsite | null>(null);
+  const [website, setWebsite] = useState<StudioWebsite | null>(null);\n  const [websites, setWebsites] = useState<StudioWebsite[]>([]);
   const [pages, setPages] = useState<StudioPage[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -27,12 +27,12 @@ export function WebsitesScreen() {
     catch (error) { setMessage(error instanceof Error ? error.message : "The Studio request failed."); }
     finally { setBusy(false); }
   }
-  async function loadWebsite(id = websiteId) {
+  async function loadWebsites() {\n    if (!api || !ready) return;\n    await run(async () => {\n      const result = await api.listWebsites(scope);\n      setWebsites(result.items);\n      setMessage(`${result.items.length} website(s) loaded for this application instance.`);\n    });\n  }\n  async function loadWebsite(id = websiteId) {
     if (!api || !ready || !id.trim()) return;
     await run(async () => {
       const record = await api.getWebsite(scope, id.trim());
       const result = await api.listPages(scope, record.id);
-      setWebsite(record); setWebsiteId(record.id); setPages(result.items);
+      setWebsite(record); setWebsiteId(record.id); setPages(result.items);\n      setWebsites(current => current.some(item => item.id === record.id) ? current : [record, ...current]);
       setMessage("Website loaded from its tenant application database.");
     });
   }
@@ -40,7 +40,7 @@ export function WebsitesScreen() {
     if (!api || !ready || !name.trim() || !primaryHost.trim()) return;
     await run(async () => {
       const record = await api.createWebsite(scope, { name: name.trim(), primaryHost: primaryHost.trim() });
-      setWebsite(record); setWebsiteId(record.id); setPages([]);
+      setWebsite(record); setWebsiteId(record.id); setPages([]);\n      setWebsites(current => [record, ...current.filter(item => item.id !== record.id)]);
       setMessage("Website created in the tenant application database.");
     });
   }
@@ -65,7 +65,7 @@ export function WebsitesScreen() {
         <label>Website ID<input value={websiteId} onChange={e=>setWebsiteId(e.target.value)} placeholder="Existing website GUID" /></label>
       </div>
       <div className="website-actions">
-        <Button type="button" variant="outline" disabled={!ready || !websiteId.trim() || busy} onClick={()=>void loadWebsite()}><RefreshCw size={15}/> Load website</Button>
+        <Button type="button" variant="outline" disabled={!ready || busy} onClick={()=>void loadWebsites()}><RefreshCw size={15}/> Refresh websites</Button>\n        <Button type="button" variant="outline" disabled={!ready || !websiteId.trim() || busy} onClick={()=>void loadWebsite()}><Globe2 size={15}/> Load by ID</Button>
       </div>
     </section>
     <section className="panel website-form" style={{marginTop:16}}>
