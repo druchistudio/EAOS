@@ -15,13 +15,13 @@ public sealed class StudioTenantDatabaseAccess(OnboardingService onboarding)
 
     public void EnsureSchema(string instanceId, string applicationCode, AccessActor actor)
     {
-        var (_, connection) = Open(instanceId, applicationCode, actor, write: true);
+        var (_, connection) = Open(instanceId, applicationCode, actor, write: true, permission: "druchi-studio.website.create");
         using (connection) _store.EnsureSchema(connection);
     }
 
     public Website CreateWebsite(string instanceId, string applicationCode, AccessActor actor, string name, string primaryHost)
     {
-        var (scope, connection) = Open(instanceId, applicationCode, actor, write: true);
+        var (scope, connection) = Open(instanceId, applicationCode, actor, write: true, permission: "druchi-studio.website.create");
         using (connection)
         {
             var website = Website.Create(Guid.NewGuid(), scope.TenantId, scope.ApplicationInstanceId,
@@ -33,14 +33,14 @@ public sealed class StudioTenantDatabaseAccess(OnboardingService onboarding)
 
     public Website? GetWebsite(string instanceId, string applicationCode, AccessActor actor, Guid websiteId)
     {
-        var (scope, connection) = Open(instanceId, applicationCode, actor, write: false);
+        var (scope, connection) = Open(instanceId, applicationCode, actor, write: false, permission: "druchi-studio.website.read");
         using (connection)
             return _store.GetWebsite(connection, websiteId, scope.TenantId, scope.ApplicationInstanceId);
     }
 
     public IReadOnlyList<WebsitePage> ListPages(string instanceId, string applicationCode, AccessActor actor, Guid websiteId)
     {
-        var (scope, connection) = Open(instanceId, applicationCode, actor, write: false);
+        var (scope, connection) = Open(instanceId, applicationCode, actor, write: false, permission: "druchi-studio.page.read");
         using (connection)
         {
             if (_store.GetWebsite(connection, websiteId, scope.TenantId, scope.ApplicationInstanceId) is null)
@@ -51,7 +51,7 @@ public sealed class StudioTenantDatabaseAccess(OnboardingService onboarding)
 
     public void CreatePage(string instanceId, string applicationCode, AccessActor actor, WebsitePage page)
     {
-        var (scope, connection) = Open(instanceId, applicationCode, actor, write: true);
+        var (scope, connection) = Open(instanceId, applicationCode, actor, write: true, permission: "druchi-studio.page.create");
         using (connection)
         {
             if (_store.GetWebsite(connection, page.WebsiteId, scope.TenantId, scope.ApplicationInstanceId) is null)
@@ -64,7 +64,7 @@ public sealed class StudioTenantDatabaseAccess(OnboardingService onboarding)
 
     public void UpdatePage(string instanceId, string applicationCode, AccessActor actor, WebsitePage page)
     {
-        var (scope, connection) = Open(instanceId, applicationCode, actor, write: true);
+        var (scope, connection) = Open(instanceId, applicationCode, actor, write: true, permission: "druchi-studio.page.update");
         using (connection)
         {
             if (_store.GetWebsite(connection, page.WebsiteId, scope.TenantId, scope.ApplicationInstanceId) is null)
@@ -75,7 +75,7 @@ public sealed class StudioTenantDatabaseAccess(OnboardingService onboarding)
 
     public IReadOnlyList<WebsiteSection> ListSections(string instanceId, string applicationCode, AccessActor actor, Guid websiteId, Guid pageId)
     {
-        var (scope, connection) = Open(instanceId, applicationCode, actor, write: false);
+        var (scope, connection) = Open(instanceId, applicationCode, actor, write: false, permission: "druchi-studio.section.read");
         using (connection)
         {
             if (_store.GetWebsite(connection, websiteId, scope.TenantId, scope.ApplicationInstanceId) is null
@@ -88,7 +88,7 @@ public sealed class StudioTenantDatabaseAccess(OnboardingService onboarding)
     public void SaveSection(string instanceId, string applicationCode, AccessActor actor, Guid websiteId,
         WebsiteSection section, SectionComposition? composition = null)
     {
-        var (scope, connection) = Open(instanceId, applicationCode, actor, write: true);
+        var (scope, connection) = Open(instanceId, applicationCode, actor, write: true, permission: "druchi-studio.section.create");
         using (connection)
         {
             if (_store.GetWebsite(connection, websiteId, scope.TenantId, scope.ApplicationInstanceId) is null
@@ -101,7 +101,7 @@ public sealed class StudioTenantDatabaseAccess(OnboardingService onboarding)
     public ContentRevision CreateRevision(string instanceId, string applicationCode, AccessActor actor,
         Guid websiteId, Guid pageId, string snapshotJson)
     {
-        var (scope, connection) = Open(instanceId, applicationCode, actor, write: true);
+        var (scope, connection) = Open(instanceId, applicationCode, actor, write: true, permission: "druchi-studio.revision.create");
         using (connection)
         {
             if (_store.GetWebsite(connection, websiteId, scope.TenantId, scope.ApplicationInstanceId) is null
@@ -115,7 +115,7 @@ public sealed class StudioTenantDatabaseAccess(OnboardingService onboarding)
     public ContentRevision? GetRevision(string instanceId, string applicationCode, AccessActor actor,
         Guid websiteId, Guid pageId, Guid revisionId)
     {
-        var (scope, connection) = Open(instanceId, applicationCode, actor, write: false);
+        var (scope, connection) = Open(instanceId, applicationCode, actor, write: false, permission: "druchi-studio.revision.read");
         using (connection)
         {
             if (_store.GetWebsite(connection, websiteId, scope.TenantId, scope.ApplicationInstanceId) is null)
@@ -127,7 +127,7 @@ public sealed class StudioTenantDatabaseAccess(OnboardingService onboarding)
     public IReadOnlyList<ContentRevision> ListRevisions(string instanceId, string applicationCode, AccessActor actor,
         Guid websiteId, Guid pageId)
     {
-        var (scope, connection) = Open(instanceId, applicationCode, actor, write: false);
+        var (scope, connection) = Open(instanceId, applicationCode, actor, write: false, permission: "druchi-studio.revision.read");
         using (connection)
         {
             if (_store.GetWebsite(connection, websiteId, scope.TenantId, scope.ApplicationInstanceId) is null
@@ -140,7 +140,7 @@ public sealed class StudioTenantDatabaseAccess(OnboardingService onboarding)
     public ContentRevision TransitionRevision(string instanceId, string applicationCode, AccessActor actor,
         Guid websiteId, Guid pageId, Guid revisionId, ContentRevisionState expectedState, ContentRevisionState nextState)
     {
-        var (scope, connection) = Open(instanceId, applicationCode, actor, write: true);
+        var (scope, connection) = Open(instanceId, applicationCode, actor, write: true, permission: "druchi-studio.revision.review");
         using (connection)
         {
             if (_store.GetWebsite(connection, websiteId, scope.TenantId, scope.ApplicationInstanceId) is null
@@ -153,7 +153,7 @@ public sealed class StudioTenantDatabaseAccess(OnboardingService onboarding)
     public PublishedWebsiteSnapshot PublishRevision(string instanceId, string applicationCode, AccessActor actor,
         Guid websiteId, Guid pageId, Guid revisionId)
     {
-        var (scope, connection) = Open(instanceId, applicationCode, actor, write: true);
+        var (scope, connection) = Open(instanceId, applicationCode, actor, write: true, permission: "druchi-studio.revision.publish");
         using (connection)
         {
             if (_store.GetWebsite(connection, websiteId, scope.TenantId, scope.ApplicationInstanceId) is null
@@ -171,9 +171,10 @@ public sealed class StudioTenantDatabaseAccess(OnboardingService onboarding)
     }
 
     private (StudioTenantDatabaseScope Scope, SqlConnection Connection) Open(
-        string instanceId, string applicationCode, AccessActor actor, bool write)
+        string instanceId, string applicationCode, AccessActor actor, bool write, string permission)
     {
         ArgumentNullException.ThrowIfNull(actor);
+        onboarding.Authorize(instanceId, applicationCode, actor, write ? "write" : "read", permission);
         var scope = onboarding.ResolveStudioTenantDatabase(instanceId, applicationCode, actor, write);
         var connection = new SqlConnection(scope.ConnectionString);
         try
