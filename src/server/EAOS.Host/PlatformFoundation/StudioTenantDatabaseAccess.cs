@@ -1,39 +1,113 @@
+using EAOS.DruChi.Studio.Domain;
 using EAOS.DruChi.Studio.Persistence;
 using Microsoft.Data.SqlClient;
 
 namespace EAOS.Host.PlatformFoundation;
 
 /// <summary>
-/// Host-owned adapter that opens Studio's tenant persistence against the database
-/// selected by trusted EAOS instance state and actor authorization.
+/// Host-owned adapter that opens Studio persistence against the database selected
+/// by trusted EAOS instance state and actor authorization. Tenant identity is
+/// sourced only from the resolved instance, never from request payloads.
 /// </summary>
 public sealed class StudioTenantDatabaseAccess(OnboardingService onboarding)
 {
     private readonly StudioTenantStore _store = new();
 
-    public SqlConnection OpenRead(string instanceId, string applicationCode, AccessActor actor) =>
-        Open(instanceId, applicationCode, actor, write: false);
-
-    public SqlConnection OpenWrite(string instanceId, string applicationCode, AccessActor actor) =>
-        Open(instanceId, applicationCode, actor, write: true);
-
     public void EnsureSchema(string instanceId, string applicationCode, AccessActor actor)
     {
-        using var connection = OpenWrite(instanceId, applicationCode, actor);
-        _store.EnsureSchema(connection);
+        var (_, connection) = Open(instanceId, applicationCode, actor, write: true);
+        using (connection) _store.EnsureSchema(connection);
     }
 
-    public StudioTenantStore Store => _store;
+    public Website CreateWebsite(string instanceId, string applicationCode, AccessActor actor, string name, string primaryHost)
+    {
+        var (scope, connection) = Open(instanceId, applicationCode, actor, write: true);
+        using (connection)
+        {
+            var website = Website.Create(Guid.NewGuid(), scope.TenantId, scope.ApplicationInstanceId,
+                name, primaryHost, DateTimeOffset.UtcNow);
+            _store.SaveWebsite(connection, website);
+            return website;
+        }
+    }
 
-    private SqlConnection Open(string instanceId, string applicationCode, AccessActor actor, bool write)
+    public Website? GetWebsite(string instanceId, string applicationCode, AccessActor actor, Guid websiteId)
+    {
+        var (scope, connection) = Open(instanceId, applicationCode, actor, write: false);
+        using (connection)
+            return _store.GetWebsite(connection, websiteId, scope.TenantId, scope.ApplicationInstanceId);
+    }
+
+    public IReadOnlyList<WebsitePage> ListPages(string instanceId, string applicationCode, AccessActor actor, Guid websiteId)
+    {
+        var (scope, connection) = Open(instanceId, applicationCode, actor, write: false);
+        using (connection)
+        {
+            if (_store.GetWebsite(connection, websiteId, scope.TenantId, scope.ApplicationInstanceId) is null)
+                throw new OnboardingException(404, "studio-website-not-found", "The website does not exist in this application instance.");
+            return _store.ListPages(connection, websiteId);
+        }
+    }
+
+    public void CreatePage(string instanceId, string applicationCode, AccessActor actor, WebsitePage page)
+    {
+        var (scope, connection) = Open(instanceId, applicationCode, actor, write: true);
+        using (connection)
+        {
+            if (_store.GetWebsite(connection, page.WebsiteId, scope.TenantId, scope.ApplicationInstanceId) is null)
+                throw new OnboardingException(404, "studio-website-not-found", "The website does not exist in this application instance.");
+            if (page.ParentPageId is Guid parentId && _store.GetPage(connection, page.WebsiteId, parentId) is null)
+                throw new OnboardingException(400, "studio-parent-page-invalid", "Parent page must belong to the same website.");
+            _store.SavePage(connection, page);
+        }
+    }
+
+    public void UpdatePage(string instanceId, string applicationCode, AccessActor actor, WebsitePage page)
+    {
+        var (scope, connection) = Open(instanceId, applicationCode, actor, write: true);
+        using (connection)
+        {
+            if (_store.GetWebsite(connection, page.WebsiteId, scope.TenantId, scope.ApplicationInstanceId) is null)
+                throw new OnboardingException(404, "studio-website-not-found", "The website does not exist in this application instance.");
+            _store.UpdatePage(connection, page);
+        }
+    }
+
+    public IReadOnlyList<WebsiteSection> ListSections(string instanceId, string applicationCode, AccessActor actor, Guid websiteId, Guid pageId)
+    {
+        var (scope, connection) = Open(instanceId, applicationCode, actor, write: false);
+        using (connection)
+        {
+            if (_store.GetWebsite(connection, websiteId, scope.TenantId, scope.ApplicationInstanceId) is null
+                || _store.GetPage(connection, websiteId, pageId) is null)
+                throw new OnboardingException(404, "studio-page-not-found", "The page does not exist in this website.");
+            return _store.ListSections(connection, websiteId, pageId);
+        }
+    }
+
+    public void SaveSection(string instanceId, string applicationCode, AccessActor actor, Guid websiteId,
+        WebsiteSection section, SectionComposition? composition = null)
+    {
+        var (scope, connection) = Open(instanceId, applicationCode, actor, write: true);
+        using (connection)
+        {
+            if (_store.GetWebsite(connection, websiteId, scope.TenantId, scope.ApplicationInstanceId) is null
+                || _store.GetPage(connection, websiteId, section.PageId) is null)
+                throw new OnboardingException(404, "studio-page-not-found", "The page does not exist in this website.");
+            _store.SaveSection(connection, section, composition);
+        }
+    }
+
+    private (StudioTenantDatabaseScope Scope, SqlConnection Connection) Open(
+        string instanceId, string applicationCode, AccessActor actor, bool write)
     {
         ArgumentNullException.ThrowIfNull(actor);
-        var connection = new SqlConnection(
-            onboarding.StudioTenantConnectionString(instanceId, applicationCode, actor, write));
+        var scope = onboarding.ResolveStudioTenantDatabase(instanceId, applicationCode, actor, write);
+        var connection = new SqlConnection(scope.ConnectionString);
         try
         {
             connection.Open();
-            return connection;
+            return (scope, connection);
         }
         catch
         {
