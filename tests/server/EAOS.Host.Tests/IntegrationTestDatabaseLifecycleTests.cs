@@ -38,11 +38,11 @@ public sealed class IntegrationTestDatabaseLifecycleTests
         try
         {
             using (var connection = sql.OpenTenant(database))
-                Assert.False(StudioTenantSchema.IsCurrent(connection));
+                Assert.False(StudioTenantMigrationRunner.IsCurrent(connection));
             Parallel.For(0, 6, _ =>
             {
                 using var connection = sql.OpenTenant(database);
-                StudioTenantSchema.EnsureCreated(connection);
+                StudioTenantMigrationRunner.ApplyPending(connection);
             });
             using (var connection = sql.OpenTenant(database))
                 Assert.True(StudioTenantSchema.IsCurrent(connection));
@@ -59,6 +59,8 @@ public sealed class IntegrationTestDatabaseLifecycleTests
             using var verify = sql.OpenTenant(database);
             using var command = verify.CreateCommand();
             command.CommandText = "SELECT COUNT(*) FROM [studio].[SchemaVersion] WHERE [Version] = 1";
+            Assert.Equal(1, Convert.ToInt32(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture));
+            command.CommandText = "SELECT COUNT(*) FROM [studio].[SchemaMigration] WHERE [MigrationId] = N'202612220001_InitialStudioTenantSchema'";
             Assert.Equal(1, Convert.ToInt32(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture));
         }
         finally
