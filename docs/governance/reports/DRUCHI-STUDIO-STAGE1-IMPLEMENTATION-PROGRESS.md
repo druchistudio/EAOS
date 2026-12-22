@@ -76,8 +76,8 @@ Connect the existing Studio frontend to the authenticated website-management API
 
 ## Controlled tenant schema initialization increment
 
-- Wired `StudioTenantSchema` into the existing `PrepareDatabase` provisioning/migration lifecycle after platform and selected-plugin migrations. Studio tables are created in the resolved tenant application database, not the SMP database.
-- Added a schema-version readiness check. Normal requests that pass through the existing completed-instance preparation path perform a lightweight version check; they do not execute Studio DDL once the current schema version is installed.
+- Initially wired inline Studio schema initialization into the tenant preparation path. This was superseded by the versioned tenant migration runner documented below; the migration is now applied during Host startup and when a newly provisioned tenant database is prepared.
+- The normal completed-instance preparation path checks the Studio migration history and skips migration execution when the current migration is recorded.
 - Schema creation runs in a serializable transaction and takes a SQL Server application lock, preventing concurrent initializers from racing to create the same Studio objects. Lock acquisition failure aborts initialization rather than proceeding unsafely.
 - Added a Host integration test using an isolated, run-owned SQL Server test database. It checks initial not-current state, concurrent initialization, idempotent repeat initialization, required Studio tables and schema-version row, and absence of a Studio Website table under the SMP/control schema.
 - The test uses the repository's integration-test database ownership and cleanup safeguards.
