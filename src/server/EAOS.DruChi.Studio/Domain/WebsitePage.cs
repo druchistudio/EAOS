@@ -26,7 +26,7 @@ public sealed record WebsitePage
     public string Title { get; }
     public string Slug { get; }
     public int SortOrder { get; }
-    public WebsitePageStatus Status { get; }
+    public WebsitePageStatus Status { get; private init; }
 
     public static WebsitePage Create(Guid id, Guid websiteId, Guid? parentPageId, string title, string slug, int sortOrder = 0)
     {
