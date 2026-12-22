@@ -7,4 +7,8 @@
   <ItemGroup>
     <ProjectReference Include="..\\EAOS.PluginPlatform\\EAOS.PluginPlatform.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Persistence\\Migrations\\202612220001_InitialStudioTenantSchema.sql"
+                      LogicalName="EAOS.DruChi.Studio.Migrations.202612220001_InitialStudioTenantSchema.sql" />
+  </ItemGroup>
 </Project>
