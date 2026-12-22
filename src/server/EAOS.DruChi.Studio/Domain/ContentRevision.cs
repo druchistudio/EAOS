@@ -43,6 +43,8 @@ public sealed record ContentRevision
         try
         {
             using var snapshot = System.Text.Json.JsonDocument.Parse(contentSnapshotJson);
+            if (snapshot.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object)
+                throw new StudioDomainException("revision-snapshot-object-required", "Revision snapshot must be a JSON object.");
         }
         catch (System.Text.Json.JsonException)
         {
