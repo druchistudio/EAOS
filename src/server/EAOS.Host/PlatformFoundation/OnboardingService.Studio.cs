@@ -1,3 +1,5 @@
+using EAOS.DruChi.Studio.Persistence;
+
 namespace EAOS.Host.PlatformFoundation;
 
 internal sealed record StudioTenantDatabaseScope(
