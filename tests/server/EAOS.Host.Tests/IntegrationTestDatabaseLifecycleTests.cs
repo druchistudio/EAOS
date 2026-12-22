@@ -39,15 +39,17 @@ public sealed class IntegrationTestDatabaseLifecycleTests
         {
             using (var connection = sql.OpenTenant(database))
                 Assert.False(StudioTenantMigrationRunner.IsCurrent(connection));
+            var applied = 0;
             Parallel.For(0, 6, _ =>
             {
                 using var connection = sql.OpenTenant(database);
-                StudioTenantMigrationRunner.ApplyPending(connection);
+                Interlocked.Add(ref applied, StudioTenantMigrationRunner.ApplyPending(connection));
             });
+            Assert.Equal(1, applied);
             using (var connection = sql.OpenTenant(database))
-                Assert.True(StudioTenantSchema.IsCurrent(connection));
+                Assert.True(StudioTenantMigrationRunner.IsCurrent(connection));
             using (var connection = sql.OpenTenant(database))
-                StudioTenantSchema.EnsureCreated(connection);
+                Assert.Equal(0, StudioTenantMigrationRunner.ApplyPending(connection));
 
             Assert.True(sql.ObjectExists(database, "studio", "Website"));
             Assert.True(sql.ObjectExists(database, "studio", "WebsitePage"));
