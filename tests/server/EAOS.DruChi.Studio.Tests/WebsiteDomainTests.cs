@@ -119,4 +119,18 @@ public sealed class WebsiteDomainTests
 
         Assert.Throws<StudioDomainException>(() => revision.TransitionTo(ContentRevisionState.Draft));
     }
+    [Fact]
+    public void Page_can_be_archived_without_changing_its_content_identity()
+    {
+        var page = WebsitePage.Create(Guid.NewGuid(), Guid.NewGuid(), null, "About", "about", 2);
+
+        var archived = page.WithStatus(WebsitePageStatus.Archived);
+
+        Assert.Equal(page.Id, archived.Id);
+        Assert.Equal(page.WebsiteId, archived.WebsiteId);
+        Assert.Equal(page.Title, archived.Title);
+        Assert.Equal(WebsitePageStatus.Archived, archived.Status);
+        Assert.Equal(WebsitePageStatus.Draft, page.Status);
+    }
+
 }
