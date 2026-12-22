@@ -680,9 +680,9 @@ public sealed partial class OnboardingService : IPluginTenantSchemaStateSource
             _sql.EnsureTenantIdentity(databaseName, instance.TenantId, instance.Id);
             _sql.EnsureUserSetting(databaseName);
             _sql.Apply(databaseName, MigrationsFor(instance));
-            // Studio owns this additive schema in the tenant application database.
-            // PrepareDatabase is reused by runtime entry points; the version check keeps steady-state requests DDL-free.
-            EnsureStudioTenantSchema(databaseName);
+            // Apply versioned Studio migrations to this tenant application database.
+            using (var studioConnection = _sql.OpenTenant(databaseName))
+                StudioTenantMigrationRunner.ApplyPending(studioConnection);
             if (!upgrade)
                 SetProvisioning(state, instance, "Initializing");
             var plan = RequirePlan(instance.ApplicationCode, instance.PlanId, state);
@@ -708,12 +708,6 @@ public sealed partial class OnboardingService : IPluginTenantSchemaStateSource
         }
     }
 
-    private void EnsureStudioTenantSchema(string databaseName)
-    {
-        using var connection = _sql.OpenTenant(databaseName);
-        if (!StudioTenantSchema.IsCurrent(connection))
-            StudioTenantSchema.EnsureCreated(connection);
-    }
 
     private void RejectBusy(StoredInstance instance)
     {
