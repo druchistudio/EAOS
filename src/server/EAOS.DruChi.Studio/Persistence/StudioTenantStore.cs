@@ -429,6 +429,29 @@ public sealed class StudioTenantStore
         transaction.Commit();
     }
 
+    public void ArchivePage(DbConnection connection, Guid websiteId, Guid pageId)
+    {
+        using var transaction = connection.BeginTransaction(IsolationLevel.Serializable);
+        using (var archive = connection.CreateCommand())
+        {
+            archive.Transaction = transaction;
+            archive.CommandText = """
+                IF NOT EXISTS (SELECT 1 FROM [studio].[WebsitePage] WITH (UPDLOCK, HOLDLOCK)
+                               WHERE [Id] = @pageId AND [WebsiteId] = @websiteId)
+                    THROW 51006, 'Page does not exist in this website.', 1;
+                IF EXISTS (SELECT 1 FROM [studio].[WebsitePage] WITH (UPDLOCK, HOLDLOCK)
+                           WHERE [ParentPageId] = @pageId AND [WebsiteId] = @websiteId AND [Status] <> 'Archived')
+                    THROW 51007, 'A page with active child pages cannot be archived.', 1;
+                UPDATE [studio].[WebsitePage] SET [Status] = 'Archived'
+                WHERE [Id] = @pageId AND [WebsiteId] = @websiteId;
+                """;
+            Add(archive, "@websiteId", websiteId);
+            Add(archive, "@pageId", pageId);
+            archive.ExecuteNonQuery();
+        }
+        transaction.Commit();
+    }
+
     public IReadOnlyList<WebsiteSection> ListSections(DbConnection connection, Guid websiteId, Guid pageId)
     {
         using var command = connection.CreateCommand();
