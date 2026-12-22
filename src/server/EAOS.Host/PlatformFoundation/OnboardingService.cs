@@ -8,6 +8,7 @@ using EAOS.ModulePlatform.Registration;
 using EAOS.ModulePlatform.Resolution;
 using EAOS.PluginPlatform.Contributions;
 using EAOS.PluginInstallation;
+using Microsoft.Data.SqlClient;
 
 namespace EAOS.Host.PlatformFoundation;
 
