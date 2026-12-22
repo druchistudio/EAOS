@@ -24,7 +24,7 @@ import { ManagementConsole, RegisteredCatalogue, type ManagementSection } from "
 import { Button } from "@eaos/ui";
 import { AdminExperienceScreen, type AdminExperienceSection } from "./admin-experience/AdminExperienceScreens";
 import { createStudioAppConfigurationApi, type AppConfigurationRecord } from "./services/appConfigurationApi";
-import { restoreSmpSession, signOutSmp, SmpSignIn } from "./auth/SmpSignIn";
+import { restoreSmpSession, signOutSmp, SmpSignIn, smpAccessToken } from "./auth/SmpSignIn";
 import { studioHostConfig } from "./platform/eaosHostConfig";
 import { WebsitesScreen } from "./website-management/WebsitesScreen";
 
@@ -119,6 +119,7 @@ export default function App() {
   const matched = sectionForPath(pathname);
   const section = matched && sectionVisible(entry, matched) ? matched : null;
   const [smpGate, setSmpGate] = useState<"checking" | "login" | "change" | "ready">(entry === "smp" ? "checking" : "ready");
+  const [websiteSessionReady, setWebsiteSessionReady] = useState(() => !!smpAccessToken());
   const [tokens] = useState<StudioThemeTokens>(readTokens);
   const [saved] = useState(false);
 
@@ -167,7 +168,8 @@ export default function App() {
     return <SmpSignIn initialScreen={smpGate === "change" ? "forced-password-change" : "sign-in"} onAuthenticated={() => setSmpGate("ready")} />;
   }
 
-  if (isStudioAuthoringWorkspacePath(pathname))
+  if (entry !== "smp" && section === "Websites" && !websiteSessionReady)
+    return <SmpSignIn onAuthenticated={() => setWebsiteSessionReady(true)} />;\n\n  if (isStudioAuthoringWorkspacePath(pathname))
     return <StudioAuthoringWorkspaceRoute />;
 
   return (
