@@ -108,6 +108,7 @@ builder.Services.AddSingleton(serviceProvider => new OnboardingService(
     builder.Configuration.GetValue("PlatformFoundation:AuditEnabled", false),
     metadataRepository,
     serviceProvider.GetRequiredService<IPluginActiveVersionBindingReader>()));
+builder.Services.AddSingleton<StudioTenantDatabaseAccess>();
 const string tenantCorsPolicy = "TenantApplicationDevelopment";
 const string studioCorsPolicy = "StudioAuthoringDevelopment";
 const string onboardingCorsPolicy = "TenantOnboardingDevelopment";
