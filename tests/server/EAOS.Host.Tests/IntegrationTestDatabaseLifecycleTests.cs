@@ -1,3 +1,4 @@
+using EAOS.DruChi.Studio.Persistence;
 using EAOS.Host.PlatformFoundation;
 using Microsoft.Data.SqlClient;
 
@@ -24,6 +25,39 @@ public sealed class IntegrationTestDatabaseLifecycleTests
         }
 
         Assert.False(sql.Exists(database));
+    }
+
+    [Fact]
+    public void Studio_tenant_schema_initialization_is_idempotent_and_stays_in_tenant_database()
+    {
+        var prefix = IntegrationTestDatabases.NewPrefix();
+        var database = prefix + "_commerce_tenant" + Guid.NewGuid().ToString("N")[..8]
+            + "_commerce" + Guid.NewGuid().ToString("N")[..8];
+        var sql = new TenantSqlDatabase(new TenantDatabaseOptions { NamePrefix = prefix });
+        sql.CreateIfMissing(database);
+        try
+        {
+            using (var connection = sql.OpenTenant(database))
+                StudioTenantSchema.EnsureCreated(connection);
+            using (var connection = sql.OpenTenant(database))
+                StudioTenantSchema.EnsureCreated(connection);
+
+            Assert.True(sql.ObjectExists(database, "studio", "Website"));
+            Assert.True(sql.ObjectExists(database, "studio", "WebsitePage"));
+            Assert.True(sql.ObjectExists(database, "studio", "WebsiteSection"));
+            Assert.True(sql.ObjectExists(database, "studio", "ContentRevision"));
+            Assert.True(sql.ObjectExists(database, "studio", "PublishedWebsiteSnapshot"));
+            Assert.True(sql.ObjectExists(database, "studio", "SchemaVersion"));
+            Assert.False(sql.ObjectExists(database, "control", "Website"));
+            using var verify = sql.OpenTenant(database);
+            using var command = verify.CreateCommand();
+            command.CommandText = "SELECT COUNT(*) FROM [studio].[SchemaVersion] WHERE [Version] = 1";
+            Assert.Equal(1, Convert.ToInt32(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture));
+        }
+        finally
+        {
+            sql.DropIntegrationDatabases(prefix);
+        }
     }
 
     [Fact]
