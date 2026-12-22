@@ -25,4 +25,40 @@ public sealed partial class OnboardingService
             instance.Id,
             instance.ApplicationCode);
     }
+    /// <summary>
+    /// Applies pending Studio tenant migrations to every ready application instance
+    /// before the Host begins accepting requests. Only registered database names
+    /// from the platform store are used.
+    /// </summary>
+    public (int DatabasesChecked, int MigrationsApplied, int MissingDatabases) ApplyStudioTenantMigrationsAtStartup()
+    {
+        lock (_gate)
+        {
+            using var planeLock = _store.AcquireLock();
+            var state = _store.Load();
+            var checkedDatabases = 0;
+            var migrationsApplied = 0;
+            var missingDatabases = 0;
+
+            foreach (var instance in state.Instances.Where(item =>
+                         string.Equals(item.Status, "ready", StringComparison.OrdinalIgnoreCase)
+                         && string.Equals(item.ProvisioningState, "Completed", StringComparison.OrdinalIgnoreCase)
+                         && !string.IsNullOrWhiteSpace(item.DatabaseName)))
+            {
+                var databaseName = DatabaseName(instance);
+                if (!_sql.Exists(databaseName))
+                {
+                    missingDatabases++;
+                    continue;
+                }
+
+                using var connection = _sql.OpenTenant(databaseName);
+                migrationsApplied += StudioTenantMigrationRunner.ApplyPending(connection);
+                checkedDatabases++;
+            }
+
+            return (checkedDatabases, migrationsApplied, missingDatabases);
+        }
+    }
+
 }
