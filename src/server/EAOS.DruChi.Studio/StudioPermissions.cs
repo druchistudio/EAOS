@@ -15,6 +15,7 @@ public sealed class StudioPermissions : IPluginPermissionContribution
         new("druchi-studio.page.read", "View website pages", "page", "read"),
         new("druchi-studio.page.create", "Create website pages", "page", "create"),
         new("druchi-studio.page.update", "Update website pages", "page", "update"),
+        new("druchi-studio.page.archive", "Archive website pages", "page", "archive"),
         new("druchi-studio.section.read", "View page sections", "section", "read"),
         new("druchi-studio.section.create", "Create or update page sections", "section", "create"),
         new("druchi-studio.revision.read", "View content revisions", "revision", "read"),
