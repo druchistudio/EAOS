@@ -52,7 +52,7 @@ describe("Theme Designer corrections", () => {
     expect(screen.getByText(/not a WCAG conformance claim/)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Info panel" }));
     await user.click(screen.getByRole("tab", { name: "Settings" }));
-    await user.click(screen.getByRole("radio", { name: "Dark" }));
+    await user.selectOptions(screen.getByLabelText("Theme Mode"), "dark");
     await user.selectOptions(screen.getByLabelText("Customize"), "Status Colors");
     expect(screen.getByLabelText("Success background hex")).toHaveProperty("value", "#117335");
     expect(screen.getByLabelText("Success foreground hex")).toHaveProperty("value", "#ffffff");

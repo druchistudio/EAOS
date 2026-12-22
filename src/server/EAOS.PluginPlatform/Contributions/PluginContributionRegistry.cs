@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using EAOS.Contracts.AppConfiguration;
 
 namespace EAOS.PluginPlatform.Contributions;
 
@@ -23,6 +24,7 @@ public static class PluginContributionRegistry
         var id = Required(source.Descriptor.Id, "Plugin id");
         if (string.IsNullOrWhiteSpace(source.Descriptor.MigrationId))
             throw new ArgumentException("Plugin migration id is required.", nameof(source));
+        RequireEntitlementId(source.Descriptor.EntitlementId);
         lock (Gate) RegisterUnique(CatalogueSources, id, source, "catalogue contribution");
     }
 
@@ -226,6 +228,14 @@ public static class PluginContributionRegistry
 
     private static string Required(string value, string label) =>
         string.IsNullOrWhiteSpace(value) ? throw new ArgumentException($"{label} is required.") : value.Trim();
+
+    private static void RequireEntitlementId(string? entitlementId)
+    {
+        if (string.IsNullOrWhiteSpace(entitlementId))
+            throw new ArgumentException("Plugin entitlement id is required.");
+        if (!DevelopmentIdentityPolicy.IsStableIdentifier(entitlementId))
+            throw new ArgumentException("Plugin entitlement id must be a stable identifier.");
+    }
 
     private static void RegisterVersioned<TKey, TSource>(
         IDictionary<TKey, TSource> registry, TKey identity, TSource source, string contributionKind)

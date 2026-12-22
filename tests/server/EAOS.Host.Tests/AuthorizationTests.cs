@@ -88,6 +88,7 @@ public sealed class AuthorizationTests
     }
 
     [Fact]
+    [Trait("Category", "SqlIntegration")]
     public void Production_identity_is_not_taken_from_a_missing_provider()
     {
         var directory = Path.Combine(Path.GetTempPath(), "eaos-auth-" + Guid.NewGuid().ToString("N"));

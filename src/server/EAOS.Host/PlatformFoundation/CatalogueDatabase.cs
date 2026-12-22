@@ -1,6 +1,7 @@
 using System.Data;
 using System.Text.Json;
 using EAOS.Infrastructure.AppConfiguration;
+using EAOS.Contracts.AppConfiguration;
 using EAOS.Contracts.Metadata;
 using EAOS.Metadata;
 using EAOS.PluginPlatform.Contributions;
@@ -661,6 +662,8 @@ internal static class CatalogueDatabase
         var descriptor = contribution.Descriptor;
         if (descriptor.Applications.Count == 0)
             throw new InvalidOperationException($"Plugin '{descriptor.Id}' catalogue contribution names no application.");
+        if (string.IsNullOrWhiteSpace(descriptor.EntitlementId) || !DevelopmentIdentityPolicy.IsStableIdentifier(descriptor.EntitlementId))
+            throw new InvalidOperationException($"Plugin '{descriptor.Id}' catalogue contribution requires a stable entitlement id before it can be stored.");
         var applications = descriptor.Applications.Count == 1
             ? descriptor.Applications[0]
             : string.Join(",", descriptor.Applications);

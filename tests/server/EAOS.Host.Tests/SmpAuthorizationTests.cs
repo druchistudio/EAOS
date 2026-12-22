@@ -2,6 +2,7 @@ using EAOS.Host.PlatformFoundation;
 
 namespace EAOS.Host.Tests;
 
+[Trait("Category", "SqlIntegration")]
 public sealed class SmpAuthorizationTests : IDisposable
 {
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "eaos-smp-auth-" + Guid.NewGuid().ToString("N"));

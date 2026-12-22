@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Reflection;
 using EAOS.PluginPlatform.Contributions;
 
 namespace EAOS.Host.Tests;
@@ -8,18 +10,42 @@ public sealed class PluginContributionRegistryTests
     public void Re_registering_the_same_catalogue_source_type_is_idempotent()
     {
         var pluginId = "registry-test-" + Guid.NewGuid().ToString("N");
-        PluginContributionRegistry.Register(new CatalogueSource(pluginId));
-        PluginContributionRegistry.Register(new CatalogueSource(pluginId));
-        Assert.Single(PluginContributionRegistry.CatalogueContributions().Where(item => item.Descriptor.Id == pluginId));
+        try
+        {
+            PluginContributionRegistry.Register(new CatalogueSource(pluginId));
+            PluginContributionRegistry.Register(new CatalogueSource(pluginId));
+            var registered = Assert.Single(PluginContributionRegistry.CatalogueContributions(), item => item.Descriptor.Id == pluginId);
+            Assert.Equal(pluginId + "-use", registered.Descriptor.EntitlementId);
+        }
+        finally
+        {
+            RemoveCatalogueContribution(pluginId);
+        }
     }
 
     [Fact]
     public void A_different_catalogue_source_cannot_replace_an_existing_plugin_identity()
     {
         var pluginId = "registry-test-" + Guid.NewGuid().ToString("N");
-        PluginContributionRegistry.Register(new CatalogueSource(pluginId));
-        var exception = Assert.Throws<InvalidOperationException>(() => PluginContributionRegistry.Register(new ConflictingCatalogueSource(pluginId)));
-        Assert.Contains(pluginId, exception.Message, StringComparison.Ordinal);
+        try
+        {
+            PluginContributionRegistry.Register(new CatalogueSource(pluginId));
+            var exception = Assert.Throws<InvalidOperationException>(() => PluginContributionRegistry.Register(new ConflictingCatalogueSource(pluginId)));
+            Assert.Contains(pluginId, exception.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            RemoveCatalogueContribution(pluginId);
+        }
+    }
+
+    [Fact]
+    public void Missing_entitlement_id_is_rejected_before_catalogue_registration()
+    {
+        var pluginId = "registry-test-" + Guid.NewGuid().ToString("N");
+        var exception = Assert.Throws<ArgumentException>(() => PluginContributionRegistry.Register(new MissingEntitlementCatalogueSource(pluginId)));
+        Assert.Contains("entitlement id", exception.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(PluginContributionRegistry.CatalogueContributions(), item => item.Descriptor.Id == pluginId);
     }
 
     [Fact]
@@ -121,11 +147,25 @@ public sealed class PluginContributionRegistryTests
 
     private sealed class CatalogueSource(string pluginId) : IPluginCatalogueContribution
     {
-        public PluginCatalogueDescriptor Descriptor { get; } = new() { Id = pluginId, Name = pluginId, MigrationId = "initial", Applications = ["commerce"] };
+        public PluginCatalogueDescriptor Descriptor { get; } = new() { Id = pluginId, Name = pluginId, MigrationId = "initial", Applications = ["commerce"], EntitlementId = pluginId + "-use" };
     }
     private sealed class ConflictingCatalogueSource(string pluginId) : IPluginCatalogueContribution
     {
-        public PluginCatalogueDescriptor Descriptor { get; } = new() { Id = pluginId, Name = pluginId + "-conflict", MigrationId = "initial", Applications = ["commerce"] };
+        public PluginCatalogueDescriptor Descriptor { get; } = new() { Id = pluginId, Name = pluginId + "-conflict", MigrationId = "initial", Applications = ["commerce"], EntitlementId = pluginId + "-use" };
+    }
+    private sealed class MissingEntitlementCatalogueSource(string pluginId) : IPluginCatalogueContribution
+    {
+        public PluginCatalogueDescriptor Descriptor { get; } = new() { Id = pluginId, Name = pluginId, MigrationId = "initial", Applications = ["commerce"] };
+    }
+
+    private static void RemoveCatalogueContribution(string pluginId)
+    {
+        var gate = typeof(PluginContributionRegistry).GetField("Gate", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
+        lock (gate)
+        {
+            var sources = (IDictionary)typeof(PluginContributionRegistry).GetField("CatalogueSources", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
+            sources.Remove(pluginId);
+        }
     }
     private sealed class PermissionSource(string pluginId, string permissionId) : IPluginPermissionContribution
     {

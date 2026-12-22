@@ -90,11 +90,11 @@ describe("Theme Builder session", () => {
     await user.type(shade, "#abcdef");
     await user.click(screen.getByRole("button", { name: "Info panel" }));
     await user.click(screen.getByRole("tab", { name: "Settings" }));
-    await user.click(screen.getByRole("radio", { name: "Dark" }));
+    await user.selectOptions(screen.getByLabelText("Theme Mode"), "dark");
     expect(preview.getAttribute("data-preview-appearance")).toBe("dark");
     expect(preview.getAttribute("data-preview-background")).toBe("#0f172a");
     expect(screen.getByLabelText("500 hex")).toHaveProperty("value", expect.not.stringContaining("#abcdef"));
-    await user.click(screen.getByRole("radio", { name: "Light" }));
+    await user.selectOptions(screen.getByLabelText("Theme Mode"), "light");
     expect(preview.getAttribute("data-preview-background")).toBe(lightBackground);
     expect((screen.getByLabelText("500 hex") as HTMLInputElement).value).toBe("#abcdef");
   });
@@ -119,11 +119,11 @@ describe("Theme Builder session", () => {
     expect(screen.getByText(/Current #123456\. Explicit color/)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Info panel" }));
     await user.click(screen.getByRole("tab", { name: "Settings" }));
-    await user.click(screen.getByRole("radio", { name: "Dark" }));
+    await user.selectOptions(screen.getByLabelText("Theme Mode"), "dark");
     expect(preview.getAttribute("data-preview-background")).toBe("#0f172a");
     await user.selectOptions(screen.getByLabelText("Customize"), "Semantic Colors");
     expect(screen.getByLabelText("background hex")).not.toHaveProperty("value", "#123456");
-    await user.click(screen.getByRole("radio", { name: "Light" }));
+    await user.selectOptions(screen.getByLabelText("Theme Mode"), "light");
     expect(preview.getAttribute("data-preview-background")).toBe("#123456");
   }, 60_000);
 

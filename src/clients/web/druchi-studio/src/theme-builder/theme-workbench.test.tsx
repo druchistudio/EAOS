@@ -134,7 +134,7 @@ describe("Theme Designer workbench", () => {
     expect(screen.getByRole("complementary", { name: "Theme preview" }).getAttribute("data-preview-appearance")).toBe("light");
     await user.click(screen.getByRole("button", { name: "Info panel" }));
     await user.click(screen.getByRole("tab", { name: "Settings" }));
-    await user.click(screen.getByRole("radio", { name: "Dark" }));
+    await user.selectOptions(screen.getByLabelText("Theme Mode"), "dark");
     expect(document.querySelector(".admin-layout")?.getAttribute("data-appearance")).toBe("dark");
     expect(document.querySelector(".admin-theme-editor")?.getAttribute("data-editing")).toBe("dark");
     expect(screen.getByRole("complementary", { name: "Theme preview" }).getAttribute("data-preview-background")).toBe("#0f172a");

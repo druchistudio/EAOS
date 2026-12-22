@@ -22,6 +22,20 @@ jobs:
   phase6g-validation:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: Y
+          MSSQL_SA_PASSWORD: EaosTest_DruChi_1!
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'EaosTest_DruChi_1!' -C -Q 'SELECT 1' -b"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+          --health-start-period 20s
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -38,10 +52,18 @@ jobs:
           dotnet test tests/server/EAOS.PluginPackaging.Tests/EAOS.PluginPackaging.Tests.csproj --no-build --no-restore --configuration Release
           dotnet test tests/server/EAOS.PluginRegistry.Tests/EAOS.PluginRegistry.Tests.csproj --no-build --no-restore --configuration Release
           dotnet test tests/server/EAOS.PluginInstallation.Tests/EAOS.PluginInstallation.Tests.csproj --no-build --no-restore --configuration Release
-      - name: Run authorization host tests
+      - name: Run SQL-independent authorization tests
         env:
           EAOS_SKIP_SQL_INTEGRATION_TEST_BOOTSTRAP: "true"
-        run: dotnet test tests/server/EAOS.Host.Tests/EAOS.Host.Tests.csproj --no-build --no-restore --configuration Release --filter "FullyQualifiedName~AuthorizationTests"
+        run: dotnet test tests/server/EAOS.Host.Tests/EAOS.Host.Tests.csproj --no-build --no-restore --configuration Release --filter "FullyQualifiedName=EAOS.Host.Tests.AuthorizationTests.Shared_vectors_match_the_evaluator|FullyQualifiedName=EAOS.Host.Tests.AuthorizationTests.Signed_snapshot_rejects_tampering_and_keeps_the_private_key_server_side"
+
+      - name: Create dedicated SQL test database
+        run: docker exec ${{ job.services.sqlserver.id }} /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "EaosTest_DruChi_1!" -C -Q "IF DB_ID(N'DruChi_EAOS_Test') IS NULL CREATE DATABASE [DruChi_EAOS_Test];"
+
+      - name: Run SQL-dependent authorization and entitlement tests
+        env:
+          ConnectionStrings__SaaSManagementDB: "Server=localhost,1433;Database=DruChi_EAOS_Test;User Id=sa;Password=EaosTest_DruChi_1!;TrustServerCertificate=True;Encrypt=True"
+        run: dotnet test tests/server/EAOS.Host.Tests/EAOS.Host.Tests.csproj --no-build --no-restore --configuration Release --filter "FullyQualifiedName=EAOS.Host.Tests.AuthorizationTests.Production_identity_is_not_taken_from_a_missing_provider|FullyQualifiedName~EAOS.Host.Tests.SmpAuthorizationTests|FullyQualifiedName~EAOS.Host.Tests.PluginEntitlementCatalogueTests"
 
       - uses: pnpm/action-setup@v4
         with:
