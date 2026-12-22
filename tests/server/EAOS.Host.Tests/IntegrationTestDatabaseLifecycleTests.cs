@@ -39,8 +39,11 @@ public sealed class IntegrationTestDatabaseLifecycleTests
         {
             using (var connection = sql.OpenTenant(database))
                 Assert.False(StudioTenantSchema.IsCurrent(connection));
-            using (var connection = sql.OpenTenant(database))
+            Parallel.For(0, 6, _ =>
+            {
+                using var connection = sql.OpenTenant(database);
                 StudioTenantSchema.EnsureCreated(connection);
+            });
             using (var connection = sql.OpenTenant(database))
                 Assert.True(StudioTenantSchema.IsCurrent(connection));
             using (var connection = sql.OpenTenant(database))
