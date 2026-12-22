@@ -69,7 +69,9 @@ public sealed class StudioTenantDatabaseAccess(OnboardingService onboarding)
         {
             if (_store.GetWebsite(connection, page.WebsiteId, scope.TenantId, scope.ApplicationInstanceId) is null)
                 throw new OnboardingException(404, "studio-website-not-found", "The website does not exist in this application instance.");
-            _store.UpdatePage(connection, page);
+            var existing = _store.GetPage(connection, page.WebsiteId, page.Id)
+                ?? throw new OnboardingException(404, "studio-page-not-found", "The page does not exist in this website.");
+            _store.UpdatePage(connection, page.WithStatus(existing.Status));
         }
     }
 
