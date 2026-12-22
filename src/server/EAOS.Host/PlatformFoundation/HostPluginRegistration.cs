@@ -1,3 +1,4 @@
+using EAOS.DruChi.Studio;
 using EAOS.Plugins.GST;
 
 namespace EAOS.Host.PlatformFoundation;
@@ -11,5 +12,6 @@ internal static class HostPluginRegistration
     public static void RegisterContributions()
     {
         GstPlugin.RegisterContributions();
+        StudioPlugin.RegisterContributions();
     }
 }
