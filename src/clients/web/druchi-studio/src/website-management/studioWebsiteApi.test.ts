@@ -54,4 +54,29 @@ describe("Studio website API", () => {
     await expect(api.listPages({ instanceId: "instance-1", applicationCode: "druchi-commerce" }, "website-1"))
       .rejects.toThrow("Application instance is not ready.");
   });
+  it("updates page properties and archives without deleting page history", async () => {
+    sessionStorage.setItem("eaos.smp.identity.access", "test-access-token");
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        id: "page-1", websiteId: "website-1", parentPageId: "page-parent",
+        title: "About us", slug: "about", sortOrder: 3, status: "Draft"
+      }), { status: 200, headers: { "content-type": "application/json" } }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const api = createStudioWebsiteApi("https://localhost:5000", fetcher as typeof fetch);
+    const scope = { instanceId: "instance-1", applicationCode: "druchi-commerce" };
+    const updated = await api.updatePage(scope, "website-1", "page-1", {
+      title: "About us", slug: "about", parentPageId: "page-parent", sortOrder: 3
+    });
+    expect(updated.parentPageId).toBe("page-parent");
+    expect(fetcher).toHaveBeenNthCalledWith(1,
+      "https://localhost:5000/api/v1/studio/instances/instance-1/websites/website-1/pages/page-1?applicationCode=druchi-commerce",
+      expect.objectContaining({ method: "PUT" })
+    );
+    await expect(api.archivePage(scope, "website-1", "page-1")).resolves.toBeUndefined();
+    expect(fetcher).toHaveBeenNthCalledWith(2,
+      "https://localhost:5000/api/v1/studio/instances/instance-1/websites/website-1/pages/page-1/archive?applicationCode=druchi-commerce",
+      expect.objectContaining({ method: "POST" })
+    );
+  });
+
 });
