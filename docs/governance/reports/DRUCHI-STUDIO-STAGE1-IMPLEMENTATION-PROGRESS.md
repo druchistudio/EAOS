@@ -2,7 +2,7 @@
 
 **Branch:** `EAOS-DruChi-Studio-Stage-1`  
 **Date:** 2026-12-22  
-**Status:** Initial backend domain foundation committed; persistence and authenticated API integration remain in progress.
+**Status:** Domain foundation and first tenant-scoped SQL persistence increment committed; authenticated API integration and runtime verification remain outstanding.
 
 ## Completed in this increment
 
@@ -54,7 +54,7 @@ This increment is a domain foundation, not a complete backend feature. The follo
 - Repository writes were confirmed on `EAOS-DruChi-Studio-Stage-1`.
 - Source files and solution references were fetched again after commit and verified to exist.
 - A local .NET build and test run has **not** been performed in this environment. The authored tests must not be described as passing until they are executed.
-- No database migration or live API behavior is claimed as implemented.
+- Studio tenant schema DDL and repository persistence primitives are implemented in source, but no tenant database has been migrated and no live API behavior is claimed.
 
 ## Next implementation target
 
