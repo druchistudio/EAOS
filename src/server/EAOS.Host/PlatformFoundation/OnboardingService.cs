@@ -712,7 +712,8 @@ public sealed partial class OnboardingService : IPluginTenantSchemaStateSource
     {
         using var connection = new SqlConnection(_sql.TenantConnectionString(databaseName));
         connection.Open();
-        StudioTenantSchema.EnsureCreated(connection);
+        if (!StudioTenantSchema.IsCurrent(connection))
+            StudioTenantSchema.EnsureCreated(connection);
     }
 
     private void RejectBusy(StoredInstance instance)
