@@ -64,6 +64,11 @@ public sealed class IntegrationTestDatabaseLifecycleTests
             Assert.Equal(1, Convert.ToInt32(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture));
             command.CommandText = "SELECT COUNT(*) FROM [studio].[SchemaMigration] WHERE [MigrationId] = N'202612220001_InitialStudioTenantSchema'";
             Assert.Equal(1, Convert.ToInt32(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture));
+            command.CommandText = "UPDATE [studio].[SchemaMigration] SET [Checksum] = REPLICATE('0', 64) WHERE [MigrationId] = N'202612220001_InitialStudioTenantSchema'";
+            command.ExecuteNonQuery();
+            using var mismatch = sql.OpenTenant(database);
+            var checksumError = Assert.Throws<InvalidOperationException>(() => StudioTenantMigrationRunner.ApplyPending(mismatch));
+            Assert.Contains("checksum mismatch", checksumError.Message, StringComparison.OrdinalIgnoreCase);
         }
         finally
         {
