@@ -66,5 +66,4 @@ public sealed record ContentRevision
         return this with { State = next };
     }
 
-    private static System.Text.Json.Utf8JsonReader CreateReader(string value) => new(System.Text.Encoding.UTF8.GetBytes(value));
 }
