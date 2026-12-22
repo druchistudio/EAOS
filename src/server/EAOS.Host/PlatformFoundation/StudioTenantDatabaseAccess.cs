@@ -92,7 +92,8 @@ public sealed class StudioTenantDatabaseAccess(OnboardingService onboarding)
             var existing = _store.GetPage(connection, websiteId, pageId)
                 ?? throw new OnboardingException(404, "studio-page-not-found", "The page does not exist in this website.");
             if (existing.Status == WebsitePageStatus.Archived) return;
-            _store.ArchivePage(connection, websiteId, pageId);
+            if (!_store.ArchivePage(connection, websiteId, pageId))
+                throw new StudioDomainException("page-has-active-children", "A page with active child pages cannot be archived.");
         }
     }
 
