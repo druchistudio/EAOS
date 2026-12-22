@@ -193,7 +193,8 @@ if (developmentOrigins.Length > 0 || studioOrigins.Length > 0)
                     || context.Request.Path.StartsWithSegments("/api/v1/platform/payments")
                     || context.Request.Path.StartsWithSegments("/api/v1/platform/management")
                     || context.Request.Path.StartsWithSegments("/api/v1/platform/registry")
-                    || context.Request.Path.StartsWithSegments("/api/v1/platform/installation"))
+                    || context.Request.Path.StartsWithSegments("/api/v1/platform/installation")
+                    || context.Request.Path.StartsWithSegments("/api/v1/studio"))
                 && !context.Response.HasStarted
                 && !context.Response.Headers.ContainsKey("Access-Control-Allow-Origin"))
                 await ApplyCors(context, studioCorsPolicy);
@@ -212,11 +213,12 @@ if (developmentOrigins.Length > 0 || studioOrigins.Length > 0)
         var management = context.Request.Path.StartsWithSegments("/api/v1/platform/management");
         var registry = context.Request.Path.StartsWithSegments("/api/v1/platform/registry");
         var installation = context.Request.Path.StartsWithSegments("/api/v1/platform/installation");
+        var studio = context.Request.Path.StartsWithSegments("/api/v1/studio");
         var policyName = identity
             ? (identityOrigins.Length > 0 ? identityCorsPolicy : null)
             : onboarding || commerce || runtime || access || entitlements
             ? (developmentOrigins.Length > 0 ? onboardingCorsPolicy : null)
-            : authoring || catalogue || payments || management || registry || installation
+            : authoring || catalogue || payments || management || registry || installation || studio
                 ? (studioOrigins.Length > 0 ? studioCorsPolicy : null)
                 : (developmentOrigins.Length > 0 ? tenantCorsPolicy : null);
         if (policyName == null)
@@ -269,6 +271,7 @@ app.MapPlatformPayments(studioOrigins.Length > 0 ? studioCorsPolicy : null);
 app.MapPlatformManagement(studioOrigins.Length > 0 ? studioCorsPolicy : null);
 app.MapPlatformPluginRegistry(studioOrigins.Length > 0 ? studioCorsPolicy : null);
 app.MapPlatformPluginInstallation(studioOrigins.Length > 0 ? studioCorsPolicy : null);
+app.MapDruChiStudio(studioOrigins.Length > 0 ? studioCorsPolicy : null);
 if (args.Contains("--seed-development-tenants"))
 {
     if (!app.Environment.IsDevelopment())
