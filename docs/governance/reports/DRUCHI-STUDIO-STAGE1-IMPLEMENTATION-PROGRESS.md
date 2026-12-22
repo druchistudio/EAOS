@@ -155,4 +155,11 @@ A frontend API-client test file has been authored for bearer-token handling, req
 
 - Source changes are committed to `EAOS-DruChi-Studio-Stage-1`.
 - No .NET build, unit tests, frontend tests, TypeScript check, SQL integration test, or live API test has been run. This increment is source-implemented, not runtime-verified.
-- The current archive behavior is intentionally non-destructive. A separate restore workflow and policies for archival of pages with active descendants have not been added. Section editing, content revision workflow UI, and catalog-reference resolution remain separate follow-on work.
+- The current archive behavior is intentionally non-destructive and leaf-only: a page with any non-archived child is rejected by a serializable tenant-store transaction. This avoids leaving active descendants under an archived parent. A separate restore workflow has not been added. Section editing, content revision workflow UI, and catalog-reference resolution remain separate follow-on work.
+
+
+### Page archive safety refinement
+
+- Archival now runs inside a serializable tenant-store transaction and refuses to archive a page that has active child pages. This avoids creating an active page whose parent is archived.
+- The store returns a domain-level result for this policy check; the Host adapter surfaces a structured Studio validation error rather than leaking a SQL exception as the expected business outcome.
+- This guard and the page management UI are source-implemented; runtime SQL behavior remains unverified until the test suite is run.
