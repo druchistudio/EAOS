@@ -3,6 +3,7 @@ export const studioPaths = {
   "App Configuration": "/app-configuration",
   "Theme Designer": "/theme-builder",
   "Visual Studio": "/visual-studio",
+  Websites: "/websites",
   Applications: "/applications",
   Plugins: "/plugins",
   "Plugin Registry": "/plugin-registry",
