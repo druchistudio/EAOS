@@ -18,6 +18,7 @@ export interface StudioPage {
   status: string;
 }
 export interface StudioWebsiteScope { instanceId: string; applicationCode: string; }
+export interface StudioPageInput { title: string; slug: string; parentPageId: string | null; sortOrder: number; }
 export class StudioWebsiteApiError extends Error {
   constructor(message: string, readonly status: number) { super(message); }
 }
@@ -35,11 +36,12 @@ export function createStudioWebsiteApi(baseUrl: string, fetchImpl: typeof fetch 
     } catch { throw new StudioWebsiteApiError("EAOS.Host cannot be reached.", 0); }
     const payload = await response.json().catch(() => null) as (T & { detail?: string; title?: string }) | null;
     if (!response.ok) throw new StudioWebsiteApiError(payload?.detail || payload?.title || `Studio request failed (HTTP ${response.status}).`, response.status);
-    if (payload === null) throw new StudioWebsiteApiError("EAOS.Host returned an empty response.", response.status);
-    return payload;
+    if (payload === null && response.status !== 204) throw new StudioWebsiteApiError("EAOS.Host returned an empty response.", response.status);
+    return payload as T;
   }
   const base = (scope: StudioWebsiteScope) => `/api/v1/studio/instances/${encodeURIComponent(scope.instanceId)}`;
   const query = (scope: StudioWebsiteScope) => `?applicationCode=${encodeURIComponent(scope.applicationCode)}`;
+  const pages = (scope: StudioWebsiteScope, websiteId: string) => `${base(scope)}/websites/${encodeURIComponent(websiteId)}/pages${query(scope)}`;
   return {
     createWebsite: (scope: StudioWebsiteScope, input: { name: string; primaryHost: string }) =>
       send<StudioWebsite>(`${base(scope)}/websites${query(scope)}`, "POST", { name: input.name, primaryHost: input.primaryHost }),
@@ -48,8 +50,12 @@ export function createStudioWebsiteApi(baseUrl: string, fetchImpl: typeof fetch 
     getWebsite: (scope: StudioWebsiteScope, websiteId: string) =>
       send<StudioWebsite>(`${base(scope)}/websites/${encodeURIComponent(websiteId)}${query(scope)}`, "GET"),
     listPages: (scope: StudioWebsiteScope, websiteId: string) =>
-      send<{ items: StudioPage[] }>(`${base(scope)}/websites/${encodeURIComponent(websiteId)}/pages${query(scope)}`, "GET"),
-    createPage: (scope: StudioWebsiteScope, websiteId: string, input: { title: string; slug: string; parentPageId: string | null; sortOrder: number }) =>
-      send<StudioPage>(`${base(scope)}/websites/${encodeURIComponent(websiteId)}/pages${query(scope)}`, "POST", input)
+      send<{ items: StudioPage[] }>(pages(scope, websiteId), "GET"),
+    createPage: (scope: StudioWebsiteScope, websiteId: string, input: StudioPageInput) =>
+      send<StudioPage>(pages(scope, websiteId), "POST", input),
+    updatePage: (scope: StudioWebsiteScope, websiteId: string, pageId: string, input: StudioPageInput) =>
+      send<StudioPage>(`${pages(scope, websiteId)}/${encodeURIComponent(pageId)}`, "PUT", input),
+    archivePage: (scope: StudioWebsiteScope, websiteId: string, pageId: string) =>
+      send<void>(`${pages(scope, websiteId)}/${encodeURIComponent(pageId)}/archive`, "POST")
   };
 }
