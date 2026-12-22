@@ -320,6 +320,25 @@ public sealed class StudioTenantStore
             : null;
     }
 
+    public IReadOnlyList<Website> ListWebsites(DbConnection connection, string tenantId, string applicationInstanceId)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT [Id], [TenantId], [ApplicationInstanceId], [Name], [PrimaryHost], [CreatedAtUtc]
+            FROM [studio].[Website]
+            WHERE [TenantId] = @tenantId AND [ApplicationInstanceId] = @instanceId
+            ORDER BY [CreatedAtUtc] DESC, [Name], [Id];
+            """;
+        Add(command, "@tenantId", tenantId);
+        Add(command, "@instanceId", applicationInstanceId);
+        using var reader = command.ExecuteReader();
+        var websites = new List<Website>();
+        while (reader.Read())
+            websites.Add(Website.Create(reader.GetGuid(0), reader.GetString(1), reader.GetString(2),
+                reader.GetString(3), reader.GetString(4), reader.GetFieldValue<DateTimeOffset>(5)));
+        return websites;
+    }
+
     public IReadOnlyList<WebsitePage> ListPages(DbConnection connection, Guid websiteId)
     {
         using var command = connection.CreateCommand();
