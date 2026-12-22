@@ -29,7 +29,7 @@ public sealed record ContentRevision
     public Guid PageId { get; }
     public int RevisionNumber { get; }
     public string ContentSnapshotJson { get; }
-    public ContentRevisionState State { get; }
+    public ContentRevisionState State { get; private init; }
     public DateTimeOffset CreatedAtUtc { get; }
     public string CreatedBy { get; }
 
