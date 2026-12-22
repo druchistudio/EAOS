@@ -16,8 +16,16 @@ public static class StudioTenantSchema
         if (connection.State != System.Data.ConnectionState.Open)
             throw new InvalidOperationException("The tenant database connection must be open.");
 
+        using var transaction = connection.BeginTransaction(System.Data.IsolationLevel.Serializable);
         using var command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = """
+            EXEC sys.sp_getapplock
+                @Resource = N'EAOS.DruChi.Studio.TenantSchema',
+                @LockMode = N'Exclusive',
+                @LockOwner = N'Transaction',
+                @LockTimeout = 30000;
+
             IF SCHEMA_ID(N'studio') IS NULL EXEC(N'CREATE SCHEMA [studio]');
             IF OBJECT_ID(N'[studio].[SchemaVersion]', N'U') IS NULL
             BEGIN
@@ -113,5 +121,6 @@ public static class StudioTenantSchema
                 INSERT INTO [studio].[SchemaVersion] ([Version], [AppliedAtUtc]) VALUES (1, SYSUTCDATETIME());
             """;
         command.ExecuteNonQuery();
+        transaction.Commit();
     }
 }
