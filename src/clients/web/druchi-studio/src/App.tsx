@@ -26,6 +26,7 @@ import { AdminExperienceScreen, type AdminExperienceSection } from "./admin-expe
 import { createStudioAppConfigurationApi, type AppConfigurationRecord } from "./services/appConfigurationApi";
 import { restoreSmpSession, signOutSmp, SmpSignIn } from "./auth/SmpSignIn";
 import { studioHostConfig } from "./platform/eaosHostConfig";
+import { WebsitesScreen } from "./website-management/WebsitesScreen";
 
 type Section = StudioSection;
 
@@ -39,7 +40,8 @@ const navigation: readonly AdminNavGroup[] = [
       { id: "Overview", label: "Overview", icon: <LayoutDashboard size={18} /> },
       { id: "App Configuration", label: "App Configuration", icon: <SlidersHorizontal size={18} /> },
       { id: "Theme Designer", label: "Theme Designer", icon: <Palette size={18} /> },
-      { id: "Visual Studio", label: "Visual Studio", icon: <Brush size={18} /> }
+      { id: "Visual Studio", label: "Visual Studio", icon: <Brush size={18} /> },
+      { id: "Websites", label: "Websites", icon: <LayoutGrid size={18} /> }
     ]
   },
   {
@@ -183,6 +185,7 @@ export default function App() {
       {section === "App Configuration" && <AppConfigurationScreen />}
       {section === "Theme Designer" && <ThemeDesigner />}
       {section === "Visual Studio" && <StudioTreatmentScreen />}
+      {section === "Websites" && <WebsitesScreen />}
       {section === "Components" && <><ButtonPreview /><DataTablePreview /><FormsPreview /></>}
       {(section === "Applications" || section === "Plugins") && <RegisteredCatalogue kind={section === "Plugins" ? "plugins" : "applications"} />}
       {(section === "Applications" || section === "Plugins" || section === "Models" || section === "Metadata" || section === "Preview") && <PlatformWorkbench section={section} onOpenModels={() => openSection("Models")} />}
