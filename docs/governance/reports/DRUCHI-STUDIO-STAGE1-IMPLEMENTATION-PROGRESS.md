@@ -34,8 +34,8 @@ Added `EAOS.DruChi.Studio.Tests` with tests for:
 
 This increment is a domain foundation, not a complete backend feature. The following work remains:
 
-1. Frontend website-management route consuming the authenticated APIs.
-2. Runtime build/test execution and tenant-isolation integration verification.
+1. Runtime build/test execution and tenant-isolation integration verification.
+2. Section composition, revision review/publication UI, and server-side Visual Treatment / Interaction Preset catalog resolution.
 
 ## Security and tenancy notes
 
@@ -114,7 +114,7 @@ The Studio frontend now has a **Websites** workspace route at `/websites`, with 
 - Listing pages and creating top-level pages for the selected website.
 - Surfacing host authorization, validation, and network errors.
 
-The browser does not submit a tenant database name or connection string. The API client sends the SMP bearer token and the Host resolves the tenant database from the application instance. The first version intentionally does not implement website discovery/listing because the current backend API exposes create and get-by-ID, not a website collection endpoint.
+The browser does not submit a tenant database name or connection string. The API client sends the SMP bearer token and the Host resolves the tenant database from the application instance. The website collection endpoint is now implemented. Website discovery is scoped to the tenant and application instance resolved by EAOS.Host, and the UI can refresh the collection and open a selected website.
 
 This is a foundational website-management screen only. It is not the Visual Website Builder, Simple Content Editor, section editor, or publication UI. Those remain separate follow-on work.
 
@@ -129,3 +129,13 @@ A frontend API-client test file has been authored for bearer-token handling, req
 - Added a frontend API method and updated the Websites screen with refresh/list/select behavior while retaining direct GUID loading as a fallback.
 - Added a frontend API-client test for the collection request and application-instance scope.
 - Source changes are committed; no frontend tests, TypeScript build, .NET build, SQL integration tests or live tenant API tests have been executed. Runtime behavior and isolation remain unverified.
+
+
+## Website collection discovery increment
+
+- Added authenticated `GET /api/v1/studio/instances/{instanceId}/websites`.
+- The Host adapter checks `druchi-studio.website.read` and derives tenant and application-instance ownership from trusted onboarding state.
+- Tenant persistence filters by both resolved ownership values and orders the collection by creation time and name.
+- Added the frontend API method and a website collection area with refresh and select actions. Selecting a website loads its pages; direct GUID loading remains available.
+- Added a frontend API-client test for collection retrieval and the request's instance/application scope.
+- No frontend tests, TypeScript build, .NET build, SQL integration tests or live tenant API tests have been executed. Runtime behavior and tenant isolation remain unverified.
