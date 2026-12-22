@@ -169,7 +169,9 @@ export default function App() {
   }
 
   if (entry !== "smp" && section === "Websites" && !websiteSessionReady)
-    return <SmpSignIn onAuthenticated={() => setWebsiteSessionReady(true)} />;\n\n  if (isStudioAuthoringWorkspacePath(pathname))
+    return <SmpSignIn onAuthenticated={() => setWebsiteSessionReady(true)} />;
+
+  if (isStudioAuthoringWorkspacePath(pathname))
     return <StudioAuthoringWorkspaceRoute />;
 
   return (
