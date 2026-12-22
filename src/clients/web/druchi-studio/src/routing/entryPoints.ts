@@ -5,6 +5,7 @@ const studioSections = new Set([
   "App Configuration",
   "Theme Designer",
   "Visual Studio",
+  "Websites",
   "Applications",
   "Plugins",
   "Models",
