@@ -31,6 +31,13 @@ public sealed class StudioTenantDatabaseAccess(OnboardingService onboarding)
         }
     }
 
+    public IReadOnlyList<Website> ListWebsites(string instanceId, string applicationCode, AccessActor actor)
+    {
+        var (scope, connection) = Open(instanceId, applicationCode, actor, write: false, permission: "druchi-studio.website.read");
+        using (connection)
+            return _store.ListWebsites(connection, scope.TenantId, scope.ApplicationInstanceId);
+    }
+
     public Website? GetWebsite(string instanceId, string applicationCode, AccessActor actor, Guid websiteId)
     {
         var (scope, connection) = Open(instanceId, applicationCode, actor, write: false, permission: "druchi-studio.website.read");
