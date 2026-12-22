@@ -38,8 +38,16 @@ public sealed record ContentRevision
         if (id == Guid.Empty || websiteId == Guid.Empty || pageId == Guid.Empty)
             throw new StudioDomainException("revision-identity-required", "Revision, website and page identifiers are required.");
         if (revisionNumber < 1) throw new StudioDomainException("revision-number-invalid", "Revision number must be positive.");
-        if (string.IsNullOrWhiteSpace(contentSnapshotJson) || !System.Text.Json.JsonDocument.TryParseValue(ref CreateReader(contentSnapshotJson), out _))
+        if (string.IsNullOrWhiteSpace(contentSnapshotJson))
             throw new StudioDomainException("revision-snapshot-invalid", "Revision snapshot must contain valid JSON.");
+        try
+        {
+            using var snapshot = System.Text.Json.JsonDocument.Parse(contentSnapshotJson);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            throw new StudioDomainException("revision-snapshot-invalid", "Revision snapshot must contain valid JSON.");
+        }
         if (string.IsNullOrWhiteSpace(createdBy)) throw new StudioDomainException("revision-actor-required", "Revision creator is required.");
         return new ContentRevision(id, websiteId, pageId, revisionNumber, contentSnapshotJson, ContentRevisionState.Draft, createdAtUtc.ToUniversalTime(), createdBy.Trim());
     }
