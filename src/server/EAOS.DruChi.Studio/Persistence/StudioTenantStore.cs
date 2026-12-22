@@ -245,17 +245,15 @@ public sealed class StudioTenantStore
                     (SELECT 1 FROM [studio].[WebsitePage] WITH (UPDLOCK, HOLDLOCK)
                      WHERE [Id] = @parentId AND [WebsiteId] = @websiteId AND [Id] <> @pageId)
                     THROW 51002, 'Parent page must belong to the same website.', 1;
-                IF EXISTS (
-                    WITH [Ancestors] AS (
-                        SELECT [Id], [ParentPageId] FROM [studio].[WebsitePage] WHERE [Id] = @parentId
-                        UNION ALL
-                        SELECT p.[Id], p.[ParentPageId]
-                        FROM [studio].[WebsitePage] p
-                        INNER JOIN [Ancestors] a ON p.[Id] = a.[ParentPageId]
-                    )
-                    SELECT 1 FROM [Ancestors] WHERE [Id] = @pageId
-                )
-                    THROW 51003, 'Page hierarchy cycle detected.', 1;
+                DECLARE @cursor uniqueidentifier = @parentId;
+                WHILE @cursor IS NOT NULL
+                BEGIN
+                    IF @cursor = @pageId
+                        THROW 51003, 'Page hierarchy cycle detected.', 1;
+                    SELECT @cursor = [ParentPageId]
+                    FROM [studio].[WebsitePage]
+                    WHERE [Id] = @cursor AND [WebsiteId] = @websiteId;
+                END;
                 """;
             Add(validate, "@websiteId", page.WebsiteId);
             Add(validate, "@parentId", page.ParentPageId);
