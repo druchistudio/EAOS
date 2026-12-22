@@ -2,7 +2,7 @@
 
 **Branch:** `EAOS-DruChi-Studio-Stage-1`  
 **Date:** 2026-12-22  
-**Status:** Tenant-scoped persistence adapter and repository read/update operations committed; authenticated API integration and runtime verification remain outstanding.
+**Status:** Tenant-scoped website/page/section and revision persistence operations committed behind the Host tenant authorization adapter; schema lifecycle integration, authenticated APIs and runtime verification remain outstanding.
 
 ## Completed in this increment
 
@@ -34,12 +34,10 @@ Added `EAOS.DruChi.Studio.Tests` with tests for:
 
 This increment is a domain foundation, not a complete backend feature. The following work remains:
 
-1. Tenant database connection resolution through the existing trusted EAOS tenant-instance boundary.
-2. Studio-owned SQL Server persistence and tenant schema migration.
-3. Repository operations and transactional enforcement for website/page ownership, per-website slug uniqueness, page hierarchy and revision numbering.
-4. Authenticated Studio API endpoints and permission definitions.
-5. Frontend website-management route consuming the authenticated APIs.
-6. Runtime build/test execution and integration verification.
+1. Controlled Studio schema initialization in the tenant provisioning/migration lifecycle (not SMP migrations and not per-request DDL).
+2. Authenticated Studio API endpoints and permission definitions.
+3. Frontend website-management route consuming the authenticated APIs.
+4. Runtime build/test execution and tenant-isolation integration verification.
 
 ## Security and tenancy notes
 
@@ -61,3 +59,20 @@ This increment is a domain foundation, not a complete backend feature. The follo
 Implement the tenant-scoped persistence boundary. The Host must resolve the authenticated request to an existing application instance and tenant database using the established onboarding/identity boundary. The Studio module will own its SQL schema and repository behavior; Host integration will supply only the trusted tenant database connection/context.
 
 After persistence is proven, add Studio website APIs and connect the existing Studio frontend. Continue on this branch; do not create sub-phase branches.
+
+
+## Revision persistence increment
+
+- Added atomic revision creation. The Host adapter verifies the website and page against the resolved tenant/application instance before the repository allocates the next revision number and inserts the immutable JSON snapshot in one serializable transaction.
+- Added page-scoped revision retrieval and listing, always constrained by website and page identifiers.
+- Added guarded state transitions with expected-state concurrency checks. Persisted states are restored without replaying invalid intermediate domain transitions.
+- Publication remains a separate transaction: the adapter loads an approved revision, creates the publication pointer, and the repository changes the revision to Published while replacing the current page publication pointer in the same transaction.
+- Direct transition to Published is rejected by the ordinary transition operation so a revision cannot become Published without its publication pointer.
+- Host adapter methods resolve tenant database connections through the existing authorized onboarding boundary. Client payloads do not select tenant IDs or database names.
+
+## Verification boundary after this increment
+
+- Source changes were committed to the approved Stage 1 branch.
+- No local .NET build, unit test execution, SQL Server migration, or live tenant API test has been performed in this environment.
+- Schema creation is still exposed as an authorized adapter operation but is not yet wired into the controlled tenant provisioning lifecycle.
+- Revision persistence is source-implemented; it is not yet exposed as authenticated HTTP endpoints.
