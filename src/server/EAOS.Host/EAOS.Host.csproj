@@ -12,6 +12,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\EAOS.Contracts\EAOS.Contracts.csproj" />
+    <ProjectReference Include="..\\EAOS.DruChi.Studio\\EAOS.DruChi.Studio.csproj" />
     <ProjectReference Include="..\EAOS.Infrastructure\EAOS.Infrastructure.csproj" />
     <ProjectReference Include="..\EAOS.Metadata\EAOS.Metadata.csproj" />
     <ProjectReference Include="..\EAOS.ModulePlatform\EAOS.ModulePlatform.csproj" />
