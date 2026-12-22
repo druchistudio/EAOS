@@ -54,6 +54,14 @@ public sealed record ContentRevision
         return new ContentRevision(id, websiteId, pageId, revisionNumber, contentSnapshotJson, ContentRevisionState.Draft, createdAtUtc.ToUniversalTime(), createdBy.Trim());
     }
 
+    public static ContentRevision Restore(Guid id, Guid websiteId, Guid pageId, int revisionNumber,
+        string contentSnapshotJson, ContentRevisionState state, DateTimeOffset createdAtUtc, string createdBy)
+    {
+        if (!Enum.IsDefined(state))
+            throw new StudioDomainException("revision-state-invalid", "Stored revision state is invalid.");
+        return Create(id, websiteId, pageId, revisionNumber, contentSnapshotJson, createdBy, createdAtUtc) with { State = state };
+    }
+
     public ContentRevision TransitionTo(ContentRevisionState next)
     {
         var allowed = State switch
