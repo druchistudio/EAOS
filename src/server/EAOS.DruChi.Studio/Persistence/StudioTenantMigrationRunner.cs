@@ -108,12 +108,13 @@ public static class StudioTenantMigrationRunner
         ArgumentNullException.ThrowIfNull(connection);
         if (connection.State != ConnectionState.Open)
             throw new InvalidOperationException("The tenant database connection must be open.");
+        using (var exists = connection.CreateCommand())
+        {
+            exists.CommandText = "SELECT OBJECT_ID(N'[studio].[SchemaMigration]', N'U');";
+            if (exists.ExecuteScalar() is null or DBNull) return false;
+        }
         using var command = connection.CreateCommand();
-        command.CommandText = """
-            SELECT CASE WHEN OBJECT_ID(N'[studio].[SchemaMigration]', N'U') IS NOT NULL
-                AND EXISTS (SELECT 1 FROM [studio].[SchemaMigration] WHERE [MigrationId] = @id)
-                THEN CAST(1 AS bit) ELSE CAST(0 AS bit) END;
-            """;
+        command.CommandText = "SELECT CASE WHEN EXISTS (SELECT 1 FROM [studio].[SchemaMigration] WHERE [MigrationId] = @id) THEN CAST(1 AS bit) ELSE CAST(0 AS bit) END;";
         Add(command, "@id", Migrations[^1].Id);
         return Convert.ToBoolean(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture);
     }
