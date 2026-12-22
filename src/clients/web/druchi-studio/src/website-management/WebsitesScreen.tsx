@@ -81,6 +81,10 @@ export function WebsitesScreen() {
       </div>
     </section>
     <section className="panel website-form" style={{marginTop:16}}>
+      <div className="panel-head"><div><h3>Websites in this application instance</h3><p>Select a website to manage its pages.</p></div></div>
+      {websites.length === 0 ? <p className="empty">Refresh to load existing websites, or create the first website below.</p> : websites.map(item=><div className="website-record" key={item.id}><div><strong>{item.name}</strong><div>{item.primaryHost}</div><small>{item.id}</small></div><button type="button" disabled={busy} onClick={()=>void loadWebsite(item.id)}>{website?.id === item.id ? "Selected" : "Open website"}</button></div>)}
+    </section>
+    <section className="panel website-form" style={{marginTop:16}}>
       <div className="panel-head"><div><h3>Create website</h3><p>Creates a website record in the selected tenant database.</p></div><Globe2 size={20}/></div>
       <div className="website-context">
         <label>Website name<input value={name} onChange={e=>setName(e.target.value)} placeholder="DruChi Commerce Website"/></label>
