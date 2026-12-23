@@ -167,11 +167,11 @@ export default function App() {
     return <StudioLandingPage onSignIn={() => { window.history.pushState(null, "", "/admin/login"); setPathname("/admin/login"); }} />;
 
   if (entry !== "smp" && pathname.startsWith("/admin") && (smpGate !== "ready" || !smpAccessToken()))
-    return <SmpSignIn onAuthenticated={() => { setSmpGate("ready"); window.history.pushState(null, "", "/admin"); setPathname("/admin"); }} />;
+    return <SmpSignIn applicationName="DruChi Studio" onAuthenticated={() => { setSmpGate("ready"); window.history.pushState(null, "", "/admin"); setPathname("/admin"); }} />;
 
   if (entry === "smp" && smpGate !== "ready") {
     if (smpGate === "checking") return <p role="status">Checking the SMP session…</p>;
-    return <SmpSignIn initialScreen={smpGate === "change" ? "forced-password-change" : "sign-in"} onAuthenticated={() => setSmpGate("ready")} />;
+    return <SmpSignIn applicationName="EAOS SMP" initialScreen={smpGate === "change" ? "forced-password-change" : "sign-in"} onAuthenticated={() => setSmpGate("ready")} />;
   }
 
   if (isStudioAuthoringWorkspacePath(pathname))
