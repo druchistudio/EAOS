@@ -41,7 +41,8 @@ export function createStudioWebsiteApi(baseUrl: string, fetchImpl: typeof fetch 
   }
   const base = (scope: StudioWebsiteScope) => `/api/v1/studio/instances/${encodeURIComponent(scope.instanceId)}`;
   const query = (scope: StudioWebsiteScope) => `?applicationCode=${encodeURIComponent(scope.applicationCode)}`;
-  const pages = (scope: StudioWebsiteScope, websiteId: string) => `${base(scope)}/websites/${encodeURIComponent(websiteId)}/pages${query(scope)}`;
+  const pages = (scope: StudioWebsiteScope, websiteId: string) => `${base(scope)}/websites/${encodeURIComponent(websiteId)}/pages`;
+  const page = (scope: StudioWebsiteScope, websiteId: string, pageId: string) => `${pages(scope, websiteId)}/${encodeURIComponent(pageId)}${query(scope)}`;
   return {
     createWebsite: (scope: StudioWebsiteScope, input: { name: string; primaryHost: string }) =>
       send<StudioWebsite>(`${base(scope)}/websites${query(scope)}`, "POST", { name: input.name, primaryHost: input.primaryHost }),
@@ -50,12 +51,12 @@ export function createStudioWebsiteApi(baseUrl: string, fetchImpl: typeof fetch 
     getWebsite: (scope: StudioWebsiteScope, websiteId: string) =>
       send<StudioWebsite>(`${base(scope)}/websites/${encodeURIComponent(websiteId)}${query(scope)}`, "GET"),
     listPages: (scope: StudioWebsiteScope, websiteId: string) =>
-      send<{ items: StudioPage[] }>(pages(scope, websiteId), "GET"),
+      send<{ items: StudioPage[] }>(`${pages(scope, websiteId)}${query(scope)}`, "GET"),
     createPage: (scope: StudioWebsiteScope, websiteId: string, input: StudioPageInput) =>
-      send<StudioPage>(pages(scope, websiteId), "POST", input),
+      send<StudioPage>(`${pages(scope, websiteId)}${query(scope)}`, "POST", input),
     updatePage: (scope: StudioWebsiteScope, websiteId: string, pageId: string, input: StudioPageInput) =>
-      send<StudioPage>(`${pages(scope, websiteId)}/${encodeURIComponent(pageId)}`, "PUT", input),
+      send<StudioPage>(page(scope, websiteId, pageId), "PUT", input),
     archivePage: (scope: StudioWebsiteScope, websiteId: string, pageId: string) =>
-      send<void>(`${pages(scope, websiteId)}/${encodeURIComponent(pageId)}/archive`, "POST")
+      send<void>(`${page(scope, websiteId, pageId)}/archive`, "POST")
   };
 }
