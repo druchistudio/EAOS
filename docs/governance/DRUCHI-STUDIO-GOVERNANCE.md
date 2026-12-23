@@ -156,3 +156,46 @@ A design proposal is not implementation evidence. A passing test is not automati
 ## 12. Related specification
 
 See `DRUCHI-STUDIO-SPECIFICATION.md` for the concise product scope and staged implementation plan.
+
+
+## 13. Public product and tenant website routing — locked
+
+### 13.1 Separate public experiences
+
+DruChi Studio has two distinct public-facing website responsibilities:
+
+- The DruChi Studio product landing page belongs to the Studio application. It is served from the Studio product root and does not resolve or depend on a tenant website.
+- A tenant's public website belongs to that tenant's application instance. It is served on the tenant's verified custom domain when configured; otherwise it is served through the EAOS-managed application subdomain assigned to that application instance.
+
+The Studio product landing page must never render a tenant website selected in the admin portal. Admin routes are a separate authenticated experience.
+
+### 13.2 Tenant host selection
+
+For tenant website requests, EAOS Host is the single authority for host resolution:
+
+1. A verified custom domain assigned to the application instance is used when present.
+2. Otherwise, the EAOS-managed subdomain associated with the tenant application instance is used. Its hostname is derived/registered by EAOS platform lifecycle and identifies the application instance; the request must not supply a tenant database name or connection string.
+3. Unknown, ambiguous, unverified, suspended or not-ready hosts must be rejected by the existing EAOS host-resolution policy.
+
+The existing `OnboardingService.ResolveRequest` and `OnboardingService.ResolveHost` are authoritative. Studio must call/reuse these services and must not implement a parallel host parser, domain registry, tenant lookup, application-instance resolver or database selector.
+
+### 13.3 Ownership boundaries
+
+- EAOS Core / Host owns product-domain routing, managed subdomain assignment, custom-domain verification, request-host normalization, tenant and application-instance resolution, lifecycle checks, and trusted tenant database selection.
+- EAOS DruChi Studio owns website/page/content models, content revisions, publication pointers, public page data retrieval and website rendering.
+- Studio public rendering reads only the tenant database selected by the trusted EAOS resolution result.
+- Only the current published revision referenced by the publication pointer is eligible for public output. Draft, in-review, rejected, superseded and archived content must not be exposed.
+- Public read endpoints must not accept arbitrary tenant IDs, database names or connection strings as authority. A public endpoint may accept a route/page slug, but tenant identity comes from the resolved request host.
+- No Studio implementation may duplicate or fork an EAOS Core capability. If an EAOS capability is missing, first inspect and extend the existing owner module under its established contracts; do not create a Studio-side substitute. Any change to EAOS Core requires separate impact review and approval when it changes a locked platform contract.
+
+### 13.4 Canonical route intent
+
+| Request | Expected experience |
+|---|---|
+| DruChi Studio product root | Public DruChi Studio landing page |
+| DruChi Studio `/admin/*` | Authenticated Studio administration |
+| Tenant verified custom domain | Tenant's published website |
+| Tenant EAOS-managed application subdomain | Same tenant's published website |
+| Unknown/unverified tenant host | Host-resolution error; never a fallback to another tenant |
+
+This section is a locked architecture decision and takes precedence over earlier proposals to use an admin-selected tenant website as the Studio root or localhost landing page.
