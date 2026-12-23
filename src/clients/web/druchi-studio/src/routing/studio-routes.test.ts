@@ -7,10 +7,10 @@ describe("studio routes", () => {
   it("maps every studio section to one path", () => {
     const paths = sections.map(pathForSection);
     expect(new Set(paths).size).toBe(paths.length);
-    expect(paths).toContain("/");
-    expect(paths).toContain("/theme-builder");
-    expect(paths).toContain("/applications");
-    expect(paths).toContain("/plugins");
+    expect(paths).toContain("/admin");
+    expect(paths).toContain("/admin/theme-builder");
+    expect(paths).toContain("/admin/applications");
+    expect(paths).toContain("/admin/plugins");
   });
 
   it("resolves a direct path, including a trailing slash, back to its section", () => {
@@ -25,6 +25,6 @@ describe("studio routes", () => {
   it("leaves an unknown path unresolved", () => {
     expect(sectionForPath("/studio/theme-builder")).toBeNull();
     expect(sectionForPath("/missing")).toBeNull();
-    expect(normalizeStudioPath("/applications/")).toBe("/applications");
+    expect(normalizeStudioPath("/admin/applications/")).toBe("/admin/applications");
   });
 });
