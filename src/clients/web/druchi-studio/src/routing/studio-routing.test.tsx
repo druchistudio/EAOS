@@ -59,25 +59,26 @@ describe("studio route restoration", () => {
     window.history.replaceState(null, "", "/");
   });
 
-  it("opens Home from the root URL", async () => {
+  it("serves the public landing page at the root URL", async () => {
     installFetch();
     openAt("/");
-    expect(await screen.findByRole("heading", { name: "Good morning, Admin" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: /Create a website that grows with your business/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeTruthy();
     expect(window.location.pathname).toBe("/");
   });
 
   it.each([
-    ["/app-configuration", "App Configuration"],
-    ["/theme-builder", "Theme Designer"],
-    ["/visual-studio", "Visual Studio"],
-    ["/websites", "Websites"],
-    ["/applications", "Applications"],
-    ["/plugins", "Plugins"],
-    ["/models", "Models"],
-    ["/metadata", "Metadata"],
-    ["/preview", "Preview"],
-    ["/components", "Button Preview"],
-    ["/payments", "Payment verification"]
+    ["/admin/app-configuration", "App Configuration"],
+    ["/admin/theme-builder", "Theme Designer"],
+    ["/admin/visual-studio", "Visual Studio"],
+    ["/admin/websites", "Websites"],
+    ["/admin/applications", "Applications"],
+    ["/admin/plugins", "Plugins"],
+    ["/admin/models", "Models"],
+    ["/admin/metadata", "Metadata"],
+    ["/admin/preview", "Preview"],
+    ["/admin/components", "Button Preview"],
+    ["/admin/payments", "Payment verification"]
   ])("initializes %s on its own page", async (path, heading) => {
     installFetch();
     openAt(path);
@@ -88,76 +89,76 @@ describe("studio route restoration", () => {
 
   it("keeps the current page when the application loads on that URL", async () => {
     installFetch();
-    const theme = openAt("/theme-builder");
+    const theme = openAt("/admin/theme-builder");
     expect(await screen.findByRole("heading", { name: "Theme Designer" })).toBeTruthy();
-    expect(window.location.pathname).toBe("/theme-builder");
+    expect(window.location.pathname).toBe("/admin/theme-builder");
     theme.unmount();
 
-    const applications = openAt("/applications");
+    const applications = openAt("/admin/applications");
     expect(await screen.findByRole("heading", { name: "Applications" })).toBeTruthy();
-    expect(window.location.pathname).toBe("/applications");
+    expect(window.location.pathname).toBe("/admin/applications");
     applications.unmount();
 
-    openAt("/plugins");
+    openAt("/admin/plugins");
     expect(await screen.findByRole("heading", { name: "Plugins" })).toBeTruthy();
-    expect(window.location.pathname).toBe("/plugins");
+    expect(window.location.pathname).toBe("/admin/plugins");
   });
 
   it("navigates between sections and restores them with back and forward", async () => {
     installFetch();
     const user = userEvent.setup();
-    openAt("/");
+    openAt("/admin");
     await user.click(screen.getByRole("button", { name: "Theme Designer" }));
     expect(await screen.findByRole("heading", { name: "Theme Designer" })).toBeTruthy();
-    expect(window.location.pathname).toBe("/theme-builder");
+    expect(window.location.pathname).toBe("/admin/theme-builder");
 
     await user.click(screen.getByRole("button", { name: "PLATFORM" }));
     await user.click(screen.getByRole("button", { name: "Applications" }));
     expect(await screen.findByRole("heading", { name: "Applications" })).toBeTruthy();
-    expect(window.location.pathname).toBe("/applications");
+    expect(window.location.pathname).toBe("/admin/applications");
 
     window.history.back();
     expect(await screen.findByRole("heading", { name: "Theme Designer" })).toBeTruthy();
-    expect(window.location.pathname).toBe("/theme-builder");
+    expect(window.location.pathname).toBe("/admin/theme-builder");
 
     window.history.forward();
     expect(await screen.findByRole("heading", { name: "Applications" })).toBeTruthy();
-    expect(window.location.pathname).toBe("/applications");
+    expect(window.location.pathname).toBe("/admin/applications");
   });
 
   it("restores the selected application without leaving the requested page", async () => {
     installFetch();
     sessionStorage.setItem(selectedApplicationStorageKey, "druchi-commerce");
-    openAt("/plugins");
+    openAt("/admin/plugins");
     expect(await screen.findByRole("heading", { name: "Plugin catalogue" })).toBeTruthy();
     expect(screen.queryByText(/Plugins loaded for/)).toBeNull();
-    expect(window.location.pathname).toBe("/plugins");
+    expect(window.location.pathname).toBe("/admin/plugins");
     expect(sessionStorage.getItem(selectedApplicationStorageKey)).toBe("druchi-commerce");
     expect(screen.queryByRole("heading", { name: "Good morning, Admin" })).toBeNull();
   });
 
   it("keeps a valid plugins URL when no application is selected", async () => {
     installFetch();
-    openAt("/plugins");
+    openAt("/admin/plugins");
     expect(await screen.findByText("No plugin has been saved in the catalogue.")).toBeTruthy();
     expect(screen.queryByText("Application not selected.")).toBeNull();
-    expect(window.location.pathname).toBe("/plugins");
+    expect(window.location.pathname).toBe("/admin/plugins");
   });
 
   it("keeps Theme Designer open when optional browser theme state is missing", async () => {
     installFetch();
     localStorage.clear();
-    openAt("/theme-builder");
+    openAt("/admin/theme-builder");
     expect(await screen.findByRole("heading", { name: "Theme Designer" })).toBeTruthy();
-    expect(window.location.pathname).toBe("/theme-builder");
+    expect(window.location.pathname).toBe("/admin/theme-builder");
   });
 
   it("stays on Applications when the host cannot be reached", async () => {
     installFetch({ applications: "down" });
-    openAt("/applications");
+    openAt("/admin/applications");
     expect((await screen.findAllByText("EAOS.Host cannot be reached.")).length).toBeGreaterThan(0);
     expect(screen.getByRole("heading", { name: "Applications" })).toBeTruthy();
-    expect(window.location.pathname).toBe("/applications");
+    expect(window.location.pathname).toBe("/admin/applications");
     expect(screen.queryByRole("heading", { name: "Good morning, Admin" })).toBeNull();
   });
 
