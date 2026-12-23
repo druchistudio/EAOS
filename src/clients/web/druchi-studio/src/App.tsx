@@ -163,7 +163,7 @@ export default function App() {
     { id: "components", label: "Components", description: "Open DruChi Elements previews.", onSelect: () => openSection("Components") }
   ];
 
-  if (entry !== "smp" && pathname === "/")
+  if (pathname === "/")
     return <StudioLandingPage onSignIn={() => { window.history.pushState(null, "", "/admin/login"); setPathname("/admin/login"); }} />;
 
   if (entry !== "smp" && pathname.startsWith("/admin") && (smpGate !== "ready" || !smpAccessToken()))
