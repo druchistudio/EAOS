@@ -70,7 +70,7 @@ export function SmpSignIn({ initialScreen = "sign-in", onAuthenticated }: { init
   if (done) return null;
   return (
     <LoginKit
-      branding={{ applicationName: "EAOS SMP", eyebrow: "SAAS MANAGEMENT PLATFORM", description: "Manage your EAOS platform, applications, tenants and services from one secure control centre.", features: ["Manage applications, plugins and platform services", "Provision and oversee tenants and application instances", "Control access, subscriptions and platform operations"] }}
+      branding={{ applicationName: "EAOS SMP", eyebrow: "SAAS MANAGEMENT PLATFORM", headline: "Your EAOS platform, managed from one place.", description: "Manage your EAOS platform, applications, tenants and services from one secure control centre.", features: ["Manage applications, plugins and platform services", "Provision and oversee tenants and application instances", "Control access, subscriptions and platform operations"] }}
       client={client}
       methods={{ password: true }}
       initialScreen={initialScreen}
