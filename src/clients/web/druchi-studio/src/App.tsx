@@ -119,7 +119,7 @@ export default function App() {
   const [pathname, setPathname] = useState(currentPath);
   const matched = sectionForPath(pathname);
   const section = matched && sectionVisible(entry, matched) ? matched : null;
-  const [smpGate, setSmpGate] = useState<"checking" | "login" | "change" | "ready">(entry === "smp" ? "checking" : "ready");
+  const [smpGate, setSmpGate] = useState<"checking" | "login" | "change" | "ready">(entry === "smp" || currentPath().startsWith("/admin") ? "checking" : "ready");
   const [tokens] = useState<StudioThemeTokens>(readTokens);
   const [saved] = useState(false);
 
@@ -166,8 +166,8 @@ export default function App() {
   if (entry !== "smp" && pathname === "/")
     return <StudioLandingPage onSignIn={() => { window.history.pushState(null, "", "/admin/login"); setPathname("/admin/login"); }} />;
 
-  if (entry !== "smp" && pathname.startsWith("/admin") && !smpAccessToken())
-    return <SmpSignIn onAuthenticated={() => { window.history.pushState(null, "", "/admin"); setPathname("/admin"); }} />;
+  if (entry !== "smp" && pathname.startsWith("/admin") && (smpGate !== "ready" || !smpAccessToken()))
+    return <SmpSignIn onAuthenticated={() => { setSmpGate("ready"); window.history.pushState(null, "", "/admin"); setPathname("/admin"); }} />;
 
   if (entry === "smp" && smpGate !== "ready") {
     if (smpGate === "checking") return <p role="status">Checking the SMP session…</p>;
