@@ -25,6 +25,7 @@ export interface LoginBranding {
   description?: string;
   features?: readonly string[];
   eyebrow?: string;
+  headline?: string;
 }
 
 export interface LoginResult {
@@ -218,7 +219,7 @@ export function LoginKit({
         </div>
         <div className="eaos-login-overview-copy">
           <p className="eaos-login-eyebrow">{branding.eyebrow ?? "YOUR WORKSPACE. ONE PLATFORM."}</p>
-          <h2>Everything you need to run your business, in one place.</h2>
+          <h2>{branding.headline ?? "Your work, connected in one place."}</h2>
           <p className="eaos-login-description">{branding.description ?? `Welcome to ${branding.applicationName}. Sign in to continue to your secure workspace.`}</p>
           <ul className="eaos-login-features">
             {(branding.features ?? ["A unified, secure workspace", "Tools designed for your daily operations", "Connected workflows across your organisation"]).map((feature) => (
