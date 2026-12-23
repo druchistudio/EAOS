@@ -112,7 +112,7 @@ export default function App() {
   const entry = normalizeEntry(import.meta.env.VITE_EAOS_ENTRY);
   useEffect(() => {
     document.title = entry === "smp" ? "EAOS SMP" : "DruChi Studio | EAOS";
-  }, [entry]);
+  }, [entry, pathname]);
   const groups = navigation
     .map(group => ({ ...group, items: group.items.filter(item => sectionVisible(entry, item.id)) }))
     .filter(group => group.items.length > 0);
@@ -126,7 +126,7 @@ export default function App() {
   useEffect(() => { localStorage.removeItem("eaos.studio.appConfiguration.prototype.v1"); }, []);
 
   useEffect(() => {
-    if (entry !== "smp") return;
+    if (entry !== "smp" && !pathname.startsWith("/admin")) return;
     const host = studioHostConfig();
     if (host.problem) {
       setSmpGate("login");
