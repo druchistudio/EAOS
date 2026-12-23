@@ -39,6 +39,7 @@ describe("DruChi Studio shell", () => {
     const user = userEvent.setup();
     const storedPrototype = "{\"primary\":\"#abcdef\",\"accent\":\"#14b8a6\",\"surface\":\"#ffffff\",\"background\":\"#f5f7fb\",\"radius\":\"12\",\"font\":\"Inter\"}";
     localStorage.setItem(themeKey, storedPrototype);
+    window.history.replaceState(null, "", "/admin");
     render(<App />);
     expect(screen.getByRole("heading", { name: "Good morning, Admin" })).toBeTruthy();
     expect(screen.queryByText("DruChi Commerce")).toBeNull();
