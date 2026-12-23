@@ -25,6 +25,8 @@ describe("DruChi Studio shell", () => {
     localStorage.clear();
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
+      if (url.includes("/api/v1/platform/identity/smp/session"))
+        return new Response("{}", { status: 200 });
       if (!url.includes("/api/v1/app-configurations"))
         throw new Error(`Unexpected request ${url}`);
       return new Response(JSON.stringify(emptyPage()), { status: 200, headers: { "content-type": "application/json" } });
@@ -39,6 +41,7 @@ describe("DruChi Studio shell", () => {
     const user = userEvent.setup();
     const storedPrototype = "{\"primary\":\"#abcdef\",\"accent\":\"#14b8a6\",\"surface\":\"#ffffff\",\"background\":\"#f5f7fb\",\"radius\":\"12\",\"font\":\"Inter\"}";
     localStorage.setItem(themeKey, storedPrototype);
+    sessionStorage.setItem("eaos.smp.identity.access", "test-access-token");
     window.history.replaceState(null, "", "/admin");
     render(<App />);
     expect(screen.getByRole("heading", { name: "Good morning, Admin" })).toBeTruthy();
