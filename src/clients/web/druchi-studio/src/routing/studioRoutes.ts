@@ -3,34 +3,33 @@ export const studioPaths = {
   "App Configuration": "/admin/app-configuration",
   "Theme Designer": "/admin/theme-builder",
   "Visual Studio": "/admin/visual-studio",
-  Websites: "/websites",
-  Applications: "/applications",
-  Plugins: "/plugins",
+  Websites: "/admin/websites",
+  Applications: "/admin/applications",
+  Plugins: "/admin/plugins",
   "Plugin Registry": "/admin/plugin-registry",
   "Plugin Installation": "/admin/plugin-installation",
-  Models: "/models",
+  Models: "/admin/models",
   /** Legacy address. Authoring is on Models. The page shows a compatibility notice and does not rewrite stored metadata. */
-  Metadata: "/metadata",
-  Preview: "/preview",
-  Components: "/components",
-  Payments: "/payments",
-  Plans: "/plans",
-  Entitlements: "/entitlements",
-  Tenants: "/tenants",
-  Instances: "/instances",
-  Databases: "/databases",
-  Provisioning: "/provisioning",
-  Migrations: "/migrations",
+  Metadata: "/admin/metadata",
+  Preview: "/admin/preview",
+  Components: "/admin/components",
+  Payments: "/admin/payments",
+  Plans: "/admin/plans",
+  Entitlements: "/admin/entitlements",
+  Tenants: "/admin/tenants",
+  Instances: "/admin/instances",
+  Databases: "/admin/databases",
+  Provisioning: "/admin/provisioning",
+  Migrations: "/admin/migrations",
   "Admin Templates": "/admin/admin-experience/templates",
   "Admin Themes": "/admin/admin-experience/themes",
   "Visual Treatments": "/admin/admin-experience/treatments",
-  Publication: "/admin-experience/publication",
+  Publication: "/admin/admin-experience/publication",
   "Application Defaults": "/admin/admin-experience/defaults",
   "Admin Audit": "/admin/admin-experience/audit"
 } as const;
 
 export type StudioSection = keyof typeof studioPaths;
-
 const sections = Object.keys(studioPaths) as StudioSection[];
 
 export function normalizeStudioPath(pathname: string): string {
@@ -50,5 +49,5 @@ export function pathForSection(section: StudioSection): string {
 }
 
 export function isStudioAuthoringWorkspacePath(pathname: string): boolean {
-  return normalizeStudioPath(pathname) === "/models/workspace";
+  return normalizeStudioPath(pathname) === "/admin/models/workspace";
 }
