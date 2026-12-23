@@ -42,7 +42,7 @@ const navigation: readonly AdminNavGroup[] = [
       { id: "App Configuration", label: "App Configuration", icon: <SlidersHorizontal size={18} /> },
       { id: "Theme Designer", label: "Theme Designer", icon: <Palette size={18} /> },
       { id: "Visual Studio", label: "Visual Studio", icon: <Brush size={18} /> },
-      { id: "Websites", label: "Websites", icon: <LayoutGrid size={18} /> }
+      { id: "Websites", label: "Website Platform", icon: <LayoutGrid size={18} /> }
     ]
   },
   {
