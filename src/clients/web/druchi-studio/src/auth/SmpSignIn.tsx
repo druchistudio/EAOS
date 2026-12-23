@@ -53,7 +53,7 @@ export async function signOutSmp(baseUrl: string): Promise<void> {
   clearSmpSession();
 }
 
-export function SmpSignIn({ initialScreen = "sign-in", onAuthenticated }: { initialScreen?: "sign-in" | "forced-password-change"; onAuthenticated: () => void }) {
+export function SmpSignIn({ applicationName, initialScreen = "sign-in", onAuthenticated }: { applicationName: string; initialScreen?: "sign-in" | "forced-password-change"; onAuthenticated: () => void }) {
   const host = studioHostConfig();
   const [done, setDone] = useState(false);
   const client: LoginClient = {
@@ -70,7 +70,7 @@ export function SmpSignIn({ initialScreen = "sign-in", onAuthenticated }: { init
   if (done) return null;
   return (
     <LoginKit
-      branding={{ applicationName: "EAOS SMP", eyebrow: "SAAS MANAGEMENT PLATFORM", headline: "Your EAOS platform, managed from one place.", description: "Manage your EAOS platform, applications, tenants and services from one secure control centre.", features: ["Manage applications, plugins and platform services", "Provision and oversee tenants and application instances", "Control access, subscriptions and platform operations"] }}
+      branding={applicationName === "EAOS SMP" ? { applicationName, eyebrow: "SAAS MANAGEMENT PLATFORM", headline: "Your EAOS platform, managed from one place.", description: "Manage your EAOS platform, applications, tenants and services from one secure control centre.", features: ["Manage applications, plugins and platform services", "Provision and oversee tenants and application instances", "Control access, subscriptions and platform operations"] } : { applicationName, eyebrow: "DRUCHI STUDIO WORKSPACE", headline: "Design and shape your digital workspace.", description: "Configure your application experience, create visual treatments and manage your digital presence from DruChi Studio.", features: ["Configure application settings and experiences", "Design themes and visual treatments", "Build and manage websites"] }}
       client={client}
       methods={{ password: true }}
       initialScreen={initialScreen}
