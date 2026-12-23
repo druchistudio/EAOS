@@ -27,6 +27,7 @@ import { createStudioAppConfigurationApi, type AppConfigurationRecord } from "./
 import { restoreSmpSession, signOutSmp, SmpSignIn, smpAccessToken } from "./auth/SmpSignIn";
 import { studioHostConfig } from "./platform/eaosHostConfig";
 import { WebsitesScreen } from "./website-management/WebsitesScreen";
+import { StudioLandingPage } from "./landing/StudioLandingPage";
 
 type Section = StudioSection;
 
@@ -162,6 +163,12 @@ export default function App() {
     { id: "plugins", label: "Plugins", description: "Open the plugin catalogue.", onSelect: () => openSection("Plugins") },
     { id: "components", label: "Components", description: "Open DruChi Elements previews.", onSelect: () => openSection("Components") }
   ];
+
+  if (entry !== "smp" && pathname === "/")
+    return <StudioLandingPage onSignIn={() => { window.history.pushState(null, "", "/admin/login"); setPathname("/admin/login"); }} />;
+
+  if (entry !== "smp" && pathname.startsWith("/admin") && !smpAccessToken())
+    return <SmpSignIn onAuthenticated={() => { window.history.pushState(null, "", "/admin"); setPathname("/admin"); }} />;
 
   if (entry === "smp" && smpGate !== "ready") {
     if (smpGate === "checking") return <p role="status">Checking the SMP session…</p>;
