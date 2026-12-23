@@ -47,6 +47,7 @@ function dictionaryValue(key: string) {
 }
 
 function renderAdminApp() {
+  sessionStorage.setItem("eaos.smp.identity.access", "test-access-token");
   window.history.replaceState(null, "", "/admin");
   return render(<App />);
 }
