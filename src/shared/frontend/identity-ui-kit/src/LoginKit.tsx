@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useState } from "react";
 import { Button, ErrorMessage, Input, Label } from "@eaos/ui";
 import { PASSWORD_RULE, passwordAccepted } from "./passwordPolicy";
+import "./login-kit.css";
 
 export type LoginScreen =
   | "sign-in"
@@ -21,6 +22,9 @@ export interface LoginBranding {
   applicationName: string;
   helpUrl?: string;
   legalUrl?: string;
+  description?: string;
+  features?: readonly string[];
+  eyebrow?: string;
 }
 
 export interface LoginResult {
@@ -42,16 +46,6 @@ export interface LoginMethods {
   password?: boolean;
   otp?: boolean;
 }
-
-const frameStyle = {
-  display: "grid",
-  gap: "1rem",
-  width: "min(100%, 28rem)",
-  marginInline: "auto",
-  padding: "1.5rem",
-  color: "var(--eaos-foreground, inherit)",
-  background: "var(--eaos-surface, transparent)"
-} as const;
 
 export function LoginKit({
   branding,
@@ -216,10 +210,30 @@ export function LoginKit({
     : error;
 
   return (
-    <section aria-labelledby={titleId} style={frameStyle}>
-      <div>
-        <p>{branding.applicationName}</p>
-        <h1 id={titleId}>{title}</h1>
+    <main className="eaos-login-shell">
+      <aside className="eaos-login-overview" aria-label={`${branding.applicationName} overview`}>
+        <div className="eaos-login-brand">
+          <span className="eaos-login-brand-mark" aria-hidden="true">E</span>
+          <span>{branding.applicationName}</span>
+        </div>
+        <div className="eaos-login-overview-copy">
+          <p className="eaos-login-eyebrow">{branding.eyebrow ?? "YOUR WORKSPACE. ONE PLATFORM."}</p>
+          <h2>Everything you need to run your business, in one place.</h2>
+          <p className="eaos-login-description">{branding.description ?? `Welcome to ${branding.applicationName}. Sign in to continue to your secure workspace.`}</p>
+          <ul className="eaos-login-features">
+            {(branding.features ?? ["A unified, secure workspace", "Tools designed for your daily operations", "Connected workflows across your organisation"]).map((feature) => (
+              <li key={feature}><span aria-hidden="true">✓</span>{feature}</li>
+            ))}
+          </ul>
+        </div>
+        <p className="eaos-login-footnote">Secure access powered by EAOS</p>
+      </aside>
+      <section className="eaos-login-panel" aria-labelledby={titleId}>
+        <div className="eaos-login-card">
+          <div className="eaos-login-mobile-brand">{branding.applicationName}</div>
+          <div className="eaos-login-heading">
+            <p className="eaos-login-eyebrow">{screen === "sign-in" || screen === "invalid-credentials" ? "WELCOME BACK" : branding.applicationName}</p>
+            <h1 id={titleId}>{title}</h1>
         {screen === "otp" ? <p>Enter your registered email address or mobile number to find your organization.</p> : null}
         {screen === "forced-password-change" || screen === "password-expired" ? <p>A password change is required before this application can be used.</p> : null}
       </div>
@@ -293,7 +307,9 @@ export function LoginKit({
       ) : null}
       {branding.helpUrl ? <a href={branding.helpUrl}>Help</a> : null}
       {branding.legalUrl ? <a href={branding.legalUrl}>Legal</a> : null}
-    </section>
+        </div>
+      </section>
+    </main>
   );
 }
 
