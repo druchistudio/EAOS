@@ -120,7 +120,6 @@ export default function App() {
   const matched = sectionForPath(pathname);
   const section = matched && sectionVisible(entry, matched) ? matched : null;
   const [smpGate, setSmpGate] = useState<"checking" | "login" | "change" | "ready">(entry === "smp" ? "checking" : "ready");
-  const [websiteSessionReady, setWebsiteSessionReady] = useState(() => !!smpAccessToken());
   const [tokens] = useState<StudioThemeTokens>(readTokens);
   const [saved] = useState(false);
 
@@ -189,7 +188,7 @@ export default function App() {
       tokens={tokens}
       saved={saved}
       quickActions={quickActions}
-      onSignOut={entry === "smp" ? () => { const host = studioHostConfig(); void signOutSmp(host.baseUrl).then(() => setSmpGate("login")); } : undefined}
+      onSignOut={() => { const host = studioHostConfig(); void signOutSmp(host.baseUrl).then(() => { setSmpGate("login"); window.history.pushState(null, "", "/admin/login"); setPathname("/admin/login"); }); }}
     >
       {section === null && <NotFound pathname={pathname} />}
       {section === "Overview" && <Overview setSection={openSection} />}
