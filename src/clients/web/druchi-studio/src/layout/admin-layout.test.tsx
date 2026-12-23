@@ -46,6 +46,11 @@ function dictionaryValue(key: string) {
   return tokenDictionary.find((token) => token.key === key)?.value;
 }
 
+function renderAdminApp() {
+  window.history.replaceState(null, "", "/admin");
+  return render(<App />);
+}
+
 function adminRoot(): HTMLElement {
   const root = document.querySelector("[data-theme='admin']");
   if (!(root instanceof HTMLElement)) throw new Error("Missing admin theme root");
@@ -102,7 +107,7 @@ describe("Admin Layout shell", () => {
   });
 
   it("mounts the universal admin shell for studio and the signed-in SMP frame", () => {
-    render(<App />);
+    renderAdminApp();
     const shells = document.querySelectorAll("[data-shell='eaos-universal-admin']");
     expect(shells.length).toBe(1);
     expect(shells[0]?.getAttribute("data-application")).toBe("studio");
@@ -113,7 +118,7 @@ describe("Admin Layout shell", () => {
   });
 
   it("keeps the top bar, sidebar, main region and footer in separate scroll regions", () => {
-    render(<App />);
+    renderAdminApp();
     const layout = document.querySelector(".admin-layout");
     const topbar = document.querySelector("[data-region='topbar']");
     const sidebarScroll = document.querySelector("[data-region='sidebar-scroll']");
@@ -149,7 +154,7 @@ describe("Admin Layout shell", () => {
 
   it("opens and closes the info panel from the top bar and the close button", async () => {
     const user = userEvent.setup();
-    render(<App />);
+    renderAdminApp();
     const toggle = screen.getByRole("button", { name: "Info panel" });
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
     expect(document.getElementById("admin-info-panel")?.hasAttribute("hidden")).toBe(true);
@@ -176,7 +181,7 @@ describe("Admin Layout shell", () => {
     const unregister = registerQuickActions([
       { id: "registered", label: "Registered action", description: "Added by a module.", onSelect() {} }
     ]);
-    render(<App />);
+    renderAdminApp();
     await user.click(screen.getByRole("button", { name: "Info panel" }));
     expect(screen.getByRole("button", { name: /Open the Theme Designer/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Added by a module/ })).toBeTruthy();
@@ -197,7 +202,7 @@ describe("Admin Layout shell", () => {
 
   it("applies saved themes and typography across the admin theme root and keeps canonical tokens", async () => {
     const user = userEvent.setup();
-    render(<App />);
+    renderAdminApp();
     await user.click(screen.getByRole("button", { name: "Info panel" }));
     await user.click(screen.getByRole("tab", { name: "Settings" }));
     expect(screen.queryByRole("heading", { name: "Appearance" })).toBeNull();
@@ -265,7 +270,7 @@ describe("Admin Layout shell", () => {
   it("resolves System from the device preference without changing the selected theme", async () => {
     stubMatchMedia(true);
     const user = userEvent.setup();
-    render(<App />);
+    renderAdminApp();
     await user.click(screen.getByRole("button", { name: "Info panel" }));
     await user.click(screen.getByRole("tab", { name: "Settings" }));
     const theme = screen.getByRole("combobox", { name: "Theme" });
@@ -279,7 +284,7 @@ describe("Admin Layout shell", () => {
 
   it("keeps the admin shell on the theme definition when prototype tokens differ", async () => {
     localStorage.setItem("eaos.studio.themeTokens.prototype.v1", JSON.stringify({ ...tokens, primary: "#112233" }));
-    render(<App />);
+    renderAdminApp();
     expect(adminRoot().style.getPropertyValue("--color-primary").trim()).toBe("#2563eb");
     expect(localStorage.getItem("eaos.studio.themeTokens.prototype.v1")).toContain("#112233");
   });
@@ -292,7 +297,7 @@ describe("Admin Layout shell", () => {
       infoPanelTab: "info",
       sidebarCollapsed: true
     }));
-    render(<App />);
+    renderAdminApp();
     expect(adminRoot().style.getPropertyValue("--eaos-type-scale").trim()).toBe("1.1");
     expect(document.querySelector(".admin-layout")?.getAttribute("data-appearance")).toBe("dark");
     expect(adminRoot().style.getPropertyValue("--color-background").trim()).toBe("#0f172a");
@@ -322,7 +327,7 @@ describe("Admin Layout shell", () => {
 
   it("does not fabricate footer status and accepts registered status items", () => {
     const unregister = registerStatusItems([{ id: "custom", section: "middle", label: "Custom module status" }]);
-    render(<App />);
+    renderAdminApp();
     const footer = document.querySelector("[data-region='statusbar']");
     expect(footer?.textContent).toContain("DruChi Studio");
     expect(footer?.textContent).toContain("Overview");
@@ -345,8 +350,8 @@ describe("Admin Layout shell", () => {
     expect(layoutCss).not.toMatch(/\.admin-layout \.sidebar\s*\{[^}]*width:\s*var\(--admin-sidebar-width,\s*200px\)/s);
 
     const user = userEvent.setup();
-    window.history.pushState(null, "", "/");
-    render(<App />);
+    window.history.pushState(null, "", "/admin");
+    renderAdminApp();
     const workspace = screen.getByRole("button", { name: "WORKSPACE" });
     const platform = screen.getByRole("button", { name: "PLATFORM" });
     const customers = screen.getByRole("button", { name: "CUSTOMERS" });
@@ -397,7 +402,7 @@ describe("Admin Layout shell", () => {
 
   it("expands the parent group for the current route", () => {
     window.history.pushState(null, "", "/tenants");
-    render(<App />);
+    renderAdminApp();
     const customers = screen.getByRole("button", { name: "CUSTOMERS" });
     expect(customers.getAttribute("aria-expanded")).toBe("true");
     expect(customers.classList.contains("is-expanded")).toBe(true);
@@ -412,7 +417,7 @@ describe("Admin Layout shell", () => {
   it("uses a drawer class below the compact breakpoint", async () => {
     stubMatchMedia(true);
     const user = userEvent.setup();
-    render(<App />);
+    renderAdminApp();
     await user.click(screen.getByRole("button", { name: "Open navigation" }));
     expect(document.querySelector(".admin-layout")?.className).toContain("is-nav-open");
     expect(screen.getByRole("button", { name: "WORKSPACE" }).getAttribute("aria-expanded")).toBe("true");
@@ -427,7 +432,7 @@ describe("Admin Layout shell", () => {
 
   it("navigates from a quick action without closing the panel", async () => {
     const user = userEvent.setup();
-    render(<App />);
+    renderAdminApp();
     await user.click(screen.getByRole("button", { name: "Info panel" }));
     await user.click(screen.getByRole("button", { name: /Open the application workbench/ }));
     expect(screen.getByRole("heading", { name: "Applications" })).toBeTruthy();
@@ -459,7 +464,7 @@ describe("Admin Layout shell", () => {
           value: layoutTemplateId
         }]
       }), { status: 200, headers: { "content-type": "application/json" } })));
-      const view = render(<App />);
+      const view = renderAdminApp();
       await waitFor(() => expect(document.querySelector(".admin-layout")?.getAttribute("data-layout-template")).toBe(layoutTemplateId));
       expect(document.querySelector(".admin-layout")?.getAttribute("data-navigation-placement")).toBe(
         layoutTemplateId === "horizontal-navigation" ? "horizontal" : layoutTemplateId === "classic-sidebar" ? "sidebar" : "rail"
@@ -484,7 +489,7 @@ describe("Admin Layout shell", () => {
       if (method === "POST" || method === "PUT") return new Response("no", { status: 500 });
       return new Response(JSON.stringify({ items: [] }), { status: 200, headers: { "content-type": "application/json" } });
     }));
-    render(<App />);
+    renderAdminApp();
     await user.click(screen.getByRole("button", { name: "Info panel" }));
     await user.click(screen.getByRole("tab", { name: "Settings" }));
     await user.selectOptions(screen.getByRole("combobox", { name: "Layout template" }), "horizontal-navigation");
@@ -539,7 +544,7 @@ describe("Admin Layout shell", () => {
   });
 
   it("keeps the info panel body as its own scroll region", () => {
-    render(<App />);
+    renderAdminApp();
     fireEvent.click(screen.getByRole("button", { name: "Info panel" }));
     expect(document.querySelector("[data-region='info-panel-body']")).toBeTruthy();
     expect(shellCss).toContain(".info-panel-body");
