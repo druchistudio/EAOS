@@ -110,13 +110,13 @@ function currentPath(): string {
 
 export default function App() {
   const entry = normalizeEntry(import.meta.env.VITE_EAOS_ENTRY);
+  const [pathname, setPathname] = useState(currentPath);
   useEffect(() => {
     document.title = entry === "smp" ? "EAOS SMP" : "DruChi Studio | EAOS";
   }, [entry, pathname]);
   const groups = navigation
     .map(group => ({ ...group, items: group.items.filter(item => sectionVisible(entry, item.id)) }))
     .filter(group => group.items.length > 0);
-  const [pathname, setPathname] = useState(currentPath);
   const matched = sectionForPath(pathname);
   const section = matched && sectionVisible(entry, matched) ? matched : null;
   const [smpGate, setSmpGate] = useState<"checking" | "login" | "change" | "ready">(entry === "smp" || currentPath().startsWith("/admin") ? "checking" : "ready");
@@ -138,7 +138,7 @@ export default function App() {
       setSmpGate(status === "authenticated" ? "ready" : status === "password-change-required" ? "change" : "login");
     });
     return () => { cancelled = true; };
-  }, [entry]);
+  }, [entry, pathname]);
 
   useEffect(() => {
     const restore = () => setPathname(currentPath());
@@ -173,9 +173,6 @@ export default function App() {
     if (smpGate === "checking") return <p role="status">Checking the SMP session…</p>;
     return <SmpSignIn initialScreen={smpGate === "change" ? "forced-password-change" : "sign-in"} onAuthenticated={() => setSmpGate("ready")} />;
   }
-
-  if (entry !== "smp" && section === "Websites" && !websiteSessionReady)
-    return <SmpSignIn onAuthenticated={() => setWebsiteSessionReady(true)} />;
 
   if (isStudioAuthoringWorkspacePath(pathname))
     return <StudioAuthoringWorkspaceRoute />;
