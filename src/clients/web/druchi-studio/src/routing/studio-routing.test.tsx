@@ -69,7 +69,8 @@ describe("studio route restoration", () => {
   it.each([
     ["/app-configuration", "App Configuration"],
     ["/theme-builder", "Theme Designer"],
-    ["/visual-studio", "Visual Studio"],\n    ["/websites", "Websites"],
+    ["/visual-studio", "Visual Studio"],
+    ["/websites", "Websites"],
     ["/applications", "Applications"],
     ["/plugins", "Plugins"],
     ["/models", "Models"],
