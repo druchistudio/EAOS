@@ -161,6 +161,26 @@ Added `tests/server/EAOS.AppConfiguration.UnitTests/StudioElementBlockValidatorT
 
 **Execution status:** These tests have been added but have not yet been run. No build or test pass is claimed.
 
+## 4.7 Commit and verification snapshot
+
+Implementation commits on this branch include:
+- `fb42c2ed9ec997a8fd993517cb39eac5f1e025af` — Element/Block asset type registration.
+- `bc0272a918221b2d215f25ddc5bf55f593a34f11` — Element and Block document validation.
+- `b6c8bedda2fb334c896c524e6aeb2686bf03d478` — typed Block slot/cardinality validation.
+- `a5b8f296f6fca4d898c16149c7050d98fdcfd53f` — nested dependency graph validator.
+- `a4a80352ff3baa56fbe63088091c8e7f9b92a72c` — catalogue lifecycle integration for graph validation.
+- `916855836322d8abe98a4a401fbbc6f72c4b8995` — additive catalogue-type SQL migration.
+- `25864923ae9ce85a5bd2b2fb2d729340d64f6a8b` — static Studio Button adapter.
+- `988e327b02e11c5b97c4d749fb7301eb0cb7ef2f` — typed-slot mismatch test fixture correction.
+
+Repository comparison from baseline `b583a5561fd2eb57c60209cbf8e1e922670c9558` reports 28 commits ahead, 0 behind, with 15 files changed. This comparison includes governance documentation as well as source and test files; it is not a test result.
+
+Verification performed:
+- Re-fetched and checked the edited source files and migration resource registration.
+- Confirmed the Stage 2 branch is the only branch being updated.
+- Confirmed no GitHub Actions push workflow run was returned for the implementation test commit.
+- Confirmed the current container does not have `dotnet`; build and test execution could not be performed here.
+
 ## 5. Known limitations and corrective work
 
 The current WP-1 implementation is not release-ready:
