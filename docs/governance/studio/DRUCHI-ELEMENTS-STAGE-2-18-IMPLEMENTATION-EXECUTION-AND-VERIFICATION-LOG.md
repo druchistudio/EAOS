@@ -391,3 +391,23 @@ Added:
 **Verification status:** The new test source was committed and its commit diff was inspected. No .NET build or test execution is claimed. The GitHub Actions workflow runs queried for this commit returned no push runs; the existing startup-migration workflow is branch-filtered and does not automatically run on `EAOS-DruChi-Studio-Stage-2`. The new integration test therefore remains unexecuted and must be run in an environment with the repository's configured SQL Server test prerequisites.
 
 **Checksum-ordering note:** The current runner applies pending EF Core migrations before it enters the custom SQL migration lock and checksum loop. The checksum mismatch still fails startup, but a pending EF migration could already have been applied before that mismatch is detected. This ordering concern is not changed in this step; it requires a separately designed preflight that preserves fresh-database behavior and migration concurrency safety.
+
+
+## 4.14 Checksum preflight moved ahead of EF Core migrations (2026-12-24)
+
+Implemented the startup ordering correction.
+
+Commits:
+- `3dcc4842704b71dfc4c28605aca60114350f1106` — `src/server/EAOS.Infrastructure/Database/SaaSManagementStartupMigrationRunner.cs`.
+- `24f271e8b7170ccc1b0167403cd59679670a2a4a` — `tests/server/EAOS.Host.Tests/SaaSManagementStartupMigrationRunnerTests.cs`.
+
+The runner now:
+1. Opens one SQL connection and acquires the existing schema-migration application lock with session ownership.
+2. Ensures the custom migration history table exists.
+3. Verifies every already-recorded custom migration checksum against the embedded SQL resource before invoking EF Core.
+4. Runs EF Core migrations while retaining the same session-owned lock, preventing another host from changing custom migration history between preflight and application.
+5. Applies pending embedded SQL migrations in a transaction and releases the application lock in a `finally` block. Closing the connection remains the fallback lock-release mechanism.
+
+The integration test now also simulates a pending EF migration by removing the `InitialEaosCore` row from `dbo.__EFMigrationsHistory`, corrupts the applied custom migration checksum, and asserts that startup fails while the EF migration history row remains absent. This specifically proves that checksum rejection occurs before EF migration execution, rather than merely proving a mismatch exception after EF has already run.
+
+**Verification status:** Source commits and diffs are recorded. No .NET build or SQL integration test execution is claimed in this environment. Run the Release solution build and the Host test project with SQL integration prerequisites to verify compile-time and runtime behavior. WP-1 remains open until these checks pass.
