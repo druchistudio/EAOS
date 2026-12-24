@@ -15,7 +15,7 @@ describe("EAOS UI interaction primitives", () => {
     </Dialog>);
     const dialog = screen.getByRole("dialog", { name: "Preferences" }) as HTMLDialogElement;
     await waitFor(() => expect(dialog.open).toBe(true));
-    fireEvent.cancel(dialog);
+    fireEvent(dialog, new Event("cancel", { bubbles: false, cancelable: true }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
     rerender(<Dialog open={false} onOpenChange={onOpenChange}>Closed</Dialog>);
     await waitFor(() => expect(dialog.open).toBe(false));
@@ -42,11 +42,11 @@ describe("EAOS UI interaction primitives", () => {
     const trigger = screen.getByText("Actions");
     fireEvent.click(trigger);
     const rename = await screen.findByRole("menuitem", { name: "Rename" });
-    await waitFor(() => expect(rename).toHaveFocus());
+    await waitFor(() => expect(document.activeElement).toBe(rename));
     fireEvent.keyDown(document, { key: "ArrowDown" });
     expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: "Archive" }));
     fireEvent.keyDown(document, { key: "Escape" });
-    await waitFor(() => expect(trigger).toHaveFocus());
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
   });
 
   it("uses instance-scoped tab and panel identifiers and supports arrow navigation", () => {
