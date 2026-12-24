@@ -2,7 +2,7 @@
 
 **Document ID:** EAOS-DRUCHI-ELEMENTS-STAGE-2-16  
 **Version:** 1.0  
-**Status:** Owner-approved architecture; implementation requires separate explicit authorization  
+**Status:** Owner-approved architecture; implementation authorized 2026-12-24 and in progress  
 **Repository:** `druchistudio/EAOS`  
 **Branch:** `EAOS-DruChi-Studio-Stage-2`  
 **Design baseline:** Stage 2.13, Stage 2.14, Stage 2.15 and Owner Decision Record EAOS-DRUCHI-ELEMENTS-OWNER-DECISION-003  
@@ -21,7 +21,7 @@ The protocol must support multi-level nested Blocks approved under OR-13.1B. Ref
 
 The protocol must handle retries, duplicate/out-of-order events, tenant/platform outages, publication races, stale references, tenant database restore, missed events, incomplete reconciliation and safe retirement without distributed transactions.
 
-This is a design specification. It does not authorize implementation.
+This is the governing design specification. Owner implementation authorization was granted on 2026-12-24; implementation execution and verification are tracked in Stage 2.18.
 
 ## 2. Governing decisions and Owner gates
 
@@ -610,4 +610,4 @@ These approvals settle OR-13.2, OR-13.3 and OR-13.4. Physical schema/index desig
 - The publication reservation protocol is mandatory and retained as the serialization barrier against publication-versus-retirement races.
 - Implementation remains blocked pending separate explicit implementation authorization.
 
-**Stage 2.16 outcome:** Cross-database reference registry, transactional outbox, mandatory publication reservations, authoritative reconciliation and fail-closed retirement safety approved by Owner; implementation remains separately gated.
+**Stage 2.16 outcome:** Cross-database reference registry, transactional outbox, mandatory publication reservations, authoritative reconciliation and fail-closed retirement safety approved by Owner. Implementation authorization was granted on 2026-12-24; execution is tracked in Stage 2.18.
