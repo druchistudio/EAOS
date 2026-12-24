@@ -5,8 +5,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\EAOS.Contracts\EAOS.Contracts.csproj" />
-    <ProjectReference Include="..\EAOS.SaaSManagement\EAOS.SaaSManagement.csproj" />
+    <ProjectReference Include="..\\EAOS.Contracts\\EAOS.Contracts.csproj" />
+    <ProjectReference Include="..\\EAOS.SaaSManagement\\EAOS.SaaSManagement.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.15" />
@@ -14,5 +14,21 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\\..\\..\\database\\registry\\PluginRegistry.sql"
+                      LogicalName="EAOS.Infrastructure.Migrations.PluginRegistry.sql" />
+    <EmbeddedResource Include="..\\..\\..\\database\\installation\\PluginInstallation.sql"
+                      LogicalName="EAOS.Infrastructure.Migrations.PluginInstallation.sql" />
+    <EmbeddedResource Include="..\\..\\..\\database\\installation\\PluginVersionManagement.sql"
+                      LogicalName="EAOS.Infrastructure.Migrations.PluginVersionManagement.sql" />
+    <EmbeddedResource Include="..\\..\\..\\database\\installation\\PluginActiveVersionBinding.sql"
+                      LogicalName="EAOS.Infrastructure.Migrations.PluginActiveVersionBinding.sql" />
+    <EmbeddedResource Include="..\\..\\..\\database\\installation\\PluginReleaseArtifact.sql"
+                      LogicalName="EAOS.Infrastructure.Migrations.PluginReleaseArtifact.sql" />
+    <EmbeddedResource Include="..\\..\\..\\database\\installation\\PluginActiveSchemaWatermark.sql"
+                      LogicalName="EAOS.Infrastructure.Migrations.PluginActiveSchemaWatermark.sql" />
+    <EmbeddedResource Include="..\\..\\..\\database\\installation\\StudioElementsCatalogueTypes.sql"
+                      LogicalName="EAOS.Infrastructure.Migrations.StudioElementsCatalogueTypes.sql" />
   </ItemGroup>
 </Project>
