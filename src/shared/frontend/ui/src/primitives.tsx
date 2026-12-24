@@ -25,8 +25,8 @@ export function Dialog({ open, onOpenChange, titleId, descriptionId, children, o
     className={["eaos-dialog", props.className].filter(Boolean).join(" ")}>{children}</dialog>;
 }
 
-export interface AlertDialogProps extends Omit<DialogProps, "role"> {
-  title: ReactNode; description?: ReactNode; confirmLabel?: string; cancelLabel?: string;
+export interface AlertDialogProps extends Omit<DialogProps, "role" | "title" | "children"> {
+  title: ReactNode; children?: ReactNode; description?: ReactNode; confirmLabel?: string; cancelLabel?: string;
   destructive?: boolean; onConfirm: () => void; onCancelAction?: () => void; busy?: boolean;
 }
 export function AlertDialog({ title, description, confirmLabel = "Continue", cancelLabel = "Cancel", destructive = false,
@@ -47,7 +47,7 @@ export function AlertDialog({ title, description, confirmLabel = "Continue", can
   </Dialog>;
 }
 
-export interface TooltipProps extends HTMLAttributes<HTMLSpanElement> { content: ReactNode; children: ReactNode; }
+export interface TooltipProps extends Omit<HTMLAttributes<HTMLSpanElement>, "content"> { content: ReactNode; children: ReactNode; }
 export function Tooltip({ content, children, className, ...props }: TooltipProps) {
   const id = useId();
   const trigger = React.isValidElement<{ "aria-describedby"?: string }>(children)
@@ -112,10 +112,11 @@ export function TabsList({ children, className, onKeyDown, ...props }: TabsListP
   const context = React.useContext(TabsContext);
   const listRef = useRef<HTMLDivElement>(null);
   if (!context) throw new Error("TabsList must be used within Tabs.");
+  const orientation = context.orientation;
   function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
     onKeyDown?.(event); if (event.defaultPrevented) return;
-    const backward = context.orientation === "horizontal" ? "ArrowLeft" : "ArrowUp";
-    const forward = context.orientation === "horizontal" ? "ArrowRight" : "ArrowDown";
+    const backward = orientation === "horizontal" ? "ArrowLeft" : "ArrowUp";
+    const forward = orientation === "horizontal" ? "ArrowRight" : "ArrowDown";
     if (![backward, forward, "Home", "End"].includes(event.key)) return;
     const tabs = Array.from(listRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)') ?? []);
     if (!tabs.length) return;
