@@ -7,17 +7,21 @@ public static class AdminExperienceAssetTypes
     public const string Template = "Template";
     public const string Theme = "Theme";
     public const string VisualTreatment = "VisualTreatment";
+    public const string Element = "Element";
+    public const string Block = "Block";
 
-    public static readonly string[] All = [Template, Theme, VisualTreatment];
+    public static readonly string[] All = [Template, Theme, VisualTreatment, Element, Block];
 
     public static bool IsValid(string? value) => value is not null && All.Contains(value, StringComparer.Ordinal);
 
-    /// <summary>URL segment for an asset type: templates, themes, treatments.</summary>
+    /// <summary>URL segment for an asset type: templates, themes, treatments, elements, blocks.</summary>
     public static string? FromSegment(string? segment) => segment?.ToLowerInvariant() switch
     {
         "templates" or "template" => Template,
         "themes" or "theme" => Theme,
         "treatments" or "treatment" or "visualtreatments" or "visualtreatment" => VisualTreatment,
+        "elements" or "element" => Element,
+        "blocks" or "block" => Block,
         _ => null
     };
 
@@ -25,7 +29,10 @@ public static class AdminExperienceAssetTypes
     {
         Template => "templates",
         Theme => "themes",
-        _ => "treatments"
+        VisualTreatment => "treatments",
+        Element => "elements",
+        Block => "blocks",
+        _ => throw new ArgumentOutOfRangeException(nameof(assetType), assetType, "Unknown Admin Experience asset type.")
     };
 }
 
