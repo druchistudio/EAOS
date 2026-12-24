@@ -180,8 +180,9 @@ Implementation commits on this branch include:
 - `988e327b02e11c5b97c4d749fb7301eb0cb7ef2f` — typed-slot mismatch test fixture correction.
 - `4f7aa909ca0aa3993d6956a7f2e3363f1e5b10cf` — fail-closed Element/Block retirement guard.
 - `b127fb9e39153b8d02c47a4d8601f06d870fa6ca` — retirement safety unit test.
+- `7bfef7f6a7c2cf3a45ac57366082f5b6900c605b` — non-backtracking regex validation for Element property schemas.
 
-Repository comparison from baseline `b583a5561fd2eb57c60209cbf8e1e922670c9558` reports 28 commits ahead, 0 behind, with 15 files changed. This comparison includes governance documentation as well as source and test files; it is not a test result.
+Repository comparison from baseline `b583a5561fd2eb57c60209cbf8e1e922670c9558` reports 36 commits ahead, 0 behind, with 15 files changed. This comparison includes governance documentation as well as source and test files; it is not a test result.
 
 Verification performed:
 - Re-fetched and checked the edited source files and migration resource registration.
