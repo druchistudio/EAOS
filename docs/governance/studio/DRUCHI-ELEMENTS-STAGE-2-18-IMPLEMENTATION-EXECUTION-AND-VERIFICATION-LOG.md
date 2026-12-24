@@ -376,3 +376,18 @@ Correction committed:
 The supplied build output also confirms that `EAOS.DruChi.Studio` and `EAOS.DruChi.Studio.Tests` compiled successfully in that run; the overall solution build failed because `EAOS.SaaSManagement` did not compile. Two unrelated xUnit analyzer warnings were reported in PluginInstallation tests.
 
 **Verification status:** The compiler correction is committed but has not yet been rebuilt. No test pass is claimed. Next gate is a fresh Release solution build, followed by the focused AppConfiguration test run and then Host/Studio tests.
+
+
+## 4.13 SaaS Management startup migration checksum integration coverage (2026-12-24)
+
+The actual repository test layout was inspected on `EAOS-DruChi-Studio-Stage-2`. There is no `tests/server/EAOS.Infrastructure.Tests` project. The existing SQL-backed host integration tests and isolated database lifecycle helpers are in `tests/server/EAOS.Host.Tests`; the Stage 2 Element/Block validator unit tests are in `tests/server/EAOS.AppConfiguration.UnitTests`.
+
+Added:
+- Commit `4da3d7cbc35b25a0bbba56109ab74912f1f2d265` — `tests/server/EAOS.Host.Tests/SaaSManagementStartupMigrationRunnerTests.cs`.
+- The SQL integration test provisions an owned isolated test database using the existing `IntegrationTestDatabases` / `TenantSqlDatabase` pattern.
+- It runs the startup migration runner, checks that the Studio Elements migration has a persisted 64-character lowercase hexadecimal SHA-256 checksum, runs the runner a second time to exercise the already-applied path, corrupts the stored checksum, and asserts that the next startup fails with the migration-specific checksum mismatch exception.
+- The test uses the existing `EAOS_SKIP_SQL_INTEGRATION_TEST_BOOTSTRAP` opt-out and drops its isolated database in a `finally` block.
+
+**Verification status:** The new test source was committed and its commit diff was inspected. No .NET build or test execution is claimed. The GitHub Actions workflow runs queried for this commit returned no push runs; the existing startup-migration workflow is branch-filtered and does not automatically run on `EAOS-DruChi-Studio-Stage-2`. The new integration test therefore remains unexecuted and must be run in an environment with the repository's configured SQL Server test prerequisites.
+
+**Checksum-ordering note:** The current runner applies pending EF Core migrations before it enters the custom SQL migration lock and checksum loop. The checksum mismatch still fails startup, but a pending EF migration could already have been applied before that mismatch is detected. This ordering concern is not changed in this step; it requires a separately designed preflight that preserves fresh-database behavior and migration concurrency safety.
