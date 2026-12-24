@@ -121,7 +121,7 @@ export function TabsList({ children, className, onKeyDown, ...props }: TabsListP
     if (!tabs.length) return;
     const active = tabs.indexOf(document.activeElement as HTMLButtonElement);
     const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (active + (event.key === forward ? 1 : -1) + tabs.length) % tabs.length;
-    event.preventDefault(); tabs[next].focus(); tabs[next].click();
+    event.preventDefault(); tabs[next].click(); tabs[next].focus();
   }
   return <div {...props} ref={listRef} role="tablist" aria-orientation={context.orientation} onKeyDown={handleKeyDown} className={["eaos-tabs__list", className].filter(Boolean).join(" ")}>{children}</div>;
 }
