@@ -368,17 +368,26 @@ function EditDraft({ client, segment, version, onClose, onSaved }: { client: Pla
   }
 
   return (
-    <section className="panel" aria-label={`Edit draft ${version.version}`}>
-      <div className="panel-head"><div><h3>Edit draft {version.version}</h3><p>Only the draft changes. Saving never publishes it and never changes an application or a tenant.</p></div></div>
-      <ProblemNotice problem={problem} />
-      <label>Name<Input value={name} onValueChange={setName} /></label>
-      <label>Description<Input value={description} onValueChange={setDescription} /></label>
-      <label>Document (JSON)<Textarea value={document} onValueChange={setDocument} rows={12} spellCheck={false} /></label>
-      <div className="panel-actions">
-        <Button type="button" onClick={() => void save()} loading={busy}>Save changes</Button>
-        <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-      </div>
-    </section>
+    <div className="studio-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onClose(); }}>
+      <section className="studio-asset-modal" role="dialog" aria-modal="true" aria-labelledby="studio-edit-draft-title">
+        <header className="studio-asset-modal__header">
+          <div><div className="eyebrow">ELEMENT CATALOGUE / DRAFT AUTHORING</div><h2 id="studio-edit-draft-title">Edit draft {version.version}</h2><p>Update this draft version. Published versions remain immutable; saving does not publish or assign the draft.</p></div>
+          <button className="studio-modal-close" type="button" aria-label="Close editor" onClick={onClose} disabled={busy}>×</button>
+        </header>
+        <div className="studio-asset-modal__body">
+          <ProblemNotice problem={problem} />
+          <section className="studio-editor-section">
+            <div className="studio-editor-section__heading"><span>01</span><div><h3>Draft details</h3><p>Update the display information for this version.</p></div></div>
+            <div className="studio-form-grid">
+              <label className="studio-field"><span>Display name</span><Input value={name} onValueChange={setName} /></label>
+              <label className="studio-field"><span>Description</span><Input value={description} onValueChange={setDescription} /></label>
+              <label className="studio-field studio-field--wide"><span>Definition (JSON)</span><Textarea value={document} onValueChange={setDocument} rows={16} spellCheck={false} /></label>
+            </div>
+          </section>
+        </div>
+        <footer className="studio-asset-modal__footer"><span className="studio-save-note">Changes apply to this draft version only.</span><div><Button type="button" variant="outline" onClick={onClose} disabled={busy}>Cancel</Button><Button type="button" onClick={() => void save()} loading={busy}>Save changes</Button></div></footer>
+      </section>
+    </div>
   );
 }
 
