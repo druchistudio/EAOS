@@ -263,7 +263,15 @@ public sealed class StudioTenantStore
                 AND r.[RevisionNumber] = p.[RevisionNumber]
             WHERE w.[TenantId] = @tenantId
               AND w.[ApplicationInstanceId] = @instanceId
-              AND LOWER(w.[PrimaryHost]) = LOWER(@host)
+              AND (
+                    LOWER(w.[PrimaryHost]) = LOWER(@host)
+                    OR (
+                        SELECT COUNT_BIG(1)
+                        FROM [studio].[Website] hostScope
+                        WHERE hostScope.[TenantId] = @tenantId
+                          AND hostScope.[ApplicationInstanceId] = @instanceId
+                    ) = 1
+              )
               AND page.[Slug] = @slug
               AND page.[Status] <> N'Archived'
               AND r.[State] = N'Published'
