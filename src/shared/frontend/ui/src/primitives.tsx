@@ -1,3 +1,4 @@
+import "./primitives.css";
 import React, { useEffect, useId, useRef, useState, type HTMLAttributes, type ButtonHTMLAttributes, type DialogHTMLAttributes, type ReactNode } from "react";
 
 /**
@@ -101,7 +102,7 @@ export function DropdownMenu({ trigger, children, align = "start", className, ..
   return (
     <details {...props} className={["eaos-dropdown", `eaos-dropdown--${align}`, className].filter(Boolean).join(" ")}>
       <summary>{trigger}</summary>
-      <div className="eaos-dropdown__content">{children}</div>
+      <div className="eaos-dropdown__content" role="menu">{children}</div>
     </details>
   );
 }
