@@ -722,3 +722,28 @@ The standard formally establishes:
 **Scope boundary:** this increment implements the governance/architecture standard only. It does not yet import/adopt new shadcn source, add Radix dependencies, migrate existing controls, or add new production components. The next implementation increment should audit existing controls against the standard and identify the first high-value missing primitives (Dialog, AlertDialog, Tooltip, DropdownMenu, Tabs and Accordion) before implementation.
 
 **Verification:** documentation-only change; no application build or tests were run.
+
+## EAOS UI primitive foundation (2026-12-24)
+
+**Status: Source implemented; automated verification and runtime accessibility review pending.**
+
+The `@eaos/ui` audit found no existing exports for Dialog, AlertDialog, Tooltip, DropdownMenu, Tabs or Accordion. The package already owns its controls and Visual Treatment integration, and its inspected dependency set contained Radix Popover but not the corresponding six Radix packages. This increment therefore uses native platform semantics rather than introducing unreviewed dependencies.
+
+Added `src/shared/frontend/ui/src/primitives.tsx` and `primitives.css`:
+- Dialog: controlled native modal dialog with cancel/close state synchronization.
+- AlertDialog: alert-dialog semantics and explicit confirm/cancel actions.
+- Tooltip: descriptive content exposed through `role="tooltip"` and focus/hover visibility.
+- DropdownMenu: native disclosure-based trigger, menu surface and reusable menu item.
+- Tabs: controlled selection, tab/tabpanel relationships and arrow/Home/End keyboard navigation.
+- Accordion: single/multiple controlled or uncontrolled value model, using native disclosure elements.
+
+Exported the component and prop types from `@eaos/ui`. Styles use EAOS semantic CSS variables with fallbacks; no Tailwind reset, new theme provider or additional package dependency was introduced.
+
+| Commit | File | Change |
+|---|---|---|
+| `da63ad263c1fd7cd76b1fb7783fd401db2ec720f` | `src/shared/frontend/ui/src/primitives.tsx` | Added the six EAOS-owned primitive component APIs. |
+| `ed54cba14c4694243b0ea8ef314777fa9c57722b` | `src/shared/frontend/ui/src/index.ts` | Exported primitives and public prop types. |
+| `67817ccb9f76222adb0969747b8d0c80395d3d9d` | `src/shared/frontend/ui/src/primitives.css` | Added token-driven component styling. |
+| `44542e77af50b9f0b1b001b7e42718102d853afb` | `src/shared/frontend/ui/src/primitives.tsx` | Loaded styles and labelled the dropdown menu surface. |
+
+**Known limitations / verification gates:** no TypeScript typecheck, build, automated tests, browser test or assistive-technology review was executed through the available GitHub workflow. Native `details/summary` dropdown and accordion behavior is intentionally lighter than the full Radix interaction model; dropdown arrow-key navigation, outside-click dismissal, Escape handling and menu focus management need a dedicated follow-up. Tabs currently derive panel IDs from tab values, so consumers must use unique values within a page until instance-scoped IDs are added. Do not treat this as production-verified or register these controls as Studio Elements yet.
