@@ -2,11 +2,11 @@
 
 **Document ID:** EAOS-DRUCHI-ELEMENTS-STAGE-2-15  
 **Version:** 1.0  
-**Status:** Updated design specification; OR-13.1A and OR-13.1B approved by Owner; OR-13.2 through OR-13.4 remain pending  
+**Status:** OR-13.1A/B and OR-13.2 through OR-13.4 Owner-approved architecture; implementation remains subject to separate explicit authorization  
 **Repository:** `druchistudio/EAOS`  
 **Branch:** `EAOS-DruChi-Studio-Stage-2`  
 **Verified starting commit:** `dac51dd7ac81982fa9d302ede6eecaebd90d0e84`  
-**Governing decisions:** OR-11.1 through OR-11.5 approved; OR-13.1A and OR-13.1B approved; OR-13.2 through OR-13.4 pending  
+**Governing decisions:** OR-11.1 through OR-11.5 and OR-13.1A/B through OR-13.4 approved  
 **Related design:** Stage 2.13 and Stage 2.14  
 **Scope:** Documentation only; no source, tests, schema, dependency or runtime changes
 
@@ -597,13 +597,13 @@ Tests are required during implementation authorization; no tests were run for th
 
 ## 14. Open decisions and dependency gates
 
-This specification is consistent with the Stage 2.13 direction but does not mark its Owner decisions approved. The following remain explicit gates:
+This specification incorporates the Owner approvals recorded for Stage 2.13 and Stage 2.16:
 
 - **OR-13.1A — APPROVED:** Canonical Block definitions are platform-owned; tenant Block instances and permitted overrides are tenant-owned.
 - **OR-13.1B — APPROVED:** Multi-level nested Blocks are supported in v1 with strict bounded depth, cycle prevention, typed slots, exact immutable version pins and transitive dependency validation.
-- **OR-13.2 — PENDING:** Normalized render manifest stored in immutable ContentRevision snapshot.
-- **OR-13.3 — PENDING:** Platform reference registry plus tenant outbox/reconciliation.
-- **OR-13.4 — PENDING:** Retirement blocked while global reconciliation is stale/incomplete.
+- **OR-13.2 — APPROVED:** Server-generated normalized render manifest is embedded in the immutable ContentRevision snapshot with exact transitive Block/Element version pins.
+- **OR-13.3 — APPROVED:** SaaSManagementDB owns the reference registry and mandatory per-VersionId publication reservation protocol; each tenant Studio database owns its transactional outbox. Delivery is at-least-once with idempotent full-state events and periodic authoritative reconciliation.
+- **OR-13.4 — APPROVED:** Retirement fails closed whenever any registered tenant inventory is stale, incomplete, unreachable, restored but unreconciled, or has unresolved events/reservations. Retirement requires complete fresh evidence proving no active published reference remains.
 
 Stage 2.15 recommends the following:
 - Adopt Section → Block → Element composition with no direct Element siblings in v1.
@@ -612,7 +612,7 @@ Stage 2.15 recommends the following:
 - Render published revisions from their stored manifest.
 - Require reference reconciliation before retirement can be considered safe.
 
-OR-13.1A and OR-13.1B are Owner-approved architectural decisions and supersede the former no-nested-Blocks recommendation. The recommendations for OR-13.2 through OR-13.4 remain proposals pending explicit Owner approval. The exact tenant physical storage (normalized tables vs versioned Section JSON), API route names, final numeric limits and manifest field freeze remain implementation design decisions to resolve before code changes.
+OR-13.1A and OR-13.1B supersede the former no-nested-Blocks recommendation. OR-13.2 through OR-13.4 are Owner-approved architectural decisions recorded in `DRUCHI-ELEMENTS-STAGE-2-16-OWNER-DECISION-RECORD.md`. The publication reservation protocol is mandatory and must serialize reservation creation against retirement-gate acquisition for each exact VersionId; multi-version reservations are atomic. The exact tenant physical storage (normalized tables vs versioned Section JSON), API route names, final numeric limits and manifest field freeze remain implementation design decisions to resolve before code changes.
 
 ## 15. Implementation boundary
 
@@ -641,4 +641,4 @@ A follow-on implementation plan must identify exact source files, migrations, AP
 - No source, tests, schema, dependency or runtime changes.
 - Tests/builds not run.
 
-**Stage 2.15 outcome:** Tenant composition and revision manifest contracts are specified. OR-13.1A and OR-13.1B are approved; implementation remains gated by explicit implementation authorization and resolution of OR-13.2 through OR-13.4.
+**Stage 2.15 outcome:** Tenant composition and revision manifest contracts are specified. OR-13.1A/B and OR-13.2 through OR-13.4 are Owner-approved. Implementation remains gated by separate explicit implementation authorization.
