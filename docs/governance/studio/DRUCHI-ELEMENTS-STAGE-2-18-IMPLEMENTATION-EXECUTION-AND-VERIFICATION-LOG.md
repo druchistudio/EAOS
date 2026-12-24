@@ -522,3 +522,5 @@ Reported result: **33 passed, 0 failed, 0 skipped**; Studio test assembly and it
 ### Verification status
 
 Owner-provided Release build and 33/33 Studio tests passed for WP-2.1 before this WP-2.2 batch. The WP-2.2 commits have **not yet been built or tested**. The latest source/test commit before this log update is `283b9d3b0094b189b743a44877f64207711f1b92`. WP-2 remains in progress.
+
+WP-2.2 test-fixture correction: commit `c8450c3bd350f0c338436df5d06eb969de904b16` corrects the JSON whitespace match in the unknown Element property regression test so the fixture actually supplies an undeclared property. This batch remains unverified until Owner runs the Release build and Studio tests.
