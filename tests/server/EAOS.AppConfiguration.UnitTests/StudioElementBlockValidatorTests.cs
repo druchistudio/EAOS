@@ -97,6 +97,20 @@ public sealed class StudioElementBlockValidatorTests
     }
 
     [Fact]
+    public void Block_RejectsSlotAboveMaximumCardinality()
+    {
+        var document = JsonNode.Parse(BlockDocument(ChildAssetId, ChildVersionId, "Element"))!.AsObject();
+        var children = (JsonArray)document["children"]!;
+        var first = children[0]!.ToJsonString();
+        for (var index = 0; index < 5; index++)
+            children.Add(JsonNode.Parse(first));
+        var result = AdminExperienceDocumentValidator.Validate(
+            AdminExperienceAssetTypes.Block, "cta-block", Json(document.ToJsonString()), "CTA", "CTA block");
+
+        Assert.Contains(result.Issues, issue => issue.Code == "BLOCK_SLOT_CARDINALITY");
+    }
+
+    [Fact]
     public async Task DependencyGraph_AcceptsValidElementDefaults()
     {
         var block = BlockDocument(ElementAssetId, ElementVersionId, "Element")
