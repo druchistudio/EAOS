@@ -482,3 +482,13 @@ Additional commits:
 The tenant prepared-revision persistence path is now available as a store primitive, but the trusted Host orchestration has not yet been switched to it. The current revision-create HTTP request still accepts a snapshot JSON field; this remains an explicit security/integration gap and must be removed from the authoritative path before WP-2 can exit. The server-side catalogue resolver, recursive manifest builder, property override validation, full dependency closure and public snapshot-only rendering path also remain outstanding.
 
 **Verification status:** No build/test execution has been performed for WP-2 commits. Owner must run the Release solution build and `EAOS.DruChi.Studio.Tests` after the current source batch. The latest source/test commit before this log update is `e6c596ee153065f253dc8c7112dd8fac634fcac3`.
+
+### WP-2.1 verification evidence supplied by Owner (2026-12-24)
+
+Owner reports that the Release solution build succeeded and the following command completed successfully:
+
+```powershell
+dotnet test tests/server/EAOS.DruChi.Studio.Tests/EAOS.DruChi.Studio.Tests.csproj --no-restore --configuration Release
+```
+
+Reported result: **33 passed, 0 failed, 0 skipped**; Studio test assembly and its referenced projects built successfully. This is Owner-provided local execution evidence; it has not been independently reproduced in this environment. WP-2.1 foundation test gate is therefore marked passed based on the supplied output. WP-2 overall remains in progress.
