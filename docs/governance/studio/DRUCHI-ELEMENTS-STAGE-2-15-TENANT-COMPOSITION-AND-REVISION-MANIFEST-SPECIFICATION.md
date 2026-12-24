@@ -2,11 +2,11 @@
 
 **Document ID:** EAOS-DRUCHI-ELEMENTS-STAGE-2-15  
 **Version:** 1.0  
-**Status:** Design specification; Owner review required before implementation  
+**Status:** Updated design specification; OR-13.1A and OR-13.1B approved by Owner; OR-13.2 through OR-13.4 remain pending  
 **Repository:** `druchistudio/EAOS`  
 **Branch:** `EAOS-DruChi-Studio-Stage-2`  
 **Verified starting commit:** `dac51dd7ac81982fa9d302ede6eecaebd90d0e84`  
-**Governing decisions:** OR-11.1 through OR-11.5 — all Option A approved  
+**Governing decisions:** OR-11.1 through OR-11.5 approved; OR-13.1A and OR-13.1B approved; OR-13.2 through OR-13.4 pending  
 **Related design:** Stage 2.13 and Stage 2.14  
 **Scope:** Documentation only; no source, tests, schema, dependency or runtime changes
 
@@ -18,7 +18,7 @@ This specification defines how a tenant Studio database represents website compo
 
 The governed hierarchy is:
 
-`Website → Page → Section → Block instance → Element instance`
+`Website → Page → Section → Block instance → (nested Block instances at multiple levels and/or Element instances)`
 
 The contract must:
 - Keep canonical Element and Block definitions in the existing platform Admin Experience catalogue in SaaSManagementDB.
@@ -84,7 +84,8 @@ A tenant owns the placement and values of a Block instance, not the canonical Bl
 - Page owns ordered Sections.
 - Section owns ordered Block instances.
 - Block instance references one exact published Block version.
-- Block definition version declares ordered Element slots and exact Element version dependencies.
+- Block definition version declares ordered typed slots containing exact Element or nested Block version dependencies.
+- Nested Block composition supports multiple levels in v1, subject to bounded depth and complete cycle detection.
 - Element instance values are tenant-specific values associated with a declared Block slot and exact Element version.
 - VisualTreatment and InteractionPreset references remain separately governed Section-level references unless a later approved contract explicitly allows them at Block/Element level.
 
@@ -93,8 +94,9 @@ The tenant composition must distinguish definition identity from placed instance
 ### 4.2 Canonical source of child structure
 
 The canonical Block version owns:
-- Slot IDs and ordering.
-- Pinned Element AssetId/VersionId pairs.
+- Slot IDs, ordering and allowed child asset types.
+- Pinned Element or nested Block AssetId/VersionId pairs.
+- The recursive child Block slot contracts, resolved by exact immutable versions.
 - Required/optional slot semantics.
 - Element property defaults.
 - Approved layout structure and responsive composition data.
@@ -106,7 +108,7 @@ The tenant Block instance owns only:
 - Supported visibility/placement settings.
 - Tenant-defined order within its Section.
 
-The tenant does not duplicate the canonical Block's child definition as a second editable child list. The server expands the Block definition during manifest resolution. This avoids two conflicting sources of child structure.
+The tenant does not duplicate the canonical Block's child definition as a second editable child list. The server recursively expands the Block definition and its pinned nested Block definitions during manifest resolution. This avoids two conflicting sources of child structure. Each placement receives a distinct instance path/identity; repeated use of one Block version in different slots is valid.
 
 ### 4.3 Instance override rules
 
@@ -171,7 +173,7 @@ Unknown fields are rejected. If a property is omitted, its contract default appl
 
 ### 5.3 Override object
 
-The `overrides` object is keyed by canonical Block slotId. Each slot override contains only the permitted Element property names for that exact slot and Element version.
+The `overrides` object is keyed by canonical Block slotId. Each slot override is validated against that slot's exact pinned child version. For an Element child it contains permitted Element properties; for a nested Block child it contains only the explicitly declared tenant-overridable properties/slot overrides exposed by that nested Block contract. It cannot rewire child AssetId/VersionId references.
 
 Example:
 
@@ -243,8 +245,8 @@ A ContentRevision is the immutable publication boundary. It must capture enough 
 The revision snapshot contains:
 - Existing page/section content and metadata required by the legacy renderer.
 - Composition schema version.
-- Ordered Section and Block instance identities.
-- Exact canonical Block and Element version pins.
+- Ordered Section and Block instance identities at every nesting level.
+- Exact canonical Block and Element version pins, including the complete transitive dependency closure.
 - Validated, resolved Element properties.
 - Static exportId and adapter contract identifiers.
 - Required compatibility and accessibility metadata.
@@ -344,8 +346,9 @@ For equivalent source composition and identical pinned catalogue versions, manif
 Canonicalization requirements:
 - Stable object-key ordering.
 - Sections sorted by their persisted order and stable instance ID tie-breaker.
-- Blocks sorted by sortOrder and instanceId.
-- Elements sorted by canonical Block child order, then slotId.
+- Blocks sorted by sortOrder and instanceId at each composition level.
+- Nested Block children expanded recursively in canonical slot order; Elements sorted by canonical Block child order, then slotId.
+- Dependency closure includes every distinct transitive Block and Element version, deduplicated by AssetId/VersionId.
 - Dependencies deduplicated and sorted by asset type, AssetId and VersionId.
 - No reliance on database row return order.
 - Explicit null/omitted semantics.
@@ -368,7 +371,7 @@ If storage-size profiling requires a separate immutable payload, it must be crea
 2. Load the tenant Website/Page/Section draft.
 3. Parse and validate the tenant composition envelope.
 4. Resolve referenced Block versions from the platform catalogue using trusted server-side platform access.
-5. Resolve each Block's pinned Element dependencies.
+5. Recursively resolve every pinned nested Block and Element dependency; detect cycles using the active traversal path and enforce depth/node/dependency limits.
 6. Validate asset type, OwnerId/scope, version status, checksums, runtime compatibility, binding registry status and property overrides.
 7. Persist tenant draft composition with concurrency protection.
 8. Return structured issues or the saved draft/ETag.
@@ -518,7 +521,8 @@ Validation must cover:
 - GUID format and parent asset/version consistency.
 - Unique instance IDs and deterministic ordering.
 - Block version Published/non-Retired state at new publication.
-- Element dependency closure and type.
+- Recursive Block/Element dependency closure and type at every slot.
+- Cycle detection and bounded multi-level nesting depth.
 - Owner/application/tenant scope.
 - Checksums and compatibility.
 - Exact property schemas and permitted override fields.
@@ -533,7 +537,11 @@ Validation must cover:
 Tests are required during implementation authorization; no tests were run for this design stage.
 
 ### 13.1 Tenant composition tests
-- Valid v1 Section composition with one and multiple Block instances.
+- Valid v1 Section composition with one and multiple Block instances, including multiple nested levels.
+- Direct and indirect Block dependency cycles are rejected.
+- Nesting at the configured maximum depth is accepted; one level beyond the maximum is rejected.
+- Repeated use of the same Block version in separate branches is accepted with distinct placement identities.
+- Transitive dependency closure is complete and deduplicated.
 - Same Block version placed twice with distinct instance IDs and overrides.
 - Duplicate instance ID and duplicate sortOrder rejected.
 - Unknown Block slot rejected.
@@ -591,10 +599,11 @@ Tests are required during implementation authorization; no tests were run for th
 
 This specification is consistent with the Stage 2.13 direction but does not mark its Owner decisions approved. The following remain explicit gates:
 
-- **OR-13.1:** Platform-owned Block definitions and no nested Blocks in first release.
-- **OR-13.2:** Normalized render manifest stored in immutable ContentRevision snapshot.
-- **OR-13.3:** Platform reference registry plus tenant outbox/reconciliation.
-- **OR-13.4:** Retirement blocked while global reconciliation is stale/incomplete.
+- **OR-13.1A — APPROVED:** Canonical Block definitions are platform-owned; tenant Block instances and permitted overrides are tenant-owned.
+- **OR-13.1B — APPROVED:** Multi-level nested Blocks are supported in v1 with strict bounded depth, cycle prevention, typed slots, exact immutable version pins and transitive dependency validation.
+- **OR-13.2 — PENDING:** Normalized render manifest stored in immutable ContentRevision snapshot.
+- **OR-13.3 — PENDING:** Platform reference registry plus tenant outbox/reconciliation.
+- **OR-13.4 — PENDING:** Retirement blocked while global reconciliation is stale/incomplete.
 
 Stage 2.15 recommends the following:
 - Adopt Section → Block → Element composition with no direct Element siblings in v1.
@@ -603,7 +612,7 @@ Stage 2.15 recommends the following:
 - Render published revisions from their stored manifest.
 - Require reference reconciliation before retirement can be considered safe.
 
-These are recommendations in this design document, not Owner approvals. The exact tenant physical storage (normalized tables vs versioned Section JSON), API route names, final limits and manifest field freeze remain implementation design decisions to resolve before code changes.
+OR-13.1A and OR-13.1B are Owner-approved architectural decisions and supersede the former no-nested-Blocks recommendation. The recommendations for OR-13.2 through OR-13.4 remain proposals pending explicit Owner approval. The exact tenant physical storage (normalized tables vs versioned Section JSON), API route names, final numeric limits and manifest field freeze remain implementation design decisions to resolve before code changes.
 
 ## 15. Implementation boundary
 
@@ -624,6 +633,7 @@ A follow-on implementation plan must identify exact source files, migrations, AP
 - Verified branch head before work: `dac51dd7ac81982fa9d302ede6eecaebd90d0e84`.
 - Used Stage 2.13 ownership/cross-database design and Stage 2.14 Element/Block validator contract as governing inputs.
 - Specified tenant composition identity, Block placement, slot override and legacy compatibility rules.
+- Updated nested Block composition to support multiple levels with bounded depth and cycle prevention under approved OR-13.1B.
 - Specified immutable revision manifest, deterministic normalization and server-side generation.
 - Specified draft-to-publication workflow, failure handling and public render behavior.
 - Specified reference inventory evidence required for retirement coordination.
@@ -631,4 +641,4 @@ A follow-on implementation plan must identify exact source files, migrations, AP
 - No source, tests, schema, dependency or runtime changes.
 - Tests/builds not run.
 
-**Stage 2.15 outcome:** Tenant composition and revision manifest contracts are specified. Implementation remains gated by explicit Owner authorization and resolution of OR-13.1 through OR-13.4.
+**Stage 2.15 outcome:** Tenant composition and revision manifest contracts are specified. OR-13.1A and OR-13.1B are approved; implementation remains gated by explicit implementation authorization and resolution of OR-13.2 through OR-13.4.
