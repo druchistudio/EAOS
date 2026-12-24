@@ -126,6 +126,11 @@ Updated `AdminExperienceDocumentValidator.cs`:
 - Limits direct children to 64 and declared slots to 32.
 - Rejects arbitrary properties and executable/remote content.
 
+Updated `AdminExperienceCatalogueService.RetireOrDeprecateAsync`:
+- Added a fail-closed guard that rejects retirement of Element and Block versions until the reference registry, mandatory reservations and authoritative reconciliation are active.
+- Existing published Block/Element versions cannot be retired through the current unprotected lifecycle path.
+- This is a temporary safety gate; WP-3/WP-5 must replace it with the approved reference-aware retirement protocol.
+
 ### 4.4 Nested Block dependency graph
 
 Added `AdminExperienceBlockGraphValidator.cs` and integrated it into catalogue validation:
@@ -158,6 +163,7 @@ Added `tests/server/EAOS.AppConfiguration.UnitTests/StudioElementBlockValidatorT
 - Block child type mismatch.
 - Indirect Block dependency cycle rejection.
 - Repeated use of one nested Block version in separate branches.
+- Block retirement remains blocked until the reference-safety protocol is active.
 
 **Execution status:** These tests have been added but have not yet been run. No build or test pass is claimed.
 
@@ -172,6 +178,8 @@ Implementation commits on this branch include:
 - `916855836322d8abe98a4a401fbbc6f72c4b8995` — additive catalogue-type SQL migration.
 - `25864923ae9ce85a5bd2b2fb2d729340d64f6a8b` — static Studio Button adapter.
 - `988e327b02e11c5b97c4d749fb7301eb0cb7ef2f` — typed-slot mismatch test fixture correction.
+- `4f7aa909ca0aa3993d6956a7f2e3363f1e5b10cf` — fail-closed Element/Block retirement guard.
+- `b127fb9e39153b8d02c47a4d8601f06d870fa6ca` — retirement safety unit test.
 
 Repository comparison from baseline `b583a5561fd2eb57c60209cbf8e1e922670c9558` reports 28 commits ahead, 0 behind, with 15 files changed. This comparison includes governance documentation as well as source and test files; it is not a test result.
 
