@@ -214,10 +214,54 @@ public static class AdminExperienceDocumentValidator
         if (!document.TryGetProperty("properties", out var properties))
             issues.Add(Error("properties", "ELEMENT_PROPERTIES_REQUIRED", "An Element property schema is required."));
         else
+        {
             ValidatePropertySchema(properties, "properties", 0, issues);
+            if (exportId == "eaos.ui.Button")
+                ValidateButtonPropertyContract(properties, issues);
+        }
 
         if (document.TryGetProperty("slots", out var slots) && (slots.ValueKind != JsonValueKind.Array || slots.GetArrayLength() > 16))
             issues.Add(Error("slots", "ELEMENT_SLOTS_INVALID", "Element slots must be an array containing at most 16 entries."));
+        else if (slots.ValueKind == JsonValueKind.Array && slots.GetArrayLength() != 0)
+            issues.Add(Error("slots", "ELEMENT_SLOTS_UNSUPPORTED", "The registered Button adapter does not expose nested content slots."));
+    }
+
+    private static void ValidateButtonPropertyContract(JsonElement schema, List<AdminExperienceIssue> issues)
+    {
+        if (AdminExperienceJson.String(schema, "type") != "object" ||
+            !schema.TryGetProperty("additionalProperties", out var additional) || additional.ValueKind != JsonValueKind.False ||
+            !schema.TryGetProperty("properties", out var properties) || properties.ValueKind != JsonValueKind.Object)
+        {
+            issues.Add(Error("properties", "ELEMENT_ADAPTER_SCHEMA_MISMATCH", "The Button adapter requires a closed object property schema."));
+            return;
+        }
+        var allowed = new HashSet<string>(["content", "variant", "size", "disabled", "type"], StringComparer.Ordinal);
+        foreach (var property in properties.EnumerateObject())
+            if (!allowed.Contains(property.Name))
+                issues.Add(Error($"properties.properties.{property.Name}", "ELEMENT_ADAPTER_PROPERTY_UNSUPPORTED", "The registered Button adapter does not support this property."));
+        if (!properties.TryGetProperty("content", out var content) || AdminExperienceJson.String(content, "type") != "string")
+            issues.Add(Error("properties.properties.content", "ELEMENT_ADAPTER_PROPERTY_REQUIRED", "Button content must be declared as a string property."));
+        if (properties.TryGetProperty("variant", out var variant) && !HasExactEnum(variant, ["default", "secondary", "outline", "ghost", "success", "danger", "info"]))
+            issues.Add(Error("properties.properties.variant", "ELEMENT_ADAPTER_ENUM_MISMATCH", "Button variant must use the exact public @eaos/ui variant allowlist."));
+        if (properties.TryGetProperty("size", out var size) && !HasExactEnum(size, ["sm", "md", "lg"]))
+            issues.Add(Error("properties.properties.size", "ELEMENT_ADAPTER_ENUM_MISMATCH", "Button size must use the exact public @eaos/ui size allowlist."));
+        if (properties.TryGetProperty("disabled", out var disabled) && AdminExperienceJson.String(disabled, "type") != "boolean")
+            issues.Add(Error("properties.properties.disabled", "ELEMENT_ADAPTER_PROPERTY_TYPE", "Button disabled must be boolean."));
+        if (properties.TryGetProperty("type", out var buttonType) && !HasExactEnum(buttonType, ["button", "submit", "reset"]))
+            issues.Add(Error("properties.properties.type", "ELEMENT_ADAPTER_ENUM_MISMATCH", "Button type must be button, submit or reset."));
+        if (schema.TryGetProperty("required", out var required) &&
+            (required.ValueKind != JsonValueKind.Array || !required.EnumerateArray().Any(item => item.ValueKind == JsonValueKind.String && item.GetString() == "content")))
+            issues.Add(Error("properties.required", "ELEMENT_ADAPTER_REQUIRED_MISMATCH", "Button content must be a required property."));
+    }
+
+    private static bool HasExactEnum(JsonElement schema, string[] expected)
+    {
+        if (AdminExperienceJson.String(schema, "type") != "string" ||
+            !schema.TryGetProperty("enum", out var values) || values.ValueKind != JsonValueKind.Array)
+            return false;
+        var actual = values.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.String)
+            .Select(item => item.GetString()!).ToArray();
+        return actual.Length == expected.Length && expected.All(item => actual.Contains(item, StringComparer.Ordinal));
     }
 
     private static void ValidatePropertySchema(JsonElement schema, string path, int depth, List<AdminExperienceIssue> issues)
