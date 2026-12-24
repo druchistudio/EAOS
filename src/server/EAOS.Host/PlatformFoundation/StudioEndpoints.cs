@@ -19,7 +19,7 @@ public static class StudioEndpoints
                     slug ?? "");
                 if (document is null)
                     return Results.NotFound();
-                http.Response.Headers.CacheControl = "public, max-age=60, s-maxage=300";
+                http.Response.Headers.CacheControl = "public, no-cache, max-age=0, must-revalidate";
                 return Results.Ok(document);
             }
             catch (OnboardingException exception)
