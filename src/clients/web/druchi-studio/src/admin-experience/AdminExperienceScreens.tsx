@@ -170,12 +170,53 @@ function CreateAsset({ client, kind, onClose, onCreated }: { client: PlatformCat
       <label>Key<Input value={assetKey} onValueChange={setAssetKey} placeholder="finance-classic" /></label>
       <label>Name<Input value={name} onValueChange={setName} /></label>
       <label>Description<Input value={description} onValueChange={setDescription} /></label>
-      <label>Document (JSON)<Textarea value={document} onValueChange={setDocument} rows={12} spellCheck={false} /></label>
+      {kind.type === "Element" ? <ElementDefinitionEditor document={document} onChange={setDocument} /> : <label>Document (JSON)<Textarea value={document} onValueChange={setDocument} rows={12} spellCheck={false} /></label>}
       {kind.type === "Element" ? <ElementAdapterPreview document={document} /> : null}
       <div className="panel-actions">
         <Button type="button" onClick={() => void submit()} loading={busy}>Save draft</Button>
         <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
       </div>
+    </section>
+  );
+}
+
+
+type ElementPropertyKey = "variant" | "size" | "disabled" | "type";
+
+function ElementDefinitionEditor({ document, onChange }: { document: string; onChange: (value: string) => void }) {
+  let parsed: Record<string, unknown> = {};
+  try { parsed = JSON.parse(document) as Record<string, unknown>; } catch { parsed = {}; }
+  const display = (parsed.display && typeof parsed.display === "object" ? parsed.display : {}) as Record<string, unknown>;
+  const compatibility = (parsed.compatibility && typeof parsed.compatibility === "object" ? parsed.compatibility : {}) as Record<string, unknown>;
+  const schema = (parsed.properties && typeof parsed.properties === "object" ? parsed.properties : {}) as Record<string, unknown>;
+  const definitions = (schema.properties && typeof schema.properties === "object" ? schema.properties : {}) as Record<string, unknown>;
+  const enabled = (key: ElementPropertyKey) => Object.prototype.hasOwnProperty.call(definitions, key);
+  function update(nextDisplay: Record<string, unknown>, nextDefinitions: Record<string, unknown>) {
+    onChange(JSON.stringify({ ...parsed, schemaVersion: 1, exportId: "eaos.ui.Button", display: nextDisplay, compatibility: { uiPackage: "@eaos/ui", runtimeMin: "1.0.0", runtimeMaxMajor: 1, ...compatibility }, properties: { type: "object", additionalProperties: false, ...schema, properties: { content: { type: "string", minLength: 1, maxLength: 120 }, ...nextDefinitions }, required: ["content"] }, slots: [] }, null, 2));
+  }
+  function setDisplay(key: string, value: string) { update({ name: "Button", category: "Actions", ...display, [key]: value }, definitions); }
+  function toggle(key: ElementPropertyKey, checked: boolean) {
+    const next = { ...definitions };
+    if (!checked) delete next[key];
+    else if (key === "variant") next.variant = { type: "string", enum: ["default", "secondary", "outline", "ghost", "success", "danger", "info"] };
+    else if (key === "size") next.size = { type: "string", enum: ["sm", "md", "lg"] };
+    else if (key === "disabled") next.disabled = { type: "boolean" };
+    else next.type = { type: "string", enum: ["button", "submit", "reset"] };
+    update({ name: "Button", category: "Actions", ...display }, next);
+  }
+  return (
+    <section className="panel" aria-label="Element definition editor">
+      <div className="panel-head"><div><h3>Element definition</h3><p>Configure the registered Button export using guided fields. The required content property is built in.</p></div></div>
+      <label>Display name<Input value={typeof display.name === "string" ? display.name : "Button"} onValueChange={(value) => setDisplay("name", value)} /></label>
+      <label>Category<Input value={typeof display.category === "string" ? display.category : "Actions"} onValueChange={(value) => setDisplay("category", value)} /></label>
+      <label>Element description<Input value={typeof display.description === "string" ? display.description : ""} onValueChange={(value) => setDisplay("description", value)} /></label>
+      <fieldset><legend>Supported Button properties</legend>
+        <label>Variant <Switch value={enabled("variant")} onValueChange={(value) => toggle("variant", value)} /></label>
+        <label>Size <Switch value={enabled("size")} onValueChange={(value) => toggle("size", value)} /></label>
+        <label>Disabled state <Switch value={enabled("disabled")} onValueChange={(value) => toggle("disabled", value)} /></label>
+        <label>HTML button type <Switch value={enabled("type")} onValueChange={(value) => toggle("type", value)} /></label>
+      </fieldset>
+      <p className="muted">Runtime: @eaos/ui · adapter: eaos.ui.Button · schema version 1</p>
     </section>
   );
 }
