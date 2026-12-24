@@ -577,3 +577,20 @@ The Host test exercised isolated SQL test databases and passed the startup migra
 
 **Verification status:** WP-2.3 parser and published-pointer persistence changes are now covered by Owner-provided successful Release build and Studio tests. The startup migration checksum-preflight integration test is also verified by the supplied Host test run. This evidence does not establish public HTTP renderer or public hostname resolution completion.
 
+## Public tenant website rendering — Owner verification (2026-12-24)
+
+Public rendering implementation committed on the Stage 2 branch:
+- `6f6c941c5f9e451ae1e9438c769609862f1edace` — public tenant host resolution through the existing EAOS host resolver.
+- `19804cc2a1ea58931e34681e00ee85756b62e20` — trusted public tenant database scope.
+- `b987a587f5e95ce0aa7bd5bcc0075e6a5f2c6680` — published page lookup by verified host and slug, following the publication pointer and validating the immutable render document.
+- `4b747e93b10168ec9046fbdf92d31a093548f93c` — public read boundary in Studio tenant database access.
+- `243b92d742b83819048a9209c2d80824fec18332` — anonymous public endpoint at `/api/v1/public/studio/pages/{**slug}`.
+
+Owner-provided local verification after these changes:
+- `dotnet build EAOS.sln --no-restore --configuration Release`: succeeded.
+- `EAOS.DruChi.Studio.Tests`: 44 passed, 0 failed, 0 skipped.
+- `EAOS.Host.Tests`: 124 passed, 0 failed, 0 skipped.
+- Host build completed with 4 warnings; no build errors were reported.
+- Reported durations: Studio tests 1.3s; Host tests 130.0s; Host build 143.1s.
+
+Verification scope: these results establish solution build and the two supplied test-suite runs. They do not yet establish live HTTP behavior against verified tenant subdomains/custom domains. Dedicated public-render endpoint integration tests and root-page slug behavior remain follow-up verification items.
