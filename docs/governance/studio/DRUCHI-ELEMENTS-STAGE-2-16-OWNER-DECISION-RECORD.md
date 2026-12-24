@@ -107,4 +107,4 @@ This record approved the architecture. The Owner separately granted implementati
 
 ---
 
-**Decision outcome:** OR-13.2, OR-13.3 and OR-13.4 approved exactly as specified in Stage 2.16. The publication reservation protocol remains mandatory. Implementation remains separately gated.
+**Decision outcome:** OR-13.2, OR-13.3 and OR-13.4 approved exactly as specified in Stage 2.16. The publication reservation protocol remains mandatory. Implementation is authorized separately and is in progress under Stage 2.18; final implementation approval remains with the Owner.
