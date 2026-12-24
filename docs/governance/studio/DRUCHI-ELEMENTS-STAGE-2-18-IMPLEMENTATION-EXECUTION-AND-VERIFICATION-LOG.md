@@ -42,8 +42,8 @@ The following source paths were inspected on the Stage 2 branch before the first
 | SaaSManagementDB model and DbSets | `src/server/EAOS.Infrastructure/AppConfiguration/SaaSManagementDbContext.cs` |
 | Admin Experience EF constraints | `src/server/EAOS.Infrastructure/AdminExperience/AdminExperienceEntityConfiguration.cs` |
 | SaaS Management API composition | `src/server/EAOS.SaaSManagement.Host/Program.cs` |
-| Host additive platform migrations | `src/server/EAOS.Host/PlatformFoundation/SaaSManagementStartupMigrationRunner.cs` |
-| Host embedded migration resources | `src/server/EAOS.Host/EAOS.Host.csproj` |
+| Shared SaaS Management migration runner | `src/server/EAOS.Infrastructure/Database/SaaSManagementStartupMigrationRunner.cs` |
+| Shared embedded migration resources | `src/server/EAOS.Infrastructure/EAOS.Infrastructure.csproj` |
 | Tenant Studio revision domain | `src/server/EAOS.DruChi.Studio/Domain/ContentRevision.cs` |
 | Tenant Studio publication pointer | `src/server/EAOS.DruChi.Studio/Domain/PublishedWebsiteSnapshot.cs` |
 | Tenant Studio persistence | `src/server/EAOS.DruChi.Studio/Persistence/StudioTenantStore.cs` |
@@ -60,7 +60,7 @@ The following source paths were inspected on the Stage 2 branch before the first
 - Platform Admin Experience versions are immutable after publication and use SQL rowversion concurrency.
 - The catalogue lifecycle currently persists retirement through `AdminExperienceCatalogueService.RetireOrDeprecateAsync`; it did not previously have a reference registry safety gate.
 - Tenant publication currently uses a Serializable tenant transaction to update revision state and `PublishedWebsiteSnapshot`. It did not previously insert an outbox event or acquire a platform reservation.
-- The tenant migration runner applies checksum-verified embedded SQL migrations with a transaction-owned SQL Server application lock.
+- The tenant migration runner applies checksum-verified embedded SQL migrations with a transaction-owned SQL Server application lock. The SaaS Management database now uses a shared infrastructure migration runner, also checksum-verified and protected by a transaction-owned SQL Server application lock, invoked by both API hosts.
 - The public `@eaos/ui` root export currently exposes Button, Input, DatePicker, DataTable and other controls. The presence of a root export alone does not authorize it for Studio content; every Studio export needs a typed adapter and schema allowlist.
 - The Host startup migration runner applies additive migrations to SaaSManagementDB. The separate SaaSManagement Host and tenant Host deployment paths must both be considered when finalizing migration ownership and startup safety.
 
@@ -199,7 +199,7 @@ The current WP-1 implementation is not release-ready:
 3. Block child default values are currently checked for object shape, but full property validation against each pinned Element schema is not yet implemented.
 4. Block slot validation is implemented, but the final published manifest expansion and distinct placement paths are not yet persisted.
 5. The nested graph validator is integrated into the Admin Experience catalogue service, but its performance and SQL query behavior require tests and batching before production.
-6. The new catalogue-type migration is registered in the Host startup migration runner. Verify and document how the separate SaaSManagement Host applies this additive migration in every supported deployment mode before release.
+6. The shared startup migration runner is now invoked by both `EAOS.Host` and `EAOS.SaaSManagement.Host`. Runtime verification against `DruChi_EAOS_Test`, including checksum-history insertion and idempotent second startup, remains outstanding.
 7. The existing `RetireOrDeprecateAsync` lifecycle still has no reference reservation/retirement gate. Do not retire Element/Block versions as a production workflow until WP-3 is complete.
 8. Tenant publication still has no server-generated normalized manifest, platform reservation, source sequence or transactional outbox. Do not claim race-safe Block publication until WP-2 through WP-5 are complete.
 9. No authoritative tenant inventory, restore generation or reconciliation worker is implemented.
