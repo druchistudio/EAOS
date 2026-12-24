@@ -43,6 +43,7 @@
   background: var(--color-popover, Canvas); color: var(--color-popover-foreground, inherit);
   box-shadow: var(--eaos-shadow-md, 0 8px 24px rgb(0 0 0 / 0.12));
 }
+.eaos-dropdown__content[hidden] { display: none; }
 .eaos-dropdown--start .eaos-dropdown__content { left: 0; }
 .eaos-dropdown--end .eaos-dropdown__content { right: 0; }
 .eaos-dropdown__item { width: 100%; border: 0; text-align: start; background: transparent; }
