@@ -321,12 +321,15 @@ A second source review compared the implemented validators and graph traversal w
 | `860bd0a8fdf449a376f45abec227338330648cb9` | `src/server/EAOS.SaaSManagement/AdminExperience/AdminExperienceDocumentValidator.cs` | Short-circuit semantic validation when duplicate object keys are detected. |
 | `e9c8929c5125c679298c2b9e7a139c5eba514290` | `src/server/EAOS.SaaSManagement/AdminExperience/AdminExperienceBlockGraphValidator.cs` | Reject duplicate-key immutable dependency documents before defaults validation or nested traversal. |
 | `91de6533117209902ec1afe53756f5d2f790d4de` | `src/server/EAOS.SaaSManagement/AdminExperience/AdminExperienceCatalogueService.cs` | Enforce the documented maximum JSON parser depth of 48 during normalization. |
+| `f66965b53c6b953891cf69bd7ef95f6c9bb8ef08` | `src/server/EAOS.SaaSManagement/AdminExperience/AdminExperienceDocumentValidator.cs` | Added a deterministic helper that sorts Block children by their explicit order while preserving stable input order for malformed ties. |
+| `d54a2d871ea316ca39cb98799f8f8f980fb83235` | `src/server/EAOS.SaaSManagement/AdminExperience/AdminExperienceCatalogueService.cs` | Normalize Block child arrays by order before canonical JSON serialization and checksum generation. |
+| `43e44c7115a7befdb6ede31a3fa6dc23f8f4f5d8` | `tests/server/EAOS.AppConfiguration.UnitTests/StudioElementBlockValidatorTests.cs` | Added deterministic child-order normalization coverage. |
 
 **Static verification performed:**
 - Re-fetched the changed source and test files from the target branch after the commits.
 - Confirmed the graph validator resolves child versions through the requested owner scope and rejects missing, wrong-type, non-Published, checksum-mismatched and runtime/schema-incompatible pins.
 - Confirmed Block traversal retains active-path cycle detection, allows repeated Block versions in separate branches, applies the configured nesting limit and now stops globally at the 512-placement expansion ceiling.
-- Confirmed slot cardinality is enforced by the structural validator and child order is now unique and bounded.
+- Confirmed slot cardinality is enforced by the structural validator; child order is unique, bounded, and sorted before canonical serialization/checksum generation.
 - Confirmed the catalogue service rejects duplicate JSON keys before normalization, short-circuits ambiguous documents before semantic validation, enforces the UTF-8 byte-size and JSON-depth limits, and validates root/child dependency checksums.
 
 **Execution status:** No .NET build or test run is claimed. The current execution container has no `dotnet` executable. GitHub Actions returned no push workflow run and no commit status checks for the latest WP-1 commits; the available startup-migration workflow is branch-filtered and does not run for this Stage 2 branch. The new regression tests are therefore added but unexecuted. The Owner's earlier report that the preceding commit was working is retained as user-reported runtime evidence and is not treated as verification of these later commits.
