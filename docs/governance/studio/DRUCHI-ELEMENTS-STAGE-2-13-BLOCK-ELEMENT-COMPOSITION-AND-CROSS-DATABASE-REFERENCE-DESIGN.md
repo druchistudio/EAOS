@@ -2,7 +2,7 @@
 
 **Document ID:** EAOS-DRUCHI-ELEMENTS-STAGE-2-13  
 **Version:** 1.0  
-**Status:** Design completed; Owner review required before implementation  
+**Status:** Design updated with Owner-approved OR-13.1; remaining OR-13.2 through OR-13.4 require Owner review before implementation  
 **Repository:** `druchistudio/EAOS`  
 **Branch:** `EAOS-DruChi-Studio-Stage-2`  
 **Verified starting commit:** `9818df804dc38bf27d9ebf3a921171478a0fcaa8`  
@@ -256,7 +256,8 @@ The catalogue cannot define adapter code. Property validation occurs on the serv
 A Block is a named, versioned composition definition. It may be used by many websites and tenants. It is not itself an Element and does not replace Section.
 
 Block definition responsibilities:
-- Define ordered child Element slots/instances.
+- Define ordered child slots containing either a pinned Element version or a pinned nested Block version.
+- Support multiple levels of BlockVersion → BlockVersion composition within the governed depth limit.
 - Define layout and responsive composition data using approved structured tokens.
 - Define allowed child Element types/versions or compatibility constraints.
 - Define safe defaults and property mappings.
@@ -313,31 +314,39 @@ The GUIDs are illustrative placeholders.
 
 ### 6.3 Block-to-Element references
 
-A Block version document may pin exact Element version IDs. This creates a canonical dependency graph:
+A Block version document may pin exact Element versions and nested Block versions. This creates a canonical, version-specific dependency graph:
 - BlockVersion → ElementVersion.
+- BlockVersion → BlockVersion.
+
+**Owner-approved OR-13.1B:** Multi-level BlockVersion → BlockVersion nesting is supported in v1. The graph is finite, bounded and acyclic; this is not unrestricted recursive composition.
 
 On Block validation/publication:
-- All referenced Element versions must exist and be Published.
-- Runtime compatibility must be satisfied.
-- The Block dependency graph must be acyclic.
-- Maximum nesting depth and child count must be bounded.
-- Property defaults must validate against the exact Element version schema.
-- Required slots must be satisfied.
-- Cross-owner/scope policy must be checked.
+- Every referenced Element/Block version must exist, match its declared asset type and be Published and eligible for new dependency use.
+- Runtime compatibility and owner/application scope must be satisfied at every graph edge.
+- The complete transitive dependency graph must be acyclic; reject direct and indirect cycles.
+- Enforce a configurable maximum Block nesting depth, a hard platform ceiling, per-Block child limits and total expanded dependency limits before recursive expansion.
+- Property defaults and slot overrides must validate against the exact pinned child version schema.
+- Required slots must be satisfied; child type constraints must match the slot contract.
+- Dependency closure and checksums must be deterministic and complete.
 
-A Block version is immutable after publication. If an Element dependency must change, publish a new Block version.
+A published Block version is immutable. Changing any direct or transitive dependency requires publishing a new Block version. A new parent version must pin the exact child Block/Element versions it was validated against.
 
-### 6.4 Nested Blocks
+### 6.4 Nested Block contract — Owner approved
 
-**Recommended first release:** Do not allow BlockVersion → BlockVersion nesting. Allow Section → Block → Element only.
+OR-13.1A — Canonical Block definitions remain platform-owned; tenant Block instances and permitted overrides remain tenant-owned.
 
-Reason:
-- Simpler validation and dependency closure.
-- No recursive graph resolution.
-- Easier retirement reference accounting.
-- More predictable authoring UX and renderer performance.
+OR-13.1B — Multiple levels of nested Blocks are supported in v1. The following controls are mandatory:
+- Each Block slot declares allowed child asset types and, where required, compatibility constraints.
+- A Block child reference pins exact AssetId and VersionId; no floating/latest references.
+- A cycle-detection pass runs against the complete version graph during Block validation/publication and tenant revision preparation.
+- The resolver tracks the active traversal path to reject cycles and separately tracks visited version IDs to deduplicate dependency inventory without suppressing legitimate repeated placements.
+- Nesting depth is measured from a Section placement to the deepest Block; the initial proposed default is 8 Block levels, with a hard platform ceiling of 16. The effective configured limit may be lower and cannot exceed the hard ceiling.
+- Total expanded nodes, child count, manifest bytes, traversal work and catalogue batch size are bounded independently of depth.
+- Repeated use of the same Block version in separate branches is allowed when it does not form a cycle; each placement retains a distinct instance identity.
+- Validation errors identify the composition path and offending AssetId/VersionId without exposing cross-tenant catalogue details.
+- Rendering consumes a pre-expanded immutable manifest and does not perform unbounded recursive catalogue calls.
 
-Nested Blocks can be reconsidered as a separately versioned contract once a real use case and bounded graph algorithm are approved. This is a proposed design constraint, not a previously implemented feature.
+The numeric limits are proposed defaults for profiling and confirmation in implementation design; the architectural requirement for bounded depth and cycle prevention is approved. This replaces the former no-nested-Blocks recommendation.
 
 ---
 
