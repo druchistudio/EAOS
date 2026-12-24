@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, DataTable, Input, Select, Switch, Textarea } from "@eaos/ui";
+import { Button, DataTable, Input, Select, Switch, Textarea, getElementAdapter } from "@eaos/ui";
 import {
   AdminExperienceError,
   createPlatformCatalogueClient,
@@ -256,10 +256,12 @@ function ElementAdapterPreview({ document }: { document: string }) {
   } catch {
     // The editor reports JSON errors on save; the preview stays in a safe empty state while editing.
   }
+  const adapter = valid ? getElementAdapter(exportId) : null;
   return (
     <section className="panel" aria-label="Element adapter preview">
       <div className="panel-head"><div><h3>Element preview</h3><p>{valid ? displayName + " · " + exportId : "Enter valid JSON to inspect this Element definition."}</p></div></div>
-      {valid && exportId === "eaos.ui.Button" ? <div className="panel-actions"><Button type="button">Preview action</Button><span className="muted">Rendered with the registered @eaos/ui Button export.</span></div> : <p className="muted">No visual adapter preview is registered for this export identifier.</p>}
+      {adapter ? <div className="panel-actions">{adapter.renderPreview()}<span className="muted">Rendered by the registered {adapter.packageName} adapter ({adapter.componentName}).</span></div> : <p className="muted">No visual adapter is registered for this export identifier. This Element cannot be previewed or used until an approved adapter is implemented.</p>}
+      {adapter ? <p className="muted">Registered properties: {adapter.supportedProperties.join(", ")}</p> : null}
       {properties.length > 0 ? <p className="muted">Declared properties: {properties.join(", ")}</p> : null}
     </section>
   );
