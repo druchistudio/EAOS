@@ -600,14 +600,14 @@ These approvals settle OR-13.2, OR-13.3 and OR-13.4. Physical schema/index desig
 
 ## 18. Implementation boundary and completion record
 
-- This document defines the Owner-approved consistency protocol; implementation is not authorized by this approval.
+- This document defines the Owner-approved consistency protocol. The Owner separately authorized implementation on 2026-12-24; see Stage 2.18.
 - No source code, tests, SQL schema, migrations, dependencies, APIs or runtime behavior were changed.
 - No tests/builds were run.
 - No new branch was created.
 - The design preserves separate tenant/platform database transaction boundaries.
 - The design includes transitive multi-level Block dependencies under approved OR-13.1B.
-- OR-13.2, OR-13.3 and OR-13.4 are Owner-approved and formally recorded; no implementation authorization is implied.
+- OR-13.2, OR-13.3 and OR-13.4 are Owner-approved and formally recorded; separate implementation authorization was granted on 2026-12-24.
 - The publication reservation protocol is mandatory and retained as the serialization barrier against publication-versus-retirement races.
-- Implementation remains blocked pending separate explicit implementation authorization.
+- Implementation is in progress under Stage 2.18 and remains incomplete pending verification and Owner review.
 
 **Stage 2.16 outcome:** Cross-database reference registry, transactional outbox, mandatory publication reservations, authoritative reconciliation and fail-closed retirement safety approved by Owner. Implementation authorization was granted on 2026-12-24; execution is tracked in Stage 2.18.
