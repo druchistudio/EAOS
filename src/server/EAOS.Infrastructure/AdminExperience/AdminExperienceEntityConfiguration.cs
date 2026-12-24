@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace EAOS.Infrastructure.AdminExperience;
 
 /// <summary>
-/// Platform catalogue tables for Admin Templates, Themes, and Visual Treatments. They live in the SaaS management database, schema `saas`.
+/// Platform catalogue tables for Admin Experience and Studio Elements/Blocks. They live in the SaaS management database, schema `saas`.
 /// They are separate from tenant data and from the Commerce and Academy tables.
 /// </summary>
 public sealed class AdminExperienceAssetConfiguration : IEntityTypeConfiguration<AdminAssetRow>
@@ -13,7 +13,7 @@ public sealed class AdminExperienceAssetConfiguration : IEntityTypeConfiguration
     public void Configure(EntityTypeBuilder<AdminAssetRow> builder)
     {
         builder.ToTable("AdminExperienceAsset", "saas", table =>
-            table.HasCheckConstraint("CK_AdminExperienceAsset_Type", "[AssetType] IN (N'Template', N'Theme', N'VisualTreatment')"));
+            table.HasCheckConstraint("CK_AdminExperienceAsset_Type", "[AssetType] IN (N'Template', N'Theme', N'VisualTreatment', N'Element', N'Block')"));
         builder.HasKey(asset => asset.Id);
         builder.Property(asset => asset.Id).ValueGeneratedNever();
         builder.Property(asset => asset.OwnerId).HasMaxLength(64).UseCollation("Latin1_General_100_BIN2").IsRequired();
