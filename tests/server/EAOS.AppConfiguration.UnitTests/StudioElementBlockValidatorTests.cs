@@ -9,6 +9,8 @@ public sealed class StudioElementBlockValidatorTests
     private static readonly Guid RootVersionId = Guid.Parse("22222222-2222-2222-2222-222222222222");
     private static readonly Guid ChildAssetId = Guid.Parse("33333333-3333-3333-3333-333333333333");
     private static readonly Guid ChildVersionId = Guid.Parse("44444444-4444-4444-4444-444444444444");
+    private static readonly Guid ElementAssetId = Guid.Parse("55555555-5555-5555-5555-555555555555");
+    private static readonly Guid ElementVersionId = Guid.Parse("66666666-6666-6666-6666-666666666666");
 
     [Fact]
     public void Element_ButtonContract_IsAccepted()
@@ -69,7 +71,7 @@ public sealed class StudioElementBlockValidatorTests
     [Fact]
     public async Task DependencyGraph_AllowsRepeatedBlockVersionInSeparateBranches()
     {
-        var leafDocument = BlockDocument(ChildAssetId, ChildVersionId, "Element");
+        var leafDocument = BlockDocument(ElementAssetId, ElementVersionId, "Element");
         var rootDocument = """
         {
           "schemaVersion": 1,
@@ -87,7 +89,9 @@ public sealed class StudioElementBlockValidatorTests
         """;
         var store = new FakeAdminExperienceStore(
             new AdminAssetVersionRow { Id = ChildVersionId, AssetId = ChildAssetId, Status = AdminExperienceStatuses.Published, Document = leafDocument },
-            new AdminAssetRow { Id = ChildAssetId, OwnerId = "platform", AssetType = AdminExperienceAssetTypes.Block, AssetKey = "reusable-block" });
+            new AdminAssetVersionRow { Id = ElementVersionId, AssetId = ElementAssetId, Status = AdminExperienceStatuses.Published, Document = ElementDocument },
+            new AdminAssetRow { Id = ChildAssetId, OwnerId = "platform", AssetType = AdminExperienceAssetTypes.Block, AssetKey = "reusable-block" },
+            new AdminAssetRow { Id = ElementAssetId, OwnerId = "platform", AssetType = AdminExperienceAssetTypes.Element, AssetKey = "button" });
 
         var issues = await AdminExperienceBlockGraphValidator.ValidateAsync(
             "platform", RootVersionId, Json(rootDocument), store, CancellationToken.None);
