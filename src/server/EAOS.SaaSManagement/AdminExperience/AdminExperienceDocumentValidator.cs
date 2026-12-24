@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using EAOS.SaaSManagement.Themes;
 
@@ -72,6 +73,22 @@ public static class AdminExperienceJson
                 element.WriteTo(writer);
                 break;
         }
+    }
+
+    public static void NormalizeBlockChildren(JsonObject document)
+    {
+        if (document["children"] is not JsonArray children) return;
+        var ordered = children
+            .Select((child, index) => (child, index))
+            .OrderBy(item => item.child is JsonObject childObject &&
+                             childObject["order"] is JsonValue orderValue &&
+                             orderValue.TryGetValue<int>(out var order)
+                ? order
+                : int.MaxValue)
+            .ThenBy(item => item.index)
+            .Select(item => item.child?.DeepClone())
+            .ToArray();
+        document["children"] = new JsonArray(ordered);
     }
 
     public static string Sha256Hex(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
