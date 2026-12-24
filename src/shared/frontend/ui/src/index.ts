@@ -96,3 +96,6 @@ export type {
   ValidationResult
 } from "./form-types";
 export type { FieldBinding, UseFormStateOptions, UseFormStateResult } from "./form-state";
+
+export { Dialog, AlertDialog, Tooltip, DropdownMenu, DropdownMenuItem, Tabs, TabsList, TabsTrigger, TabsContent, Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "./primitives";
+export type { DialogProps, AlertDialogProps, TooltipProps, DropdownMenuProps, DropdownMenuItemProps, TabsProps, TabsListProps, TabsTriggerProps, TabsContentProps, AccordionProps, AccordionItemProps } from "./primitives";
