@@ -80,7 +80,7 @@ public sealed class StudioCompositionResolverTests
     public async Task Rejects_unknown_element_override_property()
     {
         var block = BlockDocument(ElementAsset, ElementVersion)
-            .Replace("\"content\":\"Continue\"", "\"unknown\":\"x\"", StringComparison.Ordinal);
+            .Replace("\"content\": \"Continue\"", "\"unknown\": \"x\"", StringComparison.Ordinal);
         var source = new FakeCatalogue(
             Version(BlockAsset, BlockVersion, "Block", block),
             Version(ElementAsset, ElementVersion, "Element", ElementDocument));
