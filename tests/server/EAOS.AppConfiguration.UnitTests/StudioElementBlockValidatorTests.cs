@@ -233,6 +233,62 @@ public sealed class StudioElementBlockValidatorTests
     }
 
     [Fact]
+    public async Task DependencyGraph_StopsAtGlobalExpansionLimit()
+    {
+        var nested = JsonNode.Parse(BlockDocument(ElementAssetId, ElementVersionId, "Element"))!.AsObject();
+        var nestedSlot = ((JsonArray)nested["slots"]!)[0]!.AsObject();
+        nestedSlot["minItems"] = 0;
+        nestedSlot["maxItems"] = 64;
+        var nestedChildren = (JsonArray)nested["children"]!;
+        var childTemplate = JsonNode.Parse(nestedChildren[0]!.ToJsonString())!.AsObject();
+        for (var index = 1; index < 64; index++)
+        {
+            var child = JsonNode.Parse(childTemplate.ToJsonString())!.AsObject();
+            child["order"] = index * 10;
+            nestedChildren.Add(child);
+        }
+
+        var root = new JsonObject
+        {
+            ["schemaVersion"] = 1,
+            ["display"] = new JsonObject { ["name"] = "Expansion Root", ["category"] = "Layout" },
+            ["layout"] = new JsonObject { ["kind"] = "stack" },
+            ["slots"] = new JsonArray(new JsonObject
+            {
+                ["id"] = "sections",
+                ["allowedChildTypes"] = new JsonArray("Block"),
+                ["minItems"] = 1,
+                ["maxItems"] = 64
+            }),
+            ["children"] = new JsonArray()
+        };
+        var rootChildren = (JsonArray)root["children"]!;
+        for (var index = 0; index < 9; index++)
+            rootChildren.Add(new JsonObject
+            {
+                ["slotId"] = "sections",
+                ["order"] = index * 10,
+                ["block"] = new JsonObject
+                {
+                    ["assetId"] = ChildAssetId.ToString(),
+                    ["versionId"] = ChildVersionId.ToString()
+                }
+            });
+
+        var store = new FakeAdminExperienceStore(
+            new AdminAssetVersionRow { Id = ChildVersionId, AssetId = ChildAssetId, Status = AdminExperienceStatuses.Published, Document = nested.ToJsonString() },
+            new AdminAssetVersionRow { Id = ElementVersionId, AssetId = ElementAssetId, Status = AdminExperienceStatuses.Published, Document = ElementDocument },
+            new AdminAssetRow { Id = ChildAssetId, OwnerId = "platform", AssetType = AdminExperienceAssetTypes.Block, AssetKey = "nested" },
+            new AdminAssetRow { Id = ElementAssetId, OwnerId = "platform", AssetType = AdminExperienceAssetTypes.Element, AssetKey = "button" });
+
+        var issues = await AdminExperienceBlockGraphValidator.ValidateAsync(
+            "platform", RootVersionId, Json(root.ToJsonString()), store, CancellationToken.None);
+
+        Assert.Contains(issues, issue => issue.Code == "BLOCK_EXPANSION_LIMIT");
+        Assert.Equal(1, issues.Count(issue => issue.Code == "BLOCK_EXPANSION_LIMIT"));
+    }
+
+    [Fact]
     public async Task DependencyGraph_RejectsIndirectCycle()
     {
         var nestedBlockDocument = BlockDocument(RootAssetId, RootVersionId, "Block");
