@@ -724,6 +724,10 @@ public sealed class AdminExperienceCatalogueService(IAdminExperienceStore store,
             if (target is null || targetAsset is null) issues.Add(new(path, "REFERENCE_UNRESOLVED", $"{reference.AssetType} {reference.AssetKey} version could not be found.", "error"));
             else if (target.Status != AdminExperienceStatuses.Published) issues.Add(new(path, "REFERENCE_NOT_PUBLISHED", $"{reference.AssetKey} {target.SemanticVersion} is {target.Status}. Only published versions can be referenced.", "error"));
         }
+        if (asset.AssetType == AdminExperienceAssetTypes.Block)
+            issues.AddRange(await AdminExperienceBlockGraphValidator.ValidateAsync(
+                actor.OwnerId, row.Id, document, store, ct));
+
         var distinct = issues.DistinctBy(issue => (issue.Path, issue.Code, issue.Severity)).ToArray();
         return new AdminExperienceValidationResult(distinct.All(issue => !issue.IsError), distinct);
     }
