@@ -29,6 +29,7 @@ public static class AdminExperienceBlockGraphValidator
         var issues = new List<AdminExperienceIssue>();
         var activePath = new HashSet<Guid> { rootVersionId };
         var versionCache = new Dictionary<Guid, (AdminAssetVersionRow? Version, AdminAssetRow? Asset)>();
+        var assetCache = new Dictionary<string, IReadOnlyList<AdminAssetRow>>(StringComparer.Ordinal);
         var expandedNodes = 0;
 
         await VisitBlockAsync(rootDocument, "children", 1);
@@ -68,7 +69,11 @@ public static class AdminExperienceBlockGraphValidator
                     AdminAssetRow? asset = null;
                     if (version is not null)
                     {
-                        var assets = await store.ListAssetsAsync(ownerId, expectedType, cancellationToken);
+                        if (!assetCache.TryGetValue(expectedType, out var assets))
+                        {
+                            assets = await store.ListAssetsAsync(ownerId, expectedType, cancellationToken);
+                            assetCache[expectedType] = assets;
+                        }
                         asset = assets.FirstOrDefault(item => item.Id == version.AssetId);
                     }
                     cached = (version, asset);
