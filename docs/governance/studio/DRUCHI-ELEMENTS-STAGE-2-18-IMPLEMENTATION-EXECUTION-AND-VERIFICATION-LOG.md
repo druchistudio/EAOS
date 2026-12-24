@@ -636,6 +636,7 @@ The first product-facing catalogue slice is now connected to the existing platfo
 | `26b5dea6fc4a26b779d87b09b54e5a5aeed8d681` | Studio navigation | Added the Element Catalogue navigation item and route dispatch. |
 | `f91067d9c8a61236559ac7b6febcb8eb8e23d39a` | Catalogue screen | Added Element to the existing governed catalogue screen, with list/create draft/version history and existing submit, validate and publish lifecycle controls. |
 | `7a5afce2ad02f6801f46b3188fad5528f85e5e46` | Catalogue diagnostics | Updated stale server asset-type diagnostics to include Element and Block. |
+| `0435e8d05a9662d785ba8b6e07cef4a5905bc560` | Catalogue diagnostics | Updated both remaining create/list validation messages to include Element and Block. |
 | `d7c005cb633c9994e9635f51edf1c23e3e1768e0` | Element starter contract | Aligned the initial Button Element property schema with the current server allowlist: required `content`, optional variant/size/disabled/type, and no unsupported `label` property. |
 
 The initial Element definition targets only the currently registered `eaos.ui.Button` adapter. This is deliberately narrower than implying that every `@eaos/ui` export is ready for website rendering. Canonical definitions remain in SaaSManagementDB; the screen uses the existing platform catalogue API and permissions. Element/Block retirement remains fail-closed until the approved cross-database reference registry and reconciliation protocol are implemented.
