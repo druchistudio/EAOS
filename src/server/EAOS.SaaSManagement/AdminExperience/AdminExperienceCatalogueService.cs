@@ -36,7 +36,7 @@ public sealed record PolicyRequest(
 }
 
 /// <summary>
-/// Platform catalogue of Admin Templates, Themes, and Visual Treatments. All rules live here. Controllers and endpoints only map HTTP.
+/// Platform catalogue of Admin Templates, Themes, Visual Treatments, Elements, and Blocks. All rules live here. Controllers and endpoints only map HTTP.
 /// Lifecycle: Draft, Submitted, Validated, Published, Deprecated, Retired. Published versions are immutable.
 /// </summary>
 public sealed class AdminExperienceCatalogueService(IAdminExperienceStore store, TimeProvider clock, AdminExperienceOptions? options = null)
@@ -53,7 +53,7 @@ public sealed class AdminExperienceCatalogueService(IAdminExperienceStore store,
     public async Task<AdminExperienceResult> ListAssetsAsync(AdminExperienceActor actor, string? assetType, CancellationToken ct)
     {
         if (!actor.Has(AdminExperiencePermissions.CatalogueRead)) return await DenyAsync(actor, AdminExperiencePermissions.CatalogueRead, "catalogue.list", null, null, ct);
-        if (assetType is not null && !AdminExperienceAssetTypes.IsValid(assetType)) return Fail(400, "ASSET_TYPE", "Unknown asset type", "Asset type must be Template, Theme, or VisualTreatment.");
+        if (assetType is not null && !AdminExperienceAssetTypes.IsValid(assetType)) return Fail(400, "ASSET_TYPE", "Unknown asset type", "Asset type must be Template, Theme, VisualTreatment, Element, or Block.");
         var assets = await store.ListAssetsAsync(actor.OwnerId, assetType, ct);
         var versions = await store.ListVersionsAsync(actor.OwnerId, assets.Select(item => item.Id).ToArray(), ct);
         var items = assets.OrderBy(item => item.AssetType).ThenBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
