@@ -1,0 +1,210 @@
+# DruChi Elements — Stage 2.18 Implementation Execution and Verification Log
+
+**Document ID:** EAOS-DRUCHI-ELEMENTS-STAGE-2-18  
+**Version:** 1.0  
+**Status:** Implementation in progress — WP-1 started; not release-ready  
+**Repository:** `druchistudio/EAOS`  
+**Branch:** `EAOS-DruChi-Studio-Stage-2`  
+**Implementation authorization:** Owner instruction dated 2026-12-24  
+**Governing decisions:** OR-13.1A/B, OR-13.2, OR-13.3 and OR-13.4 — approved  
+**Governing specifications:** Stage 2.13, 2.15, 2.16 and 2.17
+
+---
+
+## 1. Authorization and working rules
+
+The Owner authorized implementation on 2026-12-24 and directed that implementation output be produced for review before approval.
+
+Implementation must:
+- Continue on the existing `EAOS-DruChi-Studio-Stage-2` branch. Do not create a new branch.
+- Preserve the approved platform/tenant database boundary.
+- Reuse the existing Admin Experience catalogue in SaaSManagementDB.
+- Keep canonical Element/Block definitions platform-owned and tenant placements tenant-owned.
+- Preserve immutable published version and ContentRevision semantics.
+- Keep multi-level nested Blocks, typed slots, exact version pins, cycle prevention and bounded expansion.
+- Enforce the mandatory per-VersionId reservation/retirement serialization protocol.
+- Keep tenant outbox writes atomic with tenant publication pointer changes.
+- Fail closed for unresolved reservations, stale/incomplete inventory and unavailable tenant evidence.
+- Avoid distributed transactions, cross-database foreign keys, arbitrary code execution, browser-supplied tenant database routing and unrelated shared EAOS UI/engine changes.
+
+This log is the source of truth for code changes, tests, verification and outstanding work. A design document or a committed source file is not considered an implemented feature until its integration and tests are verified.
+
+## 2. Verified repository baseline
+
+The following source paths were inspected on the Stage 2 branch before the first implementation commits:
+
+| Concern | Source path |
+|---|---|
+| Platform catalogue asset types and persistence models | `src/server/EAOS.SaaSManagement/AdminExperience/AdminExperienceModels.cs` |
+| Catalogue validation | `src/server/EAOS.SaaSManagement/AdminExperience/AdminExperienceDocumentValidator.cs` |
+| Catalogue lifecycle and reference validation | `src/server/EAOS.SaaSManagement/AdminExperience/AdminExperienceCatalogueService.cs` |
+| EF catalogue store | `src/server/EAOS.Infrastructure/AdminExperience/EfAdminExperienceStore.cs` |
+| SaaSManagementDB model and DbSets | `src/server/EAOS.Infrastructure/AppConfiguration/SaaSManagementDbContext.cs` |
+| Admin Experience EF constraints | `src/server/EAOS.Infrastructure/AdminExperience/AdminExperienceEntityConfiguration.cs` |
+| SaaS Management API composition | `src/server/EAOS.SaaSManagement.Host/Program.cs` |
+| Host additive platform migrations | `src/server/EAOS.Host/PlatformFoundation/SaaSManagementStartupMigrationRunner.cs` |
+| Host embedded migration resources | `src/server/EAOS.Host/EAOS.Host.csproj` |
+| Tenant Studio revision domain | `src/server/EAOS.DruChi.Studio/Domain/ContentRevision.cs` |
+| Tenant Studio publication pointer | `src/server/EAOS.DruChi.Studio/Domain/PublishedWebsiteSnapshot.cs` |
+| Tenant Studio persistence | `src/server/EAOS.DruChi.Studio/Persistence/StudioTenantStore.cs` |
+| Tenant Studio schema migration runner | `src/server/EAOS.DruChi.Studio/Persistence/StudioTenantMigrationRunner.cs` |
+| Tenant Studio trusted database access/publication | `src/server/EAOS.Host/PlatformFoundation/StudioTenantDatabaseAccess.cs` |
+| Tenant Studio initial schema | `src/server/EAOS.DruChi.Studio/Persistence/Migrations/202612220001_InitialStudioTenantSchema.sql` |
+| Public UI root exports | `src/shared/frontend/ui/src/index.ts` |
+| Public Button contract | `src/shared/frontend/ui/src/button.tsx` and `button-compatibility.ts` |
+| Studio application entry | `src/clients/web/druchi-studio/src/App.tsx` |
+| Existing test support | `tests/server/EAOS.AppConfiguration.UnitTests/AdminExperienceTestSupport.cs` |
+
+### 2.1 Important existing behavior
+
+- Platform Admin Experience versions are immutable after publication and use SQL rowversion concurrency.
+- The catalogue lifecycle currently persists retirement through `AdminExperienceCatalogueService.RetireOrDeprecateAsync`; it did not previously have a reference registry safety gate.
+- Tenant publication currently uses a Serializable tenant transaction to update revision state and `PublishedWebsiteSnapshot`. It did not previously insert an outbox event or acquire a platform reservation.
+- The tenant migration runner applies checksum-verified embedded SQL migrations with a transaction-owned SQL Server application lock.
+- The public `@eaos/ui` root export currently exposes Button, Input, DatePicker, DataTable and other controls. The presence of a root export alone does not authorize it for Studio content; every Studio export needs a typed adapter and schema allowlist.
+- The Host startup migration runner applies additive migrations to SaaSManagementDB. The separate SaaSManagement Host and tenant Host deployment paths must both be considered when finalizing migration ownership and startup safety.
+
+## 3. Work package status
+
+| Work package | Scope | Status |
+|---|---|---|
+| WP-0 | Repository and contract preflight | <badge color="warning">Partially complete</badge> |
+| WP-1 | Platform Element/Block catalogue and graph validation | <badge color="warning">Implemented in part; tests pending</badge> |
+| WP-2 | Tenant composition and immutable manifest | <badge color="secondary">Not started</badge> |
+| WP-3 | Platform reservation and retirement serialization | <badge color="secondary">Not started</badge> |
+| WP-4 | Tenant transactional outbox and event ingestion | <badge color="secondary">Not started</badge> |
+| WP-5 | Authoritative reconciliation and restore safety | <badge color="secondary">Not started</badge> |
+| WP-6 | Operations, security and end-to-end acceptance | <badge color="secondary">Not started</badge> |
+
+## 4. Implemented source changes
+
+### 4.1 Platform catalogue asset types
+
+Updated `AdminExperienceModels.cs`:
+- Added `Element` and `Block` asset type constants.
+- Added `elements` and `blocks` route segment mappings.
+- Updated the type list used by catalogue validation.
+- Made unknown `ToSegment` values fail explicitly rather than silently mapping to Visual Treatments.
+
+Updated `AdminExperienceEntityConfiguration.cs`:
+- Extended the existing `saas.AdminExperienceAsset` type check constraint to include Element and Block.
+- Preserved the existing Admin Experience tables, version immutability trigger, rowversion concurrency and ownership model.
+
+Added additive migration `database/installation/StudioElementsCatalogueTypes.sql`:
+- Requires the existing Admin Experience catalogue table.
+- Replaces only `CK_AdminExperienceAsset_Type`.
+- Preserves existing catalogue rows and all other constraints.
+
+Registered the migration in:
+- `src/server/EAOS.Host/EAOS.Host.csproj`
+- `src/server/EAOS.Host/PlatformFoundation/SaaSManagementStartupMigrationRunner.cs`
+
+### 4.2 Element definition validation
+
+Updated `AdminExperienceDocumentValidator.cs`:
+- Added Element schema version 1 validation.
+- Requires explicit `@eaos/ui` compatibility metadata.
+- Requires a restricted JSON Schema subset.
+- Rejects unsupported schema keywords and open object schemas.
+- Rejects unregistered export IDs.
+- Initially allowlists only `eaos.ui.Button`, because its public root export and TypeScript contract were verified.
+- Binds the Button property schema to a strict adapter contract: `content`, `variant`, `size`, `disabled` and `type`.
+- Rejects nested slots for Button because the current adapter does not expose them.
+- Retains the common executable/remote-content scan.
+
+This is intentionally a narrow first adapter. No other public `@eaos/ui` export is implicitly approved.
+
+### 4.3 Block definition and typed slots
+
+Updated `AdminExperienceDocumentValidator.cs`:
+- Added Block schema version 1 validation.
+- Requires display metadata and structured layout tokens.
+- Requires declared typed slots with allowed child types and min/max cardinality.
+- Supports Element and Block child types.
+- Requires each child to reference exactly one pinned `assetId` and `versionId`.
+- Requires each child to reference a declared slot and obey that slot's child-type rule.
+- Limits direct children to 64 and declared slots to 32.
+- Rejects arbitrary properties and executable/remote content.
+
+### 4.4 Nested Block dependency graph
+
+Added `AdminExperienceBlockGraphValidator.cs` and integrated it into catalogue validation:
+- Resolves every pinned child version under the same catalogue owner.
+- Verifies exact AssetId, asset type and Published status.
+- Traverses nested Block versions recursively.
+- Detects direct and indirect cycles using the active traversal path.
+- Allows the same Block version to appear in separate branches because it is removed from the active path after each traversal.
+- Enforces default maximum depth 8, hard ceiling 16 and maximum expanded child placements 512.
+- Uses generic resolution errors that do not disclose another owner's catalogue details.
+
+The configured default is an initial implementation value and must be profiled before production. The hard ceiling and fail-closed behavior are mandatory.
+
+### 4.5 Static Studio Button adapter
+
+Added `src/clients/web/druchi-studio/src/elements/StudioElementRenderer.tsx`:
+- Resolves only the literal `eaos.ui.Button` export.
+- Maps validated data-only properties to the public Button component.
+- Does not accept module paths, component names as import targets, callbacks, event handlers, HTML or executable expressions.
+- Renders an explicit unsupported-export fallback.
+
+The adapter is not yet connected to a complete public website rendering route; WP-2 must integrate it into the server-generated immutable manifest renderer.
+
+### 4.6 Tests added
+
+Added `tests/server/EAOS.AppConfiguration.UnitTests/StudioElementBlockValidatorTests.cs` with cases for:
+- Valid Button Element contract.
+- Unknown export and open property schema rejection.
+- Valid typed Block slot.
+- Block child type mismatch.
+- Indirect Block dependency cycle rejection.
+- Repeated use of one nested Block version in separate branches.
+
+**Execution status:** These tests have been added but have not yet been run. No build or test pass is claimed.
+
+## 5. Known limitations and corrective work
+
+The current WP-1 implementation is not release-ready:
+
+1. The static Button adapter exists but is not wired to a complete public renderer.
+2. The Element validator currently supports only Button; other exports remain intentionally rejected.
+3. Block child default values are currently checked for object shape, but full property validation against each pinned Element schema is not yet implemented.
+4. Block slot validation is implemented, but the final published manifest expansion and distinct placement paths are not yet persisted.
+5. The nested graph validator is integrated into the Admin Experience catalogue service, but its performance and SQL query behavior require tests and batching before production.
+6. The new catalogue-type migration is registered in the Host startup migration runner. Verify and document how the separate SaaSManagement Host applies this additive migration in every supported deployment mode before release.
+7. The existing `RetireOrDeprecateAsync` lifecycle still has no reference reservation/retirement gate. Do not retire Element/Block versions as a production workflow until WP-3 is complete.
+8. Tenant publication still has no server-generated normalized manifest, platform reservation, source sequence or transactional outbox. Do not claim race-safe Block publication until WP-2 through WP-5 are complete.
+9. No authoritative tenant inventory, restore generation or reconciliation worker is implemented.
+10. No tests/builds have been executed in the current tool environment. Run the solution/test projects in the repository environment before merging or asking for approval.
+
+## 6. Next implementation sequence
+
+1. Complete WP-1 property-default validation, slot contract tests, graph tests and migration startup verification.
+2. Complete WP-0 remaining source mapping for tenant restore/clone/decommission, service identity, migration deployment and worker hosting.
+3. Implement WP-2 server-side composition resolution and immutable ContentRevision manifest persistence. Preserve legacy revisions and ensure client-supplied manifests are never trusted.
+4. Implement WP-3 platform reference registry, reservation and retirement serialization using the same per-VersionId SQL Server transaction-scoped lock.
+5. Integrate WP-4 tenant transactional outbox with the existing tenant pointer transaction and platform idempotent event ingestion.
+6. Implement WP-5 authoritative full-state reconciliation and restore-generation invalidation.
+7. Complete WP-6 security, operations, failure injection and end-to-end tests.
+8. Update this log after each package with commit SHA, exact file list, tests run and test results.
+
+## 7. Acceptance criteria before Owner approval
+
+The Owner review package must include:
+- Complete source changes, not only design documents.
+- Exact migration scripts and startup/deployment ordering.
+- Immutable manifest and renderer integration evidence.
+- Reservation/retirement race tests proving exactly one operation wins per VersionId.
+- Multi-version reservation atomicity tests.
+- Tenant pointer/outbox atomicity tests.
+- Idempotent duplicate and out-of-order event tests.
+- Reconciliation, tenant outage, restore and clone tests.
+- Fail-closed retirement tests for stale, missing, incomplete and conflicting inventory.
+- Cross-tenant isolation and service authentication tests.
+- Actual build/test output from the supported repository environment.
+- A clear list of files changed and any remaining limitations.
+
+No production rollout is authorized by this execution log. Owner approval follows review of the implementation output and verification evidence.
+
+---
+
+**Stage 2.18 current outcome:** WP-1 has started with platform Element/Block asset types, schema validation, typed Block slots, nested dependency graph validation, a static Button adapter and unit tests added. Implementation is incomplete; WP-2 through WP-6 remain outstanding.
