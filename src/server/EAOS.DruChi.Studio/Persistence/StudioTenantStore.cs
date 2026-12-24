@@ -214,6 +214,34 @@ public sealed class StudioTenantStore
         return revision;
     }
 
+    /// <summary>
+    /// Loads only the revision currently selected by the page's published pointer.
+    /// Draft and approved-but-unpublished revisions are never returned. The
+    /// returned render document is verified from the immutable stored snapshot;
+    /// this method never resolves current catalogue state.
+    /// </summary>
+    public StudioPublishedRenderDocument? GetPublishedRenderDocument(
+        DbConnection connection, Guid websiteId, Guid pageId)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT r.[ContentSnapshotJson]
+            FROM [studio].[PublishedWebsiteSnapshot] p
+            INNER JOIN [studio].[ContentRevision] r
+                ON r.[Id] = p.[RevisionId]
+                AND r.[WebsiteId] = p.[WebsiteId]
+                AND r.[PageId] = p.[PageId]
+                AND r.[RevisionNumber] = p.[RevisionNumber]
+            WHERE p.[WebsiteId] = @websiteId
+              AND p.[PageId] = @pageId
+              AND r.[State] = N'Published';
+            """;
+        Add(command, "@websiteId", websiteId);
+        Add(command, "@pageId", pageId);
+        var snapshot = command.ExecuteScalar() as string;
+        return snapshot is null ? null : StudioPublishedRenderDocument.Parse(snapshot);
+    }
+
     public ContentRevision? GetRevision(DbConnection connection, Guid websiteId, Guid pageId, Guid revisionId)
     {
         using var command = connection.CreateCommand();
