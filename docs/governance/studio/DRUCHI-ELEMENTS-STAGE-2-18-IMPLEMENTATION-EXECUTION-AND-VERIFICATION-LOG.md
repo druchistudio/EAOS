@@ -619,3 +619,25 @@ The first public-render slice exposed two request-boundary issues that were corr
 This closes the single-website custom-domain alias mismatch without accepting a client-supplied host-to-website mapping or weakening tenant/instance scoping. Multi-website instances still require an explicit verified host-to-website association before aliases can route deterministically.
 
 **Verification:** source committed; no build or tests have yet been run for commits `b69b81e`, `224730b`, or `d5bdd36`. SQL integration coverage for exact primary host, single-website alias, and ambiguous multi-website alias remains required.
+
+
+## Visible product increment — Element Catalogue entry point (2026-12-24)
+
+**Status: Implemented in source; build, tests and runtime UI verification pending.**
+
+The first product-facing catalogue slice is now connected to the existing platform-owned Admin Experience catalogue rather than introducing a second persistence or lifecycle subsystem.
+
+| Commit | Area | Change |
+|---|---|---|
+| `022e0fdf04ac459e5753d045d89f0ecde55a8303` | Shared catalogue types | Added Element and Block asset types and URL segments to the shared Admin Experience contract. |
+| `591353513ed6a772e2e5dbb886d8a48a2f21d25a` | Shared catalogue API | Allowed Element/Block types in the existing create-asset client contract; existing ETag and lifecycle operations are reused. |
+| `8797addc7e310ebc47f7f4d0cef9be94b2a48cb2` | Studio routing | Added the Element Catalogue route at `/admin/elements`. |
+| `0705076741149989feb735aab9e1ddea44e417ff` | Entry-point visibility | Made Element Catalogue visible in Studio and SMP entry points. |
+| `26b5dea6fc4a26b779d87b09b54e5a5aeed8d681` | Studio navigation | Added the Element Catalogue navigation item and route dispatch. |
+| `f91067d9c8a61236559ac7b6febcb8eb8e23d39a` | Catalogue screen | Added Element to the existing governed catalogue screen, with list/create draft/version history and existing submit, validate and publish lifecycle controls. |
+| `7a5afce2ad02f6801f46b3188fad5528f85e5e46` | Catalogue diagnostics | Updated stale server asset-type diagnostics to include Element and Block. |
+| `d7c005cb633c9994e9635f51edf1c23e3e1768e0` | Element starter contract | Aligned the initial Button Element property schema with the current server allowlist: required `content`, optional variant/size/disabled/type, and no unsupported `label` property. |
+
+The initial Element definition targets only the currently registered `eaos.ui.Button` adapter. This is deliberately narrower than implying that every `@eaos/ui` export is ready for website rendering. Canonical definitions remain in SaaSManagementDB; the screen uses the existing platform catalogue API and permissions. Element/Block retirement remains fail-closed until the approved cross-database reference registry and reconciliation protocol are implemented.
+
+**Not claimed:** no frontend build, typecheck, server build, automated test run, or live browser screenshot was performed for this increment. The implementation is source-committed, not yet runtime-verified. The current authoring document editor remains JSON-based; a guided property-schema editor and live adapter preview are follow-on work within the Element Catalogue experience.
