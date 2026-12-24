@@ -170,7 +170,7 @@ public sealed class AdminExperienceCatalogueService(IAdminExperienceStore store,
     {
         if (!actor.Has(AdminExperiencePermissions.DraftWrite)) return await DenyAsync(actor, AdminExperiencePermissions.DraftWrite, "asset.create", request.AssetType, request.AssetKey, ct);
         var errors = new List<AdminExperienceFieldError>();
-        if (!AdminExperienceAssetTypes.IsValid(request.AssetType)) errors.Add(new("assetType", "ASSET_TYPE", "Asset type must be Template, Theme, or VisualTreatment."));
+        if (!AdminExperienceAssetTypes.IsValid(request.AssetType)) errors.Add(new("assetType", "ASSET_TYPE", "Asset type must be Template, Theme, VisualTreatment, Element, or Block."));
         if (!AdminExperienceDocumentValidator.IsValidAssetKey(request.AssetKey)) errors.Add(new("assetKey", "ASSET_KEY", "Asset key must be 3 to 64 lowercase letters, digits, or hyphens."));
         if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length > 80) errors.Add(new("name", "REQUIRED", "A display name of 1 to 80 characters is required."));
         if (request.Description is { Length: > 280 }) errors.Add(new("description", "TOO_LONG", "Description is longer than 280 characters."));
