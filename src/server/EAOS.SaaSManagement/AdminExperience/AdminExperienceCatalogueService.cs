@@ -430,7 +430,7 @@ public sealed class AdminExperienceCatalogueService(IAdminExperienceStore store,
         var (result, _, row, asset) = await LoadVersionAsync(actor, assetType, assetKey, versionId, null, null, ct);
         if (result is not null) return result;
         if (!row!.Token.SequenceEqual(expected)) return PreconditionFailed();
-        if (retire && assetType is AdminExperienceAssetTypes.Element or AdminExperienceAssetTypes.Block)
+        if (retire && (assetType is AdminExperienceAssetTypes.Element or AdminExperienceAssetTypes.Block))
             return Fail(409, "REFERENCE_SAFETY_NOT_READY", "Retirement is blocked",
                 "Element and Block retirement remains disabled until the platform reference registry, publication reservations and authoritative tenant reconciliation are active. This is a fail-closed safety gate.");
         var allowed = retire
