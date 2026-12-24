@@ -213,10 +213,15 @@ public sealed class StudioTenantDatabaseAccess(OnboardingService onboarding, Stu
     public StudioPublishedRenderDocument? GetPublicPublishedPage(
         string? requestHost, string? forwardedHost, string? remoteIp, string slug)
     {
-        var normalizedSlug = (slug ?? "").Trim().Trim('/');
-        if (normalizedSlug.Length > 300 || normalizedSlug.Contains("..", StringComparison.Ordinal)
-            || normalizedSlug.Contains('\\') || normalizedSlug.Any(char.IsControl))
-            throw new OnboardingException(400, "invalid-page-slug", "The page path is invalid.");
+        string normalizedSlug;
+        try
+        {
+            normalizedSlug = WebsitePage.NormalizeSlug(slug ?? "");
+        }
+        catch (StudioDomainException exception)
+        {
+            throw new OnboardingException(400, "invalid-page-slug", exception.Message);
+        }
 
         var scope = onboarding.ResolvePublicStudioTenant(requestHost, forwardedHost, remoteIp);
         using var connection = new SqlConnection(scope.ConnectionString);
