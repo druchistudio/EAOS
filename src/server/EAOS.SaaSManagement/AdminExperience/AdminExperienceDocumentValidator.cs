@@ -266,7 +266,7 @@ public static class AdminExperienceDocumentValidator
 
     private static void ValidateBlock(JsonElement document, List<AdminExperienceIssue> issues)
     {
-        var allowed = new HashSet<string>(["schemaVersion", "display", "layout", "children"], StringComparer.Ordinal);
+        var allowed = new HashSet<string>(["schemaVersion", "display", "layout", "slots", "children"], StringComparer.Ordinal);
         foreach (var property in document.EnumerateObject())
             if (!allowed.Contains(property.Name))
                 issues.Add(Error(property.Name, "UNSUPPORTED_PROPERTY", "Block contains a property outside the version 1 contract."));
@@ -307,6 +307,53 @@ public static class AdminExperienceDocumentValidator
             }
         }
 
+        var slotRules = new Dictionary<string, (HashSet<string> Types, int Min, int Max)>(StringComparer.Ordinal);
+        if (!document.TryGetProperty("slots", out var slots) || slots.ValueKind != JsonValueKind.Array || slots.GetArrayLength() is 0 or > 32)
+            issues.Add(Error("slots", "BLOCK_SLOTS_REQUIRED", "A Block must declare between 1 and 32 typed child slots."));
+        else
+        {
+            var slotIndex = 0;
+            foreach (var slot in slots.EnumerateArray())
+            {
+                var slotPath = $"slots[{slotIndex++}]";
+                if (slot.ValueKind != JsonValueKind.Object)
+                {
+                    issues.Add(Error(slotPath, "BLOCK_SLOT_INVALID", "Each slot must be an object."));
+                    continue;
+                }
+                foreach (var property in slot.EnumerateObject())
+                    if (property.Name is not ("id" or "allowedChildTypes" or "minItems" or "maxItems"))
+                        issues.Add(Error($"{slotPath}.{property.Name}", "UNSUPPORTED_PROPERTY", "Slot allows id, allowedChildTypes, minItems and maxItems only."));
+                var id = AdminExperienceJson.String(slot, "id");
+                if (string.IsNullOrWhiteSpace(id) || id.Length > 64 || !Regex.IsMatch(id, "^[A-Za-z][A-Za-z0-9_-]*$", RegexOptions.CultureInvariant))
+                {
+                    issues.Add(Error($"{slotPath}.id", "BLOCK_SLOT_ID_INVALID", "Slot id must be a stable identifier of at most 64 characters."));
+                    continue;
+                }
+                if (slotRules.ContainsKey(id))
+                {
+                    issues.Add(Error($"{slotPath}.id", "BLOCK_SLOT_DUPLICATE", "Slot ids must be unique within a Block."));
+                    continue;
+                }
+                var types = new HashSet<string>(StringComparer.Ordinal);
+                if (!slot.TryGetProperty("allowedChildTypes", out var allowedTypes) || allowedTypes.ValueKind != JsonValueKind.Array || allowedTypes.GetArrayLength() is 0 or > 2)
+                    issues.Add(Error($"{slotPath}.allowedChildTypes", "BLOCK_SLOT_TYPES_INVALID", "allowedChildTypes must contain Element and/or Block."));
+                else
+                {
+                    foreach (var allowedType in allowedTypes.EnumerateArray())
+                    {
+                        if (allowedType.ValueKind != JsonValueKind.String || allowedType.GetString() is not (AdminExperienceAssetTypes.Element or AdminExperienceAssetTypes.Block))
+                            issues.Add(Error($"{slotPath}.allowedChildTypes", "BLOCK_SLOT_TYPES_INVALID", "Only Element and Block are supported child types."));
+                        else types.Add(allowedType.GetString()!);
+                    }
+                }
+                var min = ReadBound(slot, "minItems", 0, 64, slotPath, issues);
+                var max = ReadBound(slot, "maxItems", 64, 64, slotPath, issues);
+                if (min > max) issues.Add(Error(slotPath, "BLOCK_SLOT_BOUNDS_INVALID", "minItems cannot exceed maxItems."));
+                slotRules[id] = (types, min, max);
+            }
+        }
+
         if (!document.TryGetProperty("children", out var children) || children.ValueKind != JsonValueKind.Array)
         {
             issues.Add(Error("children", "BLOCK_CHILDREN_REQUIRED", "Block children must be an array."));
@@ -314,6 +361,7 @@ public static class AdminExperienceDocumentValidator
         }
         if (children.GetArrayLength() > 64)
             issues.Add(Error("children", "BLOCK_CHILD_LIMIT", "A Block may contain at most 64 direct children."));
+        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
         var index = 0;
         foreach (var child in children.EnumerateArray())
         {
@@ -327,17 +375,47 @@ public static class AdminExperienceDocumentValidator
                 if (property.Name is not ("slotId" or "order" or "element" or "block" or "propertyDefaults"))
                     issues.Add(Error($"{path}.{property.Name}", "UNSUPPORTED_PROPERTY", "Block child contains an unsupported property."));
             RequireText(child, "slotId", 64, $"{path}.slotId", issues);
+            var slotId = AdminExperienceJson.String(child, "slotId");
             if (!child.TryGetProperty("order", out var order) || order.ValueKind != JsonValueKind.Number || !order.TryGetInt32(out _))
                 issues.Add(Error($"{path}.order", "BLOCK_CHILD_ORDER_INVALID", "Each child requires an integer order."));
             var hasElement = child.TryGetProperty("element", out var element);
             var hasBlock = child.TryGetProperty("block", out var block);
             if (hasElement == hasBlock)
                 issues.Add(Error(path, "BLOCK_CHILD_TYPE_INVALID", "Each child must pin exactly one Element or nested Block version."));
+            var childType = hasElement ? AdminExperienceAssetTypes.Element : AdminExperienceAssetTypes.Block;
             if (hasElement) ValidatePinnedReference(element, $"{path}.element", issues);
             if (hasBlock) ValidatePinnedReference(block, $"{path}.block", issues);
+            if (slotId is not null)
+            {
+                if (!slotRules.TryGetValue(slotId, out var rule))
+                    issues.Add(Error($"{path}.slotId", "BLOCK_SLOT_UNKNOWN", "Child references a slot not declared by this Block."));
+                else
+                {
+                    counts[slotId] = counts.GetValueOrDefault(slotId) + 1;
+                    if (!rule.Types.Contains(childType))
+                        issues.Add(Error(path, "BLOCK_SLOT_CHILD_TYPE", $"Slot '{slotId}' does not allow child type {childType}."));
+                }
+            }
             if (child.TryGetProperty("propertyDefaults", out var defaults) && defaults.ValueKind != JsonValueKind.Object)
                 issues.Add(Error($"{path}.propertyDefaults", "BLOCK_DEFAULTS_INVALID", "propertyDefaults must be an object."));
         }
+        foreach (var (slotId, rule) in slotRules)
+        {
+            var count = counts.GetValueOrDefault(slotId);
+            if (count < rule.Min || count > rule.Max)
+                issues.Add(Error($"slots.{slotId}", "BLOCK_SLOT_CARDINALITY", $"Slot '{slotId}' requires between {rule.Min} and {rule.Max} child item(s); found {count}."));
+        }
+    }
+
+    private static int ReadBound(JsonElement parent, string name, int fallback, int maximum, string path, List<AdminExperienceIssue> issues)
+    {
+        if (!parent.TryGetProperty(name, out var value)) return fallback;
+        if (value.ValueKind != JsonValueKind.Number || !value.TryGetInt32(out var number) || number < 0 || number > maximum)
+        {
+            issues.Add(Error($"{path}.{name}", "BLOCK_SLOT_BOUNDS_INVALID", $"{name} must be an integer between 0 and {maximum}."));
+            return fallback;
+        }
+        return number;
     }
 
     private static void ValidatePinnedReference(JsonElement reference, string path, List<AdminExperienceIssue> issues)
