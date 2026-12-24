@@ -117,6 +117,14 @@ public sealed class StudioCompositionAndManifestTests
     }
 
     [Fact]
+    public void Manifest_canonicalizer_rejects_duplicate_object_keys()
+    {
+        var error = Assert.Throws<StudioDomainException>(() =>
+            StudioManifestCanonicalizer.Canonicalize("""{"manifestSchemaVersion":1,"manifestSchemaVersion":1}"""));
+        Assert.Equal("manifest-property-duplicate", error.Code);
+    }
+
+    [Fact]
     public void Manifest_checksum_excludes_generated_timestamp_and_checksum_field()
     {
         const string first = """{"manifestSchemaVersion":1,"generatedAtUtc":"2026-12-24T00:00:00Z","sections":[],"manifestChecksum":"old"}""";
