@@ -2,7 +2,7 @@
 
 **Document ID:** EAOS-DRUCHI-ELEMENTS-STAGE-2-13  
 **Version:** 1.0  
-**Status:** OR-13.1A/B and OR-13.2 through OR-13.4 Owner-approved; implementation remains subject to separate explicit authorization  
+**Status:** OR-13.1A/B and OR-13.2 through OR-13.4 Owner-approved; implementation authorized 2026-12-24 and in progress  
 **Repository:** `druchistudio/EAOS`  
 **Branch:** `EAOS-DruChi-Studio-Stage-2`  
 **Verified starting commit:** `9818df804dc38bf27d9ebf3a921171478a0fcaa8`  
@@ -283,6 +283,10 @@ Block definitions must not contain executable code or arbitrary markup.
       "large": "row"
     }
   },
+  "slots": [
+    { "id": "title", "allowedChildTypes": ["Element"], "minItems": 1, "maxItems": 1 },
+    { "id": "action", "allowedChildTypes": ["Element"], "minItems": 1, "maxItems": 1 }
+  ],
   "children": [
     {
       "slotId": "title",
@@ -310,7 +314,7 @@ Block definitions must not contain executable code or arbitrary markup.
 }
 ```
 
-The GUIDs are illustrative placeholders.
+The GUIDs are illustrative placeholders. Each Block must declare typed slots with allowed child asset types and cardinality before listing children. Every child must reference one declared slot, and its pinned asset type must be allowed by that slot.
 
 ### 6.3 Block-to-Element references
 
@@ -821,4 +825,4 @@ The publication reservation protocol is mandatory: reservation creation and reti
 - Source changes: none.
 - Tests/builds: not run.
 
-**Stage 2.13 outcome:** The target architecture is specified. Implementation must wait for Owner confirmation of the four gates in Section 15 and a subsequent implementation task breakdown.
+**Stage 2.13 outcome:** The target architecture and OR-13.1A/B through OR-13.4 decisions are approved. Implementation authorization was granted on 2026-12-24; execution is tracked in Stage 2.18.
