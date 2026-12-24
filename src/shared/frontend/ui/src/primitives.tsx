@@ -11,16 +11,17 @@ export interface DialogProps extends Omit<DialogHTMLAttributes<HTMLDialogElement
 export function Dialog({ open, onOpenChange, titleId, descriptionId, children, onCancel, ...props }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const openChangeRef = useRef(onOpenChange);
+  const isOpenRef = useRef(open);
   openChangeRef.current = onOpenChange;
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
+    if (open && !dialog.open) { isOpenRef.current = true; dialog.showModal(); }
+    if (!open && dialog.open) { isOpenRef.current = false; dialog.close(); }
   }, [open]);
   return <dialog {...props} ref={ref} aria-labelledby={titleId} aria-describedby={descriptionId}
-    onCancel={(event) => { onCancel?.(event); if (!event.defaultPrevented) openChangeRef.current(false); }}
-    onClose={() => openChangeRef.current(false)}
+    onCancel={(event) => { onCancel?.(event); if (!event.defaultPrevented) { isOpenRef.current = false; openChangeRef.current(false); } }}
+    onClose={() => { if (isOpenRef.current) { isOpenRef.current = false; openChangeRef.current(false); } }}
     className={["eaos-dialog", props.className].filter(Boolean).join(" ")}>{children}</dialog>;
 }
 
@@ -57,7 +58,7 @@ export function Tooltip({ content, children, className, ...props }: TooltipProps
 export interface DropdownMenuProps extends HTMLAttributes<HTMLDetailsElement> { trigger: ReactNode; children: ReactNode; align?: "start" | "end"; }
 export function DropdownMenu({ trigger, children, align = "start", className, onToggle, ...props }: DropdownMenuProps) {
   const rootRef = useRef<HTMLDetailsElement>(null);
-  const triggerRef = useRef<HTMLElement>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
   useEffect(() => {
@@ -83,7 +84,7 @@ export function DropdownMenu({ trigger, children, align = "start", className, on
   }, [expanded]);
   return <details {...props} ref={rootRef} open={expanded} className={["eaos-dropdown", `eaos-dropdown--${align}`, className].filter(Boolean).join(" ")}
     onToggle={(event) => { onToggle?.(event); setExpanded(event.currentTarget.open); }}>
-    <summary ref={triggerRef as React.RefObject<HTMLElement>} aria-haspopup="menu" aria-expanded={expanded}
+    <summary ref={(node) => { triggerRef.current = node; }} aria-haspopup="menu" aria-expanded={expanded}
       onClick={(event) => { event.preventDefault(); setExpanded(value => !value); }}>{trigger}</summary>
     <div ref={menuRef} className="eaos-dropdown__content" role="menu" hidden={!expanded}>{children}</div>
   </details>;
