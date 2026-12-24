@@ -46,8 +46,10 @@ public sealed class StudioElementBlockValidatorTests
     [Fact]
     public void Block_RejectsChildTypeNotAllowedBySlot()
     {
+        var document = BlockDocument(ChildAssetId, ChildVersionId, "Block")
+            .Replace("\"allowedChildTypes\": [\"Block\"]", "\"allowedChildTypes\": [\"Element\"]", StringComparison.Ordinal);
         var result = AdminExperienceDocumentValidator.Validate(
-            AdminExperienceAssetTypes.Block, "cta-block", Json(BlockDocument(ChildAssetId, ChildVersionId, "Block")), "CTA", "CTA block");
+            AdminExperienceAssetTypes.Block, "cta-block", Json(document), "CTA", "CTA block");
 
         Assert.Contains(result.Issues, issue => issue.Code == "BLOCK_SLOT_CHILD_TYPE");
     }
