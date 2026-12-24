@@ -699,6 +699,8 @@ public sealed class AdminExperienceCatalogueService(IAdminExperienceStore store,
         var document = JsonDocument.Parse(row.Document).RootElement;
         var report = AdminExperienceDocumentValidator.Validate(asset.AssetType, asset.AssetKey, document, row.Name, row.Description);
         var issues = report.Issues.ToList();
+        if (!string.Equals(row.Checksum, AdminExperienceJson.Sha256Hex(row.Document), StringComparison.OrdinalIgnoreCase))
+            issues.Add(new("checksum", "CHECKSUM_MISMATCH", "The immutable asset document does not match its stored checksum.", "error"));
 
         if (!AdminSemVer.TryParse(row.RuntimeMin, out var min)) issues.Add(new("compatibility.runtimeMin", "RUNTIME_INCOMPATIBLE", "runtimeMin must be a version such as 1.0.1.", "error"));
         else if (AdminSemVer.TryParse(AdminRuntimeContract.ShellRuntimeVersion, out var current) && min > current)
