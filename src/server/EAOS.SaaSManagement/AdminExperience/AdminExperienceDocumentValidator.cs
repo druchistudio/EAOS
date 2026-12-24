@@ -328,6 +328,131 @@ public static class AdminExperienceDocumentValidator
 
     // -- Studio Block -------------------------------------------------------------------------------------------------
 
+    /// <summary>Validates partial default values against the exact immutable Element property schema.</summary>
+    public static IReadOnlyList<AdminExperienceIssue> ValidateElementPropertyDefaults(
+        JsonElement elementDocument, JsonElement defaults, string path)
+    {
+        var issues = new List<AdminExperienceIssue>();
+        if (defaults.ValueKind != JsonValueKind.Object)
+        {
+            issues.Add(Error(path, "BLOCK_DEFAULTS_INVALID", "Element propertyDefaults must be a JSON object."));
+            return issues;
+        }
+        if (elementDocument.ValueKind != JsonValueKind.Object ||
+            !elementDocument.TryGetProperty("properties", out var rootSchema) ||
+            rootSchema.ValueKind != JsonValueKind.Object ||
+            AdminExperienceJson.String(rootSchema, "type") != "object" ||
+            !rootSchema.TryGetProperty("properties", out var declared) ||
+            declared.ValueKind != JsonValueKind.Object)
+        {
+            issues.Add(Error(path, "ELEMENT_SCHEMA_UNAVAILABLE", "The pinned Element does not expose a valid object property schema."));
+            return issues;
+        }
+
+        foreach (var supplied in defaults.EnumerateObject())
+        {
+            if (!declared.TryGetProperty(supplied.Name, out var propertySchema))
+            {
+                issues.Add(Error($"{path}.{supplied.Name}", "ELEMENT_DEFAULT_PROPERTY_UNKNOWN", "A default value references a property not declared by the pinned Element version."));
+                continue;
+            }
+            ValidatePropertyValue(propertySchema, supplied.Value, $"{path}.{supplied.Name}", 0, issues, enforceRequired: true);
+        }
+        return issues;
+    }
+
+    private static void ValidatePropertyValue(
+        JsonElement schema, JsonElement value, string path, int depth,
+        List<AdminExperienceIssue> issues, bool enforceRequired)
+    {
+        if (depth > 12 || issues.Count > 200) return;
+        var type = AdminExperienceJson.String(schema, "type");
+        var typeMatches = type switch
+        {
+            "object" => value.ValueKind == JsonValueKind.Object,
+            "array" => value.ValueKind == JsonValueKind.Array,
+            "string" => value.ValueKind == JsonValueKind.String,
+            "number" => value.ValueKind == JsonValueKind.Number,
+            "integer" => value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out _),
+            "boolean" => value.ValueKind is JsonValueKind.True or JsonValueKind.False,
+            "null" => value.ValueKind == JsonValueKind.Null,
+            null => true,
+            _ => false
+        };
+        if (!typeMatches)
+        {
+            issues.Add(Error(path, "ELEMENT_DEFAULT_TYPE", $"Default value does not match the pinned Element property type '{type}'."));
+            return;
+        }
+
+        if (schema.TryGetProperty("const", out var constant) &&
+            AdminExperienceJson.Canonical(constant) != AdminExperienceJson.Canonical(value))
+            issues.Add(Error(path, "ELEMENT_DEFAULT_CONST", "Default value does not match the property's constant value."));
+        if (schema.TryGetProperty("enum", out var enumValues) && enumValues.ValueKind == JsonValueKind.Array &&
+            !enumValues.EnumerateArray().Any(item => AdminExperienceJson.Canonical(item) == AdminExperienceJson.Canonical(value)))
+            issues.Add(Error(path, "ELEMENT_DEFAULT_ENUM", "Default value is not one of the property's allowed enum values."));
+
+        if (value.ValueKind == JsonValueKind.String)
+        {
+            var text = value.GetString() ?? string.Empty;
+            if (schema.TryGetProperty("minLength", out var minLength) && minLength.TryGetInt32(out var min) && text.Length < min)
+                issues.Add(Error(path, "ELEMENT_DEFAULT_MIN_LENGTH", $"Default string is shorter than the minimum length {min}."));
+            if (schema.TryGetProperty("maxLength", out var maxLength) && maxLength.TryGetInt32(out var max) && text.Length > max)
+                issues.Add(Error(path, "ELEMENT_DEFAULT_MAX_LENGTH", $"Default string exceeds the maximum length {max}."));
+            if (schema.TryGetProperty("pattern", out var pattern) && pattern.ValueKind == JsonValueKind.String)
+            {
+                try
+                {
+                    if (!Regex.IsMatch(text, pattern.GetString()!, RegexOptions.CultureInvariant | RegexOptions.NonBacktracking, TimeSpan.FromMilliseconds(50)))
+                        issues.Add(Error(path, "ELEMENT_DEFAULT_PATTERN", "Default string does not match the property's required pattern."));
+                }
+                catch (ArgumentException)
+                {
+                    issues.Add(Error(path, "ELEMENT_SCHEMA_PATTERN_INVALID", "The pinned Element contains an invalid property pattern."));
+                }
+            }
+        }
+        if (value.ValueKind == JsonValueKind.Number)
+        {
+            if (schema.TryGetProperty("minimum", out var minimum) && minimum.TryGetDouble(out var min) && value.GetDouble() < min)
+                issues.Add(Error(path, "ELEMENT_DEFAULT_MINIMUM", $"Default number is below the minimum {min}."));
+            if (schema.TryGetProperty("maximum", out var maximum) && maximum.TryGetDouble(out var max) && value.GetDouble() > max)
+                issues.Add(Error(path, "ELEMENT_DEFAULT_MAXIMUM", $"Default number exceeds the maximum {max}."));
+        }
+        if (value.ValueKind == JsonValueKind.Array)
+        {
+            var count = value.GetArrayLength();
+            if (schema.TryGetProperty("minItems", out var minItems) && minItems.TryGetInt32(out var min) && count < min)
+                issues.Add(Error(path, "ELEMENT_DEFAULT_MIN_ITEMS", $"Default array contains fewer than {min} items."));
+            if (schema.TryGetProperty("maxItems", out var maxItems) && maxItems.TryGetInt32(out var max) && count > max)
+                issues.Add(Error(path, "ELEMENT_DEFAULT_MAX_ITEMS", $"Default array contains more than {max} items."));
+            if (schema.TryGetProperty("items", out var itemSchema))
+            {
+                var index = 0;
+                foreach (var item in value.EnumerateArray())
+                    ValidatePropertyValue(itemSchema, item, $"{path}[{index++}]", depth + 1, issues, enforceRequired: true);
+            }
+        }
+        if (value.ValueKind == JsonValueKind.Object)
+        {
+            var declared = schema.TryGetProperty("properties", out var properties) && properties.ValueKind == JsonValueKind.Object
+                ? properties : default;
+            foreach (var supplied in value.EnumerateObject())
+            {
+                if (declared.ValueKind != JsonValueKind.Object || !declared.TryGetProperty(supplied.Name, out var childSchema))
+                {
+                    issues.Add(Error($"{path}.{supplied.Name}", "ELEMENT_DEFAULT_PROPERTY_UNKNOWN", "Default object contains a property not declared by the pinned Element schema."));
+                    continue;
+                }
+                ValidatePropertyValue(childSchema, supplied.Value, $"{path}.{supplied.Name}", depth + 1, issues, enforceRequired: true);
+            }
+            if (enforceRequired && schema.TryGetProperty("required", out var required) && required.ValueKind == JsonValueKind.Array)
+                foreach (var item in required.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.String))
+                    if (!value.TryGetProperty(item.GetString()!, out _))
+                        issues.Add(Error(path, "ELEMENT_DEFAULT_REQUIRED", $"Default object is missing required property '{item.GetString()}'."));
+        }
+    }
+
     private static void ValidateBlock(JsonElement document, List<AdminExperienceIssue> issues)
     {
         var allowed = new HashSet<string>(["schemaVersion", "display", "layout", "slots", "children"], StringComparer.Ordinal);
