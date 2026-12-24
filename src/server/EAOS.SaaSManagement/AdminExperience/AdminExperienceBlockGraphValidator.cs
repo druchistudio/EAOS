@@ -89,6 +89,25 @@ public static class AdminExperienceBlockGraphValidator
                     continue;
                 }
 
+                if (isElement && child.TryGetProperty("propertyDefaults", out var defaults))
+                {
+                    try
+                    {
+                        using var elementDocument = JsonDocument.Parse(target.Document, new JsonDocumentOptions { MaxDepth = 48 });
+                        issues.AddRange(AdminExperienceDocumentValidator.ValidateElementPropertyDefaults(
+                            elementDocument.RootElement, defaults, childPath + ".propertyDefaults"));
+                    }
+                    catch (JsonException)
+                    {
+                        issues.Add(new(childPath, "ELEMENT_DEPENDENCY_DOCUMENT_INVALID", "The pinned Element contains an invalid immutable document.", "error"));
+                    }
+                }
+                else if (isBlock && child.TryGetProperty("propertyDefaults", out var blockDefaults) &&
+                         blockDefaults.ValueKind == JsonValueKind.Object && blockDefaults.EnumerateObject().Any())
+                {
+                    issues.Add(new(childPath + ".propertyDefaults", "BLOCK_DEFAULTS_UNSUPPORTED", "Property defaults can be supplied only to Element children; nested Blocks expose typed slots, not an Element property schema.", "error"));
+                }
+
                 if (!isBlock) continue;
                 if (blockDepth >= maximumNestingDepth)
                 {
