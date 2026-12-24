@@ -11,15 +11,15 @@
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\\EAOS.Contracts\\EAOS.Contracts.csproj" />
-    <ProjectReference Include="..\\EAOS.DruChi.Studio\\EAOS.DruChi.Studio.csproj" />
-    <ProjectReference Include="..\\EAOS.Infrastructure\\EAOS.Infrastructure.csproj" />
-    <ProjectReference Include="..\\EAOS.Metadata\\EAOS.Metadata.csproj" />
-    <ProjectReference Include="..\\EAOS.ModulePlatform\\EAOS.ModulePlatform.csproj" />
-    <ProjectReference Include="..\\EAOS.PluginPlatform\\EAOS.PluginPlatform.csproj" />
-    <ProjectReference Include="..\\EAOS.PluginRegistry\\EAOS.PluginRegistry.csproj" />
-    <ProjectReference Include="..\\EAOS.PluginInstallation\\EAOS.PluginInstallation.csproj" />
-    <ProjectReference Include="..\\..\\EAOS.Plugins\\GST\\EAOS.Plugins.GST.csproj" />
+    <ProjectReference Include="..\EAOS.Contracts\EAOS.Contracts.csproj" />
+    <ProjectReference Include="..\EAOS.DruChi.Studio\EAOS.DruChi.Studio.csproj" />
+    <ProjectReference Include="..\EAOS.Infrastructure\EAOS.Infrastructure.csproj" />
+    <ProjectReference Include="..\EAOS.Metadata\EAOS.Metadata.csproj" />
+    <ProjectReference Include="..\EAOS.ModulePlatform\EAOS.ModulePlatform.csproj" />
+    <ProjectReference Include="..\EAOS.PluginPlatform\EAOS.PluginPlatform.csproj" />
+    <ProjectReference Include="..\EAOS.PluginRegistry\EAOS.PluginRegistry.csproj" />
+    <ProjectReference Include="..\EAOS.PluginInstallation\EAOS.PluginInstallation.csproj" />
+    <ProjectReference Include="..\..\EAOS.Plugins\GST\EAOS.Plugins.GST.csproj" />
   </ItemGroup>
   <ItemGroup>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
