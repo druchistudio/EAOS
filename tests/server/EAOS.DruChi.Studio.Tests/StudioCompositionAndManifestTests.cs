@@ -134,4 +134,61 @@ public sealed class StudioCompositionAndManifestTests
             StudioManifestCanonicalizer.ComputeManifestChecksum(first),
             StudioManifestCanonicalizer.ComputeManifestChecksum(second));
     }
+
+    [Fact]
+    public void Published_render_document_verifies_immutable_manifest_checksum()
+    {
+        var revision = StudioRevisionSnapshot.Create(
+            """{"pageId":"page-1","sections":[]}""",
+            """{"manifestSchemaVersion":1,"generatedAtUtc":"2026-12-24T00:00:00Z","sections":[],"dependencies":[]}""");
+
+        var renderDocument = StudioPublishedRenderDocument.Parse(revision.Json);
+
+        Assert.Equal(revision.ManifestChecksum, renderDocument.ManifestChecksum);
+        Assert.Empty(renderDocument.RenderManifest["dependencies"]!.AsArray());
+    }
+
+    [Fact]
+    public void Published_render_document_rejects_manifest_tampering()
+    {
+        var revision = StudioRevisionSnapshot.Create(
+            """{"pageId":"page-1","sections":[]}""",
+            """{"manifestSchemaVersion":1,"generatedAtUtc":"2026-12-24T00:00:00Z","sections":[],"dependencies":[]}""");
+        var envelope = System.Text.Json.Nodes.JsonNode.Parse(revision.Json)!.AsObject();
+        envelope["renderManifest"]!["dependencies"]!.AsArray().Add(
+            new System.Text.Json.Nodes.JsonObject { ["assetId"] = Guid.NewGuid().ToString("D") });
+
+        var error = Assert.Throws<StudioDomainException>(() =>
+            StudioPublishedRenderDocument.Parse(envelope.ToJsonString()));
+
+        Assert.Equal("published-manifest-checksum-mismatch", error.Code);
+    }
+
+    [Fact]
+    public void Published_render_document_rejects_unsupported_snapshot_schema()
+    {
+        var error = Assert.Throws<StudioDomainException>(() =>
+            StudioPublishedRenderDocument.Parse("""{"revisionSnapshotSchemaVersion":2,"content":{},"renderManifest":{}}"""));
+
+        Assert.Equal("published-snapshot-schema-unsupported", error.Code);
+    }
+
+    [Fact]
+    public void Published_render_document_rejects_missing_manifest_arrays()
+    {
+        var revision = StudioRevisionSnapshot.Create(
+            """{"pageId":"page-1","sections":[]}""",
+            """{"manifestSchemaVersion":1,"generatedAtUtc":"2026-12-24T00:00:00Z","sections":[],"dependencies":[]}""");
+        var envelope = System.Text.Json.Nodes.JsonNode.Parse(revision.Json)!.AsObject();
+        envelope["renderManifest"]!["dependencies"] = null;
+        var manifest = envelope["renderManifest"]!.AsObject();
+        manifest.Remove("manifestChecksum");
+        manifest["manifestChecksum"] = StudioManifestCanonicalizer.ComputeManifestChecksum(manifest.ToJsonString());
+
+        var error = Assert.Throws<StudioDomainException>(() =>
+            StudioPublishedRenderDocument.Parse(envelope.ToJsonString()));
+
+        Assert.Equal("published-manifest-shape-invalid", error.Code);
+    }
+
 }
