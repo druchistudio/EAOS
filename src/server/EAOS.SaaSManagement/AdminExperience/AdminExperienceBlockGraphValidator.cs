@@ -31,6 +31,7 @@ public static class AdminExperienceBlockGraphValidator
         var versionCache = new Dictionary<Guid, (AdminAssetVersionRow? Version, AdminAssetRow? Asset)>();
         var assetCache = new Dictionary<string, IReadOnlyList<AdminAssetRow>>(StringComparer.Ordinal);
         var expandedNodes = 0;
+        var expansionLimitReached = false;
 
         await VisitBlockAsync(rootDocument, "children", 1);
         return issues;
@@ -43,6 +44,7 @@ public static class AdminExperienceBlockGraphValidator
             var index = 0;
             foreach (var child in children.EnumerateArray())
             {
+                if (expansionLimitReached) return;
                 cancellationToken.ThrowIfCancellationRequested();
                 var childPath = $"{path}[{index++}]";
                 if (child.ValueKind != JsonValueKind.Object) continue;
@@ -56,12 +58,13 @@ public static class AdminExperienceBlockGraphValidator
                     !TryReadGuid(reference, "versionId", out var versionId))
                     continue; // The structural validator already reports malformed pins.
 
-                expandedNodes++;
-                if (expandedNodes > MaximumExpandedNodes)
+                if (expandedNodes >= MaximumExpandedNodes)
                 {
+                    expansionLimitReached = true;
                     issues.Add(new(childPath, "BLOCK_EXPANSION_LIMIT", $"Block dependency expansion exceeds {MaximumExpandedNodes} child placements.", "error"));
                     return;
                 }
+                expandedNodes++;
 
                 if (!versionCache.TryGetValue(versionId, out var cached))
                 {
