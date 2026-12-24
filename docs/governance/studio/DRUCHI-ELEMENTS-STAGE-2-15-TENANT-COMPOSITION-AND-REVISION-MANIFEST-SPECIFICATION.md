@@ -31,7 +31,7 @@ The contract must:
 - Provide reference evidence for safe deprecation and retirement.
 - Keep rendering restricted to source-controlled, statically allowlisted `@eaos/ui` exports.
 
-This document specifies the data contract and workflow. It does not authorize implementation.
+This document specifies the data contract and workflow. Implementation authorization is recorded separately and was granted on 2026-12-24; execution is tracked in Stage 2.18.
 
 ## 2. Verified baseline and constraints
 
