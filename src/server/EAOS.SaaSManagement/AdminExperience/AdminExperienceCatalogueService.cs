@@ -761,6 +761,8 @@ public sealed class AdminExperienceCatalogueService(IAdminExperienceStore store,
         catch (JsonException exception) { error = exception.Message; return false; }
         if (node is not JsonObject root) { error = "Document must be a JSON object."; return false; }
         // Identity fields belong to the server. A client cannot choose them.
+        if (assetType == AdminExperienceAssetTypes.Block)
+            AdminExperienceJson.NormalizeBlockChildren(root);
         switch (assetType)
         {
             case AdminExperienceAssetTypes.Theme:
