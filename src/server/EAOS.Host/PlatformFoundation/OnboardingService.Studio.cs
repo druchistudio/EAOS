@@ -28,6 +28,28 @@ public sealed partial class OnboardingService
             instance.ApplicationCode);
     }
     /// <summary>
+    /// Resolves a public Studio request through the canonical verified-host resolver.
+    /// Product roots and non-Studio instances are rejected; database identity is never
+    /// accepted from the request.
+    /// </summary>
+    internal StudioPublicTenantScope ResolvePublicStudioTenant(string? requestHost, string? forwardedHost, string? remoteIp)
+    {
+        var resolved = ResolveRequest(requestHost, forwardedHost, remoteIp);
+        if (!string.Equals(resolved.Kind, "instance", StringComparison.Ordinal)
+            || !string.Equals(resolved.ApplicationCode, "studio", StringComparison.Ordinal)
+            || string.IsNullOrWhiteSpace(resolved.TenantId)
+            || string.IsNullOrWhiteSpace(resolved.InstanceId)
+            || string.IsNullOrWhiteSpace(resolved.DatabaseName))
+            throw new OnboardingException(404, "studio-site-not-found", "No public Studio website is assigned to this host.");
+
+        return new StudioPublicTenantScope(
+            _sql.TenantConnectionString(resolved.DatabaseName),
+            resolved.TenantId,
+            resolved.InstanceId,
+            resolved.Hostname);
+    }
+
+    /// <summary>
     /// Applies pending Studio tenant migrations to every ready application instance
     /// before the Host begins accepting requests. Only registered database names
     /// from the platform store are used.
