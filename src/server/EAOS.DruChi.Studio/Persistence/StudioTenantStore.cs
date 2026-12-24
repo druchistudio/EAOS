@@ -242,6 +242,45 @@ public sealed class StudioTenantStore
         return snapshot is null ? null : StudioPublishedRenderDocument.Parse(snapshot);
     }
 
+    /// <summary>
+    /// Resolves a public page by the already-verified request host and normalized slug,
+    /// returning only the immutable revision selected by its publication pointer.
+    /// </summary>
+    public StudioPublishedRenderDocument? GetPublishedRenderDocumentByHostAndSlug(
+        DbConnection connection, string tenantId, string applicationInstanceId, string host, string slug)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT TOP (2) r.[ContentSnapshotJson]
+            FROM [studio].[Website] w
+            INNER JOIN [studio].[WebsitePage] page ON page.[WebsiteId] = w.[Id]
+            INNER JOIN [studio].[PublishedWebsiteSnapshot] p
+                ON p.[WebsiteId] = w.[Id] AND p.[PageId] = page.[Id]
+            INNER JOIN [studio].[ContentRevision] r
+                ON r.[Id] = p.[RevisionId]
+                AND r.[WebsiteId] = p.[WebsiteId]
+                AND r.[PageId] = p.[PageId]
+                AND r.[RevisionNumber] = p.[RevisionNumber]
+            WHERE w.[TenantId] = @tenantId
+              AND w.[ApplicationInstanceId] = @instanceId
+              AND LOWER(w.[PrimaryHost]) = LOWER(@host)
+              AND page.[Slug] = @slug
+              AND page.[Status] <> N'Archived'
+              AND r.[State] = N'Published'
+            ORDER BY page.[SortOrder], page.[Id];
+            """;
+        Add(command, "@tenantId", tenantId);
+        Add(command, "@instanceId", applicationInstanceId);
+        Add(command, "@host", host);
+        Add(command, "@slug", slug);
+        using var reader = command.ExecuteReader();
+        if (!reader.Read()) return null;
+        var snapshot = reader.GetString(0);
+        if (reader.Read())
+            throw new InvalidOperationException("The public host and page slug resolve to multiple published pages.");
+        return StudioPublishedRenderDocument.Parse(snapshot);
+    }
+
     public ContentRevision? GetRevision(DbConnection connection, Guid websiteId, Guid pageId, Guid revisionId)
     {
         using var command = connection.CreateCommand();
