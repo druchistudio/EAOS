@@ -36,12 +36,13 @@ export function AlertDialog({ title, description, confirmLabel = "Continue", can
   const descriptionRef = descriptionId ?? (description ? `${generatedId}-description` : undefined);
   const cancelRef = useRef(onCancelAction);
   cancelRef.current = onCancelAction;
+  const handleOpenChange = (next: boolean) => { if (!next) cancelRef.current?.(); onOpenChange(next); };
   return <Dialog {...props} role="alertdialog" titleId={titleRef} descriptionId={descriptionRef}
-    onOpenChange={(next) => { if (!next) cancelRef.current?.(); onOpenChange(next); }}>
+    onOpenChange={handleOpenChange}>
     <header className="eaos-dialog__header"><h2 id={titleRef}>{title}</h2>{description ? <p id={descriptionRef}>{description}</p> : null}</header>
     {children}
     <footer className="eaos-dialog__footer">
-      <button type="button" disabled={busy} onClick={() => onOpenChange(false)}>{cancelLabel}</button>
+      <button type="button" disabled={busy} onClick={() => handleOpenChange(false)}>{cancelLabel}</button>
       <button type="button" disabled={busy} data-variant={destructive ? "danger" : "default"} onClick={onConfirm}>{busy ? "Working…" : confirmLabel}</button>
     </footer>
   </Dialog>;
@@ -149,7 +150,11 @@ const AccordionContext = React.createContext<AccordionContextValue | null>(null)
 export interface AccordionProps extends HTMLAttributes<HTMLDivElement> { type?: "single" | "multiple"; value?: string | string[]; defaultValue?: string | string[]; onValueChange?: (value: string | string[]) => void; collapsible?: boolean; children: ReactNode; }
 export function Accordion({ type = "single", value, defaultValue, onValueChange, collapsible = true, children, className, ...props }: AccordionProps) {
   const [internal, setInternal] = useState<string | string[]>(defaultValue ?? (type === "single" ? "" : []));
-  const current = value ?? internal; const id = useId();
+  const rawCurrent = value ?? internal;
+  const current: string | string[] = type === "multiple"
+    ? (Array.isArray(rawCurrent) ? rawCurrent : rawCurrent ? [rawCurrent] : [])
+    : (Array.isArray(rawCurrent) ? rawCurrent[0] ?? "" : rawCurrent);
+  const id = useId();
   const setValue = (next: string | string[]) => { if (value === undefined) setInternal(next); onValueChange?.(next); };
   return <AccordionContext.Provider value={{ value: current, type, setValue, collapsible, id }}>
     <div {...props} className={["eaos-accordion", className].filter(Boolean).join(" ")} data-type={type}>{children}</div>
@@ -158,11 +163,11 @@ export function Accordion({ type = "single", value, defaultValue, onValueChange,
 export interface AccordionItemProps extends HTMLAttributes<HTMLDivElement> { value: string; children: ReactNode; }
 export function AccordionItem({ value, children, className, ...props }: AccordionItemProps) {
   const context = React.useContext(AccordionContext); if (!context) throw new Error("AccordionItem must be used within Accordion.");
-  const open = context.type === "single" ? context.value === value : (context.value as string[]).includes(value);
+  const open = context.type === "single" ? context.value === value : (Array.isArray(context.value) ? context.value : context.value ? [context.value] : []).includes(value);
   const safe = encodeURIComponent(value); const triggerId = `${context.id}-trigger-${safe}`; const panelId = `${context.id}-content-${safe}`;
   const toggle = () => {
     if (context.type === "single") context.setValue(open ? (context.collapsible ? "" : value) : value);
-    else context.setValue(open ? (context.value as string[]).filter(item => item !== value) : [...context.value as string[], value]);
+    else context.setValue(open ? (Array.isArray(context.value) ? context.value : []).filter(item => item !== value) : [...(Array.isArray(context.value) ? context.value : []), value]);
   };
   return <div {...props} className={["eaos-accordion__item", className].filter(Boolean).join(" ")} data-value={value}>
     {React.Children.map(children, child => React.isValidElement(child) && child.type === AccordionTrigger
