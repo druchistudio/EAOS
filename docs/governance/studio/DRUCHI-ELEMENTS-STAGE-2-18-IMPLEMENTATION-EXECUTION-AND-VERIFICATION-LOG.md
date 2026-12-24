@@ -324,6 +324,7 @@ A second source review compared the implemented validators and graph traversal w
 | `f66965b53c6b953891cf69bd7ef95f6c9bb8ef08` | `src/server/EAOS.SaaSManagement/AdminExperience/AdminExperienceDocumentValidator.cs` | Added a deterministic helper that sorts Block children by their explicit order while preserving stable input order for malformed ties. |
 | `d54a2d871ea316ca39cb98799f8f8f980fb83235` | `src/server/EAOS.SaaSManagement/AdminExperience/AdminExperienceCatalogueService.cs` | Normalize Block child arrays by order before canonical JSON serialization and checksum generation. |
 | `43e44c7115a7befdb6ede31a3fa6dc23f8f4f5d8` | `tests/server/EAOS.AppConfiguration.UnitTests/StudioElementBlockValidatorTests.cs` | Added deterministic child-order normalization coverage. |
+| `35002755c29189944c1712ebf17fb90f01e8e362` | Same test file | Corrected the 64-child nested expansion fixture to use unique ascending child orders and explicit JsonValue construction. |
 
 **Static verification performed:**
 - Re-fetched the changed source and test files from the target branch after the commits.
