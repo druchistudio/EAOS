@@ -1,8 +1,9 @@
-using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using EAOS.Infrastructure.AppConfiguration;
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace EAOS.Infrastructure.Database;
@@ -31,6 +32,16 @@ public sealed class SaaSManagementStartupMigrationRunner(
 
     public async Task ApplyPendingAsync(CancellationToken cancellationToken = default)
     {
+        // The SQL patch migrations extend the SaaS Management schema. Ensure the
+        // EF-owned base schema exists first; otherwise the first additive script
+        // would run against a database that has never applied InitialEaosCore.
+        await using (var dbContext = new SaaSManagementDbContext(SaaSManagementDbContext.CreateOptions(connectionString)))
+        {
+            logger.LogInformation("Applying pending EF Core SaaS Management migrations.");
+            await dbContext.Database.MigrateAsync(cancellationToken);
+            logger.LogInformation("EF Core SaaS Management migrations are up to date.");
+        }
+
         await using var connection = new SqlConnection(connectionString);
         await connection.OpenAsync(cancellationToken);
         await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync(cancellationToken);
