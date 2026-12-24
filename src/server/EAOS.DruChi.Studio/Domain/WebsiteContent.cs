@@ -32,6 +32,9 @@ public sealed record WebsiteSection
         if (schemaVersion < 1) throw new StudioDomainException("content-schema-version-invalid", "Content schema version must be positive.");
         if (sortOrder < 0) throw new StudioDomainException("section-sort-order-invalid", "Section sort order cannot be negative.");
         contentJson = ValidateJsonObject(contentJson);
+        // The composition marker is opt-in. Legacy Section JSON remains unchanged;
+        // marked v1 composition is validated and unsupported versions fail closed.
+        _ = StudioCompositionDocument.ParseSectionContent(contentJson);
         return new WebsiteSection(id, pageId, sectionType, schemaId, schemaVersion, sortOrder, contentJson);
     }
 
