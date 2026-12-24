@@ -697,3 +697,28 @@ Repository inspection confirmed that `@eaos/ui` already exports a broad reusable
 **Architecture boundary:** this increment establishes the shared frontend registry and connects the catalogue preview to it. It does not yet replace the independent server allowlist or prove public website renderer parity. Do not expand server acceptance until the matching renderer adapter and contract tests are in place.
 
 **Verification:** no TypeScript build/typecheck, unit tests, server build/tests or browser verification has been run for these commits.
+
+## DruChi Studio UI Component Development Standard v1.0 (2026-12-24)
+
+**Status: Governance standard committed. Component-by-component adoption work not yet started.**
+
+Created `docs/governance/studio/DRUCHI-STUDIO-UI-COMPONENT-DEVELOPMENT-STANDARD-v1.0.md`.
+
+The standard formally establishes:
+- shadcn/ui as an adoptable source/reference, not an application runtime dependency or second design system.
+- Selective Radix primitive use behind EAOS-owned wrappers.
+- Native HTML as the preferred foundation for simple controls.
+- `@eaos/ui` as the only supported application-facing component package.
+- EAOS design tokens, theme engine, DruChi Studio Visual Treatments, form-state engine and public APIs as authoritative.
+- A strict distinction between React UI components and versioned Studio Elements.
+- Required Element adapter, property schema, server validation and public renderer parity before catalogue support.
+- Accessibility, testing, provenance/licence review, compatibility and upstream maintenance gates.
+- Incremental adoption without a broad migration or replacement of existing controls.
+
+| Commit | File | Change |
+|---|---|---|
+| `5b3b3e546db6508a1fadcc7eae97ed8eef443137` | `docs/governance/studio/DRUCHI-STUDIO-UI-COMPONENT-DEVELOPMENT-STANDARD-v1.0.md` | Added the UI component development standard v1.0. |
+
+**Scope boundary:** this increment implements the governance/architecture standard only. It does not yet import/adopt new shadcn source, add Radix dependencies, migrate existing controls, or add new production components. The next implementation increment should audit existing controls against the standard and identify the first high-value missing primitives (Dialog, AlertDialog, Tooltip, DropdownMenu, Tabs and Accordion) before implementation.
+
+**Verification:** documentation-only change; no application build or tests were run.
