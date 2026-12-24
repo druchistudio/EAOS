@@ -550,3 +550,14 @@ WP-2.2 test-fixture correction: commit `c8450c3bd350f0c338436df5d06eb969de904b16
 Owner supplied a successful Release build and Studio test output immediately before this WP-2.3 change: **40 passed, 0 failed, 0 skipped**. That output verifies the preceding WP-2.2 source state, not the new WP-2.3 parser/tests. The WP-2.3 changes are committed but still require a fresh Release build and Studio test run.
 
 **Current Stage 2 branch head after WP-2.3 source/test changes:** `5360dd7959a984b4feb8817ff0a88d35563a0428`.
+
+
+### WP-2.3 published-pointer persistence read
+
+| Commit | File | Change |
+|---|---|---|
+| `5e9ffa2359489ba6746333fb355d43a11262b26e` | `src/server/EAOS.DruChi.Studio/Persistence/StudioTenantStore.cs` | Added `GetPublishedRenderDocument`. It joins the page's current `PublishedWebsiteSnapshot` pointer to the exact revision ID, website, page and revision number, requires the revision state to be Published, then parses and verifies the immutable snapshot. It does not select latest Draft/Approved revisions and does not query the live catalogue. |
+
+This is a tenant-store read primitive only. Public hostname-to-instance resolution and Host endpoint orchestration remain outside this commit and are not claimed as implemented.
+
+**Current Stage 2 branch head after WP-2.3 persistence read:** `5e9ffa2359489ba6746333fb355d43a11262b26e`.
