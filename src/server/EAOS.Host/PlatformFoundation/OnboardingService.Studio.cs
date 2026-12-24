@@ -8,6 +8,8 @@ internal sealed record StudioTenantDatabaseScope(
     string ApplicationInstanceId,
     string ApplicationCode);
 
+internal sealed record StudioPublicTenantScope(string ConnectionString, string TenantId, string ApplicationInstanceId, string Hostname);
+
 public sealed partial class OnboardingService
 {
     /// <summary>
