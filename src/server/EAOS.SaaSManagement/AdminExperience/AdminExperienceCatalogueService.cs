@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -748,7 +749,13 @@ public sealed class AdminExperienceCatalogueService(IAdminExperienceStore store,
     {
         error = null;
         if (document.ValueKind != JsonValueKind.Object) { error = "Document must be a JSON object."; return false; }
-        if (document.GetRawText().Length > AdminExperienceJson.MaxDocumentBytes) { error = $"Document is larger than {AdminExperienceJson.MaxDocumentBytes / 1024} KB."; return false; }
+        var rawDocument = document.GetRawText();
+        if (Encoding.UTF8.GetByteCount(rawDocument) > AdminExperienceJson.MaxDocumentBytes) { error = $"Document is larger than {AdminExperienceJson.MaxDocumentBytes / 1024} KB."; return false; }
+        if (AdminExperienceDocumentValidator.ValidateDuplicateProperties(document).Count > 0)
+        {
+            error = "Document contains duplicate JSON object property names, which are not allowed.";
+            return false;
+        }
         JsonNode? node;
         try { node = JsonNode.Parse(document.GetRawText()); }
         catch (JsonException exception) { error = exception.Message; return false; }
