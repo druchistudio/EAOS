@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace EAOS.DruChi.Studio.Domain;
@@ -24,11 +23,13 @@ public sealed record StudioRevisionSnapshot
         JsonObject manifest;
         try
         {
-            content = JsonNode.Parse(contentSnapshotJson) ?? throw new JsonException();
-            if (content is not JsonObject) throw new JsonException();
-            manifest = JsonNode.Parse(serverGeneratedManifestJson) as JsonObject ?? throw new JsonException();
+            content = JsonNode.Parse(StudioManifestCanonicalizer.Canonicalize(contentSnapshotJson))
+                ?? throw new System.Text.Json.JsonException();
+            if (content is not JsonObject) throw new System.Text.Json.JsonException();
+            manifest = JsonNode.Parse(StudioManifestCanonicalizer.Canonicalize(serverGeneratedManifestJson)) as JsonObject
+                ?? throw new System.Text.Json.JsonException();
         }
-        catch (JsonException)
+        catch (System.Text.Json.JsonException)
         {
             throw new StudioDomainException("revision-snapshot-invalid", "Content snapshot and render manifest must be JSON objects.");
         }
@@ -36,8 +37,7 @@ public sealed record StudioRevisionSnapshot
         if (manifest["manifestSchemaVersion"]?.GetValue<int?>() != 1)
             throw new StudioDomainException("manifest-schema-unsupported", "Only render manifest schema version 1 is supported.");
 
-        var canonicalManifest = StudioManifestCanonicalizer.Canonicalize(manifest.ToJsonString());
-        var checksum = StudioManifestCanonicalizer.ComputeManifestChecksum(canonicalManifest);
+        var checksum = StudioManifestCanonicalizer.ComputeManifestChecksum(manifest.ToJsonString());
         manifest["manifestChecksum"] = checksum;
 
         var envelope = new JsonObject
