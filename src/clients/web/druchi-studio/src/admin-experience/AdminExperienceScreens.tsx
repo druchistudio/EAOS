@@ -17,15 +17,16 @@ import {
 } from "@eaos/ui/admin-experience";
 import { smpAccessToken } from "../auth/SmpSignIn";
 
-export type AdminExperienceSection = "Admin Templates" | "Admin Themes" | "Visual Treatments" | "Publication" | "Application Defaults" | "Admin Audit";
+export type AdminExperienceSection = "Admin Templates" | "Admin Themes" | "Visual Treatments" | "Element Catalogue" | "Publication" | "Application Defaults" | "Admin Audit";
 
-const segmentOf: Record<"Admin Templates" | "Admin Themes" | "Visual Treatments", { segment: AdminAssetSegment; type: "Template" | "Theme" | "VisualTreatment"; singular: string; starter: string }> = {
+const segmentOf: Record<"Admin Templates" | "Admin Themes" | "Visual Treatments" | "Element Catalogue", { segment: AdminAssetSegment; type: "Template" | "Theme" | "VisualTreatment" | "Element"; singular: string; starter: string }> = {
   "Admin Templates": { segment: "templates", type: "Template", singular: "template", starter: JSON.stringify({ schemaVersion: 1, layoutTemplateId: "classic-sidebar" }, null, 2) },
   "Admin Themes": { segment: "themes", type: "Theme", singular: "theme", starter: "{\n  \n}" },
-  "Visual Treatments": { segment: "treatments", type: "VisualTreatment", singular: "visual treatment", starter: "{\n  \n}" }
+  "Visual Treatments": { segment: "treatments", type: "VisualTreatment", singular: "visual treatment", starter: "{\n  \n}" },
+  "Element Catalogue": { segment: "elements", type: "Element", singular: "element", starter: JSON.stringify({ schemaVersion: 1, exportId: "eaos.ui.Button", display: { name: "Button", category: "Actions", description: "Triggers an approved user action." }, compatibility: { uiPackage: "@eaos/ui", runtimeMin: "1.0.0", runtimeMaxMajor: 1 }, properties: { type: "object", additionalProperties: false, properties: { label: { type: "string", minLength: 1, maxLength: 80 }, variant: { type: "string", enum: ["default", "secondary", "outline", "ghost", "success", "danger", "info"] } }, required: ["label"] }, slots: [] }, null, 2) }
 };
 
-const segmentForType = (type: string): AdminAssetSegment => (type === "Template" ? "templates" : type === "Theme" ? "themes" : "treatments");
+const segmentForType = (type: string): AdminAssetSegment => type === "Template" ? "templates" : type === "Theme" ? "themes" : type === "VisualTreatment" ? "treatments" : type === "Element" ? "elements" : "blocks";
 
 /** The platform catalogue lives on the SaaS Management API. Identity is decided by the server. */
 function useCatalogueClient(): PlatformCatalogueClient | null {
@@ -78,7 +79,7 @@ export function AdminExperienceScreen({ section }: { section: AdminExperienceSec
 
 // -- Catalogue and version history ------------------------------------------------------------------------------------
 
-function AssetCatalogue({ client, section }: { client: PlatformCatalogueClient; section: "Admin Templates" | "Admin Themes" | "Visual Treatments" }) {
+function AssetCatalogue({ client, section }: { client: PlatformCatalogueClient; section: "Admin Templates" | "Admin Themes" | "Visual Treatments" | "Element Catalogue" }) {
   const kind = segmentOf[section];
   const [items, setItems] = useState<AdminAssetSummary[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
