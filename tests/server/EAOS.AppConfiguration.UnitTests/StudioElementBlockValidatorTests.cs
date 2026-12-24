@@ -244,7 +244,7 @@ public sealed class StudioElementBlockValidatorTests
         for (var index = 1; index < 64; index++)
         {
             var child = JsonNode.Parse(childTemplate.ToJsonString())!.AsObject();
-            child["order"] = index * 10;
+            child["order"] = (index + 1) * 10;
             nestedChildren.Add(child);
         }
 
@@ -256,7 +256,7 @@ public sealed class StudioElementBlockValidatorTests
             ["slots"] = new JsonArray(new JsonObject
             {
                 ["id"] = "sections",
-                ["allowedChildTypes"] = new JsonArray("Block"),
+                ["allowedChildTypes"] = new JsonArray(JsonValue.Create("Block")),
                 ["minItems"] = 1,
                 ["maxItems"] = 64
             }),
