@@ -93,7 +93,7 @@ public sealed class StudioCompositionResolverTests
     public async Task Rejects_slot_cardinality_violation()
     {
         var block = BlockDocument(ElementAsset, ElementVersion)
-            .Replace("\"maxItems\": 2", "\"maxItems\": 0", StringComparison.Ordinal);
+            .Replace("\"minItems\": 1", "\"minItems\": 2", StringComparison.Ordinal);
         var source = new FakeCatalogue(
             Version(BlockAsset, BlockVersion, "Block", block),
             Version(ElementAsset, ElementVersion, "Element", ElementDocument));
