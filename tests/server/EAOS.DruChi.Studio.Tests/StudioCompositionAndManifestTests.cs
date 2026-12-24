@@ -86,6 +86,37 @@ public sealed class StudioCompositionAndManifestTests
     }
 
     [Fact]
+    public void Website_section_validates_v1_composition_but_preserves_legacy_content()
+    {
+        var pageId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        var sectionId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+        var legacy = WebsiteSection.Create(sectionId, pageId, "content", "studio.content", 1, 0,
+            """{"blocks":[{"legacy":true}]}""");
+        Assert.Contains("\"legacy\"", legacy.ContentJson, StringComparison.Ordinal);
+
+        var invalid = Assert.Throws<StudioDomainException>(() =>
+            WebsiteSection.Create(sectionId, pageId, "content", "studio.content", 1, 0,
+                """{"compositionSchemaVersion":2,"blocks":[]}"""));
+        Assert.Equal("composition-schema-unsupported", invalid.Code);
+    }
+
+    [Fact]
+    public void Prepared_revision_snapshot_embeds_manifest_and_checksum()
+    {
+        var snapshot = StudioRevisionSnapshot.Create(
+            """{"sections":[{"id":"section-1"}]}""",
+            """{"manifestSchemaVersion":1,"generatedAtUtc":"2026-12-24T00:00:00Z","sections":[],"dependencies":[]}""");
+        using var document = System.Text.Json.JsonDocument.Parse(snapshot.Json);
+        var root = document.RootElement;
+        Assert.Equal(1, root.GetProperty("revisionSnapshotSchemaVersion").GetInt32());
+        Assert.Equal(snapshot.ManifestChecksum,
+            root.GetProperty("renderManifest").GetProperty("manifestChecksum").GetString());
+        Assert.Equal(
+            StudioManifestCanonicalizer.ComputeManifestChecksum(root.GetProperty("renderManifest").GetRawText()),
+            snapshot.ManifestChecksum);
+    }
+
+    [Fact]
     public void Manifest_checksum_excludes_generated_timestamp_and_checksum_field()
     {
         const string first = """{"manifestSchemaVersion":1,"generatedAtUtc":"2026-12-24T00:00:00Z","sections":[],"manifestChecksum":"old"}""";
