@@ -44,7 +44,7 @@ describe("EAOS UI interaction primitives", () => {
     const rename = await screen.findByRole("menuitem", { name: "Rename" });
     await waitFor(() => expect(rename).toHaveFocus());
     fireEvent.keyDown(document, { key: "ArrowDown" });
-    expect(screen.getByRole("menuitem", { name: "Archive" })).toHaveFocus();
+    expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: "Archive" }));
     fireEvent.keyDown(document, { key: "Escape" });
     await waitFor(() => expect(trigger).toHaveFocus());
   });
@@ -59,7 +59,7 @@ describe("EAOS UI interaction primitives", () => {
     expect(tab.id).not.toBe(otherTab.id);
     expect(tab.getAttribute("aria-controls")).not.toBe(otherTab.getAttribute("aria-controls"));
     fireEvent.keyDown(tab, { key: "ArrowRight" });
-    expect(screen.getByRole("tab", { name: "Two" })).toHaveFocus();
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Two" }));
   });
 
   it("supports controlled accordion expansion and accessible trigger relationships", () => {
