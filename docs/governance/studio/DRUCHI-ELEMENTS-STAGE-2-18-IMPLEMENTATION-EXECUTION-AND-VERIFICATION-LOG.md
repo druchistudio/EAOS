@@ -318,13 +318,16 @@ A second source review compared the implemented validators and graph traversal w
 | `e395510a4190ff5566b36fbaf20246c2469723b0` | `src/server/EAOS.SaaSManagement/AdminExperience/AdminExperienceBlockGraphValidator.cs` | Made the 512-placement expansion ceiling global and strict; traversal stops at the first over-limit placement. |
 | `7d699a37ffa6152477a9dd08c8e55fd4b879a760` | `tests/server/EAOS.AppConfiguration.UnitTests/StudioElementBlockValidatorTests.cs` | Added a nested/repeated-branch graph test proving the expansion ceiling emits one error and stops traversal. |
 | `a4bfc81920207f5a841b7f11db58199d6c55b611` | `src/server/EAOS.SaaSManagement/AdminExperience/AdminExperienceCatalogueService.cs` | Reject duplicate JSON object keys before JsonNode normalization and enforce the 262,144-byte limit using UTF-8 byte count. |
+| `860bd0a8fdf449a376f45abec227338330648cb9` | `src/server/EAOS.SaaSManagement/AdminExperience/AdminExperienceDocumentValidator.cs` | Short-circuit semantic validation when duplicate object keys are detected. |
+| `e9c8929c5125c679298c2b9e7a139c5eba514290` | `src/server/EAOS.SaaSManagement/AdminExperience/AdminExperienceBlockGraphValidator.cs` | Reject duplicate-key immutable dependency documents before defaults validation or nested traversal. |
+| `91de6533117209902ec1afe53756f5d2f790d4de` | `src/server/EAOS.SaaSManagement/AdminExperience/AdminExperienceCatalogueService.cs` | Enforce the documented maximum JSON parser depth of 48 during normalization. |
 
 **Static verification performed:**
 - Re-fetched the changed source and test files from the target branch after the commits.
 - Confirmed the graph validator resolves child versions through the requested owner scope and rejects missing, wrong-type, non-Published, checksum-mismatched and runtime/schema-incompatible pins.
 - Confirmed Block traversal retains active-path cycle detection, allows repeated Block versions in separate branches, applies the configured nesting limit and now stops globally at the 512-placement expansion ceiling.
 - Confirmed slot cardinality is enforced by the structural validator and child order is now unique and bounded.
-- Confirmed the catalogue service rejects duplicate JSON keys before normalization, enforces the UTF-8 byte-size limit, and validates the root document checksum as well as child dependency checksums.
+- Confirmed the catalogue service rejects duplicate JSON keys before normalization, short-circuits ambiguous documents before semantic validation, enforces the UTF-8 byte-size and JSON-depth limits, and validates root/child dependency checksums.
 
 **Execution status:** No .NET build or test run is claimed. The current execution container has no `dotnet` executable. GitHub Actions returned no push workflow run and no commit status checks for the latest WP-1 commits; the available startup-migration workflow is branch-filtered and does not run for this Stage 2 branch. The new regression tests are therefore added but unexecuted. The Owner's earlier report that the preceding commit was working is retained as user-reported runtime evidence and is not treated as verification of these later commits.
 
