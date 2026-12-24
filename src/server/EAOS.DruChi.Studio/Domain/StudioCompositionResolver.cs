@@ -62,7 +62,7 @@ public sealed class StudioCompositionResolver(IStudioCatalogueVersionSource cata
                 if (!placement.Enabled) continue;
                 var path = $"{placement.InstanceId:D}";
                 var block = await ExpandAsync(placement.AssetId, placement.VersionId, "Block", placement.Overrides,
-                    path, 1, applicationCode, tenantId, dependencies, () => ++expanded, cancellationToken);
+                    path, 1, applicationCode, tenantId, dependencies, new HashSet<Guid>(), () => ++expanded, cancellationToken);
                 block["instancePath"] = path;
                 block["sortOrder"] = placement.SortOrder;
                 blocks.Add(block);
@@ -109,11 +109,14 @@ public sealed class StudioCompositionResolver(IStudioCatalogueVersionSource cata
 
     private async Task<JsonObject> ExpandAsync(
         Guid assetId, Guid versionId, string expectedType, JsonElement? overrides, string path, int depth,
-        string applicationCode, string tenantId, Dictionary<Guid, StudioResolvedDependency> dependencies,
+        string applicationCode, string tenantId, Dictionary<Guid, StudioResolvedDependency> dependencies, HashSet<Guid> ancestorVersions,
         Func<int> nextExpanded, CancellationToken cancellationToken)
     {
         if (depth > maximumDepth)
             throw new StudioDomainException("composition-depth-limit", $"Composition path {path} exceeds the configured depth limit.");
+        if (ancestorVersions.Contains(versionId))
+            throw new StudioDomainException("composition-cycle", $"The pinned Block graph contains a cycle at {path}.");
+        var currentAncestors = new HashSet<Guid>(ancestorVersions) { versionId };
         if (nextExpanded() > maximumExpandedNodes)
             throw new StudioDomainException("composition-expansion-limit", "Expanded Block/Element count exceeds the 512-node limit.");
 
@@ -179,10 +182,22 @@ public sealed class StudioCompositionResolver(IStudioCatalogueVersionSource cata
 
             var childCounts = slotMap.Keys.ToDictionary(key => key, _ => 0, StringComparer.Ordinal);
             var resolvedChildren = new List<(string Slot, int Order, string ChildPath, JsonObject Node)>();
-            var childIndex = 0;
-            foreach (var child in children.EnumerateArray())
+            var orderedChildren = children.EnumerateArray()
+                .Select(child => new
+                {
+                    Child = child,
+                    Slot = child.ValueKind == JsonValueKind.Object && child.TryGetProperty("slotId", out var slotValue)
+                        && slotValue.ValueKind == JsonValueKind.String ? slotValue.GetString() ?? "" : "",
+                    Order = child.ValueKind == JsonValueKind.Object && child.TryGetProperty("order", out var orderValue)
+                        && orderValue.TryGetInt32(out var parsedOrder) ? parsedOrder : int.MaxValue
+                })
+                .OrderBy(item => item.Slot, StringComparer.Ordinal)
+                .ThenBy(item => item.Order)
+                .ToArray();
+            foreach (var orderedChild in orderedChildren)
             {
-                var childPath = $"{path}/{childIndex:D3}";
+                var child = orderedChild.Child;
+                var childPath = $"{path}/{orderedChild.Slot}:{orderedChild.Order}";
                 if (child.ValueKind != JsonValueKind.Object || !child.TryGetProperty("slotId", out var slotNode)
                     || slotNode.ValueKind != JsonValueKind.String || !slotMap.TryGetValue(slotNode.GetString()!, out var slot)
                     || !child.TryGetProperty("order", out var orderNode) || !orderNode.TryGetInt32(out var order) || order < 0)
@@ -204,12 +219,11 @@ public sealed class StudioCompositionResolver(IStudioCatalogueVersionSource cata
                 if (childType == "Block" && defaults is { ValueKind: JsonValueKind.Object } && defaults.Value.EnumerateObject().Any())
                     throw new StudioDomainException("composition-block-overrides-not-supported", $"Nested Block at {childPath} cannot declare property defaults.");
                 var expanded = await ExpandAsync(childAssetId, childVersionId, childType, defaults,
-                    childPath, depth + 1, applicationCode, tenantId, dependencies, nextExpanded, cancellationToken);
+                    childPath, depth + 1, applicationCode, tenantId, dependencies, currentAncestors, nextExpanded, cancellationToken);
                 expanded["slotId"] = slotNode.GetString();
                 expanded["order"] = order;
                 expanded["instancePath"] = childPath;
                 resolvedChildren.Add((slotNode.GetString()!, order, childPath, expanded));
-                childIndex++;
             }
 
             foreach (var (slotId, constraint) in slotMap)
@@ -265,10 +279,6 @@ public sealed class StudioCompositionResolver(IStudioCatalogueVersionSource cata
             if (definition.TryGetProperty("const", out var constant) && constant.GetRawText() != property.Value.GetRawText())
                 throw new StudioDomainException("composition-element-property-const", $"Property {property.Name} does not match its required constant at {path}.");
         }
-        if (schema.TryGetProperty("required", out var required) && required.ValueKind == JsonValueKind.Array)
-            foreach (var item in required.EnumerateArray())
-                if (item.ValueKind == JsonValueKind.String && !values.TryGetProperty(item.GetString()!, out _))
-                    throw new StudioDomainException("composition-element-property-required", $"Required property {item.GetString()} is missing at {path}.");
     }
 
     private static bool AdminRuntimeCompatible(string runtimeMin, int runtimeMaxMajor)
