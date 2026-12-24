@@ -255,10 +255,21 @@ No production rollout is authorized by this execution log. Owner approval follow
 
 ---
 
-**Stage 2.18 current outcome:** WP-1 has started with platform Element/Block asset types, schema validation, typed Block slots, nested dependency graph validation, a static Button adapter and unit tests added. Implementation is incomplete; WP-2 through WP-6 remain outstanding.
+**Stage 2.18 current outcome:** WP-1 implementation includes platform Element/Block asset types, schema validation, typed Block slots, nested dependency graph validation, pinned Element child-default validation, a static Button adapter and expanded unit tests. WP-1 remains open pending executable .NET verification and second-startup migration evidence; WP-2 through WP-6 remain outstanding.
 
 
 
+
+## 4.8 EF Core pending-model-changes correction (2026-12-24)
+
+The uploaded `eaos-host-error.log` showed that `SaaSManagementDbContext.Database.MigrateAsync()` stopped with `PendingModelChangesWarning`. Source inspection identified the exact model/snapshot drift:
+
+- `src/server/EAOS.Infrastructure/AdminExperience/AdminExperienceEntityConfiguration.cs` already defines `CK_AdminExperienceAsset_Type` with `Template`, `Theme`, `VisualTreatment`, `Element` and `Block`.
+- `src/server/EAOS.Infrastructure/AppConfiguration/Migrations/SaaSManagementDbContextModelSnapshot.cs` still described the constraint with only `Template`, `Theme` and `VisualTreatment`.
+
+Correction applied: updated the model snapshot constraint to include `Element` and `Block`, matching the current EF model. The historical `InitialEaosCore` migration and its designer were deliberately left unchanged. The additive checksum-verified SQL migration `202612240001_StudioElementsCatalogueTypes` remains the database schema change that replaces the existing SQL check constraint after the EF-owned base schema is applied. This avoids rewriting historical migrations or asking EF to apply the same database constraint change twice.
+
+**Verification status:** Source-level comparison confirms the identified constraint now matches between the current EF configuration and the model snapshot. Build, `HasPendingModelChanges()` execution, SQL Server migration execution and second-startup idempotency have not yet been run in this environment. Do not treat this correction as runtime-verified until the host is restarted and fresh logs confirm both EF and custom SQL migration completion.
 
 ## 4.9 WP-1 completion slice — pinned Element defaults and slot/graph tests (2026-12-24)
 
@@ -287,13 +298,3 @@ No production rollout is authorized by this execution log. Owner approval follow
 
 **Current WP-1 state:** Implementation is more complete, but WP-1 remains open pending a supported .NET build/test run, any resulting corrections, and second-startup migration evidence.
 
-## 4.8 EF Core pending-model-changes correction (2026-12-24)
-
-The uploaded `eaos-host-error.log` showed that `SaaSManagementDbContext.Database.MigrateAsync()` stopped with `PendingModelChangesWarning`. Source inspection identified the exact model/snapshot drift:
-
-- `src/server/EAOS.Infrastructure/AdminExperience/AdminExperienceEntityConfiguration.cs` already defines `CK_AdminExperienceAsset_Type` with `Template`, `Theme`, `VisualTreatment`, `Element` and `Block`.
-- `src/server/EAOS.Infrastructure/AppConfiguration/Migrations/SaaSManagementDbContextModelSnapshot.cs` still described the constraint with only `Template`, `Theme` and `VisualTreatment`.
-
-Correction applied: updated the model snapshot constraint to include `Element` and `Block`, matching the current EF model. The historical `InitialEaosCore` migration and its designer were deliberately left unchanged. The additive checksum-verified SQL migration `202612240001_StudioElementsCatalogueTypes` remains the database schema change that replaces the existing SQL check constraint after the EF-owned base schema is applied. This avoids rewriting historical migrations or asking EF to apply the same database constraint change twice.
-
-**Verification status:** Source-level comparison confirms the identified constraint now matches between the current EF configuration and the model snapshot. Build, `HasPendingModelChanges()` execution, SQL Server migration execution and second-startup idempotency have not yet been run in this environment. Do not treat this correction as runtime-verified until the host is restarted and fresh logs confirm both EF and custom SQL migration completion.
