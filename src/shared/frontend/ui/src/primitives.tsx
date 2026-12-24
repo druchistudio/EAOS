@@ -50,8 +50,11 @@ export function AlertDialog({ title, description, confirmLabel = "Continue", can
 export interface TooltipProps extends HTMLAttributes<HTMLSpanElement> { content: ReactNode; children: ReactNode; }
 export function Tooltip({ content, children, className, ...props }: TooltipProps) {
   const id = useId();
+  const trigger = React.isValidElement<{ "aria-describedby"?: string }>(children)
+    ? React.cloneElement(children, { "aria-describedby": [children.props["aria-describedby"], id].filter(Boolean).join(" ") })
+    : <span tabIndex={0} aria-describedby={id}>{children}</span>;
   return <span {...props} className={["eaos-tooltip", className].filter(Boolean).join(" ")}>
-    <span aria-describedby={id}>{children}</span><span id={id} role="tooltip" className="eaos-tooltip__content">{content}</span>
+    {trigger}<span id={id} role="tooltip" className="eaos-tooltip__content">{content}</span>
   </span>;
 }
 
