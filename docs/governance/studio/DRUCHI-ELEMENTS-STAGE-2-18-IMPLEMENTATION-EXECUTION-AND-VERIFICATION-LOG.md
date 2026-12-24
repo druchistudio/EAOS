@@ -420,3 +420,19 @@ The integration test now also simulates a pending EF migration by removing the `
 - Commit: `35ea741f093a8ce136f29fe1003231386cbc995a`.
 - The corrected SQL integration test has not yet been rerun; runtime verification remains pending.
 - The Commerce-named abandoned database cleanup line in the Host test output is from the shared `EAOS.Host.Tests` integration-test database cleanup infrastructure. The new migration-runner test itself provisions a separate database named with a `Control` suffix and exercises the SaaS Management startup runner; it does not provision a Commerce database.
+
+### Final verification — startup migration checksum integration test (2026-12-24)
+
+The Owner reran the Host test project **without** `--no-build`, ensuring the corrected test source was compiled into the executed assembly:
+
+```powershell
+dotnet test tests/server/EAOS.Host.Tests/EAOS.Host.Tests.csproj --no-restore --configuration Release
+```
+
+Result supplied by the Owner:
+- Build succeeded in 247.0 seconds.
+- 124 tests passed; 0 failed; 0 skipped.
+- The startup migration runner checksum integration test passed with the corrected SaaS EF history table reference.
+- The earlier failure using `dbo.__EFMigrationsHistory` came from executing the stale test binary with `--no-build`; it was not evidence that the source correction was ineffective.
+
+**WP-1 verification gate:** The Owner-supplied Release solution build and Host test results now establish successful compilation and Host integration-test execution for this verification cycle. The previously recorded AppConfiguration (208), Host (123), and Studio (22) results also remain available from the earlier supplied test run. No claim is made here that every test project in the full solution was rerun in this latest 124-test command.
