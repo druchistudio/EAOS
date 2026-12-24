@@ -371,7 +371,7 @@ namespace EAOS.Infrastructure.AppConfiguration.Migrations
 
                     b.ToTable("AdminExperienceAsset", "saas", t =>
                         {
-                            t.HasCheckConstraint("CK_AdminExperienceAsset_Type", "[AssetType] IN (N'Template', N'Theme', N'VisualTreatment')");
+                            t.HasCheckConstraint("CK_AdminExperienceAsset_Type", "[AssetType] IN (N'Template', N'Theme', N'VisualTreatment', N'Element', N'Block')");
                         });
                 });
 
