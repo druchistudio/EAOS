@@ -655,3 +655,26 @@ The initial Element definition targets only the currently registered `eaos.ui.Bu
 - Other catalogue asset types retain their existing JSON authoring workflow; this increment is scoped to Elements.
 
 **Verification:** no TypeScript build, frontend test, backend test, or browser session was executed for this commit. The feature remains unverified at runtime. Follow-up verification must include editing each property switch, confirming serialized schema, saving a draft, server validation, and publishing through the existing governed lifecycle.
+
+
+## Element Catalogue authoring UX correction (2026-12-24)
+
+**Status: Implemented in source; build, automated tests and browser verification pending.**
+
+The catalogue list is now kept separate from authoring. New asset creation opens a large responsive modal workspace instead of rendering a form underneath the list. Existing draft editing also uses the same modal treatment, so neither create nor edit forms are appended below the catalogue/version table.
+
+The authoring workspace now has:
+- A distinct modal header with catalogue context, title and explanatory copy.
+- A scrollable editor body and persistent footer actions.
+- Grouped catalogue identity fields with consistent spacing and field descriptions.
+- A guided Element definition section with separated display metadata and configurable property controls.
+- A visually distinct runtime adapter note and preview panel.
+- Responsive single-column behavior on narrow screens and backdrop dismissal when not saving.
+
+| Commit | File | Change |
+|---|---|---|
+| `23d1862f54b63633065b9fae749a524bec0f8dbf` | `src/clients/web/druchi-studio/src/admin-experience/AdminExperienceScreens.tsx` | Replaced inline create form with modal authoring workspace and reorganized Element definition controls. |
+| `8db33424a7922255f89604a4d232ab84df3dcde3` | `src/clients/web/druchi-studio/src/styles.css` | Added responsive modal, form-grid, property-card and runtime-note styling. |
+| `3674ed400d6981db87fb9ff2655de4c78c43ba05` | `src/clients/web/druchi-studio/src/admin-experience/AdminExperienceScreens.tsx` | Moved existing draft editing into the same modal workspace. |
+
+**Verification:** no TypeScript typecheck/build, automated tests or browser session has been run for these commits. The modal behavior, responsive layout, focus/keyboard accessibility, save flow and server validation remain pending runtime verification.
