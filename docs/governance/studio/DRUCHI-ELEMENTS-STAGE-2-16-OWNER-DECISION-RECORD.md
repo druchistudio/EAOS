@@ -7,7 +7,7 @@
 **Branch:** `EAOS-DruChi-Studio-Stage-2`  
 **Governing specification:** `DRUCHI-ELEMENTS-STAGE-2-16-CROSS-DATABASE-REFERENCE-REGISTRY-OUTBOX-RECONCILIATION-AND-RETIREMENT-SAFETY-SPECIFICATION.md`  
 **Decision scope:** OR-13.2, OR-13.3 and OR-13.4  
-**Implementation status:** Not authorized by this decision
+**Implementation status:** Owner separately authorized implementation on 2026-12-24; execution tracked in Stage 2.18
 
 ---
 
@@ -98,12 +98,12 @@ All choices must reuse existing EAOS provisioning, identity, audit, persistence 
 
 ## 7. Implementation boundary
 
-This is an architectural approval only.
+This record approved the architecture. The Owner separately granted implementation authorization on 2026-12-24.
 
-- No source code, tests, database schema, migrations, APIs, UI, dependencies or runtime behavior are authorized to change by this record.
-- Implementation requires separate explicit Owner authorization.
-- Before implementation, produce a source-verified implementation plan covering platform registry/reservations, tenant outbox, publication integration, reconciliation, retirement lifecycle integration, recovery/restore handling and concurrency/failure tests.
+- Stage 2.17 provides the implementation sequence and Stage 2.18 tracks code changes and verification.
+- Implementation must preserve all invariants in this decision record and use the current `EAOS-DruChi-Studio-Stage-2` branch.
 - The implementation must include deterministic race tests proving that exactly one of reservation or retirement gate acquisition wins for a given version, plus multi-version atomicity and unresolved-reservation recovery tests.
+- Approval of the resulting implementation remains with the Owner after reviewing the committed output and test evidence.
 
 ---
 
