@@ -792,20 +792,21 @@ The following directions are recommended within the approved architecture:
 | Item | Recommendation | Reason |
 |---|---|---|
 | Block ownership | Platform-owned canonical Block asset; tenant-owned Block instances | Reuse and governance |
-| Nested Blocks | Disallow in first release | Bounded dependency graph |
+| Nested Blocks | Support multiple levels in v1 with strict depth, cycle and expansion constraints | Reusable composition without unbounded recursion |
 | Version pin | Immutable VersionId | Deterministic render |
 | Composition storage | Versioned JSON with normalized immutable revision manifest | Compatible with current snapshot architecture |
 | Cross-DB consistency | Tenant outbox + platform reference registry + reconciliation | No distributed transaction |
 | Retirement | Deny when registry stale, incomplete or any pending/active reference exists | Fail-safe |
 | Public render | Static export allowlist and immutable revision manifest | No arbitrary execution |
 
-Owner confirmation is still required for:
-1. Platform-owned canonical Block definitions and no nested Blocks in the first release.
-2. The normalized render manifest being stored in ContentRevision snapshot.
-3. The cross-database reference registry plus tenant outbox/reconciliation protocol.
-4. Retirement being blocked whenever global reconciliation is incomplete or stale.
+Owner confirmation status:
+1. **OR-13.1A — Approved:** Platform-owned canonical Block definitions; tenant-owned Block instances and permitted overrides.
+2. **OR-13.1B — Approved:** Multi-level nested Blocks in v1 with bounded depth, cycle prevention, typed slots, exact immutable version pins and transitive dependency validation.
+3. **OR-13.2 — Pending:** Normalized render manifest stored in immutable ContentRevision snapshot.
+4. **OR-13.3 — Pending:** Cross-database reference registry plus tenant outbox/reconciliation protocol.
+5. **OR-13.4 — Pending:** Retirement blocked whenever global reconciliation is incomplete or stale.
 
-These recommendations are not represented as approved until the Owner confirms them. The five Stage 2.11 decisions remain binding.
+The former no-nested-Blocks recommendation is superseded by Owner Decision Record EAOS-DRUCHI-ELEMENTS-OWNER-DECISION-003. OR-13.2 through OR-13.4 remain proposals until explicitly approved. The five Stage 2.11 decisions remain binding.
 
 ---
 
