@@ -54,6 +54,14 @@ public sealed record ContentRevision
         return new ContentRevision(id, websiteId, pageId, revisionNumber, contentSnapshotJson, ContentRevisionState.Draft, createdAtUtc.ToUniversalTime(), createdBy.Trim());
     }
 
+    /// <summary>Creates a revision from tenant content plus a trusted server-generated render manifest.</summary>
+    public static ContentRevision CreatePrepared(Guid id, Guid websiteId, Guid pageId, int revisionNumber,
+        string contentSnapshotJson, string serverGeneratedManifestJson, string createdBy, DateTimeOffset createdAtUtc)
+    {
+        var snapshot = StudioRevisionSnapshot.Create(contentSnapshotJson, serverGeneratedManifestJson);
+        return Create(id, websiteId, pageId, revisionNumber, snapshot.Json, createdBy, createdAtUtc);
+    }
+
     public static ContentRevision Restore(Guid id, Guid websiteId, Guid pageId, int revisionNumber,
         string contentSnapshotJson, ContentRevisionState state, DateTimeOffset createdAtUtc, string createdBy)
     {
