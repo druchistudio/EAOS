@@ -84,7 +84,7 @@ describe("EAOS UI interaction primitives", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it("closes dropdown after item activation and preserves prevented actions", () => {
+  it("closes dropdown after item activation", async () => {
     const onSelect = vi.fn();
     render(<DropdownMenu trigger="More actions">
       <DropdownMenuItem onClick={onSelect}>Rename</DropdownMenuItem>
@@ -92,7 +92,7 @@ describe("EAOS UI interaction primitives", () => {
     fireEvent.click(screen.getByText("More actions"));
     fireEvent.click(screen.getByRole("menuitem", { name: "Rename" }));
     expect(onSelect).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole("menu")).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   });
 
   it("dismisses dropdown on an outside pointer event", async () => {
