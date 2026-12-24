@@ -361,3 +361,18 @@ Command:
 **Verification status after correction:** Both commits were accepted by GitHub on `EAOS-DruChi-Studio-Stage-2`. The test suite has not yet been rerun against these commits. Do not treat the corrections as passing until the Owner runs the focused test command again and supplies its output. The Host and Studio test projects also remain unverified in this execution cycle.
 
 **Current WP-1 state:** Open. Release solution build succeeded in the Owner's environment (62.4 seconds, 10 warnings, 0 errors). The first focused test execution failed as recorded above. The graph traversal defect and fixture defect have been corrected in source; regression verification remains outstanding. Second-host-startup migration idempotency evidence also remains outstanding.
+
+
+## 4.12 Release build compiler correction (2026-12-24)
+
+The Owner ran `dotnet build EAOS.sln --no-restore --configuration Release` after the Element traversal correction. The build exposed three compiler errors in `AdminExperienceBlockGraphValidator.cs`:
+- Two remaining references to the removed local name `isBlock`.
+- A definite-assignment error for `blockDefaults` in the compound `else if` expression.
+
+Correction committed:
+- `b7a24395c1f5d3a245a776bbe9b55530356edc2b` — `src/server/EAOS.SaaSManagement/AdminExperience/AdminExperienceBlockGraphValidator.cs`.
+- The nested Block-default check now uses `hasBlock` and a separate guarded block; Block traversal also checks `hasBlock`. This removes stale identifiers and makes the out-variable assignment explicit.
+
+The supplied build output also confirms that `EAOS.DruChi.Studio` and `EAOS.DruChi.Studio.Tests` compiled successfully in that run; the overall solution build failed because `EAOS.SaaSManagement` did not compile. Two unrelated xUnit analyzer warnings were reported in PluginInstallation tests.
+
+**Verification status:** The compiler correction is committed but has not yet been rebuilt. No test pass is claimed. Next gate is a fresh Release solution build, followed by the focused AppConfiguration test run and then Host/Studio tests.
