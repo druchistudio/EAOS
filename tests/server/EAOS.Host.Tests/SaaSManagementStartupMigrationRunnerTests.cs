@@ -1,0 +1,87 @@
+using EAOS.Host.PlatformFoundation;
+using EAOS.Infrastructure.AppConfiguration;
+using EAOS.Infrastructure.Database;
+using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Logging;
+
+namespace EAOS.Host.Tests;
+
+[Trait("Category", "SqlIntegration")]
+public sealed class SaaSManagementStartupMigrationRunnerTests
+{
+    [Fact]
+    public async Task Startup_runner_records_checksums_skips_matching_migrations_and_rejects_mismatch()
+    {
+        if (string.Equals(
+                Environment.GetEnvironmentVariable("EAOS_SKIP_SQL_INTEGRATION_TEST_BOOTSTRAP"),
+                "true",
+                StringComparison.OrdinalIgnoreCase))
+            return;
+
+        var prefix = IntegrationTestDatabases.NewPrefix();
+        var database = prefix + "Control";
+        var sql = new TenantSqlDatabase(new TenantDatabaseOptions
+        {
+            NamePrefix = prefix,
+            SmpIdentityDatabase = database
+        });
+
+        sql.CreateIfMissing(database);
+
+        try
+        {
+            var connectionBuilder = new SqlConnectionStringBuilder(SaaSManagementConnection.Resolve("master"))
+            {
+                InitialCatalog = database
+            };
+            var connectionString = connectionBuilder.ConnectionString;
+
+            using var loggerFactory = LoggerFactory.Create(_ => { });
+            var runner = new SaaSManagementStartupMigrationRunner(
+                connectionString,
+                loggerFactory.CreateLogger<SaaSManagementStartupMigrationRunner>());
+
+            // First startup applies EF Core migrations, then the embedded SQL migrations.
+            await runner.ApplyPendingAsync();
+
+            await using (var connection = new SqlConnection(connectionString))
+            {
+                await connection.OpenAsync();
+                await using var command = connection.CreateCommand();
+                command.CommandText = """
+                    SELECT COUNT(*)
+                    FROM [eaos].[SchemaMigration]
+                    WHERE [MigrationId] = N'202612240001_StudioElementsCatalogueTypes'
+                      AND LEN([Checksum]) = 64
+                      AND [Checksum] NOT LIKE '%[^0-9a-f]%'
+                    """;
+                Assert.Equal(1, Convert.ToInt32(await command.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture));
+            }
+
+            // A subsequent startup must accept the recorded checksum and skip the script.
+            await runner.ApplyPendingAsync();
+
+            // Corrupt the recorded checksum to prove that startup fails closed.
+            await using (var connection = new SqlConnection(connectionString))
+            {
+                await connection.OpenAsync();
+                await using var command = connection.CreateCommand();
+                command.CommandText = """
+                    UPDATE [eaos].[SchemaMigration]
+                    SET [Checksum] = REPLICATE('0', 64)
+                    WHERE [MigrationId] = N'202612240001_StudioElementsCatalogueTypes'
+                    """;
+                Assert.Equal(1, await command.ExecuteNonQueryAsync());
+            }
+
+            var mismatch = await Assert.ThrowsAsync<InvalidOperationException>(
+                () => runner.ApplyPendingAsync());
+            Assert.Contains("checksum mismatch", mismatch.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("202612240001_StudioElementsCatalogueTypes", mismatch.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            sql.DropIntegrationDatabases(prefix);
+        }
+    }
+}
