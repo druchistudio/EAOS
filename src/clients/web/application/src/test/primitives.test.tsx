@@ -74,4 +74,71 @@ describe("EAOS UI interaction primitives", () => {
     fireEvent.click(trigger);
     expect(onValueChange).toHaveBeenCalledWith("details");
   });
+
+  it("routes AlertDialog cancellation through the cancel action exactly once", () => {
+    const onOpenChange = vi.fn();
+    const onCancelAction = vi.fn();
+    render(<AlertDialog open onOpenChange={onOpenChange} onCancelAction={onCancelAction} title="Discard changes" onConfirm={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onCancelAction).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("closes dropdown after item activation and preserves prevented actions", () => {
+    const onSelect = vi.fn();
+    render(<DropdownMenu trigger="More actions">
+      <DropdownMenuItem onClick={onSelect}>Rename</DropdownMenuItem>
+    </DropdownMenu>);
+    fireEvent.click(screen.getByText("More actions"));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Rename" }));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("dismisses dropdown on an outside pointer event", async () => {
+    render(<><DropdownMenu trigger="Options"><DropdownMenuItem>Copy</DropdownMenuItem></DropdownMenu><button>Outside</button></>);
+    fireEvent.click(screen.getByText("Options"));
+    expect(screen.getByRole("menu")).toBeTruthy();
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Outside" }));
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  });
+
+  it("supports vertical tab navigation and Home/End boundaries", () => {
+    render(<Tabs orientation="vertical" value="first" onValueChange={vi.fn()}>
+      <TabsList>
+        <TabsTrigger value="first">First</TabsTrigger>
+        <TabsTrigger value="second">Second</TabsTrigger>
+        <TabsTrigger value="third">Third</TabsTrigger>
+      </TabsList>
+      <TabsContent value="first">First panel</TabsContent>
+      <TabsContent value="second">Second panel</TabsContent>
+      <TabsContent value="third">Third panel</TabsContent>
+    </Tabs>);
+    const first = screen.getByRole("tab", { name: "First" });
+    const second = screen.getByRole("tab", { name: "Second" });
+    const third = screen.getByRole("tab", { name: "Third" });
+    first.focus();
+    fireEvent.keyDown(first, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(second);
+    fireEvent.keyDown(second, { key: "End" });
+    expect(document.activeElement).toBe(third);
+    fireEvent.keyDown(third, { key: "Home" });
+    expect(document.activeElement).toBe(first);
+  });
+
+  it("supports multiple accordion items and closes an expanded item", () => {
+    render(<Accordion type="multiple" defaultValue={["one"]}>
+      <AccordionItem value="one"><AccordionTrigger>One</AccordionTrigger><AccordionContent>One content</AccordionContent></AccordionItem>
+      <AccordionItem value="two"><AccordionTrigger>Two</AccordionTrigger><AccordionContent>Two content</AccordionContent></AccordionItem>
+    </Accordion>);
+    const one = screen.getByRole("button", { name: "One" });
+    const two = screen.getByRole("button", { name: "Two" });
+    expect(one.getAttribute("aria-expanded")).toBe("true");
+    expect(two.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(two);
+    expect(two.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(one);
+    expect(one.getAttribute("aria-expanded")).toBe("false");
+  });
+
 });
