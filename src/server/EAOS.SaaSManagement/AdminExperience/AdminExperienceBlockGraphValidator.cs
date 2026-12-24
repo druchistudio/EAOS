@@ -49,9 +49,11 @@ public static class AdminExperienceBlockGraphValidator
                 var childPath = $"{path}[{index++}]";
                 if (child.ValueKind != JsonValueKind.Object) continue;
 
-                var isElement = child.TryGetProperty("element", out var reference);
-                var isBlock = child.TryGetProperty("block", out reference);
-                if (isElement == isBlock) continue;
+                var hasElement = child.TryGetProperty("element", out var elementReference);
+                var hasBlock = child.TryGetProperty("block", out var blockReference);
+                if (hasElement == hasBlock) continue;
+                var isElement = hasElement;
+                var reference = isElement ? elementReference : blockReference;
 
                 var expectedType = isElement ? AdminExperienceAssetTypes.Element : AdminExperienceAssetTypes.Block;
                 if (!TryReadGuid(reference, "assetId", out var assetId) ||
