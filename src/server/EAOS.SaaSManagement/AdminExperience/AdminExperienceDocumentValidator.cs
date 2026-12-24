@@ -132,6 +132,35 @@ public static class AdminExperienceDocumentValidator
 
     public static bool IsValidAssetKey(string? key) => key is not null && AssetKey.IsMatch(key);
 
+    public static IReadOnlyList<AdminExperienceIssue> ValidateDuplicateProperties(JsonElement document, string path = "$")
+    {
+        var issues = new List<AdminExperienceIssue>();
+        ScanDuplicateProperties(document, path, 0, issues);
+        return issues;
+    }
+
+    private static void ScanDuplicateProperties(JsonElement element, string path, int depth, List<AdminExperienceIssue> issues)
+    {
+        if (depth > 48 || issues.Count > 200) return;
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var property in element.EnumerateObject())
+            {
+                var propertyPath = $"{path}.{property.Name}";
+                if (!names.Add(property.Name))
+                    issues.Add(Error(propertyPath, "DUPLICATE_PROPERTY", "Duplicate JSON object property names are not allowed."));
+                ScanDuplicateProperties(property.Value, propertyPath, depth + 1, issues);
+            }
+        }
+        else if (element.ValueKind == JsonValueKind.Array)
+        {
+            var index = 0;
+            foreach (var item in element.EnumerateArray())
+                ScanDuplicateProperties(item, $"{path}[{index++}]", depth + 1, issues);
+        }
+    }
+
     public static AdminExperienceValidationResult Validate(string assetType, string assetKey, JsonElement document, string? displayName, string? description)
     {
         var issues = new List<AdminExperienceIssue>();
@@ -144,6 +173,7 @@ public static class AdminExperienceDocumentValidator
         if (string.IsNullOrWhiteSpace(description) || description.Trim().Length > 280)
             issues.Add(Error("description", "PREVIEW_DESCRIPTION", "A description of 1 to 280 characters is required for the catalogue preview."));
 
+        issues.AddRange(ValidateDuplicateProperties(document));
         ScanExecutable(document, "$", 0, issues);
         switch (assetType)
         {
@@ -298,13 +328,21 @@ public static class AdminExperienceDocumentValidator
         }
         if (schema.TryGetProperty("items", out var items))
             ValidatePropertySchema(items, $"{path}.items", depth + 1, issues);
-        if (schema.TryGetProperty("required", out var required) &&
-            (required.ValueKind != JsonValueKind.Array || required.GetArrayLength() > 64 ||
-             required.EnumerateArray().Any(item => item.ValueKind != JsonValueKind.String)))
-            issues.Add(Error($"{path}.required", "PROPERTY_SCHEMA_REQUIRED_INVALID", "required must be an array of at most 64 property names."));
-        if (schema.TryGetProperty("enum", out var values) &&
-            (values.ValueKind != JsonValueKind.Array || values.GetArrayLength() is 0 or > 64))
-            issues.Add(Error($"{path}.enum", "PROPERTY_SCHEMA_ENUM_INVALID", "enum must contain between 1 and 64 values."));
+        if (schema.TryGetProperty("required", out var required))
+        {
+            if (required.ValueKind != JsonValueKind.Array || required.GetArrayLength() > 64 ||
+                required.EnumerateArray().Any(item => item.ValueKind != JsonValueKind.String))
+                issues.Add(Error($"{path}.required", "PROPERTY_SCHEMA_REQUIRED_INVALID", "required must be an array of at most 64 property names."));
+            else if (required.EnumerateArray().Select(item => item.GetString()).Distinct(StringComparer.Ordinal).Count() != required.GetArrayLength())
+                issues.Add(Error($"{path}.required", "PROPERTY_SCHEMA_REQUIRED_DUPLICATE", "required must not contain duplicate property names."));
+        }
+        if (schema.TryGetProperty("enum", out var values))
+        {
+            if (values.ValueKind != JsonValueKind.Array || values.GetArrayLength() is 0 or > 64)
+                issues.Add(Error($"{path}.enum", "PROPERTY_SCHEMA_ENUM_INVALID", "enum must contain between 1 and 64 values."));
+            else if (values.EnumerateArray().Select(AdminExperienceJson.Canonical).Distinct(StringComparer.Ordinal).Count() != values.GetArrayLength())
+                issues.Add(Error($"{path}.enum", "PROPERTY_SCHEMA_ENUM_DUPLICATE", "enum values must be unique."));
+        }
         if (schema.TryGetProperty("pattern", out var pattern))
         {
             if (pattern.ValueKind != JsonValueKind.String || (pattern.GetString()?.Length ?? 0) > 128)
@@ -324,6 +362,19 @@ public static class AdminExperienceDocumentValidator
         foreach (var bound in new[] { "minLength", "maxLength", "minItems", "maxItems" })
             if (schema.TryGetProperty(bound, out var value) && (value.ValueKind != JsonValueKind.Number || !value.TryGetInt32(out var number) || number < 0 || number > 4096))
                 issues.Add(Error($"{path}.{bound}", "PROPERTY_SCHEMA_BOUND_INVALID", $"{bound} must be an integer between 0 and 4096."));
+        if (schema.TryGetProperty("minLength", out var minLength) && minLength.TryGetInt32(out var minString) &&
+            schema.TryGetProperty("maxLength", out var maxLength) && maxLength.TryGetInt32(out var maxString) && minString > maxString)
+            issues.Add(Error(path, "PROPERTY_SCHEMA_BOUNDS_INVERTED", "minLength cannot exceed maxLength."));
+        if (schema.TryGetProperty("minItems", out var minItems) && minItems.TryGetInt32(out var minArray) &&
+            schema.TryGetProperty("maxItems", out var maxItems) && maxItems.TryGetInt32(out var maxArray) && minArray > maxArray)
+            issues.Add(Error(path, "PROPERTY_SCHEMA_BOUNDS_INVERTED", "minItems cannot exceed maxItems."));
+        var hasMinimum = schema.TryGetProperty("minimum", out var minimum);
+        var hasMaximum = schema.TryGetProperty("maximum", out var maximum);
+        if (hasMinimum && (minimum.ValueKind != JsonValueKind.Number || !minimum.TryGetDouble(out _)) ||
+            hasMaximum && (maximum.ValueKind != JsonValueKind.Number || !maximum.TryGetDouble(out _)))
+            issues.Add(Error(path, "PROPERTY_SCHEMA_BOUND_INVALID", "minimum and maximum must be finite JSON numbers."));
+        else if (hasMinimum && hasMaximum && minimum.GetDouble() > maximum.GetDouble())
+            issues.Add(Error(path, "PROPERTY_SCHEMA_BOUNDS_INVERTED", "minimum cannot exceed maximum."));
     }
 
     // -- Studio Block -------------------------------------------------------------------------------------------------
@@ -351,6 +402,11 @@ public static class AdminExperienceDocumentValidator
 
         foreach (var supplied in defaults.EnumerateObject())
         {
+            if (IsRequired(rootSchema, supplied.Name) && supplied.Value.ValueKind == JsonValueKind.Null)
+            {
+                issues.Add(Error($"{path}.{supplied.Name}", "ELEMENT_DEFAULT_REQUIRED_NULL", "A required Element property cannot be overridden with null."));
+                continue;
+            }
             if (!declared.TryGetProperty(supplied.Name, out var propertySchema))
             {
                 issues.Add(Error($"{path}.{supplied.Name}", "ELEMENT_DEFAULT_PROPERTY_UNKNOWN", "A default value references a property not declared by the pinned Element version."));
@@ -360,6 +416,10 @@ public static class AdminExperienceDocumentValidator
         }
         return issues;
     }
+
+    private static bool IsRequired(JsonElement schema, string propertyName)
+        => schema.TryGetProperty("required", out var required) && required.ValueKind == JsonValueKind.Array &&
+           required.EnumerateArray().Any(item => item.ValueKind == JsonValueKind.String && item.GetString() == propertyName);
 
     private static void ValidatePropertyValue(
         JsonElement schema, JsonElement value, string path, int depth,
@@ -439,6 +499,11 @@ public static class AdminExperienceDocumentValidator
                 ? properties : default;
             foreach (var supplied in value.EnumerateObject())
             {
+                if (IsRequired(schema, supplied.Name) && supplied.Value.ValueKind == JsonValueKind.Null)
+                {
+                    issues.Add(Error($"{path}.{supplied.Name}", "ELEMENT_DEFAULT_REQUIRED_NULL", "A required Element property cannot be overridden with null."));
+                    continue;
+                }
                 if (declared.ValueKind != JsonValueKind.Object || !declared.TryGetProperty(supplied.Name, out var childSchema))
                 {
                     issues.Add(Error($"{path}.{supplied.Name}", "ELEMENT_DEFAULT_PROPERTY_UNKNOWN", "Default object contains a property not declared by the pinned Element schema."));
@@ -514,9 +579,9 @@ public static class AdminExperienceDocumentValidator
                     if (property.Name is not ("id" or "allowedChildTypes" or "minItems" or "maxItems"))
                         issues.Add(Error($"{slotPath}.{property.Name}", "UNSUPPORTED_PROPERTY", "Slot allows id, allowedChildTypes, minItems and maxItems only."));
                 var id = AdminExperienceJson.String(slot, "id");
-                if (string.IsNullOrWhiteSpace(id) || id.Length > 64 || !Regex.IsMatch(id, "^[A-Za-z][A-Za-z0-9_-]*$", RegexOptions.CultureInvariant))
+                if (string.IsNullOrWhiteSpace(id) || id.Length > 64 || !Regex.IsMatch(id, "^[a-z][a-z0-9-]*$", RegexOptions.CultureInvariant))
                 {
-                    issues.Add(Error($"{slotPath}.id", "BLOCK_SLOT_ID_INVALID", "Slot id must be a stable identifier of at most 64 characters."));
+                    issues.Add(Error($"{slotPath}.id", "BLOCK_SLOT_ID_INVALID", "Slot id must be a stable lower-case identifier of at most 64 characters."));
                     continue;
                 }
                 if (slotRules.ContainsKey(id))
@@ -551,6 +616,7 @@ public static class AdminExperienceDocumentValidator
         if (children.GetArrayLength() > 64)
             issues.Add(Error("children", "BLOCK_CHILD_LIMIT", "A Block may contain at most 64 direct children."));
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+        var orders = new HashSet<int>();
         var index = 0;
         foreach (var child in children.EnumerateArray())
         {
@@ -565,8 +631,11 @@ public static class AdminExperienceDocumentValidator
                     issues.Add(Error($"{path}.{property.Name}", "UNSUPPORTED_PROPERTY", "Block child contains an unsupported property."));
             RequireText(child, "slotId", 64, $"{path}.slotId", issues);
             var slotId = AdminExperienceJson.String(child, "slotId");
-            if (!child.TryGetProperty("order", out var order) || order.ValueKind != JsonValueKind.Number || !order.TryGetInt32(out _))
-                issues.Add(Error($"{path}.order", "BLOCK_CHILD_ORDER_INVALID", "Each child requires an integer order."));
+            if (!child.TryGetProperty("order", out var order) || order.ValueKind != JsonValueKind.Number ||
+                !order.TryGetInt32(out var orderValue) || orderValue is < 0 or > 100_000)
+                issues.Add(Error($"{path}.order", "BLOCK_CHILD_ORDER_INVALID", "Each child requires a unique integer order between 0 and 100000."));
+            else if (!orders.Add(orderValue))
+                issues.Add(Error($"{path}.order", "BLOCK_ORDER_DUPLICATE", "Child order values must be unique within a Block."));
             var hasElement = child.TryGetProperty("element", out var element);
             var hasBlock = child.TryGetProperty("block", out var block);
             if (hasElement == hasBlock)
