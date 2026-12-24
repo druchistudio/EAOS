@@ -305,9 +305,22 @@ public static class AdminExperienceDocumentValidator
         if (schema.TryGetProperty("enum", out var values) &&
             (values.ValueKind != JsonValueKind.Array || values.GetArrayLength() is 0 or > 64))
             issues.Add(Error($"{path}.enum", "PROPERTY_SCHEMA_ENUM_INVALID", "enum must contain between 1 and 64 values."));
-        if (schema.TryGetProperty("pattern", out var pattern) &&
-            (pattern.ValueKind != JsonValueKind.String || (pattern.GetString()?.Length ?? 0) > 128))
-            issues.Add(Error($"{path}.pattern", "PROPERTY_SCHEMA_PATTERN_INVALID", "pattern must be a string no longer than 128 characters."));
+        if (schema.TryGetProperty("pattern", out var pattern))
+        {
+            if (pattern.ValueKind != JsonValueKind.String || (pattern.GetString()?.Length ?? 0) > 128)
+                issues.Add(Error($"{path}.pattern", "PROPERTY_SCHEMA_PATTERN_INVALID", "pattern must be a string no longer than 128 characters."));
+            else
+            {
+                try
+                {
+                    _ = new Regex(pattern.GetString()!, RegexOptions.CultureInvariant | RegexOptions.NonBacktracking, TimeSpan.FromMilliseconds(50));
+                }
+                catch (ArgumentException)
+                {
+                    issues.Add(Error($"{path}.pattern", "PROPERTY_SCHEMA_PATTERN_UNSAFE", "pattern uses an unsupported or unsafe regular-expression construct."));
+                }
+            }
+        }
         foreach (var bound in new[] { "minLength", "maxLength", "minItems", "maxItems" })
             if (schema.TryGetProperty(bound, out var value) && (value.ValueKind != JsonValueKind.Number || !value.TryGetInt32(out var number) || number < 0 || number > 4096))
                 issues.Add(Error($"{path}.{bound}", "PROPERTY_SCHEMA_BOUND_INVALID", $"{bound} must be an integer between 0 and 4096."));
