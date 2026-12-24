@@ -43,6 +43,13 @@ public sealed class SqlStudioCatalogueVersionSource : IStudioCatalogueVersionSou
         // embed a dependency whose stored checksum does not match its immutable document.
         if (!string.Equals(row.Checksum, AdminExperienceJson.Sha256Hex(row.Document), StringComparison.OrdinalIgnoreCase))
             return null;
+        if (assetType == AdminExperienceAssetTypes.Block)
+        {
+            using var document = JsonDocument.Parse(row.Document);
+            var graphIssues = await AdminExperienceBlockGraphValidator.ValidateAsync(
+                PlatformOwnerId, row.Id, document.RootElement, store, cancellationToken);
+            if (graphIssues.Count > 0) return null;
+        }
 
         return new StudioCatalogueVersion(row.AssetId, row.Id, asset.AssetType, asset.AssetKey,
             row.Status, row.Checksum, row.Document, row.RuntimeMin, row.RuntimeMaxMajor,
