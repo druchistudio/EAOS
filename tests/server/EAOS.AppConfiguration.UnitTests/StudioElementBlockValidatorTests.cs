@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using EAOS.SaaSManagement.AdminExperience;
 
 namespace EAOS.AppConfiguration.UnitTests;
@@ -87,13 +88,63 @@ public sealed class StudioElementBlockValidatorTests
     [Fact]
     public void Block_RejectsSlotBelowMinimumCardinality()
     {
-        var document = BlockDocument(ChildAssetId, ChildVersionId, "Element")
-            .Replace("\"children\": [", "\"children\": [", StringComparison.Ordinal)
-            .Replace("\"children\": [\n        { \"slotId\": \"content\", \"order\": 10, \"element\": { \"assetId\": \"33333333-3333-3333-3333-333333333333\", \"versionId\": \"44444444-4444-4444-4444-444444444444\" }, \"propertyDefaults\": {} }\n      ]", "\"children\": []", StringComparison.Ordinal);
+        var document = JsonNode.Parse(BlockDocument(ChildAssetId, ChildVersionId, "Element"))!.AsObject();
+        document["children"] = new JsonArray();
         var result = AdminExperienceDocumentValidator.Validate(
-            AdminExperienceAssetTypes.Block, "cta-block", Json(document), "CTA", "CTA block");
+            AdminExperienceAssetTypes.Block, "cta-block", Json(document.ToJsonString()), "CTA", "CTA block");
 
         Assert.Contains(result.Issues, issue => issue.Code == "BLOCK_SLOT_CARDINALITY");
+    }
+
+    [Fact]
+    public async Task DependencyGraph_AcceptsValidElementDefaults()
+    {
+        var block = BlockDocument(ElementAssetId, ElementVersionId, "Element")
+            .Replace("\"propertyDefaults\": {}", "\"propertyDefaults\": { \"content\": \"Continue\", \"disabled\": true }", StringComparison.Ordinal);
+        var store = new FakeAdminExperienceStore(
+            new AdminAssetVersionRow { Id = ElementVersionId, AssetId = ElementAssetId, Status = AdminExperienceStatuses.Published, Document = ElementDocument },
+            new AdminAssetRow { Id = ElementAssetId, OwnerId = "platform", AssetType = AdminExperienceAssetTypes.Element, AssetKey = "button" });
+
+        var issues = await AdminExperienceBlockGraphValidator.ValidateAsync(
+            "platform", RootVersionId, Json(block), store, CancellationToken.None);
+
+        Assert.Empty(issues);
+    }
+
+    [Fact]
+    public async Task DependencyGraph_RejectsMissingPinnedVersion()
+    {
+        var block = BlockDocument(ElementAssetId, ElementVersionId, "Element");
+        var issues = await AdminExperienceBlockGraphValidator.ValidateAsync(
+            "platform", RootVersionId, Json(block), new FakeAdminExperienceStore(), CancellationToken.None);
+
+        Assert.Contains(issues, issue => issue.Code == "BLOCK_REFERENCE_UNRESOLVED");
+    }
+
+    [Fact]
+    public async Task DependencyGraph_RejectsCrossOwnerPinnedVersion()
+    {
+        var store = new FakeAdminExperienceStore(
+            new AdminAssetVersionRow { Id = ElementVersionId, AssetId = ElementAssetId, Status = AdminExperienceStatuses.Published, Document = ElementDocument },
+            new AdminAssetRow { Id = ElementAssetId, OwnerId = "another-owner", AssetType = AdminExperienceAssetTypes.Element, AssetKey = "button" });
+        var issues = await AdminExperienceBlockGraphValidator.ValidateAsync(
+            "platform", RootVersionId, Json(BlockDocument(ElementAssetId, ElementVersionId, "Element")), store, CancellationToken.None);
+
+        Assert.Contains(issues, issue => issue.Code == "BLOCK_REFERENCE_UNRESOLVED");
+    }
+
+    [Fact]
+    public async Task DependencyGraph_EnforcesConfiguredNestingDepth()
+    {
+        var nestedBlock = BlockDocument(ElementAssetId, ElementVersionId, "Element");
+        var store = new FakeAdminExperienceStore(
+            new AdminAssetVersionRow { Id = ChildVersionId, AssetId = ChildAssetId, Status = AdminExperienceStatuses.Published, Document = nestedBlock },
+            new AdminAssetRow { Id = ChildAssetId, OwnerId = "platform", AssetType = AdminExperienceAssetTypes.Block, AssetKey = "nested" });
+        var issues = await AdminExperienceBlockGraphValidator.ValidateAsync(
+            "platform", RootVersionId, Json(BlockDocument(ChildAssetId, ChildVersionId, "Block")),
+            store, CancellationToken.None, maximumNestingDepth: 1);
+
+        Assert.Contains(issues, issue => issue.Code == "BLOCK_NESTING_DEPTH");
     }
 
     [Fact]
