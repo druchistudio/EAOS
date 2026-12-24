@@ -199,19 +199,22 @@ Conceptual document:
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+      "content": { "type": "string", "minLength": 1, "maxLength": 120 },
       "variant": {
         "type": "string",
         "enum": ["default", "secondary", "outline", "ghost", "success", "danger", "info"]
-      }
+      },
+      "size": { "type": "string", "enum": ["sm", "md", "lg"] },
+      "disabled": { "type": "boolean" },
+      "type": { "type": "string", "enum": ["button", "submit", "reset"] }
     },
-    "required": ["label"]
+    "required": ["content"]
   },
   "slots": []
 }
 ```
 
-This is illustrative. Actual schema must be aligned with the exact current public component TypeScript contract before publication.
+The initial implemented adapter is intentionally limited to the source-controlled `@eaos/ui` root export `Button` (`eaos.ui.Button`). Its adapter contract uses `content`, `variant`, `size`, `disabled` and `type`; the server validator rejects unknown properties and any unregistered export. Additional public exports require an explicit typed adapter and matching server schema before they can be published.
 
 ### 5.2 Restricted property schema
 
