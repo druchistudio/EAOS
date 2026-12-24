@@ -171,6 +171,7 @@ function CreateAsset({ client, kind, onClose, onCreated }: { client: PlatformCat
       <label>Name<Input value={name} onValueChange={setName} /></label>
       <label>Description<Input value={description} onValueChange={setDescription} /></label>
       <label>Document (JSON)<Textarea value={document} onValueChange={setDocument} rows={12} spellCheck={false} /></label>
+      {kind.type === "Element" ? <ElementAdapterPreview document={document} /> : null}
       <div className="panel-actions">
         <Button type="button" onClick={() => void submit()} loading={busy}>Save draft</Button>
         <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
@@ -179,6 +180,28 @@ function CreateAsset({ client, kind, onClose, onCreated }: { client: PlatformCat
   );
 }
 
+function ElementAdapterPreview({ document }: { document: string }) {
+  let displayName = "Button";
+  let exportId = "eaos.ui.Button";
+  let properties: string[] = [];
+  let valid = false;
+  try {
+    const parsed = JSON.parse(document) as { exportId?: unknown; display?: { name?: unknown }; properties?: { properties?: Record<string, unknown> } };
+    if (typeof parsed.exportId === "string") exportId = parsed.exportId;
+    if (typeof parsed.display?.name === "string") displayName = parsed.display.name;
+    properties = parsed.properties?.properties ? Object.keys(parsed.properties.properties) : [];
+    valid = true;
+  } catch {
+    // The editor reports JSON errors on save; the preview stays in a safe empty state while editing.
+  }
+  return (
+    <section className="panel" aria-label="Element adapter preview">
+      <div className="panel-head"><div><h3>Element preview</h3><p>{valid ? displayName + " · " + exportId : "Enter valid JSON to inspect this Element definition."}</p></div></div>
+      {valid && exportId === "eaos.ui.Button" ? <div className="panel-actions"><Button type="button">Preview action</Button><span className="muted">Rendered with the registered @eaos/ui Button export.</span></div> : <p className="muted">No visual adapter preview is registered for this export identifier.</p>}
+      {properties.length > 0 ? <p className="muted">Declared properties: {properties.join(", ")}</p> : null}
+    </section>
+  );
+}
 function VersionHistory({ client, segment, assetKey, permissions, onChanged }: { client: PlatformCatalogueClient; segment: AdminAssetSegment; assetKey: string; permissions: readonly string[]; onChanged: () => Promise<void> }) {
   const [detail, setDetail] = useState<AdminAssetDetail | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
