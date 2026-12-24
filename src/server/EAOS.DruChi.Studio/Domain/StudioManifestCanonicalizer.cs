@@ -48,7 +48,7 @@ public static class StudioManifestCanonicalizer
 
     public static string ComputeManifestChecksum(string manifestJson)
     {
-        var root = JsonNode.Parse(manifestJson) as JsonObject
+        var root = JsonNode.Parse(Canonicalize(manifestJson)) as JsonObject
             ?? throw new StudioDomainException("manifest-object-required", "Manifest must be a JSON object.");
         root.Remove("generatedAtUtc");
         root.Remove("manifestChecksum");
