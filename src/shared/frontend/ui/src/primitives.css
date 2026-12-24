@@ -23,7 +23,7 @@
 }
 .eaos-dialog__footer button[data-variant="danger"], .eaos-dropdown__item[data-variant="danger"] { color: var(--color-danger, #b42318); }
 .eaos-dialog button:focus-visible, .eaos-dropdown button:focus-visible, .eaos-dropdown summary:focus-visible,
-.eaos-tabs button:focus-visible, .eaos-accordion summary:focus-visible { outline: 2px solid var(--color-ring, currentColor); outline-offset: 2px; }
+.eaos-tabs button:focus-visible, .eaos-accordion button:focus-visible { outline: 2px solid var(--color-ring, currentColor); outline-offset: 2px; }
 .eaos-tooltip { position: relative; display: inline-flex; }
 .eaos-tooltip__content {
   position: absolute; z-index: 50; left: 50%; bottom: calc(100% + 0.5rem);
