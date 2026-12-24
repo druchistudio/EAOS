@@ -8,6 +8,29 @@ public static class StudioEndpoints
 {
     public static void MapDruChiStudio(this WebApplication app, string? corsPolicy)
     {
+        app.MapGet("/api/v1/public/studio/pages/{**slug}", (HttpContext http, string? slug, StudioTenantDatabaseAccess studio) =>
+        {
+            try
+            {
+                var document = studio.GetPublicPublishedPage(
+                    http.Request.Host.Value,
+                    http.Request.Headers["X-Forwarded-Host"].FirstOrDefault(),
+                    http.Connection.RemoteIpAddress?.ToString(),
+                    slug ?? "");
+                if (document is null)
+                    return Results.NotFound();
+                http.Response.Headers.CacheControl = "public, max-age=60, s-maxage=300";
+                return Results.Ok(document);
+            }
+            catch (OnboardingException exception)
+            {
+                var body = ProblemDetailsDocument.Create(exception.Status, exception.Code, "Public Studio page not found",
+                    exception.Message, http.Request.Path.Value ?? "", Activity.Current?.TraceId.ToString() ?? http.TraceIdentifier,
+                    http.Items["eaos.correlationId"] as string);
+                return Results.Json(body, statusCode: exception.Status, contentType: "application/problem+json");
+            }
+        }).AllowAnonymous();
+
         var group = app.MapGroup("/api/v1/studio");
         if (!string.IsNullOrEmpty(corsPolicy))
             group.RequireCors(corsPolicy);
