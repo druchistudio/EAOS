@@ -164,19 +164,35 @@ function CreateAsset({ client, kind, onClose, onCreated }: { client: PlatformCat
   }
 
   return (
-    <section className="panel" aria-label={`New ${kind.singular}`}>
-      <div className="panel-head"><div><h3>New {kind.singular}</h3><p>The draft is saved on the server. It becomes available to applications only after it is validated and published.</p></div></div>
-      <ProblemNotice problem={problem} />
-      <label>Key<Input value={assetKey} onValueChange={setAssetKey} placeholder="finance-classic" /></label>
-      <label>Name<Input value={name} onValueChange={setName} /></label>
-      <label>Description<Input value={description} onValueChange={setDescription} /></label>
-      {kind.type === "Element" ? <ElementDefinitionEditor document={document} onChange={setDocument} /> : <label>Document (JSON)<Textarea value={document} onValueChange={setDocument} rows={12} spellCheck={false} /></label>}
-      {kind.type === "Element" ? <ElementAdapterPreview document={document} /> : null}
-      <div className="panel-actions">
-        <Button type="button" onClick={() => void submit()} loading={busy}>Save draft</Button>
-        <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-      </div>
-    </section>
+    <div className="studio-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onClose(); }}>
+      <section className="studio-asset-modal" role="dialog" aria-modal="true" aria-labelledby="studio-asset-modal-title">
+        <header className="studio-asset-modal__header">
+          <div>
+            <div className="eyebrow">ELEMENT CATALOGUE / DRAFT AUTHORING</div>
+            <h2 id="studio-asset-modal-title">Create {kind.singular}</h2>
+            <p>Define the catalogue identity and runtime contract. The draft remains private until it passes validation and is published.</p>
+          </div>
+          <button className="studio-modal-close" type="button" aria-label="Close editor" onClick={onClose} disabled={busy}>×</button>
+        </header>
+        <div className="studio-asset-modal__body">
+          <ProblemNotice problem={problem} />
+          <section className="studio-editor-section">
+            <div className="studio-editor-section__heading"><span>01</span><div><h3>Catalogue details</h3><p>Stable identity and human-readable information.</p></div></div>
+            <div className="studio-form-grid">
+              <label className="studio-field"><span>Asset key <b>*</b></span><Input value={assetKey} onValueChange={setAssetKey} placeholder="finance-classic" /><small>Unique identifier. Use lowercase letters, numbers and hyphens.</small></label>
+              <label className="studio-field"><span>Display name <b>*</b></span><Input value={name} onValueChange={setName} placeholder="Finance action button" /></label>
+              <label className="studio-field studio-field--wide"><span>Description</span><Textarea value={description} onValueChange={setDescription} rows={2} placeholder="Describe the purpose and intended use of this catalogue asset." /></label>
+            </div>
+          </section>
+          {kind.type === "Element" ? <ElementDefinitionEditor document={document} onChange={setDocument} /> : <section className="studio-editor-section"><div className="studio-editor-section__heading"><span>02</span><div><h3>Asset document</h3><p>JSON definition for this catalogue asset.</p></div></div><label className="studio-field"><span>Definition (JSON)</span><Textarea value={document} onValueChange={setDocument} rows={14} spellCheck={false} /></label></section>}
+          {kind.type === "Element" ? <ElementAdapterPreview document={document} /> : null}
+        </div>
+        <footer className="studio-asset-modal__footer">
+          <span className="studio-save-note">Drafts are saved to the platform catalogue.</span>
+          <div><Button type="button" variant="outline" onClick={onClose} disabled={busy}>Cancel</Button><Button type="button" onClick={() => void submit()} loading={busy}>Save draft</Button></div>
+        </footer>
+      </section>
+    </div>
   );
 }
 
@@ -205,18 +221,23 @@ function ElementDefinitionEditor({ document, onChange }: { document: string; onC
     update({ name: "Button", category: "Actions", ...display }, next);
   }
   return (
-    <section className="panel" aria-label="Element definition editor">
-      <div className="panel-head"><div><h3>Element definition</h3><p>Configure the registered Button export using guided fields. The required content property is built in.</p></div></div>
-      <label>Display name<Input value={typeof display.name === "string" ? display.name : "Button"} onValueChange={(value) => setDisplay("name", value)} /></label>
-      <label>Category<Input value={typeof display.category === "string" ? display.category : "Actions"} onValueChange={(value) => setDisplay("category", value)} /></label>
-      <label>Element description<Input value={typeof display.description === "string" ? display.description : ""} onValueChange={(value) => setDisplay("description", value)} /></label>
-      <fieldset><legend>Supported Button properties</legend>
-        <label>Variant <Switch value={enabled("variant")} onValueChange={(value) => toggle("variant", value)} /></label>
-        <label>Size <Switch value={enabled("size")} onValueChange={(value) => toggle("size", value)} /></label>
-        <label>Disabled state <Switch value={enabled("disabled")} onValueChange={(value) => toggle("disabled", value)} /></label>
-        <label>HTML button type <Switch value={enabled("type")} onValueChange={(value) => toggle("type", value)} /></label>
-      </fieldset>
-      <p className="muted">Runtime: @eaos/ui · adapter: eaos.ui.Button · schema version 1</p>
+    <section className="studio-editor-section" aria-label="Element definition editor">
+      <div className="studio-editor-section__heading"><span>02</span><div><h3>Element definition</h3><p>Configure the registered Button adapter and the properties available to page authors.</p></div></div>
+      <div className="studio-form-grid">
+        <label className="studio-field"><span>Element display name</span><Input value={typeof display.name === "string" ? display.name : "Button"} onValueChange={(value) => setDisplay("name", value)} /></label>
+        <label className="studio-field"><span>Category</span><Input value={typeof display.category === "string" ? display.category : "Actions"} onValueChange={(value) => setDisplay("category", value)} /></label>
+        <label className="studio-field studio-field--wide"><span>Element description</span><Textarea value={typeof display.description === "string" ? display.description : ""} onValueChange={(value) => setDisplay("description", value)} rows={2} placeholder="Explain what this element does and when it should be used." /></label>
+      </div>
+      <div className="studio-property-card">
+        <div><h4>Configurable properties</h4><p>Choose which Button options page authors can configure. The content property is always required.</p></div>
+        <div className="studio-property-list">
+          <label><span><strong>Variant</strong><small>Visual appearance: default, outline, ghost and more.</small></span><Switch value={enabled("variant")} onValueChange={(value) => toggle("variant", value)} /></label>
+          <label><span><strong>Size</strong><small>Small, medium or large.</small></span><Switch value={enabled("size")} onValueChange={(value) => toggle("size", value)} /></label>
+          <label><span><strong>Disabled state</strong><small>Allow authors to disable the Button.</small></span><Switch value={enabled("disabled")} onValueChange={(value) => toggle("disabled", value)} /></label>
+          <label><span><strong>HTML button type</strong><small>Button, submit or reset.</small></span><Switch value={enabled("type")} onValueChange={(value) => toggle("type", value)} /></label>
+        </div>
+      </div>
+      <div className="studio-runtime-note"><span className="studio-runtime-note__dot" /><div><strong>Registered runtime adapter</strong><small>@eaos/ui · eaos.ui.Button · schema version 1</small></div></div>
     </section>
   );
 }
