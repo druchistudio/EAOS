@@ -26,7 +26,7 @@ public sealed class StudioElementBlockValidatorTests
     public void Element_RejectsUnregisteredExportAndOpenPropertySchema()
     {
         var document = ElementDocument.Replace("eaos.ui.Button", "eaos.ui.Unknown", StringComparison.Ordinal)
-            .Replace("\"additionalProperties\":false", "\"additionalProperties\":true", StringComparison.Ordinal);
+            .Replace("\"additionalProperties\": false", "\"additionalProperties\": true", StringComparison.Ordinal);
 
         var result = AdminExperienceDocumentValidator.Validate(
             AdminExperienceAssetTypes.Element, "studio-button", Json(document), "Button", "Button element");
