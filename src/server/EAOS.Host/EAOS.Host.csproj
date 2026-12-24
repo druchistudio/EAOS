@@ -33,7 +33,7 @@
     <EmbeddedResource Include="..\..\..\database\installation\PluginReleaseArtifact.sql"
                       LogicalName="EAOS.Host.Migrations.PluginReleaseArtifact.sql" />
     <EmbeddedResource Include="..\..\..\database\installation\PluginActiveSchemaWatermark.sql"
-    <EmbeddedResource Include="..\\..\\..\\database\\installation\\StudioElementsCatalogueTypes.sql"
+    <EmbeddedResource Include="..\..\..\database\installation\StudioElementsCatalogueTypes.sql"
                       LogicalName="EAOS.Host.Migrations.StudioElementsCatalogueTypes.sql" />
                       LogicalName="EAOS.Host.Migrations.PluginActiveSchemaWatermark.sql" />
   </ItemGroup>
