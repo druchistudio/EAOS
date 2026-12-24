@@ -137,10 +137,16 @@ public sealed class StudioElementBlockValidatorTests
     }
     """;
 
-    private sealed class FakeAdminExperienceStore(params object[] records) : IAdminExperienceStore
+    private sealed class FakeAdminExperienceStore : IAdminExperienceStore
     {
-        private readonly AdminAssetVersionRow[] versions = records.OfType<AdminAssetVersionRow>().ToArray();
-        private readonly AdminAssetRow[] assets = records.OfType<AdminAssetRow>().ToArray();
+        private readonly AdminAssetVersionRow[] versions;
+        private readonly AdminAssetRow[] assets;
+
+        public FakeAdminExperienceStore(params object[] records)
+        {
+            versions = records.OfType<AdminAssetVersionRow>().ToArray();
+            assets = records.OfType<AdminAssetRow>().ToArray();
+        }
 
         public bool DatabaseConfigured => true;
         public Task<AdminAssetRow?> FindAssetAsync(string ownerId, string assetType, string assetKey, CancellationToken cancellationToken)
