@@ -22,7 +22,8 @@ public sealed class SaaSManagementStartupMigrationRunner(string connectionString
         new("202612200003_PluginVersionManagement", "EAOS.Host.Migrations.PluginVersionManagement.sql"),
         new("202612200004_PluginActiveVersionBinding", "EAOS.Host.Migrations.PluginActiveVersionBinding.sql"),
         new("202612210001_PluginReleaseArtifact", "EAOS.Host.Migrations.PluginReleaseArtifact.sql"),
-        new("202612210002_PluginActiveSchemaWatermark", "EAOS.Host.Migrations.PluginActiveSchemaWatermark.sql")
+        new("202612210002_PluginActiveSchemaWatermark", "EAOS.Host.Migrations.PluginActiveSchemaWatermark.sql"),
+        new("202612240001_StudioElementsCatalogueTypes", "EAOS.Host.Migrations.StudioElementsCatalogueTypes.sql")
     ];
 
     public async Task ApplyPendingAsync(CancellationToken cancellationToken = default)
