@@ -69,7 +69,7 @@ The following source paths were inspected on the Stage 2 branch before the first
 | Work package | Scope | Status |
 |---|---|---|
 | WP-0 | Repository and contract preflight | <badge color="warning">Partially complete</badge> |
-| WP-1 | Platform Element/Block catalogue and graph validation | <badge color="warning">Implemented in part; tests pending</badge> |
+| WP-1 | Platform Element/Block catalogue and graph validation | <badge color="warning">Implementation expanded; tests added, execution pending</badge> |
 | WP-2 | Tenant composition and immutable manifest | <badge color="secondary">Not started</badge> |
 | WP-3 | Platform reservation and retirement serialization | <badge color="secondary">Not started</badge> |
 | WP-4 | Tenant transactional outbox and event ingestion | <badge color="secondary">Not started</badge> |
@@ -181,6 +181,11 @@ Implementation commits on this branch include:
 - `4f7aa909ca0aa3993d6956a7f2e3363f1e5b10cf` — fail-closed Element/Block retirement guard.
 - `b127fb9e39153b8d02c47a4d8601f06d870fa6ca` — retirement safety unit test.
 - `7bfef7f6a7c2cf3a45ac57366082f5b6900c605b` — non-backtracking regex validation for Element property schemas.
+- `0744e2a5b9d62445cac90ae2533130007c6bec29` — validate Block child default values against the exact pinned Element property schema.
+- `f5ddd0824123ddf3f3bb8e3b0266fe07e4de30ec` — integrate pinned Element default validation into dependency graph traversal.
+- `51d6bc3591c190966fe678df43e6145f9363bb2b` — add initial pinned Element default and slot cardinality tests.
+- `b5167dedf8436865eae9a5c10ff0ef7070b8a95b` — expand dependency tests for valid/invalid defaults, missing/cross-owner pins, depth and slot minimum cardinality.
+- `130facbc2b803571ea2332c2e8aa7e55d6000907` — add slot maximum cardinality test.
 
 Migration/startup correction commits:
 - `12e59c142a085d0199eadab5a04d67d3eec29f62` — shared migration runner moved into Infrastructure.
@@ -200,6 +205,9 @@ Verification performed:
 - Confirmed the Stage 2 branch is the only branch being updated.
 - Confirmed no GitHub Actions push workflow run was returned for the implementation test commit.
 - Confirmed the current container does not have `dotnet`; build and test execution could not be performed here.
+- Confirmed GitHub Actions returned no push workflow run and no commit status checks for WP-1 test commit `b5167dedf8436865eae9a5c10ff0ef7070b8a95b`.
+- Owner reported on 2026-12-24 that the SaaS Management migrations are now applied. This is recorded as owner-reported runtime confirmation; second-startup idempotency has not been independently evidenced in the available logs.
+- Source changes and test fixtures were committed and re-fetched from `EAOS-DruChi-Studio-Stage-2`.
 
 ## 5. Known limitations and corrective work
 
@@ -207,10 +215,10 @@ The current WP-1 implementation is not release-ready:
 
 1. The static Button adapter exists but is not wired to a complete public renderer.
 2. The Element validator currently supports only Button; other exports remain intentionally rejected.
-3. Block child default values are currently checked for object shape, but full property validation against each pinned Element schema is not yet implemented.
+3. Block child defaults are now validated against the exact pinned Element schema during dependency graph traversal. The schema evaluator and new cases still require an actual .NET build/test run; nested Block children reject non-empty defaults until a Block-level property contract exists.
 4. Block slot validation is implemented, but the final published manifest expansion and distinct placement paths are not yet persisted.
 5. The nested graph validator is integrated into the Admin Experience catalogue service, but its performance and SQL query behavior require tests and batching before production.
-6. The shared startup migration runner is now invoked by both `EAOS.Host` and `EAOS.SaaSManagement.Host`. Runtime verification against `DruChi_EAOS_Test`, including checksum-history insertion and idempotent second startup, remains outstanding.
+6. The shared startup migration runner is now invoked by both `EAOS.Host` and `EAOS.SaaSManagement.Host`. The Owner reports that migrations have now applied. Checksum-history evidence and idempotent second-startup verification remain outstanding.
 7. The existing `RetireOrDeprecateAsync` lifecycle still has no reference reservation/retirement gate. Do not retire Element/Block versions as a production workflow until WP-3 is complete.
 8. Tenant publication still has no server-generated normalized manifest, platform reservation, source sequence or transactional outbox. Do not claim race-safe Block publication until WP-2 through WP-5 are complete.
 9. No authoritative tenant inventory, restore generation or reconciliation worker is implemented.
@@ -218,7 +226,7 @@ The current WP-1 implementation is not release-ready:
 
 ## 6. Next implementation sequence
 
-1. Complete WP-1 property-default validation, slot contract tests, graph tests and migration startup verification.
+1. Complete WP-1 with an executable build/test run, review any compiler/test failures, add remaining graph boundary tests, and verify second-startup migration idempotency from fresh host logs.
 2. Complete WP-0 remaining source mapping for tenant restore/clone/decommission, service identity, migration deployment and worker hosting.
 3. Implement WP-2 server-side composition resolution and immutable ContentRevision manifest persistence. Preserve legacy revisions and ensure client-supplied manifests are never trusted.
 4. Implement WP-3 platform reference registry, reservation and retirement serialization using the same per-VersionId SQL Server transaction-scoped lock.
@@ -249,6 +257,35 @@ No production rollout is authorized by this execution log. Owner approval follow
 
 **Stage 2.18 current outcome:** WP-1 has started with platform Element/Block asset types, schema validation, typed Block slots, nested dependency graph validation, a static Button adapter and unit tests added. Implementation is incomplete; WP-2 through WP-6 remain outstanding.
 
+
+
+
+## 4.9 WP-1 completion slice — pinned Element defaults and slot/graph tests (2026-12-24)
+
+**Branch:** `EAOS-DruChi-Studio-Stage-2`  
+**Implementation commits:**
+
+| Commit | Files | Change |
+|---|---|---|
+| `0744e2a5b9d62445cac90ae2533130007c6bec29` | `src/server/EAOS.SaaSManagement/AdminExperience/AdminExperienceDocumentValidator.cs` | Added restricted schema-based validation for Element child defaults. |
+| `f5ddd0824123ddf3f3bb8e3b0266fe07e4de30ec` | `src/server/EAOS.SaaSManagement/AdminExperience/AdminExperienceBlockGraphValidator.cs` | Validate defaults after resolving the exact published Element pin; reject non-empty defaults on nested Blocks. |
+| `51d6bc3591c190966fe678df43e6145f9363bb2b` | `tests/server/EAOS.AppConfiguration.UnitTests/StudioElementBlockValidatorTests.cs` | Added default-value type/unknown-property and slot-minimum cases. |
+| `b5167dedf8436865eae9a5c10ff0ef7070b8a95b` | Same test file | Added valid defaults, missing/cross-owner pins and configured depth tests; made the minimum-cardinality fixture deterministic. |
+| `130facbc2b803571ea2332c2e8aa7e55d6000907` | Same test file | Added maximum slot cardinality coverage. |
+
+**Tests added, not yet executed:**
+- Valid and invalid Element child defaults against the exact pinned schema.
+- Unknown property default rejected.
+- Missing and cross-owner pinned dependency rejected.
+- Configured nesting-depth limit enforced.
+- Slot minimum and maximum cardinality rejected.
+- Existing cycle, repeated-branch, typed-child and retirement-guard cases retained.
+
+**Actual test/build results:** Not run. `dotnet` is not installed in the available execution container. GitHub Actions returned no workflow run and no commit status checks for the latest test commit. Therefore the test count is not represented as passed, and no build success is claimed.
+
+**Migration runtime note:** The Owner reported that migrations have now applied. The log distinguishes that confirmation from independent verification of checksum-history contents and second-startup idempotency.
+
+**Current WP-1 state:** Implementation is more complete, but WP-1 remains open pending a supported .NET build/test run, any resulting corrections, and second-startup migration evidence.
 
 ## 4.8 EF Core pending-model-changes correction (2026-12-24)
 
