@@ -373,6 +373,32 @@ public sealed class StudioElementBlockValidatorTests
     }
 
     [Fact]
+    public void Element_RejectsInvalidSchemaDefaultValue()
+    {
+        var document = ElementDocument.Replace(
+            "\"content\": { \"type\": \"string\", \"minLength\": 1, \"maxLength\": 120 }",
+            "\"content\": { \"type\": \"string\", \"minLength\": 1, \"maxLength\": 120, \"default\": 42 }",
+            StringComparison.Ordinal);
+        var result = AdminExperienceDocumentValidator.Validate(
+            AdminExperienceAssetTypes.Element, "studio-button", Json(document), "Button", "Button element");
+
+        Assert.Contains(result.Issues, issue => issue.Code == "ELEMENT_DEFAULT_TYPE");
+    }
+
+    [Fact]
+    public void Element_RejectsRequiredPropertyNotDeclaredInSchema()
+    {
+        var document = ElementDocument.Replace(
+            "\"required\": [\"content\"]",
+            "\"required\": [\"missing\"]",
+            StringComparison.Ordinal);
+        var result = AdminExperienceDocumentValidator.Validate(
+            AdminExperienceAssetTypes.Element, "studio-button", Json(document), "Button", "Button element");
+
+        Assert.Contains(result.Issues, issue => issue.Code == "PROPERTY_SCHEMA_REQUIRED_UNKNOWN");
+    }
+
+    [Fact]
     public void Element_RejectsInvertedPropertySchemaBoundsAndDuplicateEnumValues()
     {
         var document = ElementDocument
