@@ -678,3 +678,22 @@ The authoring workspace now has:
 | `3674ed400d6981db87fb9ff2655de4c78c43ba05` | `src/clients/web/druchi-studio/src/admin-experience/AdminExperienceScreens.tsx` | Moved existing draft editing into the same modal workspace. |
 
 **Verification:** no TypeScript typecheck/build, automated tests or browser session has been run for these commits. The modal behavior, responsive layout, focus/keyboard accessibility, save flow and server validation remain pending runtime verification.
+
+## Governed Element adapter registry foundation (2026-12-24)
+
+**Status: Initial Button-only registry implemented in source; build, tests and runtime verification pending.**
+
+Repository inspection confirmed that `@eaos/ui` already exports a broad reusable control library, but the SaaS Management Element validator currently accepts only `eaos.ui.Button`. Package exports alone do not make components available to Studio's public renderer.
+
+| Commit | File | Change |
+|---|---|---|
+| `56b503959cf316efdb99b4c45e37023f6e30e371` | `src/shared/frontend/ui/src/element-adapters.tsx` | Added a source-controlled, exact-ID adapter registry with a safe Button preview adapter. Unknown IDs return null. |
+| `8f7000d9b7af5a2ec3eaed0c1a0d4c3e69645783` | `src/shared/frontend/ui/src/index.ts` | Exported adapter registry, lookup and adapter contract type from `@eaos/ui`. |
+| `18702e2a90614991a8d3666230efaf718e42ba00` | `src/clients/web/druchi-studio/src/admin-experience/AdminExperienceScreens.tsx` | Element Catalogue preview now resolves through the adapter registry rather than a hard-coded Button export check. Unknown adapters show an explicit unavailable state. |
+| `9e9fdfb3ff9dd7ca9d1dd85444ae0bd3835b4e79` | `docs/governance/studio/DRUCHI-STUDIO-ELEMENT-ADAPTER-REGISTRY.md` | Recorded ownership, current support boundary, candidate standard library and cross-layer implementation sequence. |
+
+**Current supported registry:** `eaos.ui.Button` only. The `@eaos/ui` package exports other controls (including Input, Select, Checkbox, RadioGroup, Switch, DatePicker, FileUpload and DataTable), but they are not declared Studio Elements until matching server validation and public rendering adapters are implemented.
+
+**Architecture boundary:** this increment establishes the shared frontend registry and connects the catalogue preview to it. It does not yet replace the independent server allowlist or prove public website renderer parity. Do not expand server acceptance until the matching renderer adapter and contract tests are in place.
+
+**Verification:** no TypeScript build/typecheck, unit tests, server build/tests or browser verification has been run for these commits.
