@@ -58,6 +58,7 @@ describe("EAOS UI interaction primitives", () => {
     const otherTab = screen.getByRole("tab", { name: "Other One" });
     expect(tab.id).not.toBe(otherTab.id);
     expect(tab.getAttribute("aria-controls")).not.toBe(otherTab.getAttribute("aria-controls"));
+    tab.focus();
     fireEvent.keyDown(tab, { key: "ArrowRight" });
     expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Two" }));
   });
