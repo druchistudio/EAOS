@@ -594,3 +594,17 @@ Owner-provided local verification after these changes:
 - Reported durations: Studio tests 1.3s; Host tests 130.0s; Host build 143.1s.
 
 Verification scope: these results establish solution build and the two supplied test-suite runs. They do not yet establish live HTTP behavior against verified tenant subdomains/custom domains. Dedicated public-render endpoint integration tests and root-page slug behavior remain follow-up verification items.
+
+
+## Public-render hardening follow-up (2026-12-24)
+
+The first public-render slice exposed two request-boundary issues that were corrected:
+
+| Commit | File | Change |
+|---|---|---|
+| `b69b81eb40dcbceab956af02732f5a6b2857c5a7` | `src/server/EAOS.Host/PlatformFoundation/StudioTenantDatabaseAccess.cs` | Public page paths now pass through the domain's canonical `WebsitePage.NormalizeSlug` validator. Invalid paths are translated to a controlled HTTP 400 `invalid-page-slug` response rather than being accepted by a looser 300-character path check or surfacing a domain exception as an unhandled server error. This also aligns the public route with the persisted slug contract (maximum 180 characters, normalized lowercase path segments). |
+| `224730bc2677e7abcf20bd0e77b86e4308ff7444` | `src/server/EAOS.Host/PlatformFoundation/StudioEndpoints.cs` | Public published-page responses now use `Cache-Control: public, no-cache, max-age=0, must-revalidate`. A publication-pointer change therefore requires revalidation rather than allowing the prior fixed 60-second browser / 300-second shared-cache freshness window to serve a stale page. |
+
+**Not yet resolved:** the root URL `/` has no established homepage selection contract in the current `WebsitePage` domain model; an empty slug is intentionally invalid. No implicit `home` or `index` convention has been introduced. Also, verified custom-domain alias behavior versus `Website.PrimaryHost` still needs confirmation from the domain-registration lifecycle before changing the public lookup predicate.
+
+**Verification:** these two source commits have not yet been built or tested. Public HTTP integration coverage remains outstanding, including verified platform subdomain, verified custom domain, unverified host rejection, draft isolation, publication-pointer selection, and checksum-tamper rejection.
