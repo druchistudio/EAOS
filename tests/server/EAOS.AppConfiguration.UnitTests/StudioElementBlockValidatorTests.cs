@@ -157,6 +157,18 @@ public sealed class StudioElementBlockValidatorTests
     }
 
     [Fact]
+    public async Task DependencyGraph_RejectsNonPublishedPinnedVersion()
+    {
+        var store = new FakeAdminExperienceStore(
+            new AdminAssetVersionRow { Id = ElementVersionId, AssetId = ElementAssetId, Status = AdminExperienceStatuses.Draft, Document = ElementDocument },
+            new AdminAssetRow { Id = ElementAssetId, OwnerId = "platform", AssetType = AdminExperienceAssetTypes.Element, AssetKey = "button" });
+        var issues = await AdminExperienceBlockGraphValidator.ValidateAsync(
+            "platform", RootVersionId, Json(BlockDocument(ElementAssetId, ElementVersionId, "Element")), store, CancellationToken.None);
+
+        Assert.Contains(issues, issue => issue.Code == "BLOCK_REFERENCE_NOT_PUBLISHED");
+    }
+
+    [Fact]
     public async Task DependencyGraph_RejectsCrossOwnerPinnedVersion()
     {
         var store = new FakeAdminExperienceStore(
