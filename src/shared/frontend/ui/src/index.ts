@@ -8,6 +8,9 @@ export interface DruChiElementProps {
 
 export const DRUCHI_ELEMENTS_PACKAGE = "@eaos/ui";
 
+export { ELEMENT_ADAPTERS, getElementAdapter } from "./element-adapters";
+export type { ElementAdapterDefinition } from "./element-adapters";
+
 export { Button } from "./button";
 export type { ButtonProps } from "./button";
 export { BUTTON_COMPATIBILITY } from "./button-compatibility";
