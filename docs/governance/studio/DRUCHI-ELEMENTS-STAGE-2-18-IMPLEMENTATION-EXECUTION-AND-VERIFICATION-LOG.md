@@ -283,6 +283,8 @@ Correction applied: updated the model snapshot constraint to include `Element` a
 | `51d6bc3591c190966fe678df43e6145f9363bb2b` | `tests/server/EAOS.AppConfiguration.UnitTests/StudioElementBlockValidatorTests.cs` | Added default-value type/unknown-property and slot-minimum cases. |
 | `b5167dedf8436865eae9a5c10ff0ef7070b8a95b` | Same test file | Added valid defaults, missing/cross-owner pins and configured depth tests; made the minimum-cardinality fixture deterministic. |
 | `130facbc2b803571ea2332c2e8aa7e55d6000907` | Same test file | Added maximum slot cardinality coverage. |
+| `a7206e40173b4f02e6fd58dff832b1616647fb39` | `src/server/EAOS.SaaSManagement/AdminExperience/AdminExperienceBlockGraphValidator.cs` | Cache owner-scoped asset lists per child type during graph traversal, avoiding repeated full asset-list queries for each pinned version. |
+| `425a14c6c8933c1553da1b68bb39e467635b7a7f` | `tests/server/EAOS.AppConfiguration.UnitTests/StudioElementBlockValidatorTests.cs` | Add a lookup-count test proving one owner-scoped asset-list query per child type for multiple distinct pinned Element versions. |
 
 **Tests added, not yet executed:**
 - Valid and invalid Element child defaults against the exact pinned schema.
@@ -290,6 +292,7 @@ Correction applied: updated the model snapshot constraint to include `Element` a
 - Missing and cross-owner pinned dependency rejected.
 - Configured nesting-depth limit enforced.
 - Slot minimum and maximum cardinality rejected.
+- Owner-scoped asset list is cached per child type during graph traversal; a test asserts bounded list queries across distinct pinned Element versions.
 - Existing cycle, repeated-branch, typed-child and retirement-guard cases retained.
 
 **Actual test/build results:** Not run. `dotnet` is not installed in the available execution container. GitHub Actions returned no workflow run and no commit status checks for the latest test commit. Therefore the test count is not represented as passed, and no build success is claimed.
