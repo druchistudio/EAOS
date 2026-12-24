@@ -436,3 +436,33 @@ Result supplied by the Owner:
 - The earlier failure using `dbo.__EFMigrationsHistory` came from executing the stale test binary with `--no-build`; it was not evidence that the source correction was ineffective.
 
 **WP-1 verification gate:** The Owner-supplied Release solution build and Host test results now establish successful compilation and Host integration-test execution for this verification cycle. The previously recorded AppConfiguration (208), Host (123), and Studio (22) results also remain available from the earlier supplied test run. No claim is made here that every test project in the full solution was rerun in this latest 124-test command.
+
+## 4.15 WP-2.1 — Tenant composition contract and immutable snapshot foundation (2026-12-24)
+
+Implementation started on the existing `EAOS-DruChi-Studio-Stage-2` branch. No new branch was created.
+
+### Changes committed
+
+| Commit | File | Change |
+|---|---|---|
+| `b7907dd858c36f8ba69bd1d904b299174fd827d7` | `src/server/EAOS.DruChi.Studio/Domain/StudioCompositionDocument.cs` | Added the v1 Section composition parser and tenant Block placement contract. It distinguishes legacy payloads (no marker) from v1 composition, rejects unsupported schema versions, unknown/duplicate JSON properties, invalid/empty GUID pins, negative order, duplicate instance IDs/order, invalid visibility, excessive payload size, excessive placement count and JSON depth. Canonical placement ordering is sortOrder then instanceId. The contract stores only Block placement pins and permitted slot override JSON; it does not duplicate canonical child definitions. |
+| `652a5933d9207198f6f9a17bfc83f4a4ed452292` | `src/server/EAOS.DruChi.Studio/Domain/StudioManifestCanonicalizer.cs` | Added deterministic JSON canonicalization (ordinal object-key order, preserved normalized array order) and SHA-256 manifest checksum calculation excluding non-semantic generatedAtUtc and the checksum field. |
+| `5d873aff4ec600cde859d94ad1104cf2d47c1dfe` | `tests/server/EAOS.DruChi.Studio.Tests/StudioCompositionAndManifestTests.cs` | Added initial tests for legacy payload routing, v1 ordering, unsupported schema, unknown fields, duplicate IDs, duplicate JSON keys, canonicalization and timestamp-independent checksum. |
+| `777179dd23a3a65329ea8448628ddd18e69b10ce` | `src/server/EAOS.DruChi.Studio/Domain/WebsiteContent.cs` | Section domain creation now validates marked composition while preserving legacy Section JSON on the legacy path. |
+| `4de7395d327f661cf3fe2c0e716936dac9501c7e` | `src/server/EAOS.DruChi.Studio/Domain/StudioRevisionSnapshot.cs` | Added an immutable revision snapshot envelope embedding tenant content, the render manifest and its computed checksum. |
+| `222313cc1f19ac0c40cf4ef4633b837f1dca0b16` | `src/server/EAOS.DruChi.Studio/Domain/ContentRevision.cs` | Added `ContentRevision.CreatePrepared` to construct a revision from content plus a trusted server-generated manifest. Existing legacy revision creation/restore remains available. |
+| `b1d68ef82d28c01985abcaa02c83ba6ac62b02d6` | `tests/server/EAOS.DruChi.Studio.Tests/StudioCompositionAndManifestTests.cs` | Added Section-domain compatibility and prepared revision envelope/checksum tests. |
+
+### Scope and remaining WP-2 work
+
+This is the first WP-2 implementation slice, not completion of WP-2. The following are still required before WP-2 exit:
+- Implement the server-side catalogue version reader and recursive composition resolver against the existing Admin Experience catalogue, including exact AssetId/VersionId/type/status/checksum/scope/runtime validation.
+- Validate tenant slot overrides against exact pinned Element property schemas and reject any attempt to rewire canonical pins.
+- Generate the complete recursive data-only render tree and deduplicated transitive dependency closure, with deterministic instance paths, cycle detection and bounded expansion.
+- Integrate revision preparation into the trusted Host tenant database access path. Remove trust in the current client-supplied `SnapshotJson` as an authoritative publication snapshot; the client must not supply the manifest.
+- Persist the prepared snapshot and prove immutable revision behavior; preserve existing published snapshots and legacy rendering.
+- Add resolver, persistence, tenant-isolation and public-renderer snapshot-only tests.
+
+No platform reference reservations or tenant outbox are implemented in WP-2; those remain WP-3/WP-4 and are mandatory before activating a new publication that changes canonical dependencies.
+
+**Verification:** Source commits were accepted on the target branch. No .NET build or tests have yet been run for these WP-2 commits. Do not treat this slice as compiled or runtime-verified until the Owner runs the Release build and Studio test project. The current branch head after the above source/test commits is `b1d68ef82d28c01985abcaa02c83ba6ac62b02d6` before this log update.
