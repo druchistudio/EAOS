@@ -302,3 +302,29 @@ Correction applied: updated the model snapshot constraint to include `Element` a
 
 **Current WP-1 state:** Implementation is more complete, but WP-1 remains open pending a supported .NET build/test run, any resulting corrections, and second-startup migration evidence.
 
+## 4.10 WP-1 verification review and validator gap closure (2026-12-24)
+
+A second source review compared the implemented validators and graph traversal with the Stage 2.14 Element/Block contract. It identified several omissions that were not covered by the earlier test set. The following corrective changes were committed on `EAOS-DruChi-Studio-Stage-2`:
+
+| Commit | File(s) | Change |
+|---|---|---|
+| `e8d078d6937a4fcc6a6222c7b24c871a47d10b34` | `src/server/EAOS.SaaSManagement/AdminExperience/AdminExperienceDocumentValidator.cs` | Added recursive duplicate JSON-property detection; required-property null override rejection; unique enum and required-name validation; required-name declaration checks; inverted string/array/numeric bound rejection; lowercase slot IDs; unique child order and the defined 0–100000 order range. |
+| `8c54b18925a614babf6b01bd63ad6d16da2735e1` | `tests/server/EAOS.AppConfiguration.UnitTests/StudioElementBlockValidatorTests.cs` | Added regression tests for duplicate JSON keys, duplicate/out-of-range child order, uppercase slot IDs, required null defaults, duplicate enums and inverted bounds. |
+| `1127a0d894857a498ac474723241ae9a45bb6e74` | `src/server/EAOS.SaaSManagement/AdminExperience/AdminExperienceBlockGraphValidator.cs` | Added pinned dependency checksum verification, asset schema/runtime compatibility checks, and duplicate-property checks for immutable dependency documents. |
+| `6cbd224446424322f0b8e091a01d08f4a3a18622` | `src/server/EAOS.SaaSManagement/AdminExperience/AdminExperienceCatalogueService.cs` | Added root immutable document checksum verification during catalogue validation. |
+| `8a0f556b8f36c1fb56ffe206feb0861d5382fc82` | `tests/server/EAOS.AppConfiguration.UnitTests/StudioElementBlockValidatorTests.cs` | Added dependency checksum mismatch, runtime incompatibility and duplicate-key dependency tests; fake published versions receive canonical checksums unless a test explicitly supplies a mismatch. |
+| `1d6865d23b0ca6246fd0946ef4d7d80b92de6f1a` | `src/server/EAOS.SaaSManagement/AdminExperience/AdminExperienceDocumentValidator.cs` | Added validation of schema-declared default values, duplicate required names and required names that do not exist in the declared property set. |
+| `f1d0355b3487cd21446e9aef74110f7194b5dc2d` | `tests/server/EAOS.AppConfiguration.UnitTests/StudioElementBlockValidatorTests.cs` | Added regression tests for invalid schema defaults and undeclared required properties. |
+
+**Static verification performed:**
+- Re-fetched the changed source and test files from the target branch after the commits.
+- Confirmed the graph validator resolves child versions through the requested owner scope and rejects missing, wrong-type, non-Published, checksum-mismatched and runtime/schema-incompatible pins.
+- Confirmed Block traversal retains active-path cycle detection, allows repeated Block versions in separate branches, applies the configured nesting limit and bounds expanded child placements.
+- Confirmed slot cardinality is enforced by the structural validator and child order is now unique and bounded.
+- Confirmed the catalogue service validates the root document checksum as well as the child dependency checksums.
+
+**Execution status:** No .NET build or test run is claimed. The current execution container has no `dotnet` executable. GitHub Actions returned no push workflow run and no commit status checks for the latest WP-1 commits; the available startup-migration workflow is branch-filtered and does not run for this Stage 2 branch. The new regression tests are therefore added but unexecuted. The Owner's earlier report that the preceding commit was working is retained as user-reported runtime evidence and is not treated as verification of these later commits.
+
+**Migration status:** The Owner previously reported that the migrations applied. No new startup logs were supplied during this review, so second-startup idempotency and checksum-history verification remain outstanding.
+
+**Current WP-1 state:** The source-level gaps found in this review have been corrected and regression tests have been added. WP-1 remains open pending an actual .NET 10 restore/build/test run, correction of any failures, and evidence from a second host startup showing migration idempotency. Do not start WP-2 until those WP-1 execution gates are closed.
