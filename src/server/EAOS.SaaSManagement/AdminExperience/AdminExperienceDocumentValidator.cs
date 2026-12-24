@@ -333,8 +333,15 @@ public static class AdminExperienceDocumentValidator
             if (required.ValueKind != JsonValueKind.Array || required.GetArrayLength() > 64 ||
                 required.EnumerateArray().Any(item => item.ValueKind != JsonValueKind.String))
                 issues.Add(Error($"{path}.required", "PROPERTY_SCHEMA_REQUIRED_INVALID", "required must be an array of at most 64 property names."));
-            else if (required.EnumerateArray().Select(item => item.GetString()).Distinct(StringComparer.Ordinal).Count() != required.GetArrayLength())
-                issues.Add(Error($"{path}.required", "PROPERTY_SCHEMA_REQUIRED_DUPLICATE", "required must not contain duplicate property names."));
+            else
+            {
+                if (required.EnumerateArray().Select(item => item.GetString()).Distinct(StringComparer.Ordinal).Count() != required.GetArrayLength())
+                    issues.Add(Error($"{path}.required", "PROPERTY_SCHEMA_REQUIRED_DUPLICATE", "required must not contain duplicate property names."));
+                if (schema.TryGetProperty("properties", out var declaredProperties) && declaredProperties.ValueKind == JsonValueKind.Object)
+                    foreach (var item in required.EnumerateArray())
+                        if (item.ValueKind == JsonValueKind.String && !declaredProperties.TryGetProperty(item.GetString()!, out _))
+                            issues.Add(Error($"{path}.required", "PROPERTY_SCHEMA_REQUIRED_UNKNOWN", "required must reference a declared property."));
+            }
         }
         if (schema.TryGetProperty("enum", out var values))
         {
@@ -375,6 +382,8 @@ public static class AdminExperienceDocumentValidator
             issues.Add(Error(path, "PROPERTY_SCHEMA_BOUND_INVALID", "minimum and maximum must be finite JSON numbers."));
         else if (hasMinimum && hasMaximum && minimum.GetDouble() > maximum.GetDouble())
             issues.Add(Error(path, "PROPERTY_SCHEMA_BOUNDS_INVERTED", "minimum cannot exceed maximum."));
+        if (schema.TryGetProperty("default", out var defaultValue))
+            ValidatePropertyValue(schema, defaultValue, $"{path}.default", 0, issues, enforceRequired: true);
     }
 
     // -- Studio Block -------------------------------------------------------------------------------------------------
