@@ -466,3 +466,19 @@ This is the first WP-2 implementation slice, not completion of WP-2. The followi
 No platform reference reservations or tenant outbox are implemented in WP-2; those remain WP-3/WP-4 and are mandatory before activating a new publication that changes canonical dependencies.
 
 **Verification:** Source commits were accepted on the target branch. No .NET build or tests have yet been run for these WP-2 commits. Do not treat this slice as compiled or runtime-verified until the Owner runs the Release build and Studio test project. The current branch head after the above source/test commits is `b1d68ef82d28c01985abcaa02c83ba6ac62b02d6` before this log update.
+
+### WP-2.1 follow-on — prepared revision persistence and strict manifest JSON (2026-12-24)
+
+Additional commits:
+
+| Commit | File | Change |
+|---|---|---|
+| `1b961afa637151f2b7d104c2d986cadb1aefef83` | `src/server/EAOS.DruChi.Studio/Persistence/StudioTenantStore.cs` | Added `CreatePreparedRevision`, which creates the revision and embeds the server-generated manifest snapshot within the existing Serializable tenant transaction and existing ContentRevision table. |
+| `fde5b7593ee779316e8c89fad382ada16ff7f3ef` | `src/server/EAOS.DruChi.Studio/Domain/StudioManifestCanonicalizer.cs` | Added 2 MB manifest bound, parser depth bound 48 and recursive duplicate-object-key rejection before canonicalization. |
+| `9a7dc8e1d0e29da65853d458963c3d507592f6bd` | `src/server/EAOS.DruChi.Studio/Domain/StudioRevisionSnapshot.cs` | Routes both content and manifest through strict canonical JSON validation before embedding; rejects ambiguous duplicate-key input. |
+| `c868a31d253374df20e9cdd1b0b55dc6dcff566e` | `src/server/EAOS.DruChi.Studio/Domain/StudioManifestCanonicalizer.cs` | Ensures the public checksum function also applies strict canonical JSON validation. |
+| `e6c596ee153065f253dc8c7112dd8fac634fcac3` | `tests/server/EAOS.DruChi.Studio.Tests/StudioCompositionAndManifestTests.cs` | Added duplicate manifest key rejection coverage. |
+
+The tenant prepared-revision persistence path is now available as a store primitive, but the trusted Host orchestration has not yet been switched to it. The current revision-create HTTP request still accepts a snapshot JSON field; this remains an explicit security/integration gap and must be removed from the authoritative path before WP-2 can exit. The server-side catalogue resolver, recursive manifest builder, property override validation, full dependency closure and public snapshot-only rendering path also remain outstanding.
+
+**Verification status:** No build/test execution has been performed for WP-2 commits. Owner must run the Release solution build and `EAOS.DruChi.Studio.Tests` after the current source batch. The latest source/test commit before this log update is `e6c596ee153065f253dc8c7112dd8fac634fcac3`.
