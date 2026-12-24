@@ -173,7 +173,12 @@ public static class AdminExperienceDocumentValidator
         if (string.IsNullOrWhiteSpace(description) || description.Trim().Length > 280)
             issues.Add(Error("description", "PREVIEW_DESCRIPTION", "A description of 1 to 280 characters is required for the catalogue preview."));
 
-        issues.AddRange(ValidateDuplicateProperties(document));
+        var duplicateProperties = ValidateDuplicateProperties(document);
+        if (duplicateProperties.Count > 0)
+        {
+            issues.AddRange(duplicateProperties);
+            return Finish(issues);
+        }
         ScanExecutable(document, "$", 0, issues);
         switch (assetType)
         {
