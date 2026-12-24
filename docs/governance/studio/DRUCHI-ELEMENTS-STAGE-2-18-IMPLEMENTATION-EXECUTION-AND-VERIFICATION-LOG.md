@@ -411,3 +411,12 @@ The runner now:
 The integration test now also simulates a pending EF migration by removing the `InitialEaosCore` row from `dbo.__EFMigrationsHistory`, corrupts the applied custom migration checksum, and asserts that startup fails while the EF migration history row remains absent. This specifically proves that checksum rejection occurs before EF migration execution, rather than merely proving a mismatch exception after EF has already run.
 
 **Verification status:** Source commits and diffs are recorded. No .NET build or SQL integration test execution is claimed in this environment. Run the Release solution build and the Host test project with SQL integration prerequisites to verify compile-time and runtime behavior. WP-1 remains open until these checks pass.
+
+### Follow-up correction — SaaS EF migration-history table in integration test
+
+- Owner execution output confirmed the Release solution build succeeded (10 warnings, 0 errors), while the new startup migration-runner integration test failed because its test SQL referenced `dbo.__EFMigrationsHistory`.
+- Root cause: `SaaSManagementDbContext` explicitly configures EF Core history as `saas.__SaaSManagementMigrations` via `MigrationsHistoryTable` and `Schema`. The test had incorrectly assumed EF Core's default table and schema.
+- Corrected both the simulated pending-migration DELETE and the post-failure verification query to target `[saas].[__SaaSManagementMigrations]`.
+- Commit: `35ea741f093a8ce136f29fe1003231386cbc995a`.
+- The corrected SQL integration test has not yet been rerun; runtime verification remains pending.
+- The Commerce-named abandoned database cleanup line in the Host test output is from the shared `EAOS.Host.Tests` integration-test database cleanup infrastructure. The new migration-runner test itself provisions a separate database named with a `Control` suffix and exercises the SaaS Management startup runner; it does not provision a Commerce database.
