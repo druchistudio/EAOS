@@ -1,5 +1,6 @@
 using EAOS.DruChi.Studio.Domain;
 using EAOS.DruChi.Studio.Persistence;
+using System.Text.Json;
 using Microsoft.Data.SqlClient;
 
 namespace EAOS.Host.PlatformFoundation;
@@ -9,7 +10,7 @@ namespace EAOS.Host.PlatformFoundation;
 /// by trusted EAOS instance state and actor authorization. Tenant identity is
 /// sourced only from the resolved instance, never from request payloads.
 /// </summary>
-public sealed class StudioTenantDatabaseAccess(OnboardingService onboarding)
+public sealed class StudioTenantDatabaseAccess(OnboardingService onboarding, StudioCompositionResolver compositionResolver)
 {
     private readonly StudioTenantStore _store = new();
 
@@ -122,16 +123,27 @@ public sealed class StudioTenantDatabaseAccess(OnboardingService onboarding)
         }
     }
 
-    public ContentRevision CreateRevision(string instanceId, string applicationCode, AccessActor actor,
-        Guid websiteId, Guid pageId, string snapshotJson)
+    public async Task<ContentRevision> CreatePreparedRevisionAsync(string instanceId, string applicationCode, AccessActor actor,
+        Guid websiteId, Guid pageId, CancellationToken cancellationToken)
     {
         var (scope, connection) = Open(instanceId, applicationCode, actor, write: true, permission: "druchi-studio.revision.create");
         using (connection)
         {
-            if (_store.GetWebsite(connection, websiteId, scope.TenantId, scope.ApplicationInstanceId) is null
-                || _store.GetPage(connection, websiteId, pageId) is null)
-                throw new OnboardingException(404, "studio-page-not-found", "The page does not exist in this website.");
-            return _store.CreateRevision(connection, websiteId, pageId, snapshotJson,
+            if (_store.GetWebsite(connection, websiteId, scope.TenantId, scope.ApplicationInstanceId) is null)
+                throw new OnboardingException(404, "studio-website-not-found", "The website does not exist in this application instance.");
+            var page = _store.GetPage(connection, websiteId, pageId)
+                ?? throw new OnboardingException(404, "studio-page-not-found", "The page does not exist in this website.");
+            var sections = _store.ListSections(connection, websiteId, pageId);
+            var manifest = await compositionResolver.BuildManifestAsync(
+                sections, applicationCode, scope.TenantId, cancellationToken);
+            var contentSnapshot = JsonSerializer.Serialize(new
+            {
+                snapshotSchemaVersion = 1,
+                websiteId,
+                page,
+                sections
+            });
+            return _store.CreatePreparedRevision(connection, websiteId, pageId, contentSnapshot, manifest,
                 string.IsNullOrWhiteSpace(actor.Subject) ? actor.UserId : actor.Subject, DateTimeOffset.UtcNow);
         }
     }
