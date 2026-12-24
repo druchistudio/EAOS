@@ -74,10 +74,35 @@ public sealed class SaaSManagementStartupMigrationRunnerTests
                 Assert.Equal(1, await command.ExecuteNonQueryAsync());
             }
 
+            // Simulate an outstanding EF migration. The checksum preflight must reject
+            // the custom migration before EF Core is allowed to apply this pending row.
+            await using (var connection = new SqlConnection(connectionString))
+            {
+                await connection.OpenAsync();
+                await using var command = connection.CreateCommand();
+                command.CommandText = """
+                    DELETE FROM [dbo].[__EFMigrationsHistory]
+                    WHERE [MigrationId] = N'20261218192933_InitialEaosCore'
+                    """;
+                Assert.Equal(1, await command.ExecuteNonQueryAsync());
+            }
+
             var mismatch = await Assert.ThrowsAsync<InvalidOperationException>(
                 () => runner.ApplyPendingAsync());
             Assert.Contains("checksum mismatch", mismatch.Message, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("202612240001_StudioElementsCatalogueTypes", mismatch.Message, StringComparison.Ordinal);
+
+            await using (var connection = new SqlConnection(connectionString))
+            {
+                await connection.OpenAsync();
+                await using var command = connection.CreateCommand();
+                command.CommandText = """
+                    SELECT COUNT(*)
+                    FROM [dbo].[__EFMigrationsHistory]
+                    WHERE [MigrationId] = N'20261218192933_InitialEaosCore'
+                    """;
+                Assert.Equal(0, Convert.ToInt32(await command.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture));
+            }
         }
         finally
         {
