@@ -136,11 +136,13 @@ public static class AdminExperienceBlockGraphValidator
                     if (isElement && child.TryGetProperty("propertyDefaults", out var defaults))
                         issues.AddRange(AdminExperienceDocumentValidator.ValidateElementPropertyDefaults(
                             dependencyRoot, defaults, childPath + ".propertyDefaults"));
-                    else if (isBlock && child.TryGetProperty("propertyDefaults", out var blockDefaults) &&
-                             blockDefaults.ValueKind == JsonValueKind.Object && blockDefaults.EnumerateObject().Any())
-                        issues.Add(new(childPath + ".propertyDefaults", "BLOCK_DEFAULTS_UNSUPPORTED", "Property defaults can be supplied only to Element children; nested Blocks expose typed slots, not an Element property schema.", "error"));
+                    else if (hasBlock && child.TryGetProperty("propertyDefaults", out var blockDefaults))
+                    {
+                        if (blockDefaults.ValueKind == JsonValueKind.Object && blockDefaults.EnumerateObject().Any())
+                            issues.Add(new(childPath + ".propertyDefaults", "BLOCK_DEFAULTS_UNSUPPORTED", "Property defaults can be supplied only to Element children; nested Blocks expose typed slots, not an Element property schema.", "error"));
+                    }
 
-                    if (!isBlock) continue;
+                    if (!hasBlock) continue;
                     if (blockDepth >= maximumNestingDepth)
                     {
                         issues.Add(new(childPath, "BLOCK_NESTING_DEPTH", $"Nested Block depth exceeds the configured maximum of {maximumNestingDepth}.", "error"));
