@@ -169,6 +169,44 @@ public sealed class StudioElementBlockValidatorTests
     }
 
     [Fact]
+    public async Task DependencyGraph_RejectsPinnedDependencyChecksumMismatch()
+    {
+        var store = new FakeAdminExperienceStore(
+            new AdminAssetVersionRow { Id = ElementVersionId, AssetId = ElementAssetId, Status = AdminExperienceStatuses.Published, Document = ElementDocument, Checksum = "invalid" },
+            new AdminAssetRow { Id = ElementAssetId, OwnerId = "platform", AssetType = AdminExperienceAssetTypes.Element, AssetKey = "button" });
+        var issues = await AdminExperienceBlockGraphValidator.ValidateAsync(
+            "platform", RootVersionId, Json(BlockDocument(ElementAssetId, ElementVersionId, "Element")), store, CancellationToken.None);
+
+        Assert.Contains(issues, issue => issue.Code == "BLOCK_REFERENCE_CHECKSUM");
+    }
+
+    [Fact]
+    public async Task DependencyGraph_RejectsRuntimeIncompatiblePinnedDependency()
+    {
+        var store = new FakeAdminExperienceStore(
+            new AdminAssetVersionRow { Id = ElementVersionId, AssetId = ElementAssetId, Status = AdminExperienceStatuses.Published, Document = ElementDocument, RuntimeMin = "99.0.0" },
+            new AdminAssetRow { Id = ElementAssetId, OwnerId = "platform", AssetType = AdminExperienceAssetTypes.Element, AssetKey = "button" });
+        var issues = await AdminExperienceBlockGraphValidator.ValidateAsync(
+            "platform", RootVersionId, Json(BlockDocument(ElementAssetId, ElementVersionId, "Element")), store, CancellationToken.None);
+
+        Assert.Contains(issues, issue => issue.Code == "BLOCK_REFERENCE_INCOMPATIBLE");
+    }
+
+    [Fact]
+    public async Task DependencyGraph_RejectsDuplicatePropertiesInPinnedDependency()
+    {
+        var invalidElement = ElementDocument.Replace(
+            "\"schemaVersion\": 1,", "\"schemaVersion\": 1, \"schemaVersion\": 1,", StringComparison.Ordinal);
+        var store = new FakeAdminExperienceStore(
+            new AdminAssetVersionRow { Id = ElementVersionId, AssetId = ElementAssetId, Status = AdminExperienceStatuses.Published, Document = invalidElement },
+            new AdminAssetRow { Id = ElementAssetId, OwnerId = "platform", AssetType = AdminExperienceAssetTypes.Element, AssetKey = "button" });
+        var issues = await AdminExperienceBlockGraphValidator.ValidateAsync(
+            "platform", RootVersionId, Json(BlockDocument(ElementAssetId, ElementVersionId, "Element")), store, CancellationToken.None);
+
+        Assert.Contains(issues, issue => issue.Code == "DUPLICATE_PROPERTY");
+    }
+
+    [Fact]
     public async Task DependencyGraph_RejectsCrossOwnerPinnedVersion()
     {
         var store = new FakeAdminExperienceStore(
@@ -393,6 +431,9 @@ public sealed class StudioElementBlockValidatorTests
         public FakeAdminExperienceStore(params object[] records)
         {
             versions = records.OfType<AdminAssetVersionRow>().ToArray();
+            foreach (var version in versions)
+                if (string.IsNullOrWhiteSpace(version.Checksum))
+                    version.Checksum = AdminExperienceJson.Sha256Hex(version.Document);
             assets = records.OfType<AdminAssetRow>().ToArray();
         }
 
