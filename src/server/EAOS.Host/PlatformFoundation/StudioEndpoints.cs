@@ -80,11 +80,12 @@ public static class StudioEndpoints
             string instanceId, Guid websiteId, Guid pageId, string? applicationCode, OnboardingService onboarding, StudioTenantDatabaseAccess studio) =>
             Execute(http, () => Results.Ok(new { items = studio.ListRevisions(instanceId, RequireApplication(applicationCode), Actor(http, onboarding), websiteId, pageId) })));
 
-        group.MapPost("/instances/{instanceId}/websites/{websiteId:guid}/pages/{pageId:guid}/revisions", (HttpContext http,
-            string instanceId, Guid websiteId, Guid pageId, string? applicationCode, StudioCreateRevisionRequest request,
-            OnboardingService onboarding, StudioTenantDatabaseAccess studio) =>
-            Execute(http, () => Results.Created($"/api/v1/studio/instances/{instanceId}/websites/{websiteId}/pages/{pageId}/revisions",
-                studio.CreateRevision(instanceId, RequireApplication(applicationCode), Actor(http, onboarding), websiteId, pageId, request.SnapshotJson))));
+        group.MapPost("/instances/{instanceId}/websites/{websiteId:guid}/pages/{pageId:guid}/revisions", async (HttpContext http,
+            string instanceId, Guid websiteId, Guid pageId, string? applicationCode, OnboardingService onboarding,
+            StudioTenantDatabaseAccess studio, CancellationToken cancellationToken) =>
+            await ExecuteAsync(http, async () => Results.Created($"/api/v1/studio/instances/{instanceId}/websites/{websiteId}/pages/{pageId}/revisions",
+                await studio.CreatePreparedRevisionAsync(instanceId, RequireApplication(applicationCode), Actor(http, onboarding),
+                    websiteId, pageId, cancellationToken))));
 
         group.MapGet("/instances/{instanceId}/websites/{websiteId:guid}/pages/{pageId:guid}/revisions/{revisionId:guid}", (HttpContext http,
             string instanceId, Guid websiteId, Guid pageId, Guid revisionId, string? applicationCode, OnboardingService onboarding, StudioTenantDatabaseAccess studio) =>
@@ -117,6 +118,27 @@ public static class StudioEndpoints
     private static string RequireApplication(string? value) =>
         string.IsNullOrWhiteSpace(value) ? throw new OnboardingException(400, "application-code-required", "Application code is required.") : value.Trim();
 
+    private static async Task<IResult> ExecuteAsync(HttpContext http, Func<Task<IResult>> action)
+    {
+        try
+        {
+            RequestIdentity.RejectUntrusted(http);
+            return await action();
+        }
+        catch (StudioDomainException exception)
+        {
+            return Results.Problem(statusCode: 400, title: "Studio request rejected", detail: exception.Message,
+                extensions: new Dictionary<string, object?> { ["code"] = exception.Code });
+        }
+        catch (OnboardingException exception)
+        {
+            var body = ProblemDetailsDocument.Create(exception.Status, exception.Code, "Studio request rejected",
+                exception.Message, http.Request.Path.Value ?? "", Activity.Current?.TraceId.ToString() ?? http.TraceIdentifier,
+                http.Items["eaos.correlationId"] as string);
+            return Results.Json(body, statusCode: exception.Status, contentType: "application/problem+json");
+        }
+    }
+
     private static IResult Execute(HttpContext http, Func<IResult> action)
     {
         try
@@ -144,5 +166,5 @@ public sealed record StudioPageRequest(string Title, string Slug, Guid? ParentPa
 public sealed record StudioSectionRequest(string SectionType, string SchemaId, int SchemaVersion, int SortOrder, string ContentJson,
     string? VisualTreatmentId = null, int VisualTreatmentVersion = 1,
     string? InteractionPresetId = null, int InteractionPresetVersion = 1);
-public sealed record StudioCreateRevisionRequest(string SnapshotJson);
+
 public sealed record StudioRevisionTransitionRequest(string ExpectedState, string NextState);
