@@ -114,6 +114,15 @@ public static class AdminExperienceDocumentValidator
     private static readonly string[] TemplateKeys = ["schemaVersion", "layoutTemplateId", "displayName", "description", "navigation", "sidebar", "topbar", "footer", "rightPanel", "preview"];
     private static readonly string[] TemplateRegionKeys = ["visible", "defaultCollapsed"];
     private static readonly string[] TemplatePreviewKeys = ["summary", "tags"];
+    private static readonly HashSet<string> ElementExportAllowlist = new(StringComparer.Ordinal)
+    {
+        "eaos.ui.Button"
+    };
+    private static readonly HashSet<string> PropertySchemaKeywords = new(StringComparer.Ordinal)
+    {
+        "type", "properties", "required", "items", "enum", "const", "minimum", "maximum",
+        "minLength", "maxLength", "pattern", "minItems", "maxItems", "additionalProperties", "default"
+    };
 
     private static readonly string[] AdminPresets = ["enterprise-minimal", "soft-light", "minimal-elevation", "frosted-glass", "midnight-glow", "gradient-pro"];
     private static readonly string[] AdminSurfaceKinds = ["solid", "translucent", "frosted", "gradient", "raised"];
@@ -127,7 +136,7 @@ public static class AdminExperienceDocumentValidator
     {
         var issues = new List<AdminExperienceIssue>();
         if (!AdminExperienceAssetTypes.IsValid(assetType))
-            issues.Add(Error("assetType", "ASSET_TYPE", "Asset type must be Template, Theme, or VisualTreatment."));
+            issues.Add(Error("assetType", "ASSET_TYPE", "Asset type must be Template, Theme, VisualTreatment, Element, or Block."));
         if (!IsValidAssetKey(assetKey))
             issues.Add(Error("assetKey", "ASSET_KEY", "Asset key must be 3 to 64 lowercase letters, digits, or hyphens."));
         if (string.IsNullOrWhiteSpace(displayName) || displayName.Trim().Length > 80)
@@ -147,8 +156,222 @@ public static class AdminExperienceDocumentValidator
             case AdminExperienceAssetTypes.VisualTreatment:
                 ValidateTreatment(document, issues);
                 break;
+            case AdminExperienceAssetTypes.Element:
+                ValidateElement(document, issues);
+                break;
+            case AdminExperienceAssetTypes.Block:
+                ValidateBlock(document, issues);
+                break;
         }
         return Finish(issues);
+    }
+
+    // -- Studio Element -----------------------------------------------------------------------------------------------
+
+    private static void ValidateElement(JsonElement document, List<AdminExperienceIssue> issues)
+    {
+        var allowed = new HashSet<string>(["schemaVersion", "exportId", "display", "compatibility", "properties", "slots"], StringComparer.Ordinal);
+        foreach (var property in document.EnumerateObject())
+            if (!allowed.Contains(property.Name))
+                issues.Add(Error(property.Name, "UNSUPPORTED_PROPERTY", "Element contains a property outside the version 1 contract."));
+
+        if (!IsSchemaVersionOne(document, "Element", issues)) return;
+        var exportId = AdminExperienceJson.String(document, "exportId");
+        if (exportId is null || !ElementExportAllowlist.Contains(exportId))
+            issues.Add(Error("exportId", "ELEMENT_EXPORT_UNAVAILABLE", "Element exportId must identify a source-controlled @eaos/ui export with a registered adapter. The current server allowlist contains eaos.ui.Button only."));
+
+        if (!document.TryGetProperty("display", out var display) || display.ValueKind != JsonValueKind.Object)
+            issues.Add(Error("display", "ELEMENT_DISPLAY_REQUIRED", "Element display metadata is required."));
+        else
+        {
+            foreach (var property in display.EnumerateObject())
+                if (property.Name is not ("name" or "category" or "description"))
+                    issues.Add(Error($"display.{property.Name}", "UNSUPPORTED_PROPERTY", "Element display allows name, category and description only."));
+            RequireText(display, "name", 80, "display.name", issues);
+            RequireText(display, "category", 64, "display.category", issues);
+            if (display.TryGetProperty("description", out var description) &&
+                (description.ValueKind != JsonValueKind.String || (description.GetString()?.Length ?? 0) > 280))
+                issues.Add(Error("display.description", "ELEMENT_DISPLAY_INVALID", "Element description must be a string of at most 280 characters."));
+        }
+
+        if (!document.TryGetProperty("compatibility", out var compatibility) || compatibility.ValueKind != JsonValueKind.Object)
+            issues.Add(Error("compatibility", "ELEMENT_COMPATIBILITY_REQUIRED", "Element runtime compatibility is required."));
+        else
+        {
+            foreach (var property in compatibility.EnumerateObject())
+                if (property.Name is not ("uiPackage" or "runtimeMin" or "runtimeMaxMajor"))
+                    issues.Add(Error($"compatibility.{property.Name}", "UNSUPPORTED_PROPERTY", "Compatibility allows uiPackage, runtimeMin and runtimeMaxMajor only."));
+            if (AdminExperienceJson.String(compatibility, "uiPackage") != "@eaos/ui")
+                issues.Add(Error("compatibility.uiPackage", "ELEMENT_PACKAGE_UNSUPPORTED", "Elements must target the public @eaos/ui package."));
+            var runtimeMin = AdminExperienceJson.String(compatibility, "runtimeMin");
+            if (runtimeMin is null || !AdminSemVer.TryParse(runtimeMin, out _))
+                issues.Add(Error("compatibility.runtimeMin", "RUNTIME_INCOMPATIBLE", "runtimeMin must be a semantic version."));
+            if (!compatibility.TryGetProperty("runtimeMaxMajor", out var maxMajor) || maxMajor.ValueKind != JsonValueKind.Number ||
+                !maxMajor.TryGetInt32(out var major) || major < AdminRuntimeContract.ShellRuntimeMajor)
+                issues.Add(Error("compatibility.runtimeMaxMajor", "RUNTIME_INCOMPATIBLE", "runtimeMaxMajor must be an integer that includes the current shell major version."));
+        }
+
+        if (!document.TryGetProperty("properties", out var properties))
+            issues.Add(Error("properties", "ELEMENT_PROPERTIES_REQUIRED", "An Element property schema is required."));
+        else
+            ValidatePropertySchema(properties, "properties", 0, issues);
+
+        if (document.TryGetProperty("slots", out var slots) && (slots.ValueKind != JsonValueKind.Array || slots.GetArrayLength() > 16))
+            issues.Add(Error("slots", "ELEMENT_SLOTS_INVALID", "Element slots must be an array containing at most 16 entries."));
+    }
+
+    private static void ValidatePropertySchema(JsonElement schema, string path, int depth, List<AdminExperienceIssue> issues)
+    {
+        if (depth > 12 || issues.Count > 200) return;
+        if (schema.ValueKind != JsonValueKind.Object)
+        {
+            issues.Add(Error(path, "PROPERTY_SCHEMA_INVALID", "Property schema nodes must be JSON objects."));
+            return;
+        }
+        foreach (var property in schema.EnumerateObject())
+            if (!PropertySchemaKeywords.Contains(property.Name))
+                issues.Add(Error($"{path}.{property.Name}", "PROPERTY_SCHEMA_KEYWORD_UNSUPPORTED", "This JSON Schema keyword is not supported by the restricted Element property-schema subset."));
+
+        var type = AdminExperienceJson.String(schema, "type");
+        if (type is not null && type is not ("object" or "array" or "string" or "number" or "integer" or "boolean" or "null"))
+            issues.Add(Error($"{path}.type", "PROPERTY_SCHEMA_TYPE", "Property schema type is not supported."));
+        if (type == "object")
+        {
+            if (!schema.TryGetProperty("additionalProperties", out var additional) || additional.ValueKind != JsonValueKind.False)
+                issues.Add(Error($"{path}.additionalProperties", "PROPERTY_SCHEMA_OPEN_OBJECT", "Object schemas must set additionalProperties to false."));
+            if (!schema.TryGetProperty("properties", out var members) || members.ValueKind != JsonValueKind.Object)
+                issues.Add(Error($"{path}.properties", "PROPERTY_SCHEMA_PROPERTIES_REQUIRED", "Object schemas must declare a properties object."));
+            else
+                foreach (var member in members.EnumerateObject())
+                    ValidatePropertySchema(member.Value, $"{path}.properties.{member.Name}", depth + 1, issues);
+        }
+        if (schema.TryGetProperty("items", out var items))
+            ValidatePropertySchema(items, $"{path}.items", depth + 1, issues);
+        if (schema.TryGetProperty("required", out var required) &&
+            (required.ValueKind != JsonValueKind.Array || required.GetArrayLength() > 64 ||
+             required.EnumerateArray().Any(item => item.ValueKind != JsonValueKind.String)))
+            issues.Add(Error($"{path}.required", "PROPERTY_SCHEMA_REQUIRED_INVALID", "required must be an array of at most 64 property names."));
+        if (schema.TryGetProperty("enum", out var values) &&
+            (values.ValueKind != JsonValueKind.Array || values.GetArrayLength() is 0 or > 64))
+            issues.Add(Error($"{path}.enum", "PROPERTY_SCHEMA_ENUM_INVALID", "enum must contain between 1 and 64 values."));
+        if (schema.TryGetProperty("pattern", out var pattern) &&
+            (pattern.ValueKind != JsonValueKind.String || (pattern.GetString()?.Length ?? 0) > 128))
+            issues.Add(Error($"{path}.pattern", "PROPERTY_SCHEMA_PATTERN_INVALID", "pattern must be a string no longer than 128 characters."));
+        foreach (var bound in new[] { "minLength", "maxLength", "minItems", "maxItems" })
+            if (schema.TryGetProperty(bound, out var value) && (value.ValueKind != JsonValueKind.Number || !value.TryGetInt32(out var number) || number < 0 || number > 4096))
+                issues.Add(Error($"{path}.{bound}", "PROPERTY_SCHEMA_BOUND_INVALID", $"{bound} must be an integer between 0 and 4096."));
+    }
+
+    // -- Studio Block -------------------------------------------------------------------------------------------------
+
+    private static void ValidateBlock(JsonElement document, List<AdminExperienceIssue> issues)
+    {
+        var allowed = new HashSet<string>(["schemaVersion", "display", "layout", "children"], StringComparer.Ordinal);
+        foreach (var property in document.EnumerateObject())
+            if (!allowed.Contains(property.Name))
+                issues.Add(Error(property.Name, "UNSUPPORTED_PROPERTY", "Block contains a property outside the version 1 contract."));
+        if (!IsSchemaVersionOne(document, "Block", issues)) return;
+
+        if (!document.TryGetProperty("display", out var display) || display.ValueKind != JsonValueKind.Object)
+            issues.Add(Error("display", "BLOCK_DISPLAY_REQUIRED", "Block display metadata is required."));
+        else
+        {
+            foreach (var property in display.EnumerateObject())
+                if (property.Name is not ("name" or "category" or "description"))
+                    issues.Add(Error($"display.{property.Name}", "UNSUPPORTED_PROPERTY", "Block display allows name, category and description only."));
+            RequireText(display, "name", 80, "display.name", issues);
+            RequireText(display, "category", 64, "display.category", issues);
+        }
+
+        if (!document.TryGetProperty("layout", out var layout) || layout.ValueKind != JsonValueKind.Object)
+            issues.Add(Error("layout", "BLOCK_LAYOUT_REQUIRED", "Block layout is required."));
+        else
+        {
+            foreach (var property in layout.EnumerateObject())
+                if (property.Name is not ("kind" or "gapToken" or "responsive"))
+                    issues.Add(Error($"layout.{property.Name}", "UNSUPPORTED_PROPERTY", "Block layout allows kind, gapToken and responsive only."));
+            if (AdminExperienceJson.String(layout, "kind") is not ("stack" or "row" or "grid"))
+                issues.Add(Error("layout.kind", "BLOCK_LAYOUT_INVALID", "Block layout kind must be stack, row or grid."));
+            var gap = AdminExperienceJson.String(layout, "gapToken");
+            if (gap is not null && !Regex.IsMatch(gap, "^space-[0-9]{1,2}$", RegexOptions.CultureInvariant))
+                issues.Add(Error("layout.gapToken", "BLOCK_LAYOUT_TOKEN_INVALID", "gapToken must reference an approved space token."));
+            if (layout.TryGetProperty("responsive", out var responsive))
+            {
+                if (responsive.ValueKind != JsonValueKind.Object)
+                    issues.Add(Error("layout.responsive", "BLOCK_LAYOUT_INVALID", "responsive must be an object."));
+                else
+                    foreach (var point in responsive.EnumerateObject())
+                        if (point.Name is not ("small" or "medium" or "large") || point.Value.ValueKind != JsonValueKind.String ||
+                            point.Value.GetString() is not ("stack" or "row" or "grid"))
+                            issues.Add(Error($"layout.responsive.{point.Name}", "BLOCK_LAYOUT_INVALID", "Responsive layout values must be stack, row or grid at small, medium or large breakpoints."));
+            }
+        }
+
+        if (!document.TryGetProperty("children", out var children) || children.ValueKind != JsonValueKind.Array)
+        {
+            issues.Add(Error("children", "BLOCK_CHILDREN_REQUIRED", "Block children must be an array."));
+            return;
+        }
+        if (children.GetArrayLength() > 64)
+            issues.Add(Error("children", "BLOCK_CHILD_LIMIT", "A Block may contain at most 64 direct children."));
+        var index = 0;
+        foreach (var child in children.EnumerateArray())
+        {
+            var path = $"children[{index++}]";
+            if (child.ValueKind != JsonValueKind.Object)
+            {
+                issues.Add(Error(path, "BLOCK_CHILD_INVALID", "Each Block child must be an object."));
+                continue;
+            }
+            foreach (var property in child.EnumerateObject())
+                if (property.Name is not ("slotId" or "order" or "element" or "block" or "propertyDefaults"))
+                    issues.Add(Error($"{path}.{property.Name}", "UNSUPPORTED_PROPERTY", "Block child contains an unsupported property."));
+            RequireText(child, "slotId", 64, $"{path}.slotId", issues);
+            if (!child.TryGetProperty("order", out var order) || order.ValueKind != JsonValueKind.Number || !order.TryGetInt32(out _))
+                issues.Add(Error($"{path}.order", "BLOCK_CHILD_ORDER_INVALID", "Each child requires an integer order."));
+            var hasElement = child.TryGetProperty("element", out var element);
+            var hasBlock = child.TryGetProperty("block", out var block);
+            if (hasElement == hasBlock)
+                issues.Add(Error(path, "BLOCK_CHILD_TYPE_INVALID", "Each child must pin exactly one Element or nested Block version."));
+            if (hasElement) ValidatePinnedReference(element, $"{path}.element", issues);
+            if (hasBlock) ValidatePinnedReference(block, $"{path}.block", issues);
+            if (child.TryGetProperty("propertyDefaults", out var defaults) && defaults.ValueKind != JsonValueKind.Object)
+                issues.Add(Error($"{path}.propertyDefaults", "BLOCK_DEFAULTS_INVALID", "propertyDefaults must be an object."));
+        }
+    }
+
+    private static void ValidatePinnedReference(JsonElement reference, string path, List<AdminExperienceIssue> issues)
+    {
+        if (reference.ValueKind != JsonValueKind.Object)
+        {
+            issues.Add(Error(path, "BLOCK_REFERENCE_INVALID", "A pinned reference must be an object."));
+            return;
+        }
+        foreach (var property in reference.EnumerateObject())
+            if (property.Name is not ("assetId" or "versionId"))
+                issues.Add(Error($"{path}.{property.Name}", "UNSUPPORTED_PROPERTY", "A pinned reference allows assetId and versionId only."));
+        foreach (var key in new[] { "assetId", "versionId" })
+            if (!reference.TryGetProperty(key, out var value) || value.ValueKind != JsonValueKind.String ||
+                !Guid.TryParse(value.GetString(), out var id) || id == Guid.Empty)
+                issues.Add(Error($"{path}.{key}", "BLOCK_REFERENCE_INVALID", $"{key} must be a non-empty GUID."));
+    }
+
+    private static bool IsSchemaVersionOne(JsonElement document, string type, List<AdminExperienceIssue> issues)
+    {
+        if (!document.TryGetProperty("schemaVersion", out var schema) || schema.ValueKind != JsonValueKind.Number ||
+            !schema.TryGetInt32(out var version) || version != 1)
+        {
+            issues.Add(Error("schemaVersion", "SCHEMA_VERSION", $"{type} schemaVersion must be 1."));
+            return false;
+        }
+        return true;
+    }
+
+    private static void RequireText(JsonElement parent, string name, int maxLength, string path, List<AdminExperienceIssue> issues)
+    {
+        if (!parent.TryGetProperty(name, out var value) || value.ValueKind != JsonValueKind.String ||
+            string.IsNullOrWhiteSpace(value.GetString()) || (value.GetString()?.Length ?? 0) > maxLength)
+            issues.Add(Error(path, "TEXT_VALUE_INVALID", $"A non-empty string of at most {maxLength} characters is required."));
     }
 
     // -- Common safety ------------------------------------------------------------------------------------------------
