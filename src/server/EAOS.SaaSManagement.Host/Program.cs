@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using EAOS.Contracts.AppConfiguration;
 using EAOS.Infrastructure.AdminExperience;
 using EAOS.Infrastructure.AppConfiguration;
+using EAOS.Infrastructure.Database;
 using EAOS.Infrastructure.Themes;
 using EAOS.SaaSManagement.AdminExperience;
 using EAOS.SaaSManagement.AppConfiguration;
@@ -98,6 +99,13 @@ if (developmentOrigins.Length > 0)
 }
 
 var app = builder.Build();
+if (!string.IsNullOrWhiteSpace(connectionString))
+{
+    var startupMigrations = new SaaSManagementStartupMigrationRunner(
+        connectionString,
+        app.Services.GetRequiredService<ILogger<SaaSManagementStartupMigrationRunner>>());
+    await startupMigrations.ApplyPendingAsync();
+}
 app.UseExceptionHandler(handler => handler.Run(async context =>
 {
     var trace = Activity.Current?.TraceId.ToString() ?? context.TraceIdentifier;
