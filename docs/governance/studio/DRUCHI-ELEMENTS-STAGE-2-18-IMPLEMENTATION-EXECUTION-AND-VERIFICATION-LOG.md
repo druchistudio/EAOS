@@ -643,3 +643,15 @@ The first product-facing catalogue slice is now connected to the existing platfo
 The initial Element definition targets only the currently registered `eaos.ui.Button` adapter. This is deliberately narrower than implying that every `@eaos/ui` export is ready for website rendering. Canonical definitions remain in SaaSManagementDB; the screen uses the existing platform catalogue API and permissions. Element/Block retirement remains fail-closed until the approved cross-database reference registry and reconciliation protocol are implemented.
 
 **Not claimed:** no frontend build, typecheck, server build, automated test run, or live browser screenshot was performed for this increment. The implementation is source-committed, not yet runtime-verified. The current authoring document editor remains JSON-based; a guided property-schema editor and property-value-driven preview are follow-on work within the Element Catalogue experience.
+
+
+
+## Element authoring usability increment — guided property schema (2026-12-24)
+
+**Status: Implemented in source; automated and runtime verification pending.**
+
+- `93fc3b8dcffcdd2d0b88a3f6b4a293c259654d3d` — the Element draft form now uses guided fields for display name, category and description, plus switches for the supported Button variant, size, disabled and HTML button type properties. The editor serializes those controls into the strict Element JSON contract, always preserves the required `content` property, and keeps runtime/export compatibility fixed to the registered `@eaos/ui` Button adapter.
+- The existing preview panel remains connected to the live draft document and reports the registered export and declared property names.
+- Other catalogue asset types retain their existing JSON authoring workflow; this increment is scoped to Elements.
+
+**Verification:** no TypeScript build, frontend test, backend test, or browser session was executed for this commit. The feature remains unverified at runtime. Follow-up verification must include editing each property switch, confirming serialized schema, saving a draft, server validation, and publishing through the existing governed lifecycle.
