@@ -126,6 +126,27 @@ public sealed class StudioElementBlockValidatorTests
     }
 
     [Fact]
+    public async Task DependencyGraph_CachesOwnerScopedAssetListsByChildType()
+    {
+        var secondVersionId = Guid.Parse("77777777-7777-7777-7777-777777777777");
+        var document = JsonNode.Parse(BlockDocument(ElementAssetId, ElementVersionId, "Element"))!.AsObject();
+        var children = (JsonArray)document["children"]!;
+        var secondChild = JsonNode.Parse(children[0]!.ToJsonString())!.AsObject();
+        secondChild["element"]!["versionId"] = secondVersionId.ToString();
+        children.Add(secondChild);
+        var store = new FakeAdminExperienceStore(
+            new AdminAssetVersionRow { Id = ElementVersionId, AssetId = ElementAssetId, Status = AdminExperienceStatuses.Published, Document = ElementDocument },
+            new AdminAssetVersionRow { Id = secondVersionId, AssetId = ElementAssetId, Status = AdminExperienceStatuses.Published, Document = ElementDocument },
+            new AdminAssetRow { Id = ElementAssetId, OwnerId = "platform", AssetType = AdminExperienceAssetTypes.Element, AssetKey = "button" });
+
+        var issues = await AdminExperienceBlockGraphValidator.ValidateAsync(
+            "platform", RootVersionId, Json(document.ToJsonString()), store, CancellationToken.None);
+
+        Assert.Empty(issues);
+        Assert.Equal(1, store.ListAssetsCallCount);
+    }
+
+    [Fact]
     public async Task DependencyGraph_RejectsMissingPinnedVersion()
     {
         var block = BlockDocument(ElementAssetId, ElementVersionId, "Element");
@@ -291,10 +312,14 @@ public sealed class StudioElementBlockValidatorTests
         }
 
         public bool DatabaseConfigured => true;
+        public int ListAssetsCallCount { get; private set; }
         public Task<AdminAssetRow?> FindAssetAsync(string ownerId, string assetType, string assetKey, CancellationToken cancellationToken)
             => Task.FromResult(assets.FirstOrDefault(item => item.OwnerId == ownerId && item.AssetType == assetType && item.AssetKey == assetKey));
         public Task<IReadOnlyList<AdminAssetRow>> ListAssetsAsync(string ownerId, string? assetType, CancellationToken cancellationToken)
-            => Task.FromResult<IReadOnlyList<AdminAssetRow>>(assets.Where(item => item.OwnerId == ownerId && (assetType is null || item.AssetType == assetType)).ToArray());
+        {
+            ListAssetsCallCount++;
+            return Task.FromResult<IReadOnlyList<AdminAssetRow>>(assets.Where(item => item.OwnerId == ownerId && (assetType is null || item.AssetType == assetType)).ToArray());
+        }
         public Task<IReadOnlyList<AdminAssetVersionRow>> ListVersionsAsync(string ownerId, IReadOnlyCollection<Guid> assetIds, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<AdminAssetVersionRow>>(versions.Where(item => assetIds.Contains(item.AssetId)).ToArray());
         public Task<AdminAssetVersionRow?> FindVersionAsync(string ownerId, Guid versionId, CancellationToken cancellationToken)
