@@ -3,8 +3,8 @@
  * They mirror the server contract in EAOS.SaaSManagement/AdminExperience and add no behavior.
  */
 
-export type AdminAssetType = "Template" | "Theme" | "VisualTreatment";
-export type AdminAssetSegment = "templates" | "themes" | "treatments";
+export type AdminAssetType = "Template" | "Theme" | "VisualTreatment" | "Element" | "Block";
+export type AdminAssetSegment = "templates" | "themes" | "treatments" | "elements" | "blocks";
 export type AdminVersionStatus = "Draft" | "Submitted" | "ValidationFailed" | "Validated" | "Published" | "Deprecated" | "Retired";
 export type AdminScopeKind = "Platform" | "Applications" | "Restricted";
 
