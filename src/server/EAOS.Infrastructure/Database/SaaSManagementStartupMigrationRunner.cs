@@ -16,7 +16,7 @@ public sealed class SaaSManagementStartupMigrationRunner(
     ILogger<SaaSManagementStartupMigrationRunner> logger)
 {
     private const string HistoryTable = "[eaos].[SchemaMigration]";
-    private static readonly Regex GoSeparator = new(@"^\\s*GO\\s*(?:--.*)?$", RegexOptions.IgnoreCase | RegexOptions.Multiline | RegexOptions.Compiled);
+    private static readonly Regex GoSeparator = new(@"^\s*GO\s*(?:--.*)?$", RegexOptions.IgnoreCase | RegexOptions.Multiline | RegexOptions.Compiled);
 
     private static readonly Migration[] Migrations =
     [
