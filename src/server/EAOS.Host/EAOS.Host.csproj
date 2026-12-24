@@ -11,31 +11,15 @@
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\EAOS.Contracts\EAOS.Contracts.csproj" />
+    <ProjectReference Include="..\\EAOS.Contracts\\EAOS.Contracts.csproj" />
     <ProjectReference Include="..\\EAOS.DruChi.Studio\\EAOS.DruChi.Studio.csproj" />
-    <ProjectReference Include="..\EAOS.Infrastructure\EAOS.Infrastructure.csproj" />
-    <ProjectReference Include="..\EAOS.Metadata\EAOS.Metadata.csproj" />
-    <ProjectReference Include="..\EAOS.ModulePlatform\EAOS.ModulePlatform.csproj" />
-    <ProjectReference Include="..\EAOS.PluginPlatform\EAOS.PluginPlatform.csproj" />
-    <ProjectReference Include="..\EAOS.PluginRegistry\EAOS.PluginRegistry.csproj" />
-    <ProjectReference Include="..\EAOS.PluginInstallation\EAOS.PluginInstallation.csproj" />
-    <ProjectReference Include="..\..\EAOS.Plugins\GST\EAOS.Plugins.GST.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <EmbeddedResource Include="..\..\..\database\registry\PluginRegistry.sql"
-                      LogicalName="EAOS.Host.Migrations.PluginRegistry.sql" />
-    <EmbeddedResource Include="..\..\..\database\installation\PluginInstallation.sql"
-                      LogicalName="EAOS.Host.Migrations.PluginInstallation.sql" />
-    <EmbeddedResource Include="..\..\..\database\installation\PluginVersionManagement.sql"
-                      LogicalName="EAOS.Host.Migrations.PluginVersionManagement.sql" />
-    <EmbeddedResource Include="..\..\..\database\installation\PluginActiveVersionBinding.sql"
-                      LogicalName="EAOS.Host.Migrations.PluginActiveVersionBinding.sql" />
-    <EmbeddedResource Include="..\..\..\database\installation\PluginReleaseArtifact.sql"
-                      LogicalName="EAOS.Host.Migrations.PluginReleaseArtifact.sql" />
-    <EmbeddedResource Include="..\..\..\database\installation\PluginActiveSchemaWatermark.sql"
-    <EmbeddedResource Include="..\..\..\database\installation\StudioElementsCatalogueTypes.sql"
-                      LogicalName="EAOS.Host.Migrations.StudioElementsCatalogueTypes.sql" />
-                      LogicalName="EAOS.Host.Migrations.PluginActiveSchemaWatermark.sql" />
+    <ProjectReference Include="..\\EAOS.Infrastructure\\EAOS.Infrastructure.csproj" />
+    <ProjectReference Include="..\\EAOS.Metadata\\EAOS.Metadata.csproj" />
+    <ProjectReference Include="..\\EAOS.ModulePlatform\\EAOS.ModulePlatform.csproj" />
+    <ProjectReference Include="..\\EAOS.PluginPlatform\\EAOS.PluginPlatform.csproj" />
+    <ProjectReference Include="..\\EAOS.PluginRegistry\\EAOS.PluginRegistry.csproj" />
+    <ProjectReference Include="..\\EAOS.PluginInstallation\\EAOS.PluginInstallation.csproj" />
+    <ProjectReference Include="..\\..\\EAOS.Plugins\\GST\\EAOS.Plugins.GST.csproj" />
   </ItemGroup>
   <ItemGroup>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
