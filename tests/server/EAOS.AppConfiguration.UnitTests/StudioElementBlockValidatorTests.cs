@@ -101,6 +101,39 @@ public sealed class StudioElementBlockValidatorTests
         Assert.Empty(issues);
     }
 
+    [Fact]
+    public async Task BlockRetirement_IsBlockedUntilReferenceSafetyProtocolIsActive()
+    {
+        var harness = new AdminExperienceHarness();
+        const string key = "safe-block";
+        var block = Json("""
+        {
+          "schemaVersion": 1,
+          "display": { "name": "Safe Block", "category": "Layout" },
+          "layout": { "kind": "stack", "gapToken": "space-4" },
+          "slots": [
+            { "id": "content", "allowedChildTypes": ["Element", "Block"], "minItems": 0, "maxItems": 64 }
+          ],
+          "children": []
+        }
+        """);
+        var versionId = await harness.PublishNewAsync(AdminExperienceAssetTypes.Block, key, block);
+        var version = await harness.Store.FindVersionAsync(AdminExperienceFixtures.Owner, versionId, CancellationToken.None);
+        Assert.NotNull(version);
+
+        var result = await harness.Service.RetireAsync(
+            harness.Administrator,
+            AdminExperienceAssetTypes.Block,
+            key,
+            versionId,
+            version!.Token,
+            new LifecycleRequest(null, "retirement safety test"),
+            CancellationToken.None);
+
+        Assert.Equal(409, result.Status);
+        Assert.Equal("REFERENCE_SAFETY_NOT_READY", result.Code);
+    }
+
     private static JsonElement Json(string value) => JsonDocument.Parse(value).RootElement.Clone();
 
     private static string ElementDocument => """
