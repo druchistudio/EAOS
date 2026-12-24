@@ -55,6 +55,48 @@ public sealed class StudioElementBlockValidatorTests
     }
 
     [Fact]
+    public async Task DependencyGraph_ValidatesElementDefaultsAgainstExactPinnedSchema()
+    {
+        var block = BlockDocument(ElementAssetId, ElementVersionId, "Element")
+            .Replace("\"propertyDefaults\": {}", "\"propertyDefaults\": { \"content\": 42 }", StringComparison.Ordinal);
+        var store = new FakeAdminExperienceStore(
+            new AdminAssetVersionRow { Id = ElementVersionId, AssetId = ElementAssetId, Status = AdminExperienceStatuses.Published, Document = ElementDocument },
+            new AdminAssetRow { Id = ElementAssetId, OwnerId = "platform", AssetType = AdminExperienceAssetTypes.Element, AssetKey = "button" });
+
+        var issues = await AdminExperienceBlockGraphValidator.ValidateAsync(
+            "platform", RootVersionId, Json(block), store, CancellationToken.None);
+
+        Assert.Contains(issues, issue => issue.Code == "ELEMENT_DEFAULT_TYPE");
+    }
+
+    [Fact]
+    public async Task DependencyGraph_RejectsDefaultsForUnknownElementProperty()
+    {
+        var block = BlockDocument(ElementAssetId, ElementVersionId, "Element")
+            .Replace("\"propertyDefaults\": {}", "\"propertyDefaults\": { \"onClick\": \"alert(1)\" }", StringComparison.Ordinal);
+        var store = new FakeAdminExperienceStore(
+            new AdminAssetVersionRow { Id = ElementVersionId, AssetId = ElementAssetId, Status = AdminExperienceStatuses.Published, Document = ElementDocument },
+            new AdminAssetRow { Id = ElementAssetId, OwnerId = "platform", AssetType = AdminExperienceAssetTypes.Element, AssetKey = "button" });
+
+        var issues = await AdminExperienceBlockGraphValidator.ValidateAsync(
+            "platform", RootVersionId, Json(block), store, CancellationToken.None);
+
+        Assert.Contains(issues, issue => issue.Code == "ELEMENT_DEFAULT_PROPERTY_UNKNOWN");
+    }
+
+    [Fact]
+    public void Block_RejectsSlotBelowMinimumCardinality()
+    {
+        var document = BlockDocument(ChildAssetId, ChildVersionId, "Element")
+            .Replace("\"children\": [", "\"children\": [", StringComparison.Ordinal)
+            .Replace("\"children\": [\n        { \"slotId\": \"content\", \"order\": 10, \"element\": { \"assetId\": \"33333333-3333-3333-3333-333333333333\", \"versionId\": \"44444444-4444-4444-4444-444444444444\" }, \"propertyDefaults\": {} }\n      ]", "\"children\": []", StringComparison.Ordinal);
+        var result = AdminExperienceDocumentValidator.Validate(
+            AdminExperienceAssetTypes.Block, "cta-block", Json(document), "CTA", "CTA block");
+
+        Assert.Contains(result.Issues, issue => issue.Code == "BLOCK_SLOT_CARDINALITY");
+    }
+
+    [Fact]
     public async Task DependencyGraph_RejectsIndirectCycle()
     {
         var nestedBlockDocument = BlockDocument(RootAssetId, RootVersionId, "Block");
