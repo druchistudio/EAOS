@@ -64,6 +64,7 @@ const navigation: readonly AdminNavGroup[] = [
       { id: "Admin Templates", label: "Admin Templates", icon: <LayoutGrid size={18} /> },
       { id: "Admin Themes", label: "Admin Themes", icon: <Palette size={18} /> },
       { id: "Visual Treatments", label: "Visual Treatments", icon: <Brush size={18} /> },
+      { id: "Element Catalogue", label: "Element Catalogue", icon: <Blocks size={18} /> },
       { id: "Publication", label: "Publication", icon: <Activity size={18} /> },
       { id: "Application Defaults", label: "Application Defaults", icon: <SlidersHorizontal size={18} /> },
       { id: "Admin Audit", label: "Audit History", icon: <FileCog size={18} /> }
@@ -206,7 +207,7 @@ export default function App() {
 }
 
 function isAdminExperienceSection(section: Section | null): section is AdminExperienceSection {
-  return section === "Admin Templates" || section === "Admin Themes" || section === "Visual Treatments" || section === "Publication" || section === "Application Defaults" || section === "Admin Audit";
+  return section === "Admin Templates" || section === "Admin Themes" || section === "Visual Treatments" || section === "Element Catalogue" || section === "Publication" || section === "Application Defaults" || section === "Admin Audit";
 }
 
 function isManagementSection(section: Section | null): section is ManagementSection {
