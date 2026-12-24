@@ -274,6 +274,79 @@ public sealed class StudioElementBlockValidatorTests
         Assert.Equal("REFERENCE_SAFETY_NOT_READY", result.Code);
     }
 
+    [Fact]
+    public void Block_RejectsDuplicateJsonObjectProperties()
+    {
+        var document = BlockDocument(ChildAssetId, ChildVersionId, "Element")
+            .Replace("\"schemaVersion\": 1,", "\"schemaVersion\": 1, \"schemaVersion\": 1,", StringComparison.Ordinal);
+        var result = AdminExperienceDocumentValidator.Validate(
+            AdminExperienceAssetTypes.Block, "cta-block", Json(document), "CTA", "CTA block");
+
+        Assert.Contains(result.Issues, issue => issue.Code == "DUPLICATE_PROPERTY");
+    }
+
+    [Fact]
+    public void Block_RejectsDuplicateChildOrder()
+    {
+        var document = JsonNode.Parse(BlockDocument(ChildAssetId, ChildVersionId, "Element"))!.AsObject();
+        var children = (JsonArray)document["children"]!;
+        var second = JsonNode.Parse(children[0]!.ToJsonString())!;
+        children.Add(second);
+        var result = AdminExperienceDocumentValidator.Validate(
+            AdminExperienceAssetTypes.Block, "cta-block", Json(document.ToJsonString()), "CTA", "CTA block");
+
+        Assert.Contains(result.Issues, issue => issue.Code == "BLOCK_ORDER_DUPLICATE");
+    }
+
+    [Fact]
+    public void Block_RejectsChildOrderOutsideContractRange()
+    {
+        var document = BlockDocument(ChildAssetId, ChildVersionId, "Element")
+            .Replace("\"order\": 10", "\"order\": 100001", StringComparison.Ordinal);
+        var result = AdminExperienceDocumentValidator.Validate(
+            AdminExperienceAssetTypes.Block, "cta-block", Json(document), "CTA", "CTA block");
+
+        Assert.Contains(result.Issues, issue => issue.Code == "BLOCK_CHILD_ORDER_INVALID");
+    }
+
+    [Fact]
+    public void Block_RejectsUppercaseSlotIdentifier()
+    {
+        var document = BlockDocument(ChildAssetId, ChildVersionId, "Element")
+            .Replace("\"content\"", "\"Content\"", StringComparison.Ordinal);
+        var result = AdminExperienceDocumentValidator.Validate(
+            AdminExperienceAssetTypes.Block, "cta-block", Json(document), "CTA", "CTA block");
+
+        Assert.Contains(result.Issues, issue => issue.Code == "BLOCK_SLOT_ID_INVALID");
+    }
+
+    [Fact]
+    public void ElementDefaults_RejectNullForRequiredPropertyEvenWhenSchemaAllowsNull()
+    {
+        using var element = JsonDocument.Parse("""
+        { "properties": { "type": "object", "properties": { "requiredValue": { "type": "null" } }, "required": ["requiredValue"] } }
+        """);
+        using var defaults = JsonDocument.Parse("""{ "requiredValue": null }""");
+
+        var issues = AdminExperienceDocumentValidator.ValidateElementPropertyDefaults(
+            element.RootElement, defaults.RootElement, "children[0].propertyDefaults");
+
+        Assert.Contains(issues, issue => issue.Code == "ELEMENT_DEFAULT_REQUIRED_NULL");
+    }
+
+    [Fact]
+    public void Element_RejectsInvertedPropertySchemaBoundsAndDuplicateEnumValues()
+    {
+        var document = ElementDocument
+            .Replace("\"minLength\": 1, \"maxLength\": 120", "\"minLength\": 5, \"maxLength\": 1", StringComparison.Ordinal)
+            .Replace("\"enum\": [\"sm\", \"md\", \"lg\"]", "\"enum\": [\"sm\", \"md\", \"md\"]", StringComparison.Ordinal);
+        var result = AdminExperienceDocumentValidator.Validate(
+            AdminExperienceAssetTypes.Element, "studio-button", Json(document), "Button", "Button element");
+
+        Assert.Contains(result.Issues, issue => issue.Code == "PROPERTY_SCHEMA_BOUNDS_INVERTED");
+        Assert.Contains(result.Issues, issue => issue.Code == "PROPERTY_SCHEMA_ENUM_DUPLICATE");
+    }
+
     private static JsonElement Json(string value) => JsonDocument.Parse(value).RootElement.Clone();
 
     private static string ElementDocument => """
