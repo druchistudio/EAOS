@@ -2,7 +2,7 @@
 
 **Document ID:** EAOS-DRUCHI-ELEMENTS-STAGE-2-17  
 **Version:** 1.0  
-**Status:** Proposed implementation blueprint; Owner review required before implementation authorization  
+**Status:** Implementation blueprint; WP-1 catalogue contracts and validators implemented in part; remaining work tracked in Stage 2.18  
 **Repository:** `druchistudio/EAOS`  
 **Branch:** `EAOS-DruChi-Studio-Stage-2`  
 **Verified baseline:** `b583a5561fd2eb57c60209cbf8e1e922670c9558`  
@@ -580,6 +580,6 @@ These items require engineering verification and/or Owner review before implemen
 - No source code, tests, SQL schema, migrations, dependencies, APIs or runtime behavior were changed in this stage.
 - No tests/builds were run.
 - No branch was created.
-- Implementation remains blocked pending separate explicit Owner authorization.
+- Owner implementation authorization was granted on 2026-12-24. WP-1 has started; implementation remains incomplete.
 
-**Stage 2.17 outcome:** Implementation sequence, logical persistence model, service boundaries, transaction/concurrency protocol, operational requirements and acceptance gates documented for review.
+**Stage 2.17 outcome:** Implementation sequence, logical persistence model, service boundaries, transaction/concurrency protocol, operational requirements and acceptance gates documented. Source implementation is tracked in Stage 2.18.
