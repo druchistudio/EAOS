@@ -14,7 +14,8 @@ const studioSections = new Set([
   "Components",
   "Admin Templates",
   "Admin Themes",
-  "Visual Treatments"
+  "Visual Treatments",
+  "Element Catalogue"
 ]);
 
 const smpSections = new Set([
@@ -35,6 +36,7 @@ const smpSections = new Set([
   "Admin Templates",
   "Admin Themes",
   "Visual Treatments",
+  "Element Catalogue",
   "Publication",
   "Application Defaults",
   "Admin Audit"
