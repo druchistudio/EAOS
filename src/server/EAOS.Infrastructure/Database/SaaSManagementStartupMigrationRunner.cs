@@ -17,6 +17,7 @@ public sealed class SaaSManagementStartupMigrationRunner(
     ILogger<SaaSManagementStartupMigrationRunner> logger)
 {
     private const string HistoryTable = "[eaos].[SchemaMigration]";
+    private const string MigrationLockResource = "EAOS:SaaSManagementDB:SchemaMigrations";
     private static readonly Regex GoSeparator = new(@"^\s*GO\s*(?:--.*)?$", RegexOptions.IgnoreCase | RegexOptions.Multiline | RegexOptions.Compiled);
 
     private static readonly Migration[] Migrations =
@@ -32,84 +33,161 @@ public sealed class SaaSManagementStartupMigrationRunner(
 
     public async Task ApplyPendingAsync(CancellationToken cancellationToken = default)
     {
-        // The SQL patch migrations extend the SaaS Management schema. Ensure the
-        // EF-owned base schema exists first; otherwise the first additive script
-        // would run against a database that has never applied InitialEaosCore.
-        await using (var dbContext = new SaaSManagementDbContext(SaaSManagementDbContext.CreateOptions(connectionString)))
-        {
-            logger.LogInformation("Applying pending EF Core SaaS Management migrations.");
-            await dbContext.Database.MigrateAsync(cancellationToken);
-            logger.LogInformation("EF Core SaaS Management migrations are up to date.");
-        }
-
+        // Hold one session-owned application lock across checksum preflight, EF migrations,
+        // and custom SQL migrations. This prevents two hosts from racing between preflight
+        // and migration application while allowing EF Core to use its own connection.
         await using var connection = new SqlConnection(connectionString);
         await connection.OpenAsync(cancellationToken);
-        await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync(cancellationToken);
+        await AcquireMigrationLockAsync(connection, cancellationToken);
+
         try
         {
-            await using (var lockCommand = connection.CreateCommand())
+            await EnsureHistoryTableAsync(connection, cancellationToken);
+            await VerifyAppliedChecksumsAsync(connection, cancellationToken);
+
+            // Checksum verification must precede EF migration execution. If an already
+            // applied custom migration was modified, fail before any pending EF migration
+            // can change the database.
+            await using (var dbContext = new SaaSManagementDbContext(SaaSManagementDbContext.CreateOptions(connectionString)))
             {
-                lockCommand.Transaction = transaction;
-                lockCommand.CommandText = """
-                    DECLARE @result int;
-                    EXEC @result = sys.sp_getapplock
-                        @Resource = N'EAOS:SaaSManagementDB:SchemaMigrations',
-                        @LockMode = N'Exclusive',
-                        @LockOwner = N'Transaction',
-                        @LockTimeout = 60000;
-                    IF @result < 0 THROW 51300, 'Could not acquire the EAOS schema migration lock.', 1;
-                    """;
-                lockCommand.CommandTimeout = 70;
-                await lockCommand.ExecuteNonQueryAsync(cancellationToken);
+                logger.LogInformation("Applying pending EF Core SaaS Management migrations.");
+                await dbContext.Database.MigrateAsync(cancellationToken);
+                logger.LogInformation("EF Core SaaS Management migrations are up to date.");
             }
 
-            await ExecuteAsync(connection, transaction, """
-                IF SCHEMA_ID(N'eaos') IS NULL EXEC(N'CREATE SCHEMA eaos AUTHORIZATION dbo');
-                IF OBJECT_ID(N'eaos.SchemaMigration', N'U') IS NULL
-                BEGIN
-                    CREATE TABLE eaos.SchemaMigration
-                    (
-                        MigrationId nvarchar(200) NOT NULL CONSTRAINT PK_eaos_SchemaMigration PRIMARY KEY,
-                        Checksum char(64) NOT NULL,
-                        AppliedAt datetime2(7) NOT NULL CONSTRAINT DF_eaos_SchemaMigration_AppliedAt DEFAULT SYSUTCDATETIME()
-                    );
-                END;
-                """, cancellationToken);
-
-            foreach (var migration in Migrations)
+            await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync(cancellationToken);
+            try
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                var sql = ReadEmbeddedSql(migration.ResourceName);
-                var checksum = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sql))).ToLowerInvariant();
-                var existingChecksum = await ReadChecksumAsync(connection, transaction, migration.Id, cancellationToken);
-                if (existingChecksum is not null)
+                foreach (var migration in Migrations)
                 {
-                    if (!string.Equals(existingChecksum, checksum, StringComparison.Ordinal))
-                        throw new InvalidOperationException($"Applied EAOS migration '{migration.Id}' has a checksum mismatch. Refusing to continue.");
-                    logger.LogInformation("EAOS database migration {MigrationId} is already applied.", migration.Id);
-                    continue;
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var sql = ReadEmbeddedSql(migration.ResourceName);
+                    var checksum = ComputeChecksum(sql);
+                    var existingChecksum = await ReadChecksumAsync(connection, transaction, migration.Id, cancellationToken);
+                    if (existingChecksum is not null)
+                    {
+                        if (!string.Equals(existingChecksum, checksum, StringComparison.Ordinal))
+                            throw CreateChecksumMismatch(migration.Id);
+                        logger.LogInformation("EAOS database migration {MigrationId} is already applied.", migration.Id);
+                        continue;
+                    }
+
+                    logger.LogInformation("Applying EAOS database migration {MigrationId}.", migration.Id);
+                    foreach (var batch in SplitBatches(sql))
+                        await ExecuteAsync(connection, transaction, batch, cancellationToken);
+
+                    await using var record = connection.CreateCommand();
+                    record.Transaction = transaction;
+                    record.CommandText = $"INSERT INTO {HistoryTable}(MigrationId,Checksum) VALUES(@id,@checksum)";
+                    record.Parameters.AddWithValue("@id", migration.Id);
+                    record.Parameters.AddWithValue("@checksum", checksum);
+                    await record.ExecuteNonQueryAsync(cancellationToken);
+                    logger.LogInformation("Applied EAOS database migration {MigrationId}.", migration.Id);
                 }
 
-                logger.LogInformation("Applying EAOS database migration {MigrationId}.", migration.Id);
-                foreach (var batch in SplitBatches(sql))
-                    await ExecuteAsync(connection, transaction, batch, cancellationToken);
-
-                await using var record = connection.CreateCommand();
-                record.Transaction = transaction;
-                record.CommandText = $"INSERT INTO {HistoryTable}(MigrationId,Checksum) VALUES(@id,@checksum)";
-                record.Parameters.AddWithValue("@id", migration.Id);
-                record.Parameters.AddWithValue("@checksum", checksum);
-                await record.ExecuteNonQueryAsync(cancellationToken);
-                logger.LogInformation("Applied EAOS database migration {MigrationId}.", migration.Id);
+                await transaction.CommitAsync(cancellationToken);
             }
+            catch
+            {
+                await transaction.RollbackAsync(CancellationToken.None);
+                throw;
+            }
+        }
+        finally
+        {
+            await ReleaseMigrationLockAsync(connection);
+        }
+    }
 
-            await transaction.CommitAsync(cancellationToken);
+    private static async Task AcquireMigrationLockAsync(SqlConnection connection, CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            DECLARE @result int;
+            EXEC @result = sys.sp_getapplock
+                @Resource = @resource,
+                @LockMode = N'Exclusive',
+                @LockOwner = N'Session',
+                @LockTimeout = 60000;
+            IF @result < 0 THROW 51300, 'Could not acquire the EAOS schema migration lock.', 1;
+            """;
+        command.Parameters.AddWithValue("@resource", MigrationLockResource);
+        command.CommandTimeout = 70;
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    private static async Task ReleaseMigrationLockAsync(SqlConnection connection)
+    {
+        if (connection.State != System.Data.ConnectionState.Open)
+            return;
+
+        try
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText = """
+                DECLARE @result int;
+                EXEC @result = sys.sp_releaseapplock
+                    @Resource = @resource,
+                    @LockOwner = N'Session';
+                """;
+            command.Parameters.AddWithValue("@resource", MigrationLockResource);
+            await command.ExecuteNonQueryAsync(CancellationToken.None);
         }
         catch
         {
-            await transaction.RollbackAsync(CancellationToken.None);
-            throw;
+            // Closing the SQL connection releases any remaining session-owned application lock.
         }
+    }
+
+    private static async Task EnsureHistoryTableAsync(SqlConnection connection, CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            IF SCHEMA_ID(N'eaos') IS NULL EXEC(N'CREATE SCHEMA eaos AUTHORIZATION dbo');
+            IF OBJECT_ID(N'eaos.SchemaMigration', N'U') IS NULL
+            BEGIN
+                CREATE TABLE eaos.SchemaMigration
+                (
+                    MigrationId nvarchar(200) NOT NULL CONSTRAINT PK_eaos_SchemaMigration PRIMARY KEY,
+                    Checksum char(64) NOT NULL,
+                    AppliedAt datetime2(7) NOT NULL CONSTRAINT DF_eaos_SchemaMigration_AppliedAt DEFAULT SYSUTCDATETIME()
+                );
+            END;
+            """;
+        command.CommandTimeout = 180;
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    private async Task VerifyAppliedChecksumsAsync(SqlConnection connection, CancellationToken cancellationToken)
+    {
+        foreach (var migration in Migrations)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var existingChecksum = await ReadChecksumAsync(connection, migration.Id, cancellationToken);
+            if (existingChecksum is null)
+                continue;
+
+            var expectedChecksum = ComputeChecksum(ReadEmbeddedSql(migration.ResourceName));
+            if (!string.Equals(existingChecksum, expectedChecksum, StringComparison.Ordinal))
+                throw CreateChecksumMismatch(migration.Id);
+
+            logger.LogInformation("EAOS database migration {MigrationId} checksum preflight passed.", migration.Id);
+        }
+    }
+
+    private static InvalidOperationException CreateChecksumMismatch(string migrationId) =>
+        new($"Applied EAOS migration '{migrationId}' has a checksum mismatch. Refusing to continue.");
+
+    private static string ComputeChecksum(string sql) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sql))).ToLowerInvariant();
+
+    private static async Task<string?> ReadChecksumAsync(SqlConnection connection, string migrationId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = $"SELECT Checksum FROM {HistoryTable} WHERE MigrationId=@id";
+        command.Parameters.AddWithValue("@id", migrationId);
+        return (string?)await command.ExecuteScalarAsync(cancellationToken);
     }
 
     private static async Task<string?> ReadChecksumAsync(SqlConnection connection, SqlTransaction transaction,
