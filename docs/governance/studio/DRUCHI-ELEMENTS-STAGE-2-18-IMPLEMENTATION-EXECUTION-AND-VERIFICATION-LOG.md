@@ -608,3 +608,14 @@ The first public-render slice exposed two request-boundary issues that were corr
 **Not yet resolved:** the root URL `/` has no established homepage selection contract in the current `WebsitePage` domain model; an empty slug is intentionally invalid. No implicit `home` or `index` convention has been introduced. Also, verified custom-domain alias behavior versus `Website.PrimaryHost` still needs confirmation from the domain-registration lifecycle before changing the public lookup predicate.
 
 **Verification:** these two source commits have not yet been built or tested. Public HTTP integration coverage remains outstanding, including verified platform subdomain, verified custom domain, unverified host rejection, draft isolation, publication-pointer selection, and checksum-tamper rejection.
+
+
+### Verified custom-domain alias resolution (2026-12-24)
+
+| Commit | File | Change |
+|---|---|---|
+| `d5bdd36dde9067ca513ae7ce9965f80d701afb39` | `src/server/EAOS.DruChi.Studio/Persistence/StudioTenantStore.cs` | Public lookup still prefers an exact `Website.PrimaryHost` match. It now also permits a different host already verified by EAOS host resolution to select the instance's website when exactly one website exists for that tenant/application instance. Where multiple websites exist, a non-primary alias does not select one arbitrarily; the query returns no match. The trusted EAOS resolver remains the authority for whether the request host belongs to the Studio instance. |
+
+This closes the single-website custom-domain alias mismatch without accepting a client-supplied host-to-website mapping or weakening tenant/instance scoping. Multi-website instances still require an explicit verified host-to-website association before aliases can route deterministically.
+
+**Verification:** source committed; no build or tests have yet been run for commits `b69b81e`, `224730b`, or `d5bdd36`. SQL integration coverage for exact primary host, single-website alias, and ambiguous multi-website alias remains required.
