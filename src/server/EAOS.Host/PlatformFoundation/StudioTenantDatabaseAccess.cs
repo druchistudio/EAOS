@@ -206,6 +206,25 @@ public sealed class StudioTenantDatabaseAccess(OnboardingService onboarding, Stu
         }
     }
 
+    /// <summary>
+    /// Public read path. Tenant identity and database selection come exclusively from
+    /// EAOS verified-host resolution; the client supplies only a page slug.
+    /// </summary>
+    public StudioPublishedRenderDocument? GetPublicPublishedPage(
+        string? requestHost, string? forwardedHost, string? remoteIp, string slug)
+    {
+        var normalizedSlug = (slug ?? "").Trim().Trim('/');
+        if (normalizedSlug.Length > 300 || normalizedSlug.Contains("..", StringComparison.Ordinal)
+            || normalizedSlug.Contains('\\') || normalizedSlug.Any(char.IsControl))
+            throw new OnboardingException(400, "invalid-page-slug", "The page path is invalid.");
+
+        var scope = onboarding.ResolvePublicStudioTenant(requestHost, forwardedHost, remoteIp);
+        using var connection = new SqlConnection(scope.ConnectionString);
+        connection.Open();
+        return _store.GetPublishedRenderDocumentByHostAndSlug(
+            connection, scope.TenantId, scope.ApplicationInstanceId, scope.Hostname, normalizedSlug);
+    }
+
     private (StudioTenantDatabaseScope Scope, SqlConnection Connection) Open(
         string instanceId, string applicationCode, AccessActor actor, bool write, string permission)
     {
