@@ -1,0 +1,157 @@
+using System.Text.Json;
+using EAOS.SaaSManagement.AdminExperience;
+
+namespace EAOS.AppConfiguration.UnitTests;
+
+public sealed class StudioElementBlockValidatorTests
+{
+    private static readonly Guid RootAssetId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    private static readonly Guid RootVersionId = Guid.Parse("22222222-2222-2222-2222-222222222222");
+    private static readonly Guid ChildAssetId = Guid.Parse("33333333-3333-3333-3333-333333333333");
+    private static readonly Guid ChildVersionId = Guid.Parse("44444444-4444-4444-4444-444444444444");
+
+    [Fact]
+    public void Element_ButtonContract_IsAccepted()
+    {
+        var result = AdminExperienceDocumentValidator.Validate(
+            AdminExperienceAssetTypes.Element, "studio-button", Json(ElementDocument), "Button", "Button element");
+
+        Assert.True(result.Ok, string.Join("; ", result.Issues.Select(issue => $"{issue.Code}:{issue.Path}")));
+    }
+
+    [Fact]
+    public void Element_RejectsUnregisteredExportAndOpenPropertySchema()
+    {
+        var document = ElementDocument.Replace("eaos.ui.Button", "eaos.ui.Unknown", StringComparison.Ordinal)
+            .Replace("\"additionalProperties\":false", "\"additionalProperties\":true", StringComparison.Ordinal);
+
+        var result = AdminExperienceDocumentValidator.Validate(
+            AdminExperienceAssetTypes.Element, "studio-button", Json(document), "Button", "Button element");
+
+        Assert.Contains(result.Issues, issue => issue.Code == "ELEMENT_EXPORT_UNAVAILABLE");
+        Assert.Contains(result.Issues, issue => issue.Code == "PROPERTY_SCHEMA_OPEN_OBJECT");
+    }
+
+    [Fact]
+    public void Block_WithTypedElementSlot_IsAccepted()
+    {
+        var result = AdminExperienceDocumentValidator.Validate(
+            AdminExperienceAssetTypes.Block, "cta-block", Json(BlockDocument(ChildAssetId, ChildVersionId, "Element")), "CTA", "CTA block");
+
+        Assert.True(result.Ok, string.Join("; ", result.Issues.Select(issue => $"{issue.Code}:{issue.Path}")));
+    }
+
+    [Fact]
+    public void Block_RejectsChildTypeNotAllowedBySlot()
+    {
+        var result = AdminExperienceDocumentValidator.Validate(
+            AdminExperienceAssetTypes.Block, "cta-block", Json(BlockDocument(ChildAssetId, ChildVersionId, "Block")), "CTA", "CTA block");
+
+        Assert.Contains(result.Issues, issue => issue.Code == "BLOCK_SLOT_CHILD_TYPE");
+    }
+
+    [Fact]
+    public async Task DependencyGraph_RejectsIndirectCycle()
+    {
+        var nestedBlockDocument = BlockDocument(RootAssetId, RootVersionId, "Block");
+        var store = new FakeAdminExperienceStore(
+            new AdminAssetVersionRow { Id = RootVersionId, AssetId = RootAssetId, Status = AdminExperienceStatuses.Published, Document = BlockDocument(ChildAssetId, ChildVersionId, "Block") },
+            new AdminAssetVersionRow { Id = ChildVersionId, AssetId = ChildAssetId, Status = AdminExperienceStatuses.Published, Document = nestedBlockDocument },
+            new AdminAssetRow { Id = RootAssetId, OwnerId = "platform", AssetType = AdminExperienceAssetTypes.Block, AssetKey = "root-block" },
+            new AdminAssetRow { Id = ChildAssetId, OwnerId = "platform", AssetType = AdminExperienceAssetTypes.Block, AssetKey = "child-block" });
+
+        var issues = await AdminExperienceBlockGraphValidator.ValidateAsync(
+            "platform", RootVersionId, Json(BlockDocument(ChildAssetId, ChildVersionId, "Block")), store, CancellationToken.None);
+
+        Assert.Contains(issues, issue => issue.Code == "BLOCK_DEPENDENCY_CYCLE");
+    }
+
+    [Fact]
+    public async Task DependencyGraph_AllowsRepeatedBlockVersionInSeparateBranches()
+    {
+        var leafDocument = BlockDocument(ChildAssetId, ChildVersionId, "Element");
+        var rootDocument = """
+        {
+          "schemaVersion": 1,
+          "display": { "name": "Root", "category": "Layout" },
+          "layout": { "kind": "stack", "gapToken": "space-4" },
+          "slots": [
+            { "id": "left", "allowedChildTypes": ["Block"], "minItems": 1, "maxItems": 1 },
+            { "id": "right", "allowedChildTypes": ["Block"], "minItems": 1, "maxItems": 1 }
+          ],
+          "children": [
+            { "slotId": "left", "order": 1, "block": { "assetId": "33333333-3333-3333-3333-333333333333", "versionId": "44444444-4444-4444-4444-444444444444" } },
+            { "slotId": "right", "order": 2, "block": { "assetId": "33333333-3333-3333-3333-333333333333", "versionId": "44444444-4444-4444-4444-444444444444" } }
+          ]
+        }
+        """;
+        var store = new FakeAdminExperienceStore(
+            new AdminAssetVersionRow { Id = ChildVersionId, AssetId = ChildAssetId, Status = AdminExperienceStatuses.Published, Document = leafDocument },
+            new AdminAssetRow { Id = ChildAssetId, OwnerId = "platform", AssetType = AdminExperienceAssetTypes.Block, AssetKey = "reusable-block" });
+
+        var issues = await AdminExperienceBlockGraphValidator.ValidateAsync(
+            "platform", RootVersionId, Json(rootDocument), store, CancellationToken.None);
+
+        Assert.Empty(issues);
+    }
+
+    private static JsonElement Json(string value) => JsonDocument.Parse(value).RootElement.Clone();
+
+    private static string ElementDocument => """
+    {
+      "schemaVersion": 1,
+      "exportId": "eaos.ui.Button",
+      "display": { "name": "Button", "category": "Actions" },
+      "compatibility": { "uiPackage": "@eaos/ui", "runtimeMin": "1.0.0", "runtimeMaxMajor": 1 },
+      "properties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "content": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "variant": { "type": "string", "enum": ["default", "secondary", "outline", "ghost", "success", "danger", "info"] },
+          "size": { "type": "string", "enum": ["sm", "md", "lg"] },
+          "disabled": { "type": "boolean" },
+          "type": { "type": "string", "enum": ["button", "submit", "reset"] }
+        },
+        "required": ["content"]
+      },
+      "slots": []
+    }
+    """;
+
+    private static string BlockDocument(Guid assetId, Guid versionId, string childType) => $$"""
+    {
+      "schemaVersion": 1,
+      "display": { "name": "Call to Action", "category": "Marketing" },
+      "layout": { "kind": "stack", "gapToken": "space-4", "responsive": { "small": "stack", "large": "row" } },
+      "slots": [
+        { "id": "content", "allowedChildTypes": ["{{childType}}"], "minItems": 1, "maxItems": 4 }
+      ],
+      "children": [
+        { "slotId": "content", "order": 10, "{{childType.ToLowerInvariant()}}": { "assetId": "{{assetId}}", "versionId": "{{versionId}}" }, "propertyDefaults": {} }
+      ]
+    }
+    """;
+
+    private sealed class FakeAdminExperienceStore(params object[] records) : IAdminExperienceStore
+    {
+        private readonly AdminAssetVersionRow[] versions = records.OfType<AdminAssetVersionRow>().ToArray();
+        private readonly AdminAssetRow[] assets = records.OfType<AdminAssetRow>().ToArray();
+
+        public bool DatabaseConfigured => true;
+        public Task<AdminAssetRow?> FindAssetAsync(string ownerId, string assetType, string assetKey, CancellationToken cancellationToken)
+            => Task.FromResult(assets.FirstOrDefault(item => item.OwnerId == ownerId && item.AssetType == assetType && item.AssetKey == assetKey));
+        public Task<IReadOnlyList<AdminAssetRow>> ListAssetsAsync(string ownerId, string? assetType, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<AdminAssetRow>>(assets.Where(item => item.OwnerId == ownerId && (assetType is null || item.AssetType == assetType)).ToArray());
+        public Task<IReadOnlyList<AdminAssetVersionRow>> ListVersionsAsync(string ownerId, IReadOnlyCollection<Guid> assetIds, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<AdminAssetVersionRow>>(versions.Where(item => assetIds.Contains(item.AssetId)).ToArray());
+        public Task<AdminAssetVersionRow?> FindVersionAsync(string ownerId, Guid versionId, CancellationToken cancellationToken)
+            => Task.FromResult(versions.FirstOrDefault(item => item.Id == versionId && assets.Any(asset => asset.OwnerId == ownerId && asset.Id == item.AssetId)));
+        public Task<IReadOnlyList<AdminAssetVersionRow>> ListOpenDraftsAsync(string ownerId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<AdminApplicationPolicyRow?> FindPolicyAsync(string ownerId, string applicationCode, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IReadOnlyList<AdminApplicationPolicyRow>> ListPoliciesAsync(string ownerId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<(IReadOnlyList<AdminExperienceAuditRow> Items, int Total)> ReadAuditsAsync(string ownerId, AdminExperienceAuditQuery query, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<bool> CommitAsync(string ownerId, AdminExperienceChange change, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task AppendAuditAsync(AdminExperienceAuditRow audit, CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+}
