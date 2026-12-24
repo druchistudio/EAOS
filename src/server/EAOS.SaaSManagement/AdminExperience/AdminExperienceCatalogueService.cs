@@ -757,7 +757,7 @@ public sealed class AdminExperienceCatalogueService(IAdminExperienceStore store,
             return false;
         }
         JsonNode? node;
-        try { node = JsonNode.Parse(document.GetRawText()); }
+        try { node = JsonNode.Parse(rawDocument, documentOptions: new JsonDocumentOptions { MaxDepth = 48 }); }
         catch (JsonException exception) { error = exception.Message; return false; }
         if (node is not JsonObject root) { error = "Document must be a JSON object."; return false; }
         // Identity fields belong to the server. A client cannot choose them.
