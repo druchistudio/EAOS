@@ -59,6 +59,55 @@ Stage 2.13 and Stage 2.15 record these existing patterns:
 
 Before each implementation work package, inspect the current Stage 2 branch files and reuse the actual DbContext, schema, migration, authorization, tenant database access, audit and API conventions. If code differs from the documented baseline, update this design and obtain review before changing unrelated abstractions.
 
+### 3.2 WP-0 repository preflight — verified findings
+
+The following files were inspected on `EAOS-DruChi-Studio-Stage-2`. These are repository facts, not assumptions:
+
+| Area | Verified current implementation | Required Stage 2.17 implication |
+|---|---|---|
+| Platform asset types | `AdminExperienceModels.cs` currently defines only Template, Theme and VisualTreatment; its valid-type list and URL-segment mapping are explicit. | Add Element and Block to the same catalogue type system and all corresponding mappings. |
+| Platform schema | `AdminExperienceEntityConfiguration.cs` maps `saas.AdminExperienceAsset` and `saas.AdminExperienceVersion`; the asset-type check constraint lists only the three current types. The version table has an immutability trigger and rowversion concurrency. | Use additive SaaSManagementDB migrations and preserve the existing immutable-version and concurrency mechanisms. |
+| Platform lifecycle | `AdminExperienceCatalogueService.PublishAsync` revalidates then persists Published state through `IAdminExperienceStore`. `RetireOrDeprecateAsync` currently performs the retirement transition without a reference-reservation or active-reference preflight. | The reference gate must be integrated into the same platform transaction that serializes reservation and retirement. A separate check before `CommitAsync` would leave a race. |
+| Tenant revision domain | `ContentRevision.cs` currently stores the immutable `ContentSnapshotJson`, state, revision identity and audit metadata; no separate normalized manifest/checksum/reference-set fields were verified. | Extend the existing revision snapshot contract additively; preserve existing constructors/read paths and legacy JSON. |
+| Tenant publication | `StudioTenantDatabaseAccess.PublishRevision` opens the tenant DB through trusted `OnboardingService` resolution, begins a Serializable transaction, loads the revision and calls `StudioTenantStore.Publish`. | This is the current publication orchestration seam for prepare/reserve/activate. It must acquire a platform reservation before the tenant transaction activates the pointer. |
+| Tenant pointer transaction | `StudioTenantStore.Publish` updates revision state and the page's `PublishedWebsiteSnapshot` pointer in the caller's transaction. It currently writes no outbox event. | Add the outbox insert and source sequence update to this same transaction; do not move pointer truth into SaaSManagementDB. |
+| Tenant schema migrations | `StudioTenantMigrationRunner.cs` applies embedded SQL migrations with SHA-256 checksum verification, a migration history table, Serializable transactions and a transaction-owned `sp_getapplock`. | Add new immutable embedded SQL migration resources and update the migration registry. The existing transaction-scoped application-lock pattern is a proven local convention; validate its suitability for per-VersionId serialization in SaaSManagementDB. |
+| Tenant database identity | `StudioTenantDatabaseAccess.Open` calls `OnboardingService.Authorize` and `ResolveStudioTenantDatabase`; its documentation states that tenant identity comes from trusted EAOS instance state, not request payloads. | Reuse this trusted resolution boundary for dispatcher/reconciliation access; do not introduce client-controlled connection routing. |
+| Host startup | `EAOS.Host/Program.cs` registers `StudioTenantDatabaseAccess` and calls `ApplyStudioTenantMigrationsAtStartup`. No outbox dispatcher or reconciliation worker registration was found in this Program.cs inspection. | Confirm whether a separate worker host exists before choosing a hosting location. Do not add a competing scheduler/framework by default. |
+
+#### 3.2.1 Current publication flow and critical gap
+
+The current tenant flow is:
+
+`StudioEndpoints → StudioTenantDatabaseAccess.PublishRevision → StudioTenantStore.Publish`
+
+The tenant database transaction is already Serializable and atomically updates the revision state and published pointer. Stage 2.16 requires this operation to become a coordinated protocol:
+
+`prepare immutable revision → acquire platform reservation → tenant pointer + sequence + outbox commit → platform consumes reservation`
+
+The platform lifecycle flow is currently:
+
+`AdminExperienceEndpoints → AdminExperienceCatalogueService.RetireAsync → IAdminExperienceStore.CommitAsync`
+
+It must become:
+
+`retirement gate acquisition + active reservation/reference preflight + lifecycle transition`
+
+with the reservation and retirement gate sharing the same per-VersionId serialization primitive and transactional authority.
+
+#### 3.2.2 WP-0 remains partially open
+
+The following source mapping is not yet verified and must be completed before WP-1/WP-3 implementation:
+
+- Concrete `IAdminExperienceStore` implementation and the exact transaction boundary used by `CommitAsync`.
+- SaaSManagementDB DbContext/store registration and the exact additive migration owner for the reference-registry tables.
+- Existing service-to-service authentication mechanism and service identity/audience conventions.
+- Whether a separate worker process/host exists outside `EAOS.Host/Program.cs`.
+- Existing restore, clone, reprovision and decommission generation hooks.
+- Exact source sequence scope and authoritative public-renderer revision read path.
+
+Do not infer these details or create new infrastructure until the corresponding source paths are inspected.
+
 ### 3.1 Protected boundaries
 
 Do not modify unrelated EAOS Core/shared components, shared UI controls, DataTable, Lookup, Form/List/Navigation/Entity Workspace engines, application shells or unrelated products. Only narrowly scoped integration changes explicitly required by this feature may be proposed, and any shared-code change requires separate justification and approval.
