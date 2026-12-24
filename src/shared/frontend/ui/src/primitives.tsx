@@ -1,11 +1,6 @@
 import "./primitives.css";
 import React, { useEffect, useId, useRef, useState, type HTMLAttributes, type ButtonHTMLAttributes, type DialogHTMLAttributes, type ReactNode } from "react";
 
-/**
- * EAOS-owned accessible primitives. Native platform elements are preferred
- * where they provide the required interaction model; styling remains token-driven.
- */
-
 export interface DialogProps extends Omit<DialogHTMLAttributes<HTMLDialogElement>, "open" | "onClose"> {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -13,195 +8,170 @@ export interface DialogProps extends Omit<DialogHTMLAttributes<HTMLDialogElement
   descriptionId?: string;
   children: ReactNode;
 }
-
-export function Dialog({ open, onOpenChange, titleId, descriptionId, children, ...props }: DialogProps) {
+export function Dialog({ open, onOpenChange, titleId, descriptionId, children, onCancel, ...props }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  const openChangeRef = useRef(onOpenChange);
+  openChangeRef.current = onOpenChange;
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
   }, [open]);
-  return (
-    <dialog
-      {...props}
-      ref={ref}
-      aria-labelledby={titleId}
-      aria-describedby={descriptionId}
-      onCancel={(event) => { props.onCancel?.(event); onOpenChange(false); }}
-      onClose={() => onOpenChange(false)}
-      className={["eaos-dialog", props.className].filter(Boolean).join(" ")}
-    >
-      {children}
-    </dialog>
-  );
+  return <dialog {...props} ref={ref} aria-labelledby={titleId} aria-describedby={descriptionId}
+    onCancel={(event) => { onCancel?.(event); if (!event.defaultPrevented) openChangeRef.current(false); }}
+    onClose={() => openChangeRef.current(false)}
+    className={["eaos-dialog", props.className].filter(Boolean).join(" ")}>{children}</dialog>;
 }
 
 export interface AlertDialogProps extends Omit<DialogProps, "role"> {
-  title: ReactNode;
-  description?: ReactNode;
-  confirmLabel?: string;
-  cancelLabel?: string;
-  destructive?: boolean;
-  onConfirm: () => void;
-  onCancelAction?: () => void;
-  busy?: boolean;
+  title: ReactNode; description?: ReactNode; confirmLabel?: string; cancelLabel?: string;
+  destructive?: boolean; onConfirm: () => void; onCancelAction?: () => void; busy?: boolean;
 }
-
-export function AlertDialog({
-  title, description, confirmLabel = "Continue", cancelLabel = "Cancel",
-  destructive = false, onConfirm, onCancelAction, busy = false,
-  children, titleId, descriptionId, onOpenChange, ...props
-}: AlertDialogProps) {
+export function AlertDialog({ title, description, confirmLabel = "Continue", cancelLabel = "Cancel", destructive = false,
+  onConfirm, onCancelAction, busy = false, children, titleId, descriptionId, onOpenChange, ...props }: AlertDialogProps) {
   const generatedId = useId();
-  const resolvedTitleId = titleId ?? `${generatedId}-title`;
-  const resolvedDescriptionId = descriptionId ?? (description ? `${generatedId}-description` : undefined);
-  return (
-    <Dialog
-      {...props}
-      role="alertdialog"
-      titleId={resolvedTitleId}
-      descriptionId={resolvedDescriptionId}
-      onOpenChange={(next) => { if (!next) onCancelAction?.(); onOpenChange(next); }}
-    >
-      <header className="eaos-dialog__header">
-        <h2 id={resolvedTitleId}>{title}</h2>
-        {description ? <p id={resolvedDescriptionId}>{description}</p> : null}
-      </header>
-      {children}
-      <footer className="eaos-dialog__footer">
-        <button type="button" disabled={busy} onClick={() => { onCancelAction?.(); onOpenChange(false); }}>{cancelLabel}</button>
-        <button type="button" disabled={busy} data-variant={destructive ? "danger" : "default"} onClick={onConfirm}>
-          {busy ? "Working…" : confirmLabel}
-        </button>
-      </footer>
-    </Dialog>
-  );
+  const titleRef = titleId ?? `${generatedId}-title`;
+  const descriptionRef = descriptionId ?? (description ? `${generatedId}-description` : undefined);
+  const cancelRef = useRef(onCancelAction);
+  cancelRef.current = onCancelAction;
+  return <Dialog {...props} role="alertdialog" titleId={titleRef} descriptionId={descriptionRef}
+    onOpenChange={(next) => { if (!next) cancelRef.current?.(); onOpenChange(next); }}>
+    <header className="eaos-dialog__header"><h2 id={titleRef}>{title}</h2>{description ? <p id={descriptionRef}>{description}</p> : null}</header>
+    {children}
+    <footer className="eaos-dialog__footer">
+      <button type="button" disabled={busy} onClick={() => onOpenChange(false)}>{cancelLabel}</button>
+      <button type="button" disabled={busy} data-variant={destructive ? "danger" : "default"} onClick={onConfirm}>{busy ? "Working…" : confirmLabel}</button>
+    </footer>
+  </Dialog>;
 }
 
-export interface TooltipProps extends HTMLAttributes<HTMLSpanElement> {
-  content: ReactNode;
-  children: ReactNode;
-}
+export interface TooltipProps extends HTMLAttributes<HTMLSpanElement> { content: ReactNode; children: ReactNode; }
 export function Tooltip({ content, children, className, ...props }: TooltipProps) {
   const id = useId();
-  return (
-    <span {...props} className={["eaos-tooltip", className].filter(Boolean).join(" ")}>
-      <span aria-describedby={id}>{children}</span>
-      <span id={id} role="tooltip" className="eaos-tooltip__content">{content}</span>
-    </span>
-  );
+  return <span {...props} className={["eaos-tooltip", className].filter(Boolean).join(" ")}>
+    <span aria-describedby={id}>{children}</span><span id={id} role="tooltip" className="eaos-tooltip__content">{content}</span>
+  </span>;
 }
 
-export interface DropdownMenuProps extends HTMLAttributes<HTMLDetailsElement> {
-  trigger: ReactNode;
-  children: ReactNode;
-  align?: "start" | "end";
+export interface DropdownMenuProps extends HTMLAttributes<HTMLDetailsElement> { trigger: ReactNode; children: ReactNode; align?: "start" | "end"; }
+export function DropdownMenu({ trigger, children, align = "start", className, onToggle, ...props }: DropdownMenuProps) {
+  const rootRef = useRef<HTMLDetailsElement>(null);
+  const triggerRef = useRef<HTMLElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    if (!expanded) return;
+    const root = rootRef.current;
+    const closeOutside = (event: PointerEvent) => { if (root && !root.contains(event.target as Node)) setExpanded(false); };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { event.preventDefault(); setExpanded(false); triggerRef.current?.focus(); return; }
+      const items = Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? []);
+      if (!items.length) return;
+      const current = items.indexOf(document.activeElement as HTMLElement);
+      let next = -1;
+      if (event.key === "ArrowDown") next = (current + 1 + items.length) % items.length;
+      if (event.key === "ArrowUp") next = (current - 1 + items.length) % items.length;
+      if (event.key === "Home") next = 0;
+      if (event.key === "End") next = items.length - 1;
+      if (next >= 0) { event.preventDefault(); items[next].focus(); }
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", onKey);
+    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus();
+    return () => { document.removeEventListener("pointerdown", closeOutside); document.removeEventListener("keydown", onKey); };
+  }, [expanded]);
+  return <details {...props} ref={rootRef} open={expanded} className={["eaos-dropdown", `eaos-dropdown--${align}`, className].filter(Boolean).join(" ")}
+    onToggle={(event) => { onToggle?.(event); setExpanded(event.currentTarget.open); }}>
+    <summary ref={triggerRef as React.RefObject<HTMLElement>} aria-haspopup="menu" aria-expanded={expanded}
+      onClick={(event) => { event.preventDefault(); setExpanded(value => !value); }}>{trigger}</summary>
+    <div ref={menuRef} className="eaos-dropdown__content" role="menu" hidden={!expanded}>{children}</div>
+  </details>;
 }
-export function DropdownMenu({ trigger, children, align = "start", className, ...props }: DropdownMenuProps) {
-  return (
-    <details {...props} className={["eaos-dropdown", `eaos-dropdown--${align}`, className].filter(Boolean).join(" ")}>
-      <summary>{trigger}</summary>
-      <div className="eaos-dropdown__content" role="menu">{children}</div>
-    </details>
-  );
+export interface DropdownMenuItemProps extends ButtonHTMLAttributes<HTMLButtonElement> { destructive?: boolean; }
+export function DropdownMenuItem({ destructive = false, className, onClick, ...props }: DropdownMenuItemProps) {
+  return <button {...props} type={props.type ?? "button"} role="menuitem" data-variant={destructive ? "danger" : undefined}
+    className={["eaos-dropdown__item", className].filter(Boolean).join(" ")} onClick={(event) => { onClick?.(event); if (!event.defaultPrevented) (event.currentTarget.closest("details") as HTMLDetailsElement | null)?.removeAttribute("open"); }} />;
 }
 
-export interface DropdownMenuItemProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  destructive?: boolean;
-}
-export function DropdownMenuItem({ destructive = false, className, ...props }: DropdownMenuItemProps) {
-  return <button {...props} type={props.type ?? "button"} role="menuitem" data-variant={destructive ? "danger" : undefined} className={["eaos-dropdown__item", className].filter(Boolean).join(" ")} />;
-}
-
-export interface TabsProps extends HTMLAttributes<HTMLDivElement> {
-  value: string;
-  onValueChange: (value: string) => void;
-  children: ReactNode;
-  orientation?: "horizontal" | "vertical";
-}
-interface TabsContextValue { value: string; onValueChange: (value: string) => void; orientation: "horizontal" | "vertical"; }
+interface TabsContextValue { value: string; onValueChange: (value: string) => void; orientation: "horizontal" | "vertical"; id: string; }
 const TabsContext = React.createContext<TabsContextValue | null>(null);
+export interface TabsProps extends HTMLAttributes<HTMLDivElement> { value: string; onValueChange: (value: string) => void; children: ReactNode; orientation?: "horizontal" | "vertical"; }
 export function Tabs({ value, onValueChange, orientation = "horizontal", children, className, ...props }: TabsProps) {
-  return (
-    <TabsContext.Provider value={{ value, onValueChange, orientation }}>
-      <div {...props} className={["eaos-tabs", className].filter(Boolean).join(" ")} data-orientation={orientation}>{children}</div>
-    </TabsContext.Provider>
-  );
+  const id = useId();
+  return <TabsContext.Provider value={{ value, onValueChange, orientation, id }}>
+    <div {...props} className={["eaos-tabs", className].filter(Boolean).join(" ")} data-orientation={orientation}>{children}</div>
+  </TabsContext.Provider>;
 }
 export interface TabsListProps extends HTMLAttributes<HTMLDivElement> { children: ReactNode; }
-export function TabsList({ children, className, ...props }: TabsListProps) {
+export function TabsList({ children, className, onKeyDown, ...props }: TabsListProps) {
   const context = React.useContext(TabsContext);
   const listRef = useRef<HTMLDivElement>(null);
   if (!context) throw new Error("TabsList must be used within Tabs.");
-  function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    props.onKeyDown?.(event);
-    if (event.defaultPrevented) return;
+  function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    onKeyDown?.(event); if (event.defaultPrevented) return;
     const backward = context.orientation === "horizontal" ? "ArrowLeft" : "ArrowUp";
     const forward = context.orientation === "horizontal" ? "ArrowRight" : "ArrowDown";
     if (![backward, forward, "Home", "End"].includes(event.key)) return;
     const tabs = Array.from(listRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)') ?? []);
     if (!tabs.length) return;
-    const current = tabs.indexOf(document.activeElement as HTMLButtonElement);
-    const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 :
-      (current + (event.key === forward ? 1 : -1) + tabs.length) % tabs.length;
-    event.preventDefault();
-    tabs[next].focus();
-    tabs[next].click();
+    const active = tabs.indexOf(document.activeElement as HTMLButtonElement);
+    const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (active + (event.key === forward ? 1 : -1) + tabs.length) % tabs.length;
+    event.preventDefault(); tabs[next].focus(); tabs[next].click();
   }
-  return <div {...props} ref={listRef} role="tablist" aria-orientation={context.orientation} onKeyDown={onKeyDown} className={["eaos-tabs__list", className].filter(Boolean).join(" ")}>{children}</div>;
+  return <div {...props} ref={listRef} role="tablist" aria-orientation={context.orientation} onKeyDown={handleKeyDown} className={["eaos-tabs__list", className].filter(Boolean).join(" ")}>{children}</div>;
 }
 export interface TabsTriggerProps extends ButtonHTMLAttributes<HTMLButtonElement> { value: string; }
-export function TabsTrigger({ value, children, className, ...props }: TabsTriggerProps) {
-  const context = React.useContext(TabsContext);
-  if (!context) throw new Error("TabsTrigger must be used within Tabs.");
-  const selected = context.value === value;
-  const panelId = `eaos-tab-panel-${value}`;
-  const triggerId = `eaos-tab-${value}`;
-  return <button {...props} type="button" role="tab" id={triggerId} aria-selected={selected} aria-controls={panelId} tabIndex={selected ? 0 : -1} className={["eaos-tabs__trigger", className].filter(Boolean).join(" ")} onClick={(event) => { props.onClick?.(event); if (!event.defaultPrevented) context.onValueChange(value); }}>{children}</button>;
+export function TabsTrigger({ value, children, className, onClick, ...props }: TabsTriggerProps) {
+  const context = React.useContext(TabsContext); if (!context) throw new Error("TabsTrigger must be used within Tabs.");
+  const selected = context.value === value; const safe = encodeURIComponent(value);
+  return <button {...props} type="button" role="tab" id={`${context.id}-tab-${safe}`} aria-selected={selected}
+    aria-controls={`${context.id}-panel-${safe}`} tabIndex={selected ? 0 : -1}
+    className={["eaos-tabs__trigger", className].filter(Boolean).join(" ")}
+    onClick={(event) => { onClick?.(event); if (!event.defaultPrevented) context.onValueChange(value); }}>{children}</button>;
 }
 export interface TabsContentProps extends HTMLAttributes<HTMLDivElement> { value: string; forceMount?: boolean; }
 export function TabsContent({ value, forceMount = false, children, className, ...props }: TabsContentProps) {
-  const context = React.useContext(TabsContext);
-  if (!context) throw new Error("TabsContent must be used within Tabs.");
-  const selected = context.value === value;
+  const context = React.useContext(TabsContext); if (!context) throw new Error("TabsContent must be used within Tabs.");
+  const safe = encodeURIComponent(value); const selected = context.value === value;
   if (!selected && !forceMount) return null;
-  return <div {...props} role="tabpanel" id={`eaos-tab-panel-${value}`} aria-labelledby={`eaos-tab-${value}`} hidden={!selected} tabIndex={0} className={["eaos-tabs__content", className].filter(Boolean).join(" ")}>{children}</div>;
+  return <div {...props} role="tabpanel" id={`${context.id}-panel-${safe}`} aria-labelledby={`${context.id}-tab-${safe}`}
+    hidden={!selected} tabIndex={0} className={["eaos-tabs__content", className].filter(Boolean).join(" ")}>{children}</div>;
 }
 
-export interface AccordionProps extends HTMLAttributes<HTMLDivElement> {
-  type?: "single" | "multiple";
-  value?: string | string[];
-  defaultValue?: string | string[];
-  onValueChange?: (value: string | string[]) => void;
-  collapsible?: boolean;
-  children: ReactNode;
-}
+interface AccordionContextValue { value: string | string[]; type: "single" | "multiple"; setValue: (value: string | string[]) => void; collapsible: boolean; id: string; }
+const AccordionContext = React.createContext<AccordionContextValue | null>(null);
+export interface AccordionProps extends HTMLAttributes<HTMLDivElement> { type?: "single" | "multiple"; value?: string | string[]; defaultValue?: string | string[]; onValueChange?: (value: string | string[]) => void; collapsible?: boolean; children: ReactNode; }
 export function Accordion({ type = "single", value, defaultValue, onValueChange, collapsible = true, children, className, ...props }: AccordionProps) {
   const [internal, setInternal] = useState<string | string[]>(defaultValue ?? (type === "single" ? "" : []));
-  const current = value ?? internal;
-  const setCurrent = (next: string | string[]) => { if (value === undefined) setInternal(next); onValueChange?.(next); };
-  return <div {...props} className={["eaos-accordion", className].filter(Boolean).join(" ")} data-type={type}>
-    {React.Children.map(children, child => React.isValidElement<AccordionItemProps>(child)
-      ? React.cloneElement(child, { expanded: type === "single" ? current === child.props.value : (current as string[]).includes(child.props.value), onExpandedChange: (expanded: boolean) => {
-          if (type === "single") setCurrent(expanded ? child.props.value : (collapsible ? "" : current as string));
-          else setCurrent(expanded ? [...(current as string[]), child.props.value] : (current as string[]).filter(item => item !== child.props.value));
-        } })
-      : child)}
+  const current = value ?? internal; const id = useId();
+  const setValue = (next: string | string[]) => { if (value === undefined) setInternal(next); onValueChange?.(next); };
+  return <AccordionContext.Provider value={{ value: current, type, setValue, collapsible, id }}>
+    <div {...props} className={["eaos-accordion", className].filter(Boolean).join(" ")} data-type={type}>{children}</div>
+  </AccordionContext.Provider>;
+}
+export interface AccordionItemProps extends HTMLAttributes<HTMLDivElement> { value: string; children: ReactNode; }
+export function AccordionItem({ value, children, className, ...props }: AccordionItemProps) {
+  const context = React.useContext(AccordionContext); if (!context) throw new Error("AccordionItem must be used within Accordion.");
+  const open = context.type === "single" ? context.value === value : (context.value as string[]).includes(value);
+  const safe = encodeURIComponent(value); const triggerId = `${context.id}-trigger-${safe}`; const panelId = `${context.id}-content-${safe}`;
+  const toggle = () => {
+    if (context.type === "single") context.setValue(open ? (context.collapsible ? "" : value) : value);
+    else context.setValue(open ? (context.value as string[]).filter(item => item !== value) : [...context.value as string[], value]);
+  };
+  return <div {...props} className={["eaos-accordion__item", className].filter(Boolean).join(" ")} data-value={value}>
+    {React.Children.map(children, child => React.isValidElement(child) && child.type === AccordionTrigger
+      ? React.cloneElement(child as React.ReactElement<AccordionTriggerProps>, { id: triggerId, "aria-expanded": open, "aria-controls": panelId, onClick: (event: React.MouseEvent<HTMLButtonElement>) => { (child.props as AccordionTriggerProps).onClick?.(event); if (!event.defaultPrevented) toggle(); } })
+      : React.isValidElement(child) && child.type === AccordionContent
+        ? React.cloneElement(child as React.ReactElement<AccordionContentProps>, { id: panelId, role: "region", "aria-labelledby": triggerId, hidden: !open })
+        : child)}
   </div>;
 }
-export interface AccordionItemProps extends HTMLAttributes<HTMLDivElement> {
-  value: string;
-  expanded?: boolean;
-  onExpandedChange?: (expanded: boolean) => void;
-  children: ReactNode;
+export interface AccordionTriggerProps extends ButtonHTMLAttributes<HTMLButtonElement> {}
+export function AccordionTrigger({ children, className, type = "button", ...props }: AccordionTriggerProps) {
+  return <button {...props} type={type} className={["eaos-accordion__trigger", className].filter(Boolean).join(" ")}>{children}</button>;
 }
-export function AccordionItem({ value, expanded = false, onExpandedChange, children, className, ...props }: AccordionItemProps) {
-  return <details {...props} open={expanded} className={["eaos-accordion__item", className].filter(Boolean).join(" ")} onToggle={(event) => onExpandedChange?.(event.currentTarget.open)} data-value={value}>{children}</details>;
-}
-export function AccordionTrigger({ children, className, ...props }: HTMLAttributes<HTMLElement>) {
-  return <summary {...props} className={["eaos-accordion__trigger", className].filter(Boolean).join(" ")}>{children}</summary>;
-}
-export function AccordionContent({ children, className, ...props }: HTMLAttributes<HTMLDivElement>) {
+export interface AccordionContentProps extends HTMLAttributes<HTMLDivElement> {}
+export function AccordionContent({ children, className, ...props }: AccordionContentProps) {
   return <div {...props} className={["eaos-accordion__content", className].filter(Boolean).join(" ")}>{children}</div>;
 }
