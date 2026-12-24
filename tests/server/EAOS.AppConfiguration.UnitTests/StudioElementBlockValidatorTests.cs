@@ -380,6 +380,26 @@ public sealed class StudioElementBlockValidatorTests
     }
 
     [Fact]
+    public void BlockNormalization_SortsChildrenByUniqueOrderDeterministically()
+    {
+        var document = JsonNode.Parse("""
+        {
+          "children": [
+            { "order": 30, "id": "third" },
+            { "order": 10, "id": "first" },
+            { "order": 20, "id": "second" }
+          ]
+        }
+        """)!.AsObject();
+
+        AdminExperienceJson.NormalizeBlockChildren(document);
+
+        var children = (JsonArray)document["children"]!;
+        Assert.Equal(new[] { 10, 20, 30 }, children.Select(item => item!["order"]!.GetValue<int>()).ToArray());
+        Assert.Equal(new[] { "first", "second", "third" }, children.Select(item => item!["id"]!.GetValue<string>()).ToArray());
+    }
+
+    [Fact]
     public void Block_RejectsDuplicateChildOrder()
     {
         var document = JsonNode.Parse(BlockDocument(ChildAssetId, ChildVersionId, "Element"))!.AsObject();
