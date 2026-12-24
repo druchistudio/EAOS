@@ -124,7 +124,12 @@ public static class AdminExperienceBlockGraphValidator
                 using (dependencyDocument)
                 {
                     var dependencyRoot = dependencyDocument.RootElement;
-                    issues.AddRange(AdminExperienceDocumentValidator.ValidateDuplicateProperties(dependencyRoot, childPath + ".document"));
+                    var duplicateProperties = AdminExperienceDocumentValidator.ValidateDuplicateProperties(dependencyRoot, childPath + ".document");
+                    if (duplicateProperties.Count > 0)
+                    {
+                        issues.AddRange(duplicateProperties);
+                        continue;
+                    }
 
                     if (isElement && child.TryGetProperty("propertyDefaults", out var defaults))
                         issues.AddRange(AdminExperienceDocumentValidator.ValidateElementPropertyDefaults(
