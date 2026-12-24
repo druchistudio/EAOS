@@ -182,6 +182,17 @@ Implementation commits on this branch include:
 - `b127fb9e39153b8d02c47a4d8601f06d870fa6ca` — retirement safety unit test.
 - `7bfef7f6a7c2cf3a45ac57366082f5b6900c605b` — non-backtracking regex validation for Element property schemas.
 
+Migration/startup correction commits:
+- `12e59c142a085d0199eadab5a04d67d3eec29f62` — shared migration runner moved into Infrastructure.
+- `0d507734e4e6b48f050d8e522235ae13004d6846` — migration SQL resources embedded in Infrastructure.
+- `289d49ebe435cbf2745faebe90ce4b55e8ef0e07` — malformed Host project resource declarations removed.
+- `d6ba8b4dac170537dd43f2a3948255457d2003e8` — EAOS.Host switched to shared runner.
+- `b409a1b8a4bf714a90f64002e505685c603a7e2c` — SaaSManagement.Host startup wired to shared runner.
+- `d4665f2cebd2a0b360c29ae07aad446e46da7404` — duplicate Host-local runner removed.
+- `97d1cdedf3e67a57606d0020b1c4c2587fd0de44` — SQL batch separator corrected.
+- `3f9d44ab5405cb0824e4625b66fb77f219fffa0c` and `8f49165c67f96fba41a80fc3c9cd1a3054132535` — MSBuild project paths normalized.
+- `0ed62f40d331513ee5f5a94bdfccf718ba5879af` — this execution log updated with the migration correction.
+
 Repository comparison from baseline `b583a5561fd2eb57c60209cbf8e1e922670c9558` reports 36 commits ahead, 0 behind, with 15 files changed. This comparison includes governance documentation as well as source and test files; it is not a test result.
 
 Verification performed:
