@@ -2,7 +2,7 @@
 
 **Document ID:** EAOS-DRUCHI-ELEMENTS-STAGE-2-16  
 **Version:** 1.0  
-**Status:** Design specification; Owner review required before implementation  
+**Status:** Owner-approved architecture; implementation requires separate explicit authorization  
 **Repository:** `druchistudio/EAOS`  
 **Branch:** `EAOS-DruChi-Studio-Stage-2`  
 **Design baseline:** Stage 2.13, Stage 2.14, Stage 2.15 and Owner Decision Record EAOS-DRUCHI-ELEMENTS-OWNER-DECISION-003  
@@ -29,11 +29,11 @@ This is a design specification. It does not authorize implementation.
 |---|---|---|
 | OR-13.1A | Platform-owned canonical Blocks; tenant-owned Block instances and permitted overrides | **Approved** |
 | OR-13.1B | Multi-level nested Blocks with strict depth and cycle constraints | **Approved** |
-| OR-13.2 | Normalized manifest embedded in immutable ContentRevision | Pending Owner approval |
-| OR-13.3 | Platform reference registry plus tenant outbox/reconciliation | Pending Owner approval |
-| OR-13.4 | Retirement blocked while reference reconciliation is stale/incomplete | Pending Owner approval |
+| OR-13.2 | Server-generated normalized manifest embedded in immutable ContentRevision, with exact transitive version pins | **Approved** |
+| OR-13.3 | Platform reference registry/reservations + tenant transactional outbox + idempotent at-least-once full-state events + periodic authoritative reconciliation | **Approved** |
+| OR-13.4 | Fail-closed retirement until complete, fresh tenant evidence proves no active published references or unresolved operations | **Approved** |
 
-Stage 2.16 proposes a concrete protocol for OR-13.2 through OR-13.4. The proposal must not be treated as approved until the Owner explicitly confirms those decisions.
+The Owner approved OR-13.2, OR-13.3 and OR-13.4 exactly as specified in this document. The per-VersionId publication reservation protocol is a mandatory protection against publication-versus-retirement races; it is not optional or deferrable.
 
 ### 2.1 Approved nesting constraints carried forward
 
@@ -583,26 +583,20 @@ Before implementation, the following must be finalized:
 
 These decisions must reuse existing EAOS provisioning, identity, database-access, audit and platform persistence boundaries. Do not create a second tenant-resolution or catalogue subsystem.
 
-## 17. Owner decision requests
+## 17. Owner-approved decisions
 
-The following approvals are requested:
+### OR-13.2 — Immutable revision manifest — APPROVED
+The normalized, server-generated render manifest is embedded in the immutable ContentRevision snapshot for v1. It contains exact direct and transitive Block/Element AssetId/VersionId pins and the deterministic expanded composition required for rendering. The manifest is generated and validated server-side; it is data-only and does not introduce executable catalogue content. The revision and manifest are committed within the tenant database transaction.
 
-### OR-13.2 — Immutable revision manifest
-Approve the normalized, server-generated render manifest as part of the immutable ContentRevision snapshot (or an immutable payload referenced by revision identity and checksum), with exact transitive Block/Element version pins.
+### OR-13.3 — Reference registry, reservations and transactional outbox — APPROVED
+SaaSManagementDB owns the platform-wide reference registry and per-VersionId publication reservation/retirement serialization authority. Each tenant Studio database owns a transactional outbox written atomically with its publication pointer transition. The dispatcher delivers at-least-once full-state events; platform processing is idempotent and sequence-aware. Periodic authoritative full reconciliation repairs the registry projection from tenant published pointers and immutable manifests. No distributed transaction is introduced.
 
-**Recommendation:** Approve the embedded-in-ContentRevision v1 approach. It keeps the revision and render payload within one tenant database transaction and avoids an external durability boundary.
+**Mandatory race protection:** A publication must reserve every exact VersionId in its complete transitive dependency closure before the tenant published pointer can become active. Reservation acquisition and retirement-gate acquisition serialize in SaaSManagementDB for each exact VersionId. If reservation wins, retirement must wait or fail while it remains unresolved; if retirement gate wins, publication reservation is rejected. Multi-version reservations are all-or-nothing and use deterministic lock ordering. The reservation must remain unresolved until publication outcome is authoritatively activated or safely released/recovered. This protocol is mandatory for every publication and cannot be bypassed by an outbox retry or reconciliation shortcut.
 
-### OR-13.3 — Reference registry and transactional outbox
-Approve the platform-owned reference registry/reservation projection in SaaSManagementDB and tenant transactional outbox in each tenant Studio database, using at-least-once delivery, idempotent full-state events and periodic authoritative reconciliation.
+### OR-13.4 — Fail-closed retirement safety — APPROVED
+Retirement is denied or remains PendingSafetyCheck whenever any registered tenant/application inventory is stale, incomplete, unreachable, restored but unreconciled, or has unresolved events/reservations; whenever freshness, sequence, checksum or source completeness cannot be proven; or whenever an active published reference exists in the direct or transitive dependency closure. Retirement is permitted only after complete fresh authoritative evidence proves no active published revision or unresolved reservation references the exact version. Missing data is never interpreted as zero references.
 
-**Recommendation:** Approve. This avoids distributed transactions while making cross-database reference state recoverable and auditable.
-
-### OR-13.4 — Fail-closed retirement safety
-Approve blocking retirement whenever any tenant/application inventory is stale, incomplete, unreachable, restored but unreconciled, or has unresolved reservations/events; permit retirement only after complete fresh evidence proves no active published reference remains.
-
-**Recommendation:** Approve. A false negative in reference inventory can break a live published website; temporary retirement unavailability is safer than unsafe retirement.
-
-No OR-13.2, OR-13.3 or OR-13.4 decision is considered approved by this specification.
+These approvals settle OR-13.2, OR-13.3 and OR-13.4. Physical schema/index design, operational SLA values, retry/lease timings and final bounded payload/dependency limits remain implementation design details; they do not weaken or make optional the approved reservation, reconciliation or fail-closed requirements.
 
 ## 18. Implementation boundary and completion record
 
@@ -612,6 +606,8 @@ No OR-13.2, OR-13.3 or OR-13.4 decision is considered approved by this specifica
 - No new branch was created.
 - The design preserves separate tenant/platform database transaction boundaries.
 - The design includes transitive multi-level Block dependencies under approved OR-13.1B.
-- Implementation remains blocked pending Owner decisions OR-13.2 through OR-13.4 and a separate explicit implementation authorization.
+- OR-13.2, OR-13.3 and OR-13.4 are Owner-approved and formally recorded; no implementation authorization is implied.
+- The publication reservation protocol is mandatory and retained as the serialization barrier against publication-versus-retirement races.
+- Implementation remains blocked pending separate explicit implementation authorization.
 
-**Stage 2.16 outcome:** Cross-database reference registry, transactional outbox, reconciliation, reservation and retirement-safety protocol specified for Owner review.
+**Stage 2.16 outcome:** Cross-database reference registry, transactional outbox, mandatory publication reservations, authoritative reconciliation and fail-closed retirement safety approved by Owner; implementation remains separately gated.
