@@ -338,3 +338,26 @@ A second source review compared the implemented validators and graph traversal w
 **Migration status:** The Owner previously reported that the migrations applied. No new startup logs were supplied during this review, so second-startup idempotency and checksum-history verification remain outstanding.
 
 **Current WP-1 state:** The source-level gaps found in this review have been corrected and regression tests have been added. WP-1 remains open pending an actual .NET 10 restore/build/test run, correction of any failures, and evidence from a second host startup showing migration idempotency. Do not start WP-2 until those WP-1 execution gates are closed.
+
+
+## 4.11 First executable WP-1 test run and immediate corrections (2026-12-24)
+
+**Execution environment:** Owner's Windows repository checkout; Release configuration; no-build/no-restore test run against the solution build output.
+
+Command:
+`dotnet test tests/server/EAOS.AppConfiguration.UnitTests/EAOS.AppConfiguration.UnitTests.csproj --no-build --no-restore --configuration Release`
+
+**Observed result:** 208 total, 197 passed, 11 failed, 0 skipped. The failures were confined to `StudioElementBlockValidatorTests`. The test output showed that Element child dependencies were not being traversed: dependency issue collections were empty, and the owner-scoped asset-list lookup count was zero. The nested expansion-limit test also failed because its nested Element placements were skipped. One structural validator test's fixture did not actually change `additionalProperties`, because its string replacement omitted the whitespace present in the JSON fixture.
+
+**Root cause confirmed by source inspection:** In `AdminExperienceBlockGraphValidator.VisitBlockAsync`, the second `TryGetProperty("block", out reference)` overwrote the `reference` out variable with a default JsonElement when the child was an Element. Consequently, Element pins were silently skipped before resolution, checksum, compatibility, defaults or owner-scoped asset-list validation. Block pins were not affected by that overwrite. This was an implementation defect, not merely an outdated expectation.
+
+**Corrections committed:**
+
+| Commit | File | Change |
+|---|---|---|
+| `6ac26d46bd033f4e9a44a72d217ab4fe1aeeaac1` | `src/server/EAOS.SaaSManagement/AdminExperience/AdminExperienceBlockGraphValidator.cs` | Preserve separate Element and Block JsonElement references; enforce the exactly-one-reference check; pass the matching reference to the shared pin-resolution path. This restores traversal and validation of Element children. |
+| `f721bca5433eb681b423e355089ad96dfad32c21` | `tests/server/EAOS.AppConfiguration.UnitTests/StudioElementBlockValidatorTests.cs` | Correct the open-object-schema fixture replacement to match the actual whitespace in the JSON source, so the test changes `additionalProperties: false` to `true` and exercises the intended rejection. |
+
+**Verification status after correction:** Both commits were accepted by GitHub on `EAOS-DruChi-Studio-Stage-2`. The test suite has not yet been rerun against these commits. Do not treat the corrections as passing until the Owner runs the focused test command again and supplies its output. The Host and Studio test projects also remain unverified in this execution cycle.
+
+**Current WP-1 state:** Open. Release solution build succeeded in the Owner's environment (62.4 seconds, 10 warnings, 0 errors). The first focused test execution failed as recorded above. The graph traversal defect and fixture defect have been corrected in source; regression verification remains outstanding. Second-host-startup migration idempotency evidence also remains outstanding.
