@@ -492,3 +492,33 @@ dotnet test tests/server/EAOS.DruChi.Studio.Tests/EAOS.DruChi.Studio.Tests.cspro
 ```
 
 Reported result: **33 passed, 0 failed, 0 skipped**; Studio test assembly and its referenced projects built successfully. This is Owner-provided local execution evidence; it has not been independently reproduced in this environment. WP-2.1 foundation test gate is therefore marked passed based on the supplied output. WP-2 overall remains in progress.
+
+## 4.16 WP-2.2 — Recursive catalogue resolution and server-generated revision content (2026-12-24)
+
+### Implemented source changes
+
+| Commit | File | Change |
+|---|---|---|
+| `74fb68bf1de8dffe057f09cab322823369ad5f46` | `src/server/EAOS.DruChi.Studio/Domain/StudioCompositionResolver.cs` | Added the server-side recursive resolver contract and deterministic render manifest builder. It resolves exact AssetId/VersionId/type pins through a trusted catalogue source, enforces Published state/runtime compatibility, typed slots and cardinality, validates Element override property allowlists/types/enums/constants, detects ancestor cycles, preserves repeated independent branches, applies depth and 512-node expansion bounds, and emits a deduplicated sorted dependency closure. Legacy sections are preserved as legacy content in the manifest. |
+| `45610fcdabd6cc5c8f3f3a2f1d56a48e8cd41ea3` | `src/server/EAOS.Host/PlatformFoundation/SqlStudioCatalogueVersionSource.cs` | Added a read-only Host adapter to SaaSManagementDB. It derives owner as platform (not request-controlled), checks exact asset/version/type, Published state, application/tenant publication scope, recomputes catalogue document checksum, and invokes the existing Admin Experience Block dependency graph validator before returning a pin. |
+| `26822dd044c0d3cd49b724deec1d9f5c2aeccd37` | `src/server/EAOS.DruChi.Studio/Domain/StudioCompositionResolver.cs` | Added deterministic nested placement paths and direct/indirect ancestor cycle rejection while preserving repeated pins in separate branches. |
+| `d95d68a82e1631ccdd25b4ee20490a657a368aa1` | `src/server/EAOS.Host/Program.cs` | Registered the catalogue source and composition resolver in Host DI. |
+| `f88d11cc865e136394db45ecf26c562c78216af7` | `src/server/EAOS.Host/PlatformFoundation/StudioTenantDatabaseAccess.cs` | Added prepared revision orchestration. It reads the page and sections from the authorized tenant database, resolves the manifest from those persisted sections, constructs the content snapshot server-side, and persists the immutable combined snapshot. |
+| `0fa79701f3dbce6c4a624d6682b2a5b88cfaf382` | `src/server/EAOS.Host/PlatformFoundation/StudioEndpoints.cs` | Revision-create endpoint no longer accepts a client-authored `SnapshotJson`; it invokes the server-generated prepared revision path. |
+| `e7efeb9aeaa1a5b47d6fa799365027d979aef08b` | `src/server/EAOS.Host/PlatformFoundation/SqlStudioCatalogueVersionSource.cs` | Corrected the SaaS connection namespace import. |
+| `f402a3ff4c80d0c5d86d5f8254750219b058de56` | `tests/server/EAOS.DruChi.Studio.Tests/StudioCompositionResolverTests.cs` | Added tests for exact pins, recursive Element expansion, deterministic repeated placements, missing/non-published pins, cycle rejection, unknown override property rejection, slot cardinality and legacy section preservation. |
+| `23a3bbd114ccaa1c7127c9682b12483ef59e8fd3` | `tests/server/EAOS.DruChi.Studio.Tests/StudioCompositionResolverTests.cs` | Corrected the slot minimum-cardinality regression fixture. |
+| `7fd250d17227afcdb37f1720e7611302010c2116` | `src/server/EAOS.Host/Program.cs` | Added the Studio domain resolver namespace import. |
+| `283b9d3b0094b189b743a44877f64207711f1b92` | `src/server/EAOS.Host/PlatformFoundation/SqlStudioCatalogueVersionSource.cs` | Enforced the existing platform Block graph validator at the catalogue read boundary. |
+
+### Security and compatibility behavior
+
+- The tenant revision API no longer accepts an authoritative snapshot from the client. Content and manifest are generated from current tenant page/section rows after Host authorization resolves the tenant DB.
+- Canonical Block and Element definitions remain in SaaSManagementDB. Tenant storage retains placements and permitted overrides only.
+- Exact immutable dependency pins are checked against the platform owner, version, type, Published state, publication scope, runtime range and stored document checksum.
+- A new revision includes a normalized manifest and complete transitive dependency closure. Existing legacy Section JSON remains readable and is represented without rewriting its content.
+- This does not activate the new revision for public rendering or publish it. Publication reservation/outbox remains WP-3/WP-4, and the public renderer snapshot-only integration still requires its own tests/review.
+
+### Verification status
+
+Owner-provided Release build and 33/33 Studio tests passed for WP-2.1 before this WP-2.2 batch. The WP-2.2 commits have **not yet been built or tested**. The latest source/test commit before this log update is `283b9d3b0094b189b743a44877f64207711f1b92`. WP-2 remains in progress.
