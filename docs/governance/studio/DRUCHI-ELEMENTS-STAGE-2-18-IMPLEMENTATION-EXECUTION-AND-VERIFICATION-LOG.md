@@ -526,3 +526,27 @@ Owner-provided Release build and 33/33 Studio tests passed for WP-2.1 before thi
 WP-2.2 test-fixture correction: commit `c8450c3bd350f0c338436df5d06eb969de904b16` corrects the JSON whitespace match in the unknown Element property regression test so the fixture actually supplies an undeclared property. This batch remains unverified until Owner runs the Release build and Studio tests.
 
 **Current Stage 2 branch head after WP-2.2 log updates:** `bdfba0a09927cafff9106bc14e3b3b4ef3783ae9`.
+
+
+## 4.17 WP-2.3 — Immutable published render document verification (2026-12-24)
+
+### Implemented source changes
+
+| Commit | File | Change |
+|---|---|---|
+| `99c8524a37d273efa23d58539de56b8e1ba2f60d` | `src/server/EAOS.DruChi.Studio/Domain/StudioPublishedRenderDocument.cs` | Added a strict parser for immutable published revision envelopes. It validates snapshot and manifest schema versions, requires content and render-manifest objects, checks the manifest checksum format and verifies the checksum using fixed-time comparison, and requires the normalized sections/dependencies arrays. It performs no catalogue lookup, so a consumer can render solely from the exact dependency closure pinned in the published revision. |
+| `84cd5011f1ab6c522fcffd07544cf7282cf0b3d3` | `src/server/EAOS.DruChi.Studio/Domain/StudioPublishedRenderDocument.cs` | Added the cryptography namespace required for fixed-time checksum comparison. |
+| `5360dd7959a984b4feb8817ff0a88d35563a0428` | `tests/server/EAOS.DruChi.Studio.Tests/StudioCompositionAndManifestTests.cs` | Added tests for valid immutable render documents, tampered manifest rejection, unsupported snapshot schema and missing manifest arrays. |
+
+### Scope and limitations
+
+- This is the immutable render-document verification boundary, not a complete public HTTP renderer.
+- Public host/domain resolution, published-pointer lookup, and tenant-safe public route integration remain outstanding. No public endpoint has been added in this work package.
+- The parser verifies the snapshot envelope and manifest checksum; it does not execute templates, HTML, scripts, or other code from catalogue content.
+- WP-3/WP-4 publication reference reservations and outbox/reconciliation remain prerequisites before activating newly referenced dependencies for production publication.
+
+### Verification status
+
+Owner supplied a successful Release build and Studio test output immediately before this WP-2.3 change: **40 passed, 0 failed, 0 skipped**. That output verifies the preceding WP-2.2 source state, not the new WP-2.3 parser/tests. The WP-2.3 changes are committed but still require a fresh Release build and Studio test run.
+
+**Current Stage 2 branch head after WP-2.3 source/test changes:** `5360dd7959a984b4feb8817ff0a88d35563a0428`.
