@@ -220,9 +220,11 @@ public static class AdminExperienceDocumentValidator
                 ValidateButtonPropertyContract(properties, issues);
         }
 
-        if (document.TryGetProperty("slots", out var slots) && (slots.ValueKind != JsonValueKind.Array || slots.GetArrayLength() > 16))
+        if (!document.TryGetProperty("slots", out var slots))
+            issues.Add(Error("slots", "ELEMENT_SLOTS_REQUIRED", "Element slots must be declared, even when the array is empty."));
+        else if (slots.ValueKind != JsonValueKind.Array || slots.GetArrayLength() > 16)
             issues.Add(Error("slots", "ELEMENT_SLOTS_INVALID", "Element slots must be an array containing at most 16 entries."));
-        else if (slots.ValueKind == JsonValueKind.Array && slots.GetArrayLength() != 0)
+        else if (slots.GetArrayLength() != 0)
             issues.Add(Error("slots", "ELEMENT_SLOTS_UNSUPPORTED", "The registered Button adapter does not expose nested content slots."));
     }
 
@@ -241,6 +243,11 @@ public static class AdminExperienceDocumentValidator
                 issues.Add(Error($"properties.properties.{property.Name}", "ELEMENT_ADAPTER_PROPERTY_UNSUPPORTED", "The registered Button adapter does not support this property."));
         if (!properties.TryGetProperty("content", out var content) || AdminExperienceJson.String(content, "type") != "string")
             issues.Add(Error("properties.properties.content", "ELEMENT_ADAPTER_PROPERTY_REQUIRED", "Button content must be declared as a string property."));
+        else if (!content.TryGetProperty("minLength", out var minLength) || minLength.ValueKind != JsonValueKind.Number ||
+                 !minLength.TryGetInt32(out var min) || min < 1 ||
+                 !content.TryGetProperty("maxLength", out var maxLength) || maxLength.ValueKind != JsonValueKind.Number ||
+                 !maxLength.TryGetInt32(out var max) || max > 120 || max < min)
+            issues.Add(Error("properties.properties.content", "ELEMENT_ADAPTER_CONTENT_BOUNDS", "Button content must enforce minLength 1 and maxLength no greater than 120."));
         if (properties.TryGetProperty("variant", out var variant) && !HasExactEnum(variant, ["default", "secondary", "outline", "ghost", "success", "danger", "info"]))
             issues.Add(Error("properties.properties.variant", "ELEMENT_ADAPTER_ENUM_MISMATCH", "Button variant must use the exact public @eaos/ui variant allowlist."));
         if (properties.TryGetProperty("size", out var size) && !HasExactEnum(size, ["sm", "md", "lg"]))
