@@ -561,3 +561,19 @@ Owner supplied a successful Release build and Studio test output immediately bef
 This is a tenant-store read primitive only. Public hostname-to-instance resolution and Host endpoint orchestration remain outside this commit and are not claimed as implemented.
 
 **Current Stage 2 branch head after WP-2.3 persistence read:** `5e9ffa2359489ba6746333fb355d43a11262b26e`.
+
+
+## 4.18 Owner verification evidence — WP-2.3 and startup migration preflight (2026-12-24)
+
+Owner supplied local Release execution output for the latest Stage 2 source state:
+
+| Command | Result |
+|---|---|
+| `dotnet build EAOS.sln --no-restore --configuration Release` | Succeeded (Owner reports build success). |
+| `dotnet test tests/server/EAOS.DruChi.Studio.Tests/EAOS.DruChi.Studio.Tests.csproj --no-restore --configuration Release` | **44 passed, 0 failed, 0 skipped**. |
+| `dotnet test tests/server/EAOS.Host.Tests/EAOS.Host.Tests.csproj --no-restore --configuration Release --filter "FullyQualifiedName~SaaSManagementStartupMigrationRunnerTests"` | **1 passed, 0 failed, 0 skipped**. |
+
+The Host test exercised isolated SQL test databases and passed the startup migration runner checksum/preflight integration test. The Host test build reported four warnings: one unused local in `PluginInstallationEndpoints.cs` and three xUnit2031 analyzer warnings in `PluginMetadataRepositoryTests.cs`. No errors were reported. These warnings are outside the WP-2.3 files and do not invalidate the passing tests.
+
+**Verification status:** WP-2.3 parser and published-pointer persistence changes are now covered by Owner-provided successful Release build and Studio tests. The startup migration checksum-preflight integration test is also verified by the supplied Host test run. This evidence does not establish public HTTP renderer or public hostname resolution completion.
+
