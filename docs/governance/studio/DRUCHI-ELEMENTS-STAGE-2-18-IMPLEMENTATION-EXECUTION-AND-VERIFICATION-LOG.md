@@ -747,3 +747,31 @@ Exported the component and prop types from `@eaos/ui`. Styles use EAOS semantic 
 | `44542e77af50b9f0b1b001b7e42718102d853afb` | `src/shared/frontend/ui/src/primitives.tsx` | Loaded styles and labelled the dropdown menu surface. |
 
 **Known limitations / verification gates:** no TypeScript typecheck, build, automated tests, browser test or assistive-technology review was executed through the available GitHub workflow. Native `details/summary` dropdown and accordion behavior is intentionally lighter than the full Radix interaction model; dropdown arrow-key navigation, outside-click dismissal, Escape handling and menu focus management need a dedicated follow-up. Tabs currently derive panel IDs from tab values, so consumers must use unique values within a page until instance-scoped IDs are added. Do not treat this as production-verified or register these controls as Studio Elements yet.
+
+
+## UI primitive accessibility and interaction hardening (2026-12-24)
+
+**Status: Source and test cases committed; execution of typecheck, build and tests pending.**
+
+Follow-up hardening for the initial primitive foundation:
+- Dialog close notifications are guarded against duplicate notifications when Escape/cancel is followed by the native close event.
+- AlertDialog cancellation is centralized through the controlled open-state callback.
+- Tooltip descriptions are now associated directly with valid trigger elements; non-element content receives a focusable wrapper.
+- Dropdown menu now supports initial focus, ArrowUp/ArrowDown, Home/End, Escape with focus restoration, outside-pointer dismissal and menu-item close behavior.
+- Tabs now use a generated instance ID plus encoded tab values, preventing collisions between multiple tab groups.
+- Accordion now uses explicit button and region semantics with generated instance-scoped IDs, rather than relying on native details state synchronization.
+- Closed dropdown content has an explicit hidden display rule so its layout declaration cannot override the hidden state.
+
+Added `src/clients/web/application/src/test/primitives.test.tsx` covering dialog open/cancel, AlertDialog role and confirmation, tooltip description, dropdown keyboard/focus behavior, tabs instance isolation/navigation, and controlled accordion expansion. Added jsdom-only native dialog method shims to the existing application test setup.
+
+| Commit | File | Change |
+|---|---|---|
+| `2f14d0cd2b523d8b0688e242b7f2b97d9ee2eb27` | `src/shared/frontend/ui/src/primitives.tsx` | Added dropdown keyboard/outside-dismiss behavior, instance-scoped Tabs IDs, explicit Accordion button/region semantics and dialog close-state handling. |
+| `521970defc6524329a7e42434c40f120ffe474a7` | `src/clients/web/application/src/test/primitives.test.tsx` | Added interaction tests for the six primitives. |
+| `efafd1bf3a6d88259e73e35a450f346aa4cf3f37` | `src/clients/web/application/src/test/setup.ts` | Added jsdom polyfills for native dialog methods. |
+| `9df6f5138bcc1042a9f32de0eeb68aa2aec71242` | `src/clients/web/application/src/test/primitives.test.tsx` | Used native active-element assertions without adding a jest-dom matcher dependency. |
+| `8f703ffc1137695e1bf1f00c2d639888ab8baf53` | `src/shared/frontend/ui/src/primitives.tsx` | Prevented duplicate dialog close notifications and corrected the summary focus ref. |
+| `8080d04695c5b14e2777a1c8179eb85ca8357008` | `src/shared/frontend/ui/src/primitives.tsx` | Bound tooltip description IDs to focusable trigger elements. |
+| `82f3ec694423c7aa5b6a4c9f3f94a806b82cf2f6` | `src/shared/frontend/ui/src/primitives.css` | Ensured closed dropdown content is removed from layout. |
+
+**Verification boundary:** the application package has a Vitest script and jsdom setup, but the available GitHub connection did not expose a workflow-dispatch or remote command execution capability for running `pnpm --filter @eaos/application test`, `typecheck` or `build`. No workflow run was associated with the latest commit. The test cases are committed but have not been executed. Browser-level focus trapping, real native dialog behavior and screen-reader behavior still require runtime verification.
