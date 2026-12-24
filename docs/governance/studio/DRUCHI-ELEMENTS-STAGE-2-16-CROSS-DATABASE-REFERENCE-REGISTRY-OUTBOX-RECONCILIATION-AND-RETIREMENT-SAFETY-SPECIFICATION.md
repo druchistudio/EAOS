@@ -148,7 +148,7 @@ The reference-set hash is distinct from the full manifest checksum:
 
 ## 6. Publication reservation and race-free activation protocol
 
-A simple “check Published status, then write tenant pointer, then asynchronously register references” has a retirement race. This specification therefore proposes a reservation protocol.
+A simple “check Published status, then write tenant pointer, then asynchronously register references” has a retirement race. This specification therefore requires the Owner-approved mandatory reservation protocol.
 
 ### 6.1 Reservation purpose
 
@@ -156,7 +156,7 @@ Before a new revision can become active, the platform must prevent a concurrent 
 
 A reservation is a short-lived platform record for a specific publication attempt and exact dependency set. It is not yet an active published reference.
 
-### 6.2 Proposed protocol
+### 6.2 Mandatory approved protocol
 
 **Step A — Prepare immutable revision in tenant DB**
 1. Resolve the current draft and expected concurrency token.
@@ -600,7 +600,7 @@ These approvals settle OR-13.2, OR-13.3 and OR-13.4. Physical schema/index desig
 
 ## 18. Implementation boundary and completion record
 
-- This document defines a proposed consistency protocol only.
+- This document defines the Owner-approved consistency protocol; implementation is not authorized by this approval.
 - No source code, tests, SQL schema, migrations, dependencies, APIs or runtime behavior were changed.
 - No tests/builds were run.
 - No new branch was created.
