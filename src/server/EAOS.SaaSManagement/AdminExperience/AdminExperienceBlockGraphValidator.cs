@@ -1,0 +1,131 @@
+using System.Text.Json;
+
+namespace EAOS.SaaSManagement.AdminExperience;
+
+/// <summary>
+/// Resolves and validates the complete immutable dependency closure of a Block version.
+/// Traversal is per placement (so repeated placements remain distinct) and cycle detection
+/// uses only the active path (so valid reuse in separate branches is allowed).
+/// </summary>
+public static class AdminExperienceBlockGraphValidator
+{
+    public const int DefaultMaximumNestingDepth = 8;
+    public const int HardMaximumNestingDepth = 16;
+    public const int MaximumExpandedNodes = 512;
+
+    public static async Task<IReadOnlyList<AdminExperienceIssue>> ValidateAsync(
+        string ownerId,
+        Guid rootVersionId,
+        JsonElement rootDocument,
+        IAdminExperienceStore store,
+        CancellationToken cancellationToken,
+        int maximumNestingDepth = DefaultMaximumNestingDepth)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(ownerId);
+        ArgumentNullException.ThrowIfNull(store);
+        if (maximumNestingDepth is < 1 or > HardMaximumNestingDepth)
+            throw new ArgumentOutOfRangeException(nameof(maximumNestingDepth), $"Maximum nesting depth must be between 1 and {HardMaximumNestingDepth}.");
+
+        var issues = new List<AdminExperienceIssue>();
+        var activePath = new HashSet<Guid> { rootVersionId };
+        var versionCache = new Dictionary<Guid, (AdminAssetVersionRow? Version, AdminAssetRow? Asset)>();
+        var expandedNodes = 0;
+
+        await VisitBlockAsync(rootDocument, "children", 1);
+        return issues;
+
+        async Task VisitBlockAsync(JsonElement blockDocument, string path, int blockDepth)
+        {
+            if (!blockDocument.TryGetProperty("children", out var children) || children.ValueKind != JsonValueKind.Array)
+                return;
+
+            var index = 0;
+            foreach (var child in children.EnumerateArray())
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var childPath = $"{path}[{index++}]";
+                if (child.ValueKind != JsonValueKind.Object) continue;
+
+                var isElement = child.TryGetProperty("element", out var reference);
+                var isBlock = child.TryGetProperty("block", out reference);
+                if (isElement == isBlock) continue;
+
+                var expectedType = isElement ? AdminExperienceAssetTypes.Element : AdminExperienceAssetTypes.Block;
+                if (!TryReadGuid(reference, "assetId", out var assetId) ||
+                    !TryReadGuid(reference, "versionId", out var versionId))
+                    continue; // The structural validator already reports malformed pins.
+
+                expandedNodes++;
+                if (expandedNodes > MaximumExpandedNodes)
+                {
+                    issues.Add(new(childPath, "BLOCK_EXPANSION_LIMIT", $"Block dependency expansion exceeds {MaximumExpandedNodes} child placements.", "error"));
+                    return;
+                }
+
+                if (!versionCache.TryGetValue(versionId, out var cached))
+                {
+                    var version = await store.FindVersionAsync(ownerId, versionId, cancellationToken);
+                    AdminAssetRow? asset = null;
+                    if (version is not null)
+                    {
+                        var assets = await store.ListAssetsAsync(ownerId, expectedType, cancellationToken);
+                        asset = assets.FirstOrDefault(item => item.Id == version.AssetId);
+                    }
+                    cached = (version, asset);
+                    versionCache[versionId] = cached;
+                }
+
+                var target = cached.Version;
+                var targetAsset = cached.Asset;
+                if (target is null || targetAsset is null || target.AssetId != assetId ||
+                    targetAsset.AssetType != expectedType)
+                {
+                    issues.Add(new(childPath, "BLOCK_REFERENCE_UNRESOLVED", "The pinned child version is unavailable for this catalogue owner or does not match the declared asset identity/type.", "error"));
+                    continue;
+                }
+                if (target.Status != AdminExperienceStatuses.Published)
+                {
+                    issues.Add(new(childPath, "BLOCK_REFERENCE_NOT_PUBLISHED", "Every child dependency must reference an eligible Published immutable version.", "error"));
+                    continue;
+                }
+
+                if (!isBlock) continue;
+                if (blockDepth >= maximumNestingDepth)
+                {
+                    issues.Add(new(childPath, "BLOCK_NESTING_DEPTH", $"Nested Block depth exceeds the configured maximum of {maximumNestingDepth}.", "error"));
+                    continue;
+                }
+                if (!activePath.Add(versionId))
+                {
+                    issues.Add(new(childPath, "BLOCK_DEPENDENCY_CYCLE", "A direct or indirect Block dependency cycle was detected in the pinned version graph.", "error"));
+                    continue;
+                }
+
+                try
+                {
+                    using var parsed = JsonDocument.Parse(target.Document, new JsonDocumentOptions { MaxDepth = 48 });
+                    if (parsed.RootElement.ValueKind == JsonValueKind.Object)
+                        await VisitBlockAsync(parsed.RootElement, childPath + ".block.children", blockDepth + 1);
+                }
+                catch (JsonException)
+                {
+                    issues.Add(new(childPath, "BLOCK_DEPENDENCY_DOCUMENT_INVALID", "A published Block dependency contains an invalid immutable document.", "error"));
+                }
+                finally
+                {
+                    activePath.Remove(versionId);
+                }
+            }
+        }
+    }
+
+    private static bool TryReadGuid(JsonElement element, string propertyName, out Guid value)
+    {
+        value = Guid.Empty;
+        return element.ValueKind == JsonValueKind.Object &&
+               element.TryGetProperty(propertyName, out var property) &&
+               property.ValueKind == JsonValueKind.String &&
+               Guid.TryParse(property.GetString(), out value) &&
+               value != Guid.Empty;
+    }
+}
