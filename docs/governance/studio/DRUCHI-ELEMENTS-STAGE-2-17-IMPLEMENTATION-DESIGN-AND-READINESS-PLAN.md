@@ -25,7 +25,7 @@ It is specifically designed to implement:
 - Tenant transactional outbox, idempotent at-least-once full-state delivery and authoritative reconciliation.
 - Fail-closed retirement based on complete, fresh evidence.
 
-This document does not change the approved architecture and does not authorize implementation. Its physical names and endpoint shapes are proposals to be reconciled against the exact current code before implementation.
+This document does not itself grant implementation authorization or change the approved architecture. The Owner separately authorized implementation on 2026-12-24. Its physical names and endpoint shapes are proposals to be reconciled against the exact current code.
 
 ## 2. Binding decisions
 
