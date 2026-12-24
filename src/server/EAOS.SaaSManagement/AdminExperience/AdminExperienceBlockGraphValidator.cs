@@ -93,51 +93,64 @@ public static class AdminExperienceBlockGraphValidator
                     issues.Add(new(childPath, "BLOCK_REFERENCE_NOT_PUBLISHED", "Every child dependency must reference an eligible Published immutable version.", "error"));
                     continue;
                 }
-
-                if (isElement && child.TryGetProperty("propertyDefaults", out var defaults))
+                if (!string.Equals(target.Checksum, AdminExperienceJson.Sha256Hex(target.Document), StringComparison.OrdinalIgnoreCase))
                 {
-                    try
-                    {
-                        using var elementDocument = JsonDocument.Parse(target.Document, new JsonDocumentOptions { MaxDepth = 48 });
-                        issues.AddRange(AdminExperienceDocumentValidator.ValidateElementPropertyDefaults(
-                            elementDocument.RootElement, defaults, childPath + ".propertyDefaults"));
-                    }
-                    catch (JsonException)
-                    {
-                        issues.Add(new(childPath, "ELEMENT_DEPENDENCY_DOCUMENT_INVALID", "The pinned Element contains an invalid immutable document.", "error"));
-                    }
-                }
-                else if (isBlock && child.TryGetProperty("propertyDefaults", out var blockDefaults) &&
-                         blockDefaults.ValueKind == JsonValueKind.Object && blockDefaults.EnumerateObject().Any())
-                {
-                    issues.Add(new(childPath + ".propertyDefaults", "BLOCK_DEFAULTS_UNSUPPORTED", "Property defaults can be supplied only to Element children; nested Blocks expose typed slots, not an Element property schema.", "error"));
-                }
-
-                if (!isBlock) continue;
-                if (blockDepth >= maximumNestingDepth)
-                {
-                    issues.Add(new(childPath, "BLOCK_NESTING_DEPTH", $"Nested Block depth exceeds the configured maximum of {maximumNestingDepth}.", "error"));
+                    issues.Add(new(childPath, "BLOCK_REFERENCE_CHECKSUM", "The pinned dependency document does not match its immutable checksum.", "error"));
                     continue;
                 }
-                if (!activePath.Add(versionId))
+                if (target.SchemaVersion != AdminRuntimeContract.AssetSchemaVersion ||
+                    !AdminSemVer.TryParse(target.RuntimeMin, out var minimumRuntime) ||
+                    !AdminSemVer.TryParse(AdminRuntimeContract.ShellRuntimeVersion, out var currentRuntime) ||
+                    minimumRuntime > currentRuntime || target.RuntimeMaxMajor < AdminRuntimeContract.ShellRuntimeMajor)
                 {
-                    issues.Add(new(childPath, "BLOCK_DEPENDENCY_CYCLE", "A direct or indirect Block dependency cycle was detected in the pinned version graph.", "error"));
+                    issues.Add(new(childPath, "BLOCK_REFERENCE_INCOMPATIBLE", "The pinned dependency does not support the current Admin Experience schema and shell runtime.", "error"));
                     continue;
                 }
 
+                JsonDocument dependencyDocument;
                 try
                 {
-                    using var parsed = JsonDocument.Parse(target.Document, new JsonDocumentOptions { MaxDepth = 48 });
-                    if (parsed.RootElement.ValueKind == JsonValueKind.Object)
-                        await VisitBlockAsync(parsed.RootElement, childPath + ".block.children", blockDepth + 1);
+                    dependencyDocument = JsonDocument.Parse(target.Document, new JsonDocumentOptions { MaxDepth = 48 });
                 }
                 catch (JsonException)
                 {
-                    issues.Add(new(childPath, "BLOCK_DEPENDENCY_DOCUMENT_INVALID", "A published Block dependency contains an invalid immutable document.", "error"));
+                    issues.Add(new(childPath, "BLOCK_DEPENDENCY_DOCUMENT_INVALID", "A published dependency contains an invalid immutable document.", "error"));
+                    continue;
                 }
-                finally
+
+                using (dependencyDocument)
                 {
-                    activePath.Remove(versionId);
+                    var dependencyRoot = dependencyDocument.RootElement;
+                    issues.AddRange(AdminExperienceDocumentValidator.ValidateDuplicateProperties(dependencyRoot, childPath + ".document"));
+
+                    if (isElement && child.TryGetProperty("propertyDefaults", out var defaults))
+                        issues.AddRange(AdminExperienceDocumentValidator.ValidateElementPropertyDefaults(
+                            dependencyRoot, defaults, childPath + ".propertyDefaults"));
+                    else if (isBlock && child.TryGetProperty("propertyDefaults", out var blockDefaults) &&
+                             blockDefaults.ValueKind == JsonValueKind.Object && blockDefaults.EnumerateObject().Any())
+                        issues.Add(new(childPath + ".propertyDefaults", "BLOCK_DEFAULTS_UNSUPPORTED", "Property defaults can be supplied only to Element children; nested Blocks expose typed slots, not an Element property schema.", "error"));
+
+                    if (!isBlock) continue;
+                    if (blockDepth >= maximumNestingDepth)
+                    {
+                        issues.Add(new(childPath, "BLOCK_NESTING_DEPTH", $"Nested Block depth exceeds the configured maximum of {maximumNestingDepth}.", "error"));
+                        continue;
+                    }
+                    if (!activePath.Add(versionId))
+                    {
+                        issues.Add(new(childPath, "BLOCK_DEPENDENCY_CYCLE", "A direct or indirect Block dependency cycle was detected in the pinned version graph.", "error"));
+                        continue;
+                    }
+
+                    try
+                    {
+                        if (dependencyRoot.ValueKind == JsonValueKind.Object)
+                            await VisitBlockAsync(dependencyRoot, childPath + ".block.children", blockDepth + 1);
+                    }
+                    finally
+                    {
+                        activePath.Remove(versionId);
+                    }
                 }
             }
         }
