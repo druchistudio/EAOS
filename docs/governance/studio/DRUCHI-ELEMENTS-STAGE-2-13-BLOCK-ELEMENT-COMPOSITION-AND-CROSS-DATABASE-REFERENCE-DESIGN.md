@@ -2,7 +2,7 @@
 
 **Document ID:** EAOS-DRUCHI-ELEMENTS-STAGE-2-13  
 **Version:** 1.0  
-**Status:** Design updated with Owner-approved OR-13.1; remaining OR-13.2 through OR-13.4 require Owner review before implementation  
+**Status:** OR-13.1A/B and OR-13.2 through OR-13.4 Owner-approved; implementation remains subject to separate explicit authorization  
 **Repository:** `druchistudio/EAOS`  
 **Branch:** `EAOS-DruChi-Studio-Stage-2`  
 **Verified starting commit:** `9818df804dc38bf27d9ebf3a921171478a0fcaa8`  
@@ -802,11 +802,11 @@ The following directions are recommended within the approved architecture:
 Owner confirmation status:
 1. **OR-13.1A — Approved:** Platform-owned canonical Block definitions; tenant-owned Block instances and permitted overrides.
 2. **OR-13.1B — Approved:** Multi-level nested Blocks in v1 with bounded depth, cycle prevention, typed slots, exact immutable version pins and transitive dependency validation.
-3. **OR-13.2 — Pending:** Normalized render manifest stored in immutable ContentRevision snapshot.
-4. **OR-13.3 — Pending:** Cross-database reference registry plus tenant outbox/reconciliation protocol.
-5. **OR-13.4 — Pending:** Retirement blocked whenever global reconciliation is incomplete or stale.
+3. **OR-13.2 — Approved:** Server-generated normalized render manifest embedded in the immutable ContentRevision snapshot, with exact transitive Block/Element version pins.
+4. **OR-13.3 — Approved:** Platform reference registry and mandatory reservation protocol in SaaSManagementDB, tenant transactional outbox, idempotent at-least-once full-state events and periodic authoritative reconciliation.
+5. **OR-13.4 — Approved:** Fail-closed retirement; stale, incomplete, unreachable, restored-but-unreconciled tenant inventory or unresolved events/reservations block retirement. Retirement is permitted only after complete fresh evidence proves no active published reference remains.
 
-The former no-nested-Blocks recommendation is superseded by Owner Decision Record EAOS-DRUCHI-ELEMENTS-OWNER-DECISION-003. OR-13.2 through OR-13.4 remain proposals until explicitly approved. The five Stage 2.11 decisions remain binding.
+The publication reservation protocol is mandatory: reservation creation and retirement-gate acquisition must serialize for every exact VersionId, and multi-version reservations must be atomic. The former no-nested-Blocks recommendation is superseded by Owner Decision Record EAOS-DRUCHI-ELEMENTS-OWNER-DECISION-003. OR-13.2 through OR-13.4 are recorded in Owner Decision Record EAOS-DRUCHI-ELEMENTS-STAGE-2-16-OWNER-DECISION-RECORD. The five Stage 2.11 decisions remain binding.
 
 ---
 
