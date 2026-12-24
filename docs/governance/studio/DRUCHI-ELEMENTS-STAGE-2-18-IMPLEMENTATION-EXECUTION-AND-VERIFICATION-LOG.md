@@ -315,11 +315,13 @@ A second source review compared the implemented validators and graph traversal w
 | `8a0f556b8f36c1fb56ffe206feb0861d5382fc82` | `tests/server/EAOS.AppConfiguration.UnitTests/StudioElementBlockValidatorTests.cs` | Added dependency checksum mismatch, runtime incompatibility and duplicate-key dependency tests; fake published versions receive canonical checksums unless a test explicitly supplies a mismatch. |
 | `1d6865d23b0ca6246fd0946ef4d7d80b92de6f1a` | `src/server/EAOS.SaaSManagement/AdminExperience/AdminExperienceDocumentValidator.cs` | Added validation of schema-declared default values, duplicate required names and required names that do not exist in the declared property set. |
 | `f1d0355b3487cd21446e9aef74110f7194b5dc2d` | `tests/server/EAOS.AppConfiguration.UnitTests/StudioElementBlockValidatorTests.cs` | Added regression tests for invalid schema defaults and undeclared required properties. |
+| `e395510a4190ff5566b36fbaf20246c2469723b0` | `src/server/EAOS.SaaSManagement/AdminExperience/AdminExperienceBlockGraphValidator.cs` | Made the 512-placement expansion ceiling global and strict; traversal stops at the first over-limit placement. |
+| `7d699a37ffa6152477a9dd08c8e55fd4b879a760` | `tests/server/EAOS.AppConfiguration.UnitTests/StudioElementBlockValidatorTests.cs` | Added a nested/repeated-branch graph test proving the expansion ceiling emits one error and stops traversal. |
 
 **Static verification performed:**
 - Re-fetched the changed source and test files from the target branch after the commits.
 - Confirmed the graph validator resolves child versions through the requested owner scope and rejects missing, wrong-type, non-Published, checksum-mismatched and runtime/schema-incompatible pins.
-- Confirmed Block traversal retains active-path cycle detection, allows repeated Block versions in separate branches, applies the configured nesting limit and bounds expanded child placements.
+- Confirmed Block traversal retains active-path cycle detection, allows repeated Block versions in separate branches, applies the configured nesting limit and now stops globally at the 512-placement expansion ceiling.
 - Confirmed slot cardinality is enforced by the structural validator and child order is now unique and bounded.
 - Confirmed the catalogue service validates the root document checksum as well as the child dependency checksums.
 
