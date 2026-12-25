@@ -247,7 +247,7 @@ export function TypographySettings({ roles = TYPOGRAPHY_ROLE_IDS, title = "Typog
   }
 
   function update(roleId: TypographyRoleId, value: number) {
-    const definition = resolvedRoleDefinition(roleId, typographyContext.applicationDefaults);
+    const definition = resolvedRoleDefinition(roleId, typographyContext.applicationDefaults, typographyContext.tenantDefaults);
     const next = { ...draft, [roleId]: normalizeTypographySize(value, definition.defaultSizeRem) };
     setDraft(next);
     void persist(next);
@@ -281,7 +281,7 @@ export function TypographySettings({ roles = TYPOGRAPHY_ROLE_IDS, title = "Typog
       </div>
       <div className="eaos-typography-settings__list">
         {visibleRoles.map((id) => {
-          const definition = resolvedRoleDefinition(id, typographyContext.applicationDefaults);
+          const definition = resolvedRoleDefinition(id, typographyContext.applicationDefaults, typographyContext.tenantDefaults);
           const value = draft[id] ?? definition.defaultSizeRem;
           const customized = draft[id] !== undefined;
           return <div className="eaos-typography-settings__row" key={id}>
