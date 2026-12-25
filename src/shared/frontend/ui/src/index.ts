@@ -111,6 +111,7 @@ export {
   TYPOGRAPHY_SETTING_KEY,
   TYPOGRAPHY_SETTING_SCHEMA_VERSION,
   TYPOGRAPHY_STEP_REM,
+  TYPOGRAPHY_THEME_ROLE_MAP,
   Typography,
   TypographyProvider,
   TypographySettings,
