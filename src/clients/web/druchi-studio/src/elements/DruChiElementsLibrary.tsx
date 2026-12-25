@@ -6,6 +6,8 @@ import {
   SlidersHorizontal, Sparkles, Table2, X
 } from "lucide-react";
 import { Button } from "@eaos/ui";
+import { readAdminLayoutPreferences } from "../layout/admin-preferences";
+import { resolveRuntimeAppearance, systemPrefersDark } from "../layout/runtime-theme";
 import "./druchi-elements-library.css";
 
 type Category = "All components" | "Actions" | "Layout" | "Navigation" | "Forms" | "Data display" | "Feedback";
@@ -47,6 +49,24 @@ export default function DruChiElementsLibrary() {
   const [selectedId, setSelectedId] = useState("button");
   const [showCode, setShowCode] = useState(false);
   const [darkPreview, setDarkPreview] = useState(false);
+  const [adminAppearance, setAdminAppearance] = useState<"light" | "dark">(() => {
+    const preferences = readAdminLayoutPreferences();
+    return resolveRuntimeAppearance(preferences.appearanceMode, systemPrefersDark());
+  });
+
+  useEffect(() => {
+    const syncAppearance = () => {
+      const preferences = readAdminLayoutPreferences();
+      setAdminAppearance(resolveRuntimeAppearance(preferences.appearanceMode, systemPrefersDark()));
+    };
+    syncAppearance();
+    window.addEventListener("storage", syncAppearance);
+    window.addEventListener("eaos:admin-appearance-change", syncAppearance);
+    return () => {
+      window.removeEventListener("storage", syncAppearance);
+      window.removeEventListener("eaos:admin-appearance-change", syncAppearance);
+    };
+  }, []);
   const selected = items.find(item => item.id === selectedId) ?? items[0];
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -54,7 +74,7 @@ export default function DruChiElementsLibrary() {
       (!term || [item.name, item.description, item.category, ...item.tags].join(" ").toLowerCase().includes(term)));
   }, [category, query]);
 
-  return <main className="de-library">
+  return <main className={"de-library" + (adminAppearance === "dark" ? " theme-dark" : "")}>
     <header className="de-topbar">
       <div className="de-brand"><div className="de-brand-mark"><Blocks size={19}/></div><div><strong>DruChi <span>Elements</span></strong><small>DESIGN SYSTEM</small></div></div>
       <div className="de-topbar-center"><span>Studio</span><ChevronRight size={14}/><strong>Elements Library</strong></div>
