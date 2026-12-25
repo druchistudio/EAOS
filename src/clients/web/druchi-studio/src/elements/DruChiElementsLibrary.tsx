@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight, BadgeCheck, Blocks, BookOpen, Check, ChevronDown,
   ChevronRight, Code2, Component, Copy, Grid2X2, Layers3, PanelTop,
-  Search, ShieldCheck, Sparkles, Type, X
+  Search, ShieldCheck, Sparkles, Type, X, Maximize2, Minimize2
 } from "lucide-react";
 import { Button, TypographySettings } from "@eaos/ui";
 import {
@@ -37,6 +37,7 @@ export default function DruChiElementsLibrary() {
   const [selectedId, setSelectedId] = useState("button");
   const [showCode, setShowCode] = useState(false);
   const [darkPreview, setDarkPreview] = useState(false);
+  const [workspacePreview, setWorkspacePreview] = useState(false);
   const [adminAppearance, setAdminAppearance] = useState<"light" | "dark">(() => {
     const preferences = readAdminLayoutPreferences();
     return resolveRuntimeAppearance(preferences.appearanceMode, systemPrefersDark());
@@ -116,8 +117,8 @@ export default function DruChiElementsLibrary() {
             <nav className="de-category-list" aria-label="Component categories">{categories.map(item => <button key={item.name} type="button" className={category === item.name ? "selected" : ""} onClick={() => setCategory(item.name)}><span>{item.name}</span><small>{item.count}</small></button>)}</nav>
             <div className="de-component-grid">{filtered.map(item => { const Icon = item.icon; return <button key={item.id} type="button" className={selectedId === item.id ? "de-component-card selected" : "de-component-card"} onClick={() => { setSelectedId(item.id); setShowCode(false); }}><div className="de-component-card-top"><span className="de-component-icon"><Icon size={18}/></span><span className={"de-status " + readinessClass(item.readiness)}>{item.readiness}</span></div><strong data-typography-role="card-title">{item.name}</strong><p data-typography-role="body-small">{item.description}</p><div className="de-component-card-foot"><span>{item.category}</span><ChevronRight size={15}/></div></button>; })}{filtered.length === 0 && <div className="de-empty"><Search size={22}/><strong data-typography-role="empty-state-title">No components found</strong><span data-typography-role="empty-state-description">Try another search term or category.</span></div>}</div>
           </div>
-          <aside className={"de-inspector " + (darkPreview ? "dark" : "")}>
-            <div className="de-inspector-head"><div><span>COMPONENT PREVIEW</span><strong>{selected.name}</strong></div><button type="button" className="de-icon-button" aria-label="Reset preview" onClick={() => setSelectedId("button")}><X size={16}/></button></div>
+          <aside className={"de-inspector " + (darkPreview ? "dark " : "") + (workspacePreview ? "workspace-preview" : "")}>
+            <div className="de-inspector-head"><div><span>COMPONENT PREVIEW</span><strong>{selected.name}</strong></div><div className="de-inspector-head-actions"><button type="button" className="de-icon-button" aria-label={workspacePreview ? "Exit Workspace Preview" : "Workspace Preview"} title={workspacePreview ? "Exit Workspace Preview" : "Workspace Preview"} onClick={() => setWorkspacePreview(value => !value)}>{workspacePreview ? <Minimize2 size={16}/> : <Maximize2 size={16}/>}</button><button type="button" className="de-icon-button" aria-label="Reset preview" onClick={() => setSelectedId("button")}><X size={16}/></button></div></div>
             <div className="de-preview-toolbar"><span>{selected.previewFidelity}</span><div><button type="button" className={darkPreview ? "" : "active"} onClick={() => setDarkPreview(false)}>Light</button><button type="button" className={darkPreview ? "active" : ""} onClick={() => setDarkPreview(true)}>Dark</button></div></div>
             <div className="de-preview-stage"><div className="de-preview-component"><Preview item={selected} dark={darkPreview}/></div></div>
             <div className="de-inspector-meta"><span className={"de-status " + readinessClass(selected.readiness)}>{selected.readiness}</span><span>{selected.category}</span><span>{selected.previewFidelity}</span></div>
