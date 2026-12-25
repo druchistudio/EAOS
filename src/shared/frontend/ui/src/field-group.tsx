@@ -1,5 +1,5 @@
 import React, { useId, useState, type FieldsetHTMLAttributes, type ReactNode } from "react";
-import { composeClassNames, helperTextStyle, joinIds, labelTextStyle } from "./form-control";
+import { composeClassNames, formDescriptionTextStyle, joinIds, labelTextStyle } from "./form-control";
 
 /** Groups related controls. Disabled is the native fieldset disabled state. */
 export interface FieldGroupProps extends FieldsetHTMLAttributes<HTMLFieldSetElement> {
@@ -54,7 +54,7 @@ export function FieldGroup({
         {invalid ? <span data-typography-role="form-error" role="status"> Contains invalid fields</span> : null}
       </legend>
       {descriptionId !== undefined && (!collapsible || isExpanded) ? (
-        <p data-typography-role="form-description" id={descriptionId} className="m-0 max-w-full text-inherit" style={helperTextStyle}>
+        <p data-typography-role="form-description" id={descriptionId} className="m-0 max-w-full text-inherit" style={formDescriptionTextStyle}>
           {description}
         </p>
       ) : null}
