@@ -4,7 +4,7 @@ import {
   ChevronRight, Code2, Component, Copy, Grid2X2, Layers3, PanelTop,
   Search, ShieldCheck, Sparkles, Type, X
 } from "lucide-react";
-import { Button, TypographyProvider, TypographySettings } from "@eaos/ui";
+import { Button, TypographySettings } from "@eaos/ui";
 import {
   ELEMENT_CATALOGUE, ELEMENT_CATEGORIES,
   type CatalogueReadiness, type ElementCategory
@@ -87,7 +87,7 @@ export default function DruChiElementsLibrary() {
     </TypographyProvider>;
   }
 
-  return <TypographyProvider storageKey="eaos.typography.druchi-studio.v1"><main className={"de-library" + (adminAppearance === "dark" ? " theme-dark" : "")}>
+  return <main className={"de-library" + (adminAppearance === "dark" ? " theme-dark" : "")}>
     <header className="de-topbar">
       <div className="de-brand"><div className="de-brand-mark"><Blocks size={19}/></div><div><strong>DruChi <span>Elements</span></strong><small>DESIGN SYSTEM</small></div></div>
       <div className="de-topbar-center"><span>Studio</span><ChevronRight size={14}/><strong>Elements Library</strong></div>
@@ -133,7 +133,7 @@ export default function DruChiElementsLibrary() {
         <footer className="de-page-footer"><span>© DruChi Elements · Governed by EAOS Platform</span><span><i/> All systems operational</span></footer>
       </section>
     </div>
-  </main></TypographyProvider>;
+  </main>;
 }
 
 function usageSnippet(item: (typeof ELEMENT_CATALOGUE)[number]) {
