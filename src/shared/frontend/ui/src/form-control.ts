@@ -38,6 +38,7 @@ export const formSectionTitleTextStyle = roleTextStyle("section-header-text", "f
 export const sectionDescriptionTextStyle = roleTextStyle("section-description-text", "section-description");
 export const formDescriptionTextStyle = roleTextStyle("page-description-text", "form-description");
 export const navigationTextStyle = roleTextStyle("navigation-text", "sidebar-label");
+export const tabTextStyle = roleTextStyle("tab-text", "tab-label");
 export const captionTextStyle = roleTextStyle("caption-text", "caption");
 export const tableHeaderTextStyle = roleTextStyle("table-header-text", "data-table-header");
 export const tableCellTextStyle = roleTextStyle("table-cell-text", "data-table-cell");
