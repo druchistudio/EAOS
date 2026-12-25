@@ -204,10 +204,10 @@ try {
   await page.getByRole("heading", { name: "Typography preferences" }).waitFor();
   const pageTitleSlider = page.getByRole("slider", { name: "page-title font size in rem" });
   await pageTitleSlider.press("End");
-  await page.waitForFunction(() => JSON.parse(localStorage.getItem("eaos.typography.druchi-studio.v1") ?? "{}")["page-title"] === 3);
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("eaos.typography.smp.unverified") ?? "{}")["page-title"] === 3);
   assert.equal(await page.getByRole("heading", { name: "Page title preview" }).evaluate(el => getComputedStyle(el).fontSize), "48px");
   await page.locator(".eaos-typography-settings__row").filter({ hasText: "page-title" }).getByRole("button", { name: "Reset", exact: true }).click();
-  await page.waitForFunction(() => !Object.hasOwn(JSON.parse(localStorage.getItem("eaos.typography.druchi-studio.v1") ?? "{}"), "page-title"));
+  await page.waitForFunction(() => !Object.hasOwn(JSON.parse(localStorage.getItem("eaos.typography.smp.unverified") ?? "{}"), "page-title"));
   assert.equal(await page.getByRole("heading", { name: "Page title preview" }).evaluate(el => getComputedStyle(el).fontSize), "20px");
   pass("Semantic typography preferences", "user override applies live, persists locally and resets to the application default");
 
