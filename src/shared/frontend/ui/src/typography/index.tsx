@@ -153,7 +153,12 @@ export function TypographyProvider({ children, applicationDefaults = {}, baseFon
   return <TypographyContext.Provider value={{ applicationDefaults, baseFontSize, storageKey }}>{children}</TypographyContext.Provider>;
 }
 
-function resolvedRoleDefinition(roleId: TypographyRoleId, applicationDefaults: TypographyContextValue["applicationDefaults"]): TypographyRoleDefinition {\n  const definition = { ...DEFAULT_TYPOGRAPHY_ROLES[roleId], ...applicationDefaults[roleId] };\n  return { ...definition, defaultSizeRem: normalizeTypographySize(definition.defaultSizeRem, DEFAULT_TYPOGRAPHY_ROLES[roleId].defaultSizeRem) };\n}\n\nexport function useTypographyRole(roleId: TypographyRoleId) {
+function resolvedRoleDefinition(roleId: TypographyRoleId, applicationDefaults: TypographyContextValue["applicationDefaults"]): TypographyRoleDefinition {
+  const definition = { ...DEFAULT_TYPOGRAPHY_ROLES[roleId], ...applicationDefaults[roleId] };
+  return { ...definition, defaultSizeRem: normalizeTypographySize(definition.defaultSizeRem, DEFAULT_TYPOGRAPHY_ROLES[roleId].defaultSizeRem) };
+}
+
+export function useTypographyRole(roleId: TypographyRoleId) {
   const context = useContext(TypographyContext);
   const userSettings = useUserSettingsOptional();
   const definition = resolvedRoleDefinition(roleId, context.applicationDefaults);
