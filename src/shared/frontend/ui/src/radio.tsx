@@ -5,6 +5,7 @@ import {
   choiceControlClass,
   composeClassNames,
   controlRingStyle,
+  formSectionTitleTextStyle,
   labelTextStyle,
   isMarkedInvalid,
   joinIds,
@@ -77,7 +78,7 @@ export function RadioGroup({
       aria-busy={pending ? true : undefined}
       className={composeClassNames("m-0 min-w-0 max-w-full border-0 p-0", className)}
     >
-      <legend style={labelTextStyle}>{label}</legend>
+      <legend data-typography-role="form-section-title" style={formSectionTitleTextStyle}>{label}</legend>
       <div className="grid gap-2">
         {options.map((option) => {
           const optionId = `${groupName}-${option.value}`;
