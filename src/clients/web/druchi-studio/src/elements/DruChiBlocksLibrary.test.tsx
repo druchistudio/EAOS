@@ -53,12 +53,16 @@ describe("DruChi Blocks Library", () => {
     expect(zoomValue()).toBe("100%");
   });
 
-  it("expands preview into the full Admin workspace without changing Full Page Preview", () => {
+  it("expands only the right-side preview panel while preserving the Blocks workspace shell", () => {
     const { container } = render(<DruChiBlocksLibrary />);
     fireEvent.click(screen.getByRole("button", { name: "Full Page Preview" }));
     fireEvent.click(screen.getByRole("button", { name: "Workspace Preview" }));
     expect(screen.getByRole("button", { name: "Exit Workspace Preview" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Capabilities built around your needs" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "EAOS Studio home" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Blocks/ })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Blocks Library" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Block catalogue" })).toBeTruthy();
     expect(container.querySelector(".db-content")?.classList.contains("workspace-preview")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Exit Workspace Preview" }));
     expect(container.querySelector(".db-content")?.classList.contains("workspace-preview")).toBe(false);
