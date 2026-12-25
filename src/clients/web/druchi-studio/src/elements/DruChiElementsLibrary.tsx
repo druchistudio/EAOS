@@ -94,7 +94,7 @@ export default function DruChiElementsLibrary() {
           <aside className={"de-inspector " + (darkPreview ? "dark" : "")}>
             <div className="de-inspector-head"><div><span>COMPONENT PREVIEW</span><strong>{selected.name}</strong></div><button type="button" className="de-icon-button" aria-label="Reset preview" onClick={() => setSelectedId("button")}><X size={16}/></button></div>
             <div className="de-preview-toolbar"><span>{selected.previewFidelity}</span><div><button type="button" className={darkPreview ? "" : "active"} onClick={() => setDarkPreview(false)}>Light</button><button type="button" className={darkPreview ? "active" : ""} onClick={() => setDarkPreview(true)}>Dark</button></div></div>
-            <div className="de-preview-stage"><Preview item={selected}/></div>
+            <div className="de-preview-stage"><div className="de-preview-component"><Preview item={selected}/></div></div>
             <div className="de-inspector-meta"><span className={"de-status " + readinessClass(selected.readiness)}>{selected.readiness}</span><span>{selected.category}</span><span>{selected.previewFidelity}</span></div>
             <p className="de-inspector-description">{selected.description}</p>
             <div className="de-inspector-section"><strong>Catalogue metadata</strong><p>{selected.exportName ? `@eaos/ui export: ${selected.exportName}` : "No matching @eaos/ui root component export."}</p>{selected.familyExports.length > 0 && <p>Family exports: {selected.familyExports.join(", ")}</p>}<p>Content schema: {selected.contentEditor.contentSchemaRef ?? "Not registered"}</p><p>Tenant content editing: {selected.contentEditor.tenantEditable}</p></div>
