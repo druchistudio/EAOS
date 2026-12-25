@@ -210,11 +210,11 @@ function ApplicationSettings({
   }
   return (
     <div className="info-panel-section">
-      <h3 className="info-setting-heading">Application Appearance</h3>
-      {appearanceSaving ? <p className="notice" role="status">Saving…</p> : null}
-      {feedback ? <p className="notice error" role="alert">{feedback}</p> : null}
+      <h3 data-typography-role="section-title" className="info-setting-heading">Application Appearance</h3>
+      {appearanceSaving ? <p data-typography-role="form-helper" className="notice" role="status">Saving…</p> : null}
+      {feedback ? <p data-typography-role="form-error" className="notice error" role="alert">{feedback}</p> : null}
       <div className="info-setting">
-        <label htmlFor="application-layout-template">Admin Layout</label>
+        <label data-typography-role="form-label" htmlFor="application-layout-template">Admin Layout</label>
         <Select
           id="application-layout-template"
           value={layoutTemplateId && isAdminLayoutTemplateId(layoutTemplateId) ? layoutTemplateId : ADMIN_LAYOUT_TEMPLATES[0].id}
@@ -229,7 +229,7 @@ function ApplicationSettings({
         {layoutMessage ? <p className="notice error" role="alert">{layoutMessage}</p> : null}
       </div>
       <div className="info-setting">
-        <label htmlFor="application-theme-mode">Theme Mode</label>
+        <label data-typography-role="form-label" htmlFor="application-theme-mode">Theme Mode</label>
         <Select
           id="application-theme-mode"
           value={appearanceMode}
@@ -242,7 +242,7 @@ function ApplicationSettings({
         </Select>
       </div>
       <div className="info-setting">
-        <label htmlFor="application-theme">Theme</label>
+        <label data-typography-role="form-label" htmlFor="application-theme">Theme</label>
         <Select
           id="application-theme"
           value={selectedTheme}
