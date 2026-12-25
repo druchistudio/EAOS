@@ -258,7 +258,7 @@ function buildTypographyStyles(
     if (configured.defaultSizeRem !== undefined) rootVariables.push(`--eaos-typography-${roleId}-default-size:${normalizeTypographySize(configured.defaultSizeRem)}rem`);
     if (configured.fontWeight !== undefined) rootVariables.push(`--eaos-typography-${roleId}-default-weight:${configured.fontWeight}`);
     if (configured.lineHeight !== undefined) rootVariables.push(`--eaos-typography-${roleId}-default-line-height:${configured.lineHeight}`);
-    if (configured.letterSpacing !== undefined && /^[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:px|em|rem)$/.test(configured.letterSpacing)) rootVariables.push(`--eaos-typography-${roleId}-default-spacing:${configured.letterSpacing}`);
+    if (configured.letterSpacing !== undefined && /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:px|em|rem)$/.test(configured.letterSpacing)) rootVariables.push(`--eaos-typography-${roleId}-default-spacing:${configured.letterSpacing}`);
     if (configured.textTransform !== undefined) rootVariables.push(`--eaos-typography-${roleId}-default-transform:${configured.textTransform}`);
   }
   const roleRules = TYPOGRAPHY_ROLE_IDS.map((roleId) => {
