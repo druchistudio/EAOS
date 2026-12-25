@@ -103,6 +103,7 @@ export type { DialogProps, AlertDialogProps, TooltipProps, DropdownMenuProps, Dr
 export {
   DEFAULT_TYPOGRAPHY_ROLES,
   TYPOGRAPHY_BASE_SIZE,
+  TYPOGRAPHY_LOCAL_STORAGE_KEY,
   TYPOGRAPHY_MAX_REM,
   TYPOGRAPHY_MIN_REM,
   TYPOGRAPHY_ROLE_IDS,
