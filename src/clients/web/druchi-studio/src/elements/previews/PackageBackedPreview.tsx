@@ -20,7 +20,7 @@ const columns: DataTableColumn<PreviewRow>[] = [
   { id: "status", header: "Status", accessor: row => row.status }
 ];
 
-export default function PackageBackedPreview({ itemId }: { itemId: string }) {
+export default function PackageBackedPreview({ itemId, appearance = "light" }: { itemId: string; appearance?: "light" | "dark" }) {
   const [text, setText] = useState("DruChi Commerce");
   const [choice, setChoice] = useState("growth");
   const [checked, setChecked] = useState(true);
@@ -45,7 +45,7 @@ export default function PackageBackedPreview({ itemId }: { itemId: string }) {
     case "field-array":
     case "form-section":
     case "form-wizard":
-      return <FormsPreview />;
+      return <FormsPreview appearance={appearance} />;
     case "input":
       return <div className="de-demo-stack"><Label htmlFor="package-input">Workspace name</Label><Input id="package-input" value={text} onValueChange={setText}/><Description>Uses the public @eaos/ui Input component.</Description><p>Value: {text}</p></div>;
     case "select":
