@@ -1,6 +1,6 @@
 import React, { type ButtonHTMLAttributes, type CSSProperties } from "react";
 import type { DruChiElementVariant } from "./index";
-import { controlRingStyle } from "./form-control";
+import { buttonTextStyle, controlRingStyle } from "./form-control";
 import { resolveAppliedTreatment, useAppliedComponent } from "./treatment/applied-admin";
 import { TreatmentStyles, treatmentStyle, useRenderedTreatment } from "./treatment/host";
 import type { TreatmentDefinition, TreatmentMode, TreatmentViewport } from "./treatment/types";
@@ -62,15 +62,7 @@ const buttonSizeClass: Record<ButtonSize, string> = {
 };
 
 /** Size changes geometry only. Type comes from the `button-text` role variables. */
-const buttonRoleStyle: CSSProperties = {
-  fontSize: "var(--eaos-button-text-size, 0.875rem)",
-  fontWeight: "var(--eaos-button-text-weight, 500)",
-  lineHeight: "var(--eaos-button-text-line-height, 1.4)",
-  letterSpacing: "var(--eaos-button-text-letter-spacing, 0em)",
-  fontFamily: "var(--eaos-button-text-family, inherit)",
-  textTransform: "var(--eaos-button-text-transform, none)" as CSSProperties["textTransform"],
-  fontStyle: "var(--eaos-button-text-style, normal)"
-};
+const buttonRoleStyle: CSSProperties = buttonTextStyle;
 
 const buttonVariantStyle: Record<DruChiElementVariant, CSSProperties> = {
   default: {
@@ -138,18 +130,19 @@ export function Button({
   const accessibleName = props["aria-label"];
   const iconOnly = typeof children !== "string" && typeof accessibleName === "string";
   const buttonStyle: CSSProperties = {
-    ...buttonRoleStyle,
     ...buttonVariantStyle[resolvedVariant],
     ...controlRingStyle,
     borderRadius: "6px",
     ...(disabled || loading ? { cursor: "not-allowed" } : {}),
     ...(rendered ? treatmentStyle(rendered.variables) : {}),
-    ...style
+    ...style,
+    ...buttonRoleStyle
   };
   const button = (
     <button
       {...props}
       type={type}
+      data-typography-role="button-label"
       data-variant={resolvedVariant}
       data-action={action}
       data-size={size}
