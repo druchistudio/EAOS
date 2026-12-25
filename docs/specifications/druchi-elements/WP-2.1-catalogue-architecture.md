@@ -232,3 +232,98 @@ WP-2.2 should produce a complete, evidence-based inventory from the current `@ea
 - Any public API mismatch that requires a separate component implementation decision.
 
 No backend, engine, Admin Shell, Visual Treatment, or tenant changes are authorized by this catalogue architecture.
+
+## 11. Cross-cutting requirement — schema-driven Content Editor
+
+This requirement governs the Elements catalogue and all subsequent DruChi Studio catalogue, composition and tenant content-editor work. The catalogue must not be designed as a developer-only component gallery. Every supported Element, Block, Section and Page content item must expose an editable, schema-described content contract that can be rendered as a form in the tenant Content Editor without opening the Visual Builder.
+
+### 11.1 Required authoring hierarchy
+
+Preserve the approved authoring hierarchy:
+
+`Elements → Blocks → Sections → Page Templates → Website Templates → Visual Builder → Tenant Content Editor`
+
+The composition/runtime hierarchy remains:
+
+`Website → Page → Section instance → Block instance (including permitted nested Blocks) → Element instance`
+
+These are related but distinct views: the first describes the platform authoring/catalogue lifecycle; the second describes a tenant website's composed content tree.
+
+### 11.2 Form-editable content at every level
+
+The Content Editor must support schema-generated forms for:
+
+- **Element instances:** editable text, labels, descriptions, image/video references, links, icons, accessibility text, and other explicitly declared content properties.
+- **Block instances:** editable content fields and media for every nested Element/Block that the Block contract exposes for tenant editing.
+- **Section instances:** editable section headings, copy, media, CTA content, and exposed child Block content.
+- **Page content:** editable page title, page-level content, SEO metadata, social metadata, and the content of all included Sections and descendant Blocks/Elements.
+
+The exact fields are component-specific and must come from each versioned schema. Do not assume every property is editable. Every property must declare its editor behavior and ownership.
+
+### 11.3 Content schema and editor contract
+
+Each published Element/Block/Section/Page composition contract must provide machine-readable field metadata sufficient to render a form, including as applicable:
+
+- Stable field ID and binding path.
+- Label, help text, placeholder and grouping/order.
+- Data type and editor control (text, rich text, number, toggle, select, link, image, video, repeatable group, etc.).
+- Required/optional status, constraints, length/range and allowed values.
+- Default value and empty-state behavior.
+- Media constraints and accepted asset types.
+- Responsive/content variants only where explicitly exposed for tenant editing.
+- Visibility/conditional rules expressed declaratively.
+- Localization behavior where supported.
+- Read-only/system-managed status and ownership.
+- Validation messages and accessible label/description associations.
+
+The editor schema is descriptive and declarative. It must not execute arbitrary JavaScript, JSX, HTML, CSS, expressions, or tenant-supplied code. Dynamic conditions and data bindings must use approved, allowlisted declarative contracts.
+
+### 11.4 Editing boundaries
+
+The tenant Content Editor is for content operations, not design-authoring:
+
+- Tenant users can edit permitted text, rich text, media, links, SEO and other content fields exposed by the schema.
+- Tenant users must not need to enter the Visual Builder to perform ordinary content updates.
+- Structural composition, layout, element selection, slot structure, visual treatments, responsive design and reusable asset definitions remain governed by the platform/authorized EAOS authoring workflow.
+- Tenant overrides are limited to explicitly permitted content/configuration fields. They do not mutate canonical platform definitions or installed immutable versions.
+- Read-only, computed, system-owned, protected and non-editable fields must be visibly distinguished and enforced by the server-side contract, not merely hidden by the UI.
+
+### 11.5 Versioning, composition and rendering consistency
+
+- Canonical Element and Block definitions remain platform-owned and versioned; tenant compositions and permitted content overrides remain tenant-owned.
+- Tenant composition records pin exact immutable Element/Block versions.
+- Blocks may contain permitted nested Blocks, subject to configured maximum depth, cycle prevention, slot/child-type contracts and dependency-tree validation.
+- Page/Section/Block/Element content must be validated against the exact pinned schemas before a revision can be saved or published.
+- The same normalized content/revision contract must drive the form editor, Studio preview and published website renderer. The form editor must not maintain a parallel content model.
+- Published tenant rendering serves only validated published revisions and their exact dependency versions; drafts must not leak into public rendering.
+- Content saves and publication follow the approved revision, audit, authorization and publication reservation protocols. The Content Editor does not bypass those lifecycle controls.
+
+### 11.6 Catalogue metadata additions
+
+The catalogue metadata model defined in section 4 must be extended in the implementation inventory with optional references to:
+
+- `contentSchemaRef` and exact schema version.
+- `editableContentPaths` (or an equivalent allowlisted field map).
+- `tenantEditable` capability.
+- `contentEditorGroup` / field grouping metadata.
+- `mediaCapabilities` (image/video and constraints).
+- `compositionCapabilities` (allowed child types, slots and nesting constraints).
+
+These are references to governed schemas/contracts, not duplicated executable schemas inside the catalogue card. Element/Block/Section/Page types may have different schema contracts; do not force them into a single generic component-prop model.
+
+### 11.7 Required acceptance coverage
+
+The implementation work that delivers the Content Editor must demonstrate:
+
+1. Every supported Element, Block, Section and Page content field is discoverable through its versioned schema.
+2. Forms are generated from the schema and expose only permitted editable fields.
+3. Editing a parent Block or Section can reach all permitted nested content fields without requiring the Visual Builder.
+4. Image and video fields use the approved media library/storage workflow and enforce asset constraints.
+5. Validation errors are field-associated, accessible and consistent between save and publish.
+6. Draft edits do not mutate canonical definitions, immutable versions or already published revisions.
+7. The same saved revision is represented consistently in editor form, preview and published runtime.
+8. Unauthorized structural/design fields cannot be changed by manipulating client requests.
+9. Nested Block limits, cycle prevention, slot contracts and pinned-version dependency validation remain enforced.
+10. Page SEO and metadata fields are editable through the page content form.
+
+This is a mandatory cross-cutting architecture requirement. WP-2 catalogue inventory and expansion must preserve the metadata hooks needed for it, but this amendment does not silently expand WP-2 into backend, runtime, media infrastructure or tenant API implementation. Those require their own authorized work packages and must follow the already approved DruChi Studio architecture.
