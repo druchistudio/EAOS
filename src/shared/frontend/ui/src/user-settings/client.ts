@@ -9,13 +9,15 @@ export interface UserSettingsClientOptions {
   readonly hostUrl: string;
   readonly instanceId: string;
   readonly applicationCode: string;
+  readonly endpoint?: "runtime" | "management";
   readonly headers?: () => Record<string, string>;
   readonly fetchImpl?: typeof fetch;
 }
 
-function settingsPath(instanceId: string, applicationCode: string, suffix = ""): string {
-  const query = `applicationCode=${encodeURIComponent(applicationCode)}`;
-  return `/api/v1/platform/runtime/instances/${encodeURIComponent(instanceId)}/user-settings${suffix}?${query}`;
+function settingsPath(options: Pick<UserSettingsClientOptions, "instanceId" | "applicationCode" | "endpoint">, suffix = ""): string {
+  if (options.endpoint === "management") return `/api/v1/platform/management/user-settings${suffix}`;
+  const query = `applicationCode=${encodeURIComponent(options.applicationCode)}`;
+  return `/api/v1/platform/runtime/instances/${encodeURIComponent(options.instanceId)}/user-settings${suffix}?${query}`;
 }
 
 async function request<T>(hostUrl: string, path: string, headers: Record<string, string>, fetchImpl: typeof fetch, init?: RequestInit): Promise<T> {
@@ -38,12 +40,12 @@ export function createUserSettingsClient(options: UserSettingsClientOptions) {
 
   return {
     async getAll(): Promise<UserSettingCollectionDto> {
-      return request(options.hostUrl, settingsPath(options.instanceId, options.applicationCode), headers(), fetchImpl);
+      return request(options.hostUrl, settingsPath(options), headers(), fetchImpl);
     },
     async getCategory(category: string): Promise<UserSettingCategoryDto> {
       return request(
         options.hostUrl,
-        settingsPath(options.instanceId, options.applicationCode, `/${encodeURIComponent(category)}`),
+        settingsPath(options, `/${encodeURIComponent(category)}`),
         headers(),
         fetchImpl
       );
@@ -68,7 +70,7 @@ export function createUserSettingsClient(options: UserSettingsClientOptions) {
     async setSetting(category: string, key: string, update: UserSettingUpdateRequest): Promise<UserSettingDto> {
       return request(
         options.hostUrl,
-        settingsPath(options.instanceId, options.applicationCode, `/${encodeURIComponent(category)}/${encodeURIComponent(key)}`),
+        settingsPath(options, `/${encodeURIComponent(category)}/${encodeURIComponent(key)}`),
         headers(),
         fetchImpl,
         {
@@ -84,7 +86,7 @@ export function createUserSettingsClient(options: UserSettingsClientOptions) {
     async deleteSetting(category: string, key: string): Promise<void> {
       await request(
         options.hostUrl,
-        settingsPath(options.instanceId, options.applicationCode, `/${encodeURIComponent(category)}/${encodeURIComponent(key)}`),
+        settingsPath(options, `/${encodeURIComponent(category)}/${encodeURIComponent(key)}`),
         headers(),
         fetchImpl,
         { method: "DELETE" }
@@ -93,7 +95,7 @@ export function createUserSettingsClient(options: UserSettingsClientOptions) {
     async deleteCategory(category: string): Promise<void> {
       await request(
         options.hostUrl,
-        settingsPath(options.instanceId, options.applicationCode, `/${encodeURIComponent(category)}`),
+        settingsPath(options, `/${encodeURIComponent(category)}`),
         headers(),
         fetchImpl,
         { method: "DELETE" }
