@@ -394,7 +394,7 @@ function HorizontalNavigation({
           >
             {navigationIcon(item)}
             {showLabels ? item.label : null}
-            {item.badge ? <span className="eaos-nav-badge">{item.badge}</span> : null}
+            {item.badge ? <span data-typography-role="badge-label" className="eaos-nav-badge">{item.badge}</span> : null}
             {parent ? <svg className="nav-chevron" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg> : null}
           </button>
           {parent && open ? (
