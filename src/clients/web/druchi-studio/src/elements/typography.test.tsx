@@ -28,7 +28,7 @@ describe("semantic typography", () => {
   });
 
   it("renders text through a required semantic role", () => {
-    render(<Typography role="page-title" as="h1">Products</Typography>);
+    render(<Typography variant="page-title" as="h1">Products</Typography>);
     const heading = screen.getByRole("heading", { name: "Products" });
     expect(heading.getAttribute("data-typography-role")).toBe("page-title");
     expect(heading.style.fontSize).toBe("1.75rem");
@@ -37,7 +37,7 @@ describe("semantic typography", () => {
   it("saves role overrides locally and applies them to semantic text", async () => {
     render(
       <TypographyProvider storageKey="test.typography">
-        <Typography role="page-title" as="h1">Products</Typography>
+        <Typography variant="page-title" as="h1">Products</Typography>
         <TypographySettings roles={["page-title"]} />
       </TypographyProvider>
     );
