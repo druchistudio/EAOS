@@ -48,7 +48,7 @@ export const buttonTextStyle: CSSProperties = {
   fontWeight: "var(--eaos-typography-button-label-default-weight, var(--eaos-role-button-text-weight, var(--eaos-button-text-weight, 500)))",
   lineHeight: "var(--eaos-typography-button-label-default-line-height, var(--eaos-role-button-text-line-height, var(--eaos-button-text-line-height, 1.4)))",
   letterSpacing: "var(--eaos-typography-button-label-default-spacing, var(--eaos-role-button-text-spacing, var(--eaos-button-text-letter-spacing, 0em)))",
-  textTransform: "var(--eaos-role-button-text-transform, var(--eaos-button-text-transform, none))" as CSSProperties["textTransform"],
+  textTransform: "var(--eaos-typography-button-label-default-transform, var(--eaos-role-button-text-transform, var(--eaos-button-text-transform, none)))" as CSSProperties["textTransform"],
   fontStyle: "var(--eaos-role-button-text-style, var(--eaos-button-text-style, normal))"
 };
 
