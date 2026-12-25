@@ -1,9 +1,8 @@
 import { useMemo, useState } from "react";
 import {
-  ArrowLeft, ArrowRight, Blocks, Box, Check, ChevronDown, ChevronLeft,
-  ChevronRight, Code2, Component, Factory, FileText, Grid2X2, Layers3,
-  List, Monitor, MoreHorizontal, Pencil, Search, ShieldCheck, Smartphone,
-  Tablet, X
+  ArrowRight, Blocks, Box, ChevronDown, ChevronRight, Code2, Component,
+  Factory, FileText, Grid2X2, Layers3, List, Monitor, MoreHorizontal,
+  Pencil, Search, ShieldCheck, Smartphone, Tablet
 } from "lucide-react";
 import {
   Button, FieldGroup, Form, FormField, Input, Textarea, Typography, useFormState
@@ -86,7 +85,6 @@ export default function DruChiBlocksLibrary() {
   const [saveMessage, setSaveMessage] = useState("");
 
   const selected = records.find(item => item.id === selectedId) ?? records[0]!;
-  const Icon = selected.icon;
   const form = useFormState<BlockContent>({
     initialValues: {
       heading: selected.title,
@@ -187,7 +185,6 @@ export default function DruChiBlocksLibrary() {
               <div className="db-results-line"><Typography variant="body-small">{filtered.length} sample blocks · illustrative catalogue data</Typography><Typography variant="caption">Select a card to inspect its preview</Typography></div>
               <div className="db-card-grid">
                 {filtered.map(item => {
-                  const CardIcon = item.icon;
                   return <button type="button" key={item.id} className={"db-block-card" + (selectedId === item.id ? " selected" : "")} onClick={() => selectBlock(item)}>
                     <BlockArtwork item={item}/>
                     <div className="db-card-copy"><div className="db-card-title"><Typography variant="card-title">{item.name}</Typography><span className="db-industry-chip">{industryCode(item.industry)}</span></div><Typography variant="body-small">{item.description}</Typography><div className="db-card-tags"><span>{item.category}</span><span>{item.industry}</span></div><div className="db-card-foot"><Typography variant="caption">Illustrative · not published</Typography><span className="db-sample-status">Sample</span><MoreHorizontal size={16}/></div></div>
