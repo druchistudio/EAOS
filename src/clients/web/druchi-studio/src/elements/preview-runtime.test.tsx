@@ -117,7 +117,7 @@ describe("DruChi Elements Library preview runtime", () => {
     expect(screen.queryByRole("region", { name: "What is DruChi Elements?" })).toBeNull();
 
     selectComponent("dropdown-menu");
-    await user.click(screen.getByRole("button", { name: /More actions/ }));
+    await user.click(screen.getByText("More actions ▾"));
     await user.click(screen.getByRole("menuitem", { name: "Edit" }));
     expect(screen.getByText("Edit selected")).toBeTruthy();
   });
