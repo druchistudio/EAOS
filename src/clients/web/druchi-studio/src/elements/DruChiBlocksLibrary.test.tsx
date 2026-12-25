@@ -41,6 +41,29 @@ describe("DruChi Blocks Library", () => {
     expect(screen.getByRole("button", { name: "tablet preview" }).getAttribute("aria-pressed")).toBe("true");
   });
 
+  it("supports zoom controls and reset", () => {
+    render(<DruChiBlocksLibrary />);
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+    expect(screen.getByText("110%")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+    expect(screen.getByText("100%")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset zoom" }));
+    expect(screen.getByText("100%")).toBeTruthy();
+  });
+
+  it("expands preview into the full Admin workspace without changing Full Page Preview", () => {
+    render(<DruChiBlocksLibrary />);
+    fireEvent.click(screen.getByRole("button", { name: "Full Page Preview" }));
+    fireEvent.click(screen.getByRole("button", { name: "Workspace Preview" }));
+    expect(screen.getByRole("button", { name: "Exit Workspace Preview" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Capabilities built around your needs" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Block catalogue" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Exit Workspace Preview" }));
+    expect(screen.getByRole("region", { name: "Block catalogue" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Full Page Preview" }).getAttribute("class")).toContain("active");
+  });
+
   it("updates the local preview using EAOS first-class form controls without claiming publication", () => {
     render(<DruChiBlocksLibrary />);
     const heading = screen.getByRole("textbox", { name: "Heading required" });
