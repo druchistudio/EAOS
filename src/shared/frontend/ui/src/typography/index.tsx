@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, type CSSProperties, type ElementType, type HTMLAttributes, type ReactNode } from "react";
 import { APPEARANCE_SETTING_KEYS, useUserSettingsOptional } from "../user-settings";
+import type { TypographyRoleId as ThemeTypographyRoleId } from "@eaos/design-tokens";
 import "./typography-settings.css";
 
 export const TYPOGRAPHY_SETTING_CATEGORY = "appearance";
@@ -29,6 +30,91 @@ export const TYPOGRAPHY_ROLE_IDS = [
 
 export type TypographyRoleId = (typeof TYPOGRAPHY_ROLE_IDS)[number];
 export type TypographyRoleOverrides = Readonly<Partial<Record<TypographyRoleId, number>>>;
+
+export const TYPOGRAPHY_THEME_ROLE_MAP: Readonly<Partial<Record<TypographyRoleId, ThemeTypographyRoleId>>> = {
+  "app-title": "application-name-text",
+  "app-subtitle": "secondary-content-text",
+  "page-title": "page-header-text",
+  "page-description": "page-description-text",
+  "section-title": "section-header-text",
+  "section-description": "section-description-text",
+  "subsection-title": "panel-title-text",
+  "card-title": "card-title-text",
+  "dialog-title": "panel-title-text",
+  "dialog-description": "page-description-text",
+  "body": "primary-content-text",
+  "body-small": "secondary-content-text",
+  "body-strong": "primary-content-text",
+  "lead": "primary-content-text",
+  "caption": "caption-text",
+  "helper-text": "helper-text",
+  "muted-text": "secondary-content-text",
+  "eyebrow": "navigation-group-text",
+  "blockquote": "primary-content-text",
+  "sidebar-label": "navigation-text",
+  "sidebar-description": "secondary-content-text",
+  "sidebar-group-title": "navigation-group-text",
+  "sidebar-submenu-label": "navigation-text",
+  "breadcrumb-label": "breadcrumb-text",
+  "breadcrumb-current": "breadcrumb-text",
+  "tab-label": "tab-text",
+  "menu-item-label": "navigation-text",
+  "button-label": "button-text",
+  "form-label": "form-label-text",
+  "form-label-required": "form-label-text",
+  "form-description": "page-description-text",
+  "form-helper": "helper-text",
+  "form-error": "helper-text",
+  "form-success": "helper-text",
+  "form-placeholder": "placeholder-text",
+  "form-value": "input-text",
+  "form-section-title": "section-header-text",
+  "data-table-header": "table-header-text",
+  "data-table-cell": "table-cell-text",
+  "data-table-secondary": "secondary-content-text",
+  "data-table-numeric": "table-cell-text",
+  "data-table-total": "table-cell-text",
+  "metric-label": "secondary-content-text",
+  "metric-trend": "caption-text",
+  "currency-value": "primary-content-text",
+  "status-label": "badge-text",
+  "alert-title": "panel-title-text",
+  "alert-description": "page-description-text",
+  "toast-title": "panel-title-text",
+  "toast-description": "secondary-content-text",
+  "badge-label": "badge-text",
+  "tooltip-text": "tooltip-text",
+  "empty-state-title": "panel-title-text",
+  "empty-state-description": "secondary-content-text"
+};
+
+const THEME_ROLE_DEFAULT_SIZE_REM: Readonly<Record<ThemeTypographyRoleId, number>> = {
+  "application-name-text": 1.25,
+  "page-header-text": 1.25,
+  "page-description-text": 0.875,
+  "section-header-text": 1.125,
+  "section-description-text": 0.875,
+  "panel-title-text": 1.125,
+  "primary-content-text": 1,
+  "secondary-content-text": 0.875,
+  "card-title-text": 1.125,
+  "card-description-text": 0.875,
+  "navigation-text": 1,
+  "navigation-group-text": 0.875,
+  "breadcrumb-text": 0.875,
+  "tab-text": 1,
+  "button-text": 0.875,
+  "form-label-text": 1,
+  "input-text": 1,
+  "placeholder-text": 0.875,
+  "helper-text": 0.875,
+  "table-header-text": 0.875,
+  "table-cell-text": 1,
+  "badge-text": 0.875,
+  "caption-text": 0.875,
+  "footer-status-text": 0.875,
+  "tooltip-text": 0.875
+};
 
 export interface TypographyRoleDefinition {
   readonly label: string;
@@ -128,6 +214,16 @@ function readLocalTypographyOverrides(storageKey: string): TypographyRoleOverrid
   try { return validateTypographyOverrides(JSON.parse(localStorage.getItem(storageKey) ?? "{}")); } catch { return {}; }
 }
 
+function clearLocalTypographyOverrides(storageKey: string): void {
+  if (typeof localStorage === "undefined") return;
+  try {
+    localStorage.removeItem(storageKey);
+    if (typeof window !== "undefined") window.dispatchEvent(new Event(TYPOGRAPHY_LOCAL_EVENT));
+  } catch {
+    // The server preference remains authoritative if local cleanup is unavailable.
+  }
+}
+
 function writeLocalTypographyOverrides(value: TypographyRoleOverrides, storageKey: string): boolean {
   if (typeof localStorage === "undefined") return false;
   try {
@@ -141,33 +237,66 @@ function writeLocalTypographyOverrides(value: TypographyRoleOverrides, storageKe
 
 export interface TypographyContextValue {
   readonly applicationDefaults: Readonly<Partial<Record<TypographyRoleId, Partial<TypographyRoleDefinition>>>>;
-  readonly tenantDefaults: Readonly<Partial<Record<TypographyRoleId, Partial<TypographyRoleDefinition>>>>;
   readonly storageKey: string;
 }
 const TypographyContext = createContext<TypographyContextValue>({
   applicationDefaults: {},
-  tenantDefaults: {},
   storageKey: TYPOGRAPHY_LOCAL_STORAGE_KEY
 });
 
-export function TypographyProvider({ children, applicationDefaults = {}, tenantDefaults = {}, storageKey = TYPOGRAPHY_LOCAL_STORAGE_KEY }: {
+export function TypographyProvider({ children, applicationDefaults = {}, storageKey = TYPOGRAPHY_LOCAL_STORAGE_KEY }: {
   readonly children: ReactNode;
   readonly applicationDefaults?: Readonly<Partial<Record<TypographyRoleId, Partial<TypographyRoleDefinition>>>>;
-  readonly tenantDefaults?: Readonly<Partial<Record<TypographyRoleId, Partial<TypographyRoleDefinition>>>>;
   readonly storageKey?: string;
 }) {
-  return <TypographyContext.Provider value={{ applicationDefaults, tenantDefaults, storageKey }}>{children}</TypographyContext.Provider>;
+  return <TypographyContext.Provider value={{ applicationDefaults, storageKey }}>{children}</TypographyContext.Provider>;
 }
 
-function resolvedRoleDefinition(roleId: TypographyRoleId, applicationDefaults: TypographyContextValue["applicationDefaults"], tenantDefaults: TypographyContextValue["tenantDefaults"]): TypographyRoleDefinition {
-  const definition = { ...DEFAULT_TYPOGRAPHY_ROLES[roleId], ...applicationDefaults[roleId], ...tenantDefaults[roleId] };
-  return { ...definition, defaultSizeRem: normalizeTypographySize(definition.defaultSizeRem, DEFAULT_TYPOGRAPHY_ROLES[roleId].defaultSizeRem) };
+function resolvedRoleDefinition(roleId: TypographyRoleId, applicationDefaults: TypographyContextValue["applicationDefaults"]): TypographyRoleDefinition {
+  const application = applicationDefaults[roleId] ?? {};
+  const themeRole = TYPOGRAPHY_THEME_ROLE_MAP[roleId];
+  const definition = { ...DEFAULT_TYPOGRAPHY_ROLES[roleId], ...application };
+  const defaultSizeRem = application.defaultSizeRem !== undefined
+    ? normalizeTypographySize(application.defaultSizeRem, DEFAULT_TYPOGRAPHY_ROLES[roleId].defaultSizeRem)
+    : themeRole ? THEME_ROLE_DEFAULT_SIZE_REM[themeRole] : DEFAULT_TYPOGRAPHY_ROLES[roleId].defaultSizeRem;
+  return { ...definition, defaultSizeRem };
+}
+
+function typographyStyle(
+  roleId: TypographyRoleId,
+  definition: TypographyRoleDefinition,
+  applicationDefault: Partial<TypographyRoleDefinition> | undefined,
+  userOverride: number | undefined
+): CSSProperties {
+  const themeRole = TYPOGRAPHY_THEME_ROLE_MAP[roleId];
+  const prefix = themeRole ? `--eaos-role-${themeRole}` : null;
+  return {
+    fontSize: userOverride !== undefined
+      ? `${userOverride}rem`
+      : applicationDefault?.defaultSizeRem !== undefined || !prefix
+        ? `${definition.defaultSizeRem}rem`
+        : `var(${prefix}-size, ${definition.defaultSizeRem}rem)`,
+    lineHeight: applicationDefault?.lineHeight !== undefined || !prefix
+      ? definition.lineHeight
+      : `var(${prefix}-line-height, ${definition.lineHeight})`,
+    fontWeight: applicationDefault?.fontWeight !== undefined || !prefix
+      ? definition.fontWeight
+      : `var(${prefix}-weight, ${definition.fontWeight})`,
+    letterSpacing: applicationDefault?.letterSpacing !== undefined || !prefix
+      ? definition.letterSpacing ?? "normal"
+      : `var(${prefix}-spacing, ${definition.letterSpacing ?? "normal"})`,
+    fontFamily: prefix ? `var(${prefix}-family, inherit)` : "inherit",
+    textTransform: applicationDefault?.textTransform !== undefined || !prefix
+      ? definition.textTransform ?? "none"
+      : `var(${prefix}-transform, ${definition.textTransform ?? "none"})` as CSSProperties["textTransform"],
+    fontStyle: prefix ? `var(${prefix}-style, normal)` : "normal"
+  } satisfies CSSProperties;
 }
 
 export function useTypographyRole(roleId: TypographyRoleId) {
   const context = useContext(TypographyContext);
   const userSettings = useUserSettingsOptional();
-  const definition = resolvedRoleDefinition(roleId, context.applicationDefaults, context.tenantDefaults);
+  const definition = resolvedRoleDefinition(roleId, context.applicationDefaults);
   const [localOverrides, setLocalOverrides] = useState<TypographyRoleOverrides>(() => readLocalTypographyOverrides(context.storageKey));
   useEffect(() => {
     const sync = () => setLocalOverrides(readLocalTypographyOverrides(context.storageKey));
@@ -179,18 +308,12 @@ export function useTypographyRole(roleId: TypographyRoleId) {
     };
   }, [context.storageKey]);
   const raw = userSettings?.getSetting(TYPOGRAPHY_SETTING_CATEGORY, TYPOGRAPHY_SETTING_KEY);
-  const overrides = userSettings ? validateTypographyOverrides(raw) : localOverrides;
+  const overrides = userSettings?.enabled && raw !== undefined ? validateTypographyOverrides(raw) : localOverrides;
   const fontSizeRem = overrides[roleId] ?? definition.defaultSizeRem;
   return {
     role: roleId,
     fontSizeRem,
-    style: {
-      fontSize: `${fontSizeRem}rem`,
-      lineHeight: definition.lineHeight,
-      fontWeight: definition.fontWeight,
-      letterSpacing: definition.letterSpacing ?? "normal",
-      textTransform: definition.textTransform ?? "none"
-    } satisfies CSSProperties
+    style: typographyStyle(roleId, definition, context.applicationDefaults[roleId], overrides[roleId])
   };
 }
 
@@ -214,7 +337,10 @@ export interface TypographySettingsProps {
 export function TypographySettings({ roles = TYPOGRAPHY_ROLE_IDS, title = "Typography", description = "Customize semantic text sizes. Values sync to your account when UserSettingsProvider is connected; otherwise they are saved locally." }: TypographySettingsProps) {
   const settings = useUserSettingsOptional();
   const typographyContext = useContext(TypographyContext);
-  const stored = validateTypographyOverrides(settings?.getSetting(TYPOGRAPHY_SETTING_CATEGORY, TYPOGRAPHY_SETTING_KEY) ?? readLocalTypographyOverrides(typographyContext.storageKey));
+  const accountValue = settings?.getSetting(TYPOGRAPHY_SETTING_CATEGORY, TYPOGRAPHY_SETTING_KEY);
+  const stored = settings?.enabled && accountValue !== undefined
+    ? validateTypographyOverrides(accountValue)
+    : validateTypographyOverrides(readLocalTypographyOverrides(typographyContext.storageKey));
   const [draft, setDraft] = useState<TypographyRoleOverrides>(stored);
   const [query, setQuery] = useState("");
   const [saving, setSaving] = useState(false);
@@ -222,13 +348,13 @@ export function TypographySettings({ roles = TYPOGRAPHY_ROLE_IDS, title = "Typog
 
   useEffect(() => setDraft(stored), [settings?.settings]);
   const visibleRoles = roles.filter((id) => {
-    const definition = resolvedRoleDefinition(id, typographyContext.applicationDefaults, typographyContext.tenantDefaults);
+    const definition = resolvedRoleDefinition(id, typographyContext.applicationDefaults);
     const term = query.trim().toLowerCase();
     return !term || `${id} ${definition.label} ${definition.description}`.toLowerCase().includes(term);
   });
 
   async function persist(next: TypographyRoleOverrides) {
-    if (!settings) {
+    if (!settings?.enabled) {
       const saved = writeLocalTypographyOverrides(next, typographyContext.storageKey);
       setMessage(saved ? "Typography preferences saved on this device." : "Browser storage is unavailable; preferences could not be saved.");
       return;
@@ -238,6 +364,7 @@ export function TypographySettings({ roles = TYPOGRAPHY_ROLE_IDS, title = "Typog
     try {
       if (Object.keys(next).length === 0) await settings.deleteSetting(TYPOGRAPHY_SETTING_CATEGORY, TYPOGRAPHY_SETTING_KEY);
       else await settings.setSetting(TYPOGRAPHY_SETTING_CATEGORY, TYPOGRAPHY_SETTING_KEY, next, { persistDelayMs: 250 });
+      clearLocalTypographyOverrides(typographyContext.storageKey);
       setMessage("Typography preferences saved to your account.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Typography preferences could not be saved.");
@@ -247,7 +374,7 @@ export function TypographySettings({ roles = TYPOGRAPHY_ROLE_IDS, title = "Typog
   }
 
   function update(roleId: TypographyRoleId, value: number) {
-    const definition = resolvedRoleDefinition(roleId, typographyContext.applicationDefaults, typographyContext.tenantDefaults);
+    const definition = resolvedRoleDefinition(roleId, typographyContext.applicationDefaults);
     const next = { ...draft, [roleId]: normalizeTypographySize(value, definition.defaultSizeRem) };
     setDraft(next);
     void persist(next);
@@ -292,7 +419,7 @@ export function TypographySettings({ roles = TYPOGRAPHY_ROLE_IDS, title = "Typog
         })}
         {visibleRoles.length === 0 && <Typography variant="empty-state-description" as="p" aria-live="polite">No typography roles match this search.</Typography>}
       </div>
-      <Typography variant="form-helper" as="p" className="eaos-typography-settings__status" role="status" aria-live="polite">{saving ? "Saving typography preferences…" : message ?? (settings ? "Changes are saved to your user preferences." : "Changes are saved locally on this device.")}</Typography>
+      <Typography variant="form-helper" as="p" className="eaos-typography-settings__status" role="status" aria-live="polite">{saving ? "Saving typography preferences…" : message ?? (settings?.enabled ? "Changes are saved to your user preferences." : "Changes are saved locally on this device.")}</Typography>
     </section>
   );
 }
