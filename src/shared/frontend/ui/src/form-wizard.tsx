@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, type ReactNode } from "react";
 import type { FieldPath } from "./form-types";
 import type { UseFormStateResult } from "./form-state";
-import { captionTextStyle, composeClassNames, navigationTextStyle, sectionDescriptionTextStyle, sectionHeaderTextStyle } from "./form-control";
+import { captionTextStyle, composeClassNames, tabTextStyle, sectionDescriptionTextStyle, sectionHeaderTextStyle } from "./form-control";
 
 export type FormWizardStatus = "current" | "completed" | "invalid" | "disabled" | "upcoming";
 
@@ -126,7 +126,7 @@ export function FormWizard<TValues extends Record<string, unknown>>({
                   "text-inherit",
                   status === "invalid" ? "outline outline-2 outline-offset-2" : undefined
                 )}
-                style={navigationTextStyle}
+                style={tabTextStyle}
                 onClick={() => {
                   void api.goTo(entryIndex);
                 }}
