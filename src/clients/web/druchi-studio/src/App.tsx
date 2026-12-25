@@ -30,6 +30,7 @@ import { studioHostConfig } from "./platform/eaosHostConfig";
 import { WebsitesScreen } from "./website-management/WebsitesScreen";
 import { StudioLandingPage } from "./landing/StudioLandingPage";
 import DruChiElementsLibrary from "./elements/DruChiElementsLibrary";
+import DruChiBlocksLibrary from "./elements/DruChiBlocksLibrary";
 
 type Section = StudioSection;
 
@@ -199,6 +200,9 @@ export default function App() {
   // outside AdminLayout so the existing Admin Shell remains unchanged.
   if (pathname === "/admin/components")
     return <SmpTypographyBoundary><DruChiElementsLibrary /></SmpTypographyBoundary>;
+
+  if (pathname === "/admin/blocks")
+    return <SmpTypographyBoundary><DruChiBlocksLibrary /></SmpTypographyBoundary>;
 
   if (isStudioAuthoringWorkspacePath(pathname))
     return <SmpTypographyBoundary><StudioAuthoringWorkspaceRoute /></SmpTypographyBoundary>;
