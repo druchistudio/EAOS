@@ -274,7 +274,7 @@ try {
 
   await page.goto(`${baseUrl}/admin/blocks`, { waitUntil: "domcontentloaded", timeout: NAVIGATION_TIMEOUT_MS });
   await page.getByRole("heading", { name: "Blocks Library" }).waitFor();
-  await page.getByRole("link", { name: /Blocks Library/ }).waitFor();
+  await page.getByRole("button", { name: /Blocks Library/ }).waitFor();
   pass("Admin Layout Blocks navigation", "Blocks Library is available in the shared Studio sidebar");
   assert.equal(await page.locator(".db-block-card").count(), 6);
   pass("Blocks Library route and sample catalogue", "industry-aware sample records are clearly marked as illustrative");
