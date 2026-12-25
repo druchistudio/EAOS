@@ -264,18 +264,15 @@ function buildTypographyStyles(
   const roleRules = TYPOGRAPHY_ROLE_IDS.map((roleId) => {
     const definition = resolvedRoleDefinition(roleId, applicationDefaults);
     const themeRole = TYPOGRAPHY_THEME_ROLE_MAP[roleId];
-    const themeValue = (metric: string, fallback: string) => themeRole
-      ? `var(--eaos-typography-${roleId}-default-${metric},var(--eaos-role-${themeRole}-${metric === "spacing" ? "spacing" : metric},${fallback}))`
-      : `var(--eaos-typography-${roleId}-default-${metric},${fallback})`;
     const sizeFallback = themeRole ? `var(--eaos-role-${themeRole}-size,${definition.defaultSizeRem}rem)` : `${definition.defaultSizeRem}rem`;
     const weightFallback = themeRole ? `var(--eaos-role-${themeRole}-weight,${definition.fontWeight})` : String(definition.fontWeight);
     const lineFallback = themeRole ? `var(--eaos-role-${themeRole}-line-height,${definition.lineHeight})` : String(definition.lineHeight);
     const spacingFallback = themeRole ? `var(--eaos-role-${themeRole}-spacing,${definition.letterSpacing ?? "normal"})` : (definition.letterSpacing ?? "normal");
     const transformFallback = themeRole ? `var(--eaos-role-${themeRole}-transform,${definition.textTransform ?? "none"})` : (definition.textTransform ?? "none");
     const styleFallback = themeRole ? `var(--eaos-role-${themeRole}-style,normal)` : "normal";
-    return `[data-typography-role="${roleId}"]{font-size:var(--eaos-typography-${roleId}-user-size,var(--eaos-typography-${roleId}-default-size,${sizeFallback}));font-weight:var(--eaos-typography-${roleId}-default-weight,${weightFallback});line-height:var(--eaos-typography-${roleId}-default-line-height,${lineFallback});letter-spacing:var(--eaos-typography-${roleId}-default-spacing,${spacingFallback});text-transform:var(--eaos-typography-${roleId}-default-transform,${transformFallback});font-style:${styleFallback};}`;
+    return `[data-typography-role="${roleId}"]{font-size:var(--eaos-typography-${roleId}-user-size,var(--eaos-typography-${roleId}-default-size,${sizeFallback}))!important;font-weight:var(--eaos-typography-${roleId}-default-weight,${weightFallback})!important;line-height:var(--eaos-typography-${roleId}-default-line-height,${lineFallback})!important;letter-spacing:var(--eaos-typography-${roleId}-default-spacing,${spacingFallback})!important;text-transform:var(--eaos-typography-${roleId}-default-transform,${transformFallback})!important;font-family:var(--eaos-role-${themeRole ?? "primary-content-text"}-family,inherit)!important;font-style:${styleFallback}!important;}`;
   }).join("\\n");
-  return `:root{${rootVariables.join(";")}}\\n${roleRules}`;
+  const placeholder = `[data-typography-placeholder="form-placeholder"]::placeholder{font-size:var(--eaos-typography-form-placeholder-user-size,var(--eaos-role-placeholder-text-size,0.875rem))!important;font-weight:var(--eaos-typography-form-placeholder-default-weight,var(--eaos-role-placeholder-text-weight,400))!important;line-height:var(--eaos-typography-form-placeholder-default-line-height,var(--eaos-role-placeholder-text-line-height,1.5))!important;letter-spacing:var(--eaos-typography-form-placeholder-default-spacing,var(--eaos-role-placeholder-text-spacing,normal))!important;}`;\n  return `:root{${rootVariables.join(";")}}\\n${roleRules}\\n${placeholder}`;
 }
 
 export function TypographyProvider({ children, applicationDefaults = {}, storageKey = TYPOGRAPHY_LOCAL_STORAGE_KEY }: {
