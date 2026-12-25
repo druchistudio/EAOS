@@ -12,6 +12,7 @@ const studioSections = new Set([
   "Metadata",
   "Preview",
   "Components",
+  "Blocks",
   "Admin Templates",
   "Admin Themes",
   "Visual Treatments",
