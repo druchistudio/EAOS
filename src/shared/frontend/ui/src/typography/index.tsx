@@ -195,12 +195,12 @@ export function useTypographyRole(roleId: TypographyRoleId) {
 }
 
 export interface TypographyProps extends Omit<HTMLAttributes<HTMLElement>, "children"> {
-  readonly role: TypographyRoleId;
+  readonly variant: TypographyRoleId;
   readonly as?: ElementType;
   readonly children?: ReactNode;
 }
 
-export function Typography({ role: roleId, as: Component = "span", children, style, ...props }: TypographyProps) {
+export function Typography({ variant: roleId, as: Component = "span", children, style, ...props }: TypographyProps) {
   const resolved = useTypographyRole(roleId);
   return <Component {...props} data-typography-role={roleId} style={{ ...style, ...resolved.style } as CSSProperties}>{children}</Component>;
 }
@@ -268,16 +268,16 @@ export function TypographySettings({ roles = TYPOGRAPHY_ROLE_IDS, title = "Typog
   return (
     <section className="eaos-typography-settings" aria-labelledby="eaos-typography-settings-title">
       <header className="eaos-typography-settings__header">
-        <div><Typography role="section-title" as="h2" id="eaos-typography-settings-title">{title}</Typography><Typography role="section-description" as="p">{description}</Typography></div>
-        <button type="button" onClick={resetAll} disabled={saving || Object.keys(draft).length === 0}><Typography role="button-label">Reset all</Typography></button>
+        <div><Typography variant="section-title" as="h2" id="eaos-typography-settings-title">{title}</Typography><Typography variant="section-description" as="p">{description}</Typography></div>
+        <button type="button" onClick={resetAll} disabled={saving || Object.keys(draft).length === 0}><Typography variant="button-label">Reset all</Typography></button>
       </header>
-      <label className="eaos-typography-settings__search"><Typography role="form-label" as="span">Find a text role</Typography><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search typography roles" /></label>
+      <label className="eaos-typography-settings__search"><Typography variant="form-label" as="span">Find a text role</Typography><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search typography roles" /></label>
       <div className="eaos-typography-settings__preview" aria-label="Typography preview">
-        <Typography role="page-title" as="h3">Page title preview</Typography>
-        <Typography role="section-title" as="h4">Section title preview</Typography>
-        <Typography role="body" as="p">Standard body text preview for your application.</Typography>
-        <Typography role="form-label" as="p">Form label preview</Typography>
-        <Typography role="caption" as="p">Supporting information preview.</Typography>
+        <Typography variant="page-title" as="h3">Page title preview</Typography>
+        <Typography variant="section-title" as="h4">Section title preview</Typography>
+        <Typography variant="body" as="p">Standard body text preview for your application.</Typography>
+        <Typography variant="form-label" as="p">Form label preview</Typography>
+        <Typography variant="caption" as="p">Supporting information preview.</Typography>
       </div>
       <div className="eaos-typography-settings__list">
         {visibleRoles.map((id) => {
@@ -285,14 +285,14 @@ export function TypographySettings({ roles = TYPOGRAPHY_ROLE_IDS, title = "Typog
           const value = draft[id] ?? definition.defaultSizeRem;
           const customized = draft[id] !== undefined;
           return <div className="eaos-typography-settings__row" key={id}>
-            <div className="eaos-typography-settings__role"><Typography role="form-label" as="strong">{id}</Typography><Typography role="form-helper" as="span">{definition.label} · {definition.description}</Typography></div>
-            <label className="eaos-typography-settings__control"><Typography role="form-value" as="span">{value.toFixed(2)}rem</Typography><input aria-label={`${id} font size in rem`} type="range" min={TYPOGRAPHY_MIN_REM} max={TYPOGRAPHY_MAX_REM} step={TYPOGRAPHY_STEP_REM} value={value} disabled={saving} onChange={(event) => update(id, Number(event.target.value))} /><Typography role="caption" as="small">Default {definition.defaultSizeRem.toFixed(2)}rem · range {TYPOGRAPHY_MIN_REM}–{TYPOGRAPHY_MAX_REM}rem</Typography></label>
+            <div className="eaos-typography-settings__role"><Typography variant="form-label" as="strong">{id}</Typography><Typography variant="form-helper" as="span">{definition.label} · {definition.description}</Typography></div>
+            <label className="eaos-typography-settings__control"><Typography variant="form-value" as="span">{value.toFixed(2)}rem</Typography><input aria-label={`${id} font size in rem`} type="range" min={TYPOGRAPHY_MIN_REM} max={TYPOGRAPHY_MAX_REM} step={TYPOGRAPHY_STEP_REM} value={value} disabled={saving} onChange={(event) => update(id, Number(event.target.value))} /><Typography variant="caption" as="small">Default {definition.defaultSizeRem.toFixed(2)}rem · range {TYPOGRAPHY_MIN_REM}–{TYPOGRAPHY_MAX_REM}rem</Typography></label>
             <button type="button" onClick={() => reset(id)} disabled={!customized || saving}>Reset</button>
           </div>;
         })}
-        {visibleRoles.length === 0 && <Typography role="empty-state-description" as="p" aria-live="polite">No typography roles match this search.</Typography>}
+        {visibleRoles.length === 0 && <Typography variant="empty-state-description" as="p" aria-live="polite">No typography roles match this search.</Typography>}
       </div>
-      <Typography role="form-helper" as="p" className="eaos-typography-settings__status" role="status" aria-live="polite">{saving ? "Saving typography preferences…" : message ?? (settings ? "Changes are saved to your user preferences." : "Changes are saved locally on this device.")}</Typography>
+      <Typography variant="form-helper" as="p" className="eaos-typography-settings__status" role="status" aria-live="polite">{saving ? "Saving typography preferences…" : message ?? (settings ? "Changes are saved to your user preferences." : "Changes are saved locally on this device.")}</Typography>
     </section>
   );
 }
