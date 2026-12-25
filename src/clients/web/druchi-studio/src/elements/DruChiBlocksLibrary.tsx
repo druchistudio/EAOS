@@ -209,9 +209,9 @@ export default function DruChiBlocksLibrary() {
                 </div>
                 <div className="db-editor-heading"><button type="button" onClick={() => setShowEditor(value => !value)} aria-expanded={showEditor}><Pencil size={15}/><Typography variant="card-title">Content Editor (First-Class Form)</Typography><ChevronDown size={16} className={showEditor ? "rotate" : ""}/></button></div>
                 {showEditor && <div className="db-editor">
-                  <div className="db-editor-note"><ShieldCheck size={15}/><Typography variant="body-small">Edit only the content of this Block. Layout, design and structure are managed by the platform.</Typography></div>
+                  <div className="db-editor-note"><ShieldCheck size={15}/><Typography variant="body-small">Edit only the content values. Layout, design and composition remain platform-managed.</Typography></div>
                   <Form form={form} className="db-content-form">
-                    <FieldGroup legend="Block content" description="Schema-driven fields shown using EAOS first-class form controls.">
+                    <FieldGroup legend="Block content" description="Sample content fields rendered with EAOS first-class form controls. A registered Block schema will govern these fields when the platform catalogue is connected.">
                       <FormField label="Heading" required><Input binding={form.register("heading")} /></FormField>
                       <FormField label="Sub Heading"><Textarea rows={2} binding={form.register("subHeading")}/></FormField>
                       <div className="db-form-two"><FormField label="Primary Button Text" required><Input binding={form.register("primaryButtonText")}/></FormField><FormField label="Primary Button Link" required><Input binding={form.register("primaryButtonLink")}/></FormField></div>
