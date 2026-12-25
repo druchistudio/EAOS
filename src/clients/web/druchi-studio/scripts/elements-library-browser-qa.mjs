@@ -134,9 +134,27 @@ try {
 
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.addScriptTag({ path: fileURLToPath(axeUrl) });
-  const axeResult = await page.evaluate(async () => window.axe.run(document.querySelector(".de-library"), {
-    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }
-  }));
+  const axeResult = await page.evaluate(async () => {
+    const result = await window.axe.run(document.querySelector(".de-library"), {
+      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }
+    });
+    return {
+      passes: result.passes.length,
+      incomplete: result.incomplete.length,
+      violations: result.violations.map(violation => ({
+        id: violation.id,
+        impact: violation.impact,
+        description: violation.description,
+        help: violation.help,
+        nodes: violation.nodes.map(node => ({
+          target: node.target,
+          html: node.html,
+          failureSummary: node.failureSummary,
+          checks: node.any.map(check => ({ id: check.id, message: check.message, data: check.data }))
+        }))
+      }))
+    };
+  });
   results.accessibility = axeResult.violations.map(violation => ({
     id: violation.id,
     impact: violation.impact,
