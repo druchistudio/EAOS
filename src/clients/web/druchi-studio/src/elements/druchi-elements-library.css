@@ -207,3 +207,91 @@
 .de-library.theme-dark .de-status.planned{background:#334155;color:#e2e8f0}
 .de-library.theme-dark .de-icon-button{background:#263449;border-color:#52647b;color:#e2e8f0}
 .de-library.theme-dark .de-avatar{background:#344b69;color:#f8fafc}
+
+/* WP-1 visual consistency: responsive readability, complete dark surfaces, and keyboard focus. */
+/* Keep functional text readable at every breakpoint; decorative labels may remain compact. */
+.de-library .de-sidebar-label{font-size:15px}
+.de-library .de-resource-card strong{font-size:15px}
+.de-library .de-resource-card p{font-size:13px;line-height:1.6}
+.de-library .de-resource-card>span{font-size:15px}
+.de-library .de-component-card>p{font-size:13px;line-height:1.55}
+.de-library .de-component-card-foot{font-size:11px}
+.de-library .de-status{font-size:11px;min-height:22px}
+.de-library .de-category-list small{font-size:11px}
+.de-library .de-sidebar-bottom{font-size:12px}
+.de-library .de-inspector-head span,
+.de-library .de-inspector-meta,
+.de-library .de-inspector-footer,
+.de-library .de-code-panel>div{font-size:11px}
+.de-library .de-inspector-description{font-size:13px;line-height:1.65}
+.de-library .de-inspector-section>strong{font-size:14px}
+.de-library .de-inspector-section>p{font-size:12px;line-height:1.55}
+.de-library .de-variant-placeholder{font-size:12px;line-height:1.5}
+.de-library .de-preview-toolbar{font-size:12px}
+.de-library .de-preview-toolbar button{font-size:11px}
+.de-library .de-demo-tabs button,
+.de-library .de-demo-accordion>button{font-size:12px}
+.de-library .de-demo-tabs p,
+.de-library .de-demo-accordion p,
+.de-library .de-demo-coming p{font-size:12px;line-height:1.6}
+.de-library .de-demo-check,
+.de-library .de-demo-input{font-size:13px}
+.de-library .de-demo-input input,
+.de-library .de-demo-input select{font-size:13px}
+.de-library .de-demo-table{font-size:11px}
+.de-library .de-demo-table>div:first-child{font-size:10px}
+.de-library .de-demo-card span,
+.de-library .de-demo-card small{font-size:11px}
+.de-library .de-code-panel pre{font-size:12px;line-height:1.55}
+.de-library .de-page-footer{font-size:11px}
+
+/* Complete the dark palette for secondary, resource, empty and utility surfaces. */
+.de-library.theme-dark .de-eyebrow,
+.de-library.theme-dark .de-resource-card strong,
+.de-library.theme-dark .de-resource-card>span,
+.de-library.theme-dark .de-coverage,
+.de-library.theme-dark .de-empty strong,
+.de-library.theme-dark .de-empty span,
+.de-library.theme-dark .de-empty,
+.de-library.theme-dark .de-search,
+.de-library.theme-dark .de-search kbd,
+.de-library.theme-dark .de-category-list small,
+.de-library.theme-dark .de-inspector-section>p{color:#cbd5e1}
+.de-library.theme-dark .de-resource-card,
+.de-library.theme-dark .de-empty,
+.de-library.theme-dark .de-search kbd{background:#263449;border-color:#43536a}
+.de-library.theme-dark .de-status.available{background:#174b39;color:#b7f0d2}
+.de-library.theme-dark .de-status.in-progress{background:#59421f;color:#f7d79b}
+.de-library.theme-dark .de-status.planned{background:#334155;color:#e2e8f0}
+.de-library.theme-dark .de-demo-toast{background:#174b39;color:#b7f0d2}
+.de-library.theme-dark .de-mini-dialog{background:#1e293b;border-color:#46566d;color:#f1f5f9}
+.de-library.theme-dark .de-mini-dialog p{color:#cbd5e1}
+.de-library.theme-dark .de-mini-dialog-bar{background:#52647b}
+.de-library.theme-dark .de-demo-coming>span{background:#293d58;color:#bfdbfe}
+.de-library.theme-dark .de-demo-table em{color:#b7f0d2}
+.de-library.theme-dark .de-demo-table em.low{color:#f2b79f}
+.de-library.theme-dark .de-search kbd{color:#cbd5e1}
+.de-library.theme-dark .de-icon-button:focus-visible,
+.de-library.theme-dark button:focus-visible,
+.de-library.theme-dark input:focus-visible{outline:2px solid #93c5fd;outline-offset:2px}
+
+/* Keyboard focus and motion preferences are scoped to the Elements Library. */
+.de-library button:focus-visible,
+.de-library input:focus-visible{outline:2px solid #356fbd;outline-offset:2px}
+.de-library .de-component-card:focus-visible{border-color:#356fbd;box-shadow:0 0 0 3px #356fbd33}
+@media(prefers-reduced-motion:reduce){
+  .de-library *,
+  .de-library *::before,
+  .de-library *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+@media(max-width:600px){
+  .de-library .de-component-card>p{font-size:13px}
+  .de-library .de-inspector-description{font-size:13px}
+}
+@media(max-width:420px){
+  .de-library .de-component-grid{grid-template-columns:minmax(0,1fr)}
+  .de-library .de-summary-strip{grid-template-columns:1fr}
+  .de-library .de-summary-note{display:flex;padding:8px 0 0;border-left:0;border-top:1px solid #edf0f4}
+  .de-library.theme-dark .de-summary-note{border-color:#3b4a60}
+  .de-library .de-heading-actions{align-items:flex-start;flex-direction:column}
+}
