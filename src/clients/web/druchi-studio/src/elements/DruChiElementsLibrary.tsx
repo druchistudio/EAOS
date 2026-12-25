@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight, BadgeCheck, Blocks, BookOpen, Check, ChevronDown,
   ChevronRight, Code2, Component, Copy, Grid2X2, Layers3, PanelTop,
-  Search, ShieldCheck, Sparkles, X
+  Search, ShieldCheck, Sparkles, Type, X
 } from "lucide-react";
-import { Button } from "@eaos/ui";
+import { Button, TypographyProvider, TypographySettings } from "@eaos/ui";
 import {
   ELEMENT_CATALOGUE, ELEMENT_CATEGORIES,
   type CatalogueReadiness, type ElementCategory
@@ -31,7 +31,7 @@ function readinessClass(readiness: CatalogueReadiness) {
 }
 
 export default function DruChiElementsLibrary() {
-  const [category, setCategory] = useState<Category>("All components");
+  const [activeArea, setActiveArea] = useState<"components" | "typography">("components");\n  const [category, setCategory] = useState<Category>("All components");
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState("button");
   const [showCode, setShowCode] = useState(false);
@@ -61,7 +61,32 @@ export default function DruChiElementsLibrary() {
       (!term || [item.name, item.description, item.category, item.readiness, item.exportName ?? "", item.previewFidelity, ...item.tags].join(" ").toLowerCase().includes(term)));
   }, [category, query]);
 
-  return <main className={"de-library" + (adminAppearance === "dark" ? " theme-dark" : "")}>
+  if (activeArea === "typography") {
+    return <TypographyProvider storageKey="eaos.typography.druchi-studio.v1">
+      <main className={"de-library" + (adminAppearance === "dark" ? " theme-dark" : "")}>
+        <header className="de-topbar">
+          <div className="de-brand"><div className="de-brand-mark"><Blocks size={19}/></div><div><strong>DruChi <span>Elements</span></strong><small>DESIGN SYSTEM</small></div></div>
+          <div className="de-topbar-center"><span>Studio</span><ChevronRight size={14}/><strong>Typography preferences</strong></div>
+          <div className="de-topbar-actions"><span className="de-version"><i/> Semantic typography</span></div>
+        </header>
+        <div className="de-workspace">
+          <aside className="de-sidebar">
+            <div className="de-sidebar-label">LIBRARY</div>
+            <button className="de-sidebar-link" type="button" onClick={() => setActiveArea("components")}><Grid2X2 size={16}/> Components <span>{items.length}</span></button>
+            <button className="de-sidebar-link active" type="button" aria-current="page"><Type size={16}/> Typography</button>
+            <div className="de-sidebar-bottom"><ShieldCheck size={15}/><span>Platform governed library</span></div>
+          </aside>
+          <section className="de-main">
+            <div className="de-page-heading"><div><div className="de-eyebrow"><i/> DESIGN SYSTEM / FOUNDATIONS</div><h1>Typography preferences</h1><p>Customize the size of every semantic text role. Application defaults are retained when a role is not customized.</p></div></div>
+            <div className="de-content-grid"><div className="de-catalogue" style={{gridColumn:"1 / -1"}}><TypographySettings title="Semantic typography" description="Adjust individual role sizes in rem. Values are constrained to 0.6rem–3rem and saved for this DruChi Studio browser profile unless account settings are connected."/></div></div>
+            <footer className="de-page-footer"><span>© DruChi Elements · Governed by EAOS Platform</span><span><i/> Typography settings</span></footer>
+          </section>
+        </div>
+      </main>
+    </TypographyProvider>;
+  }
+
+  return <TypographyProvider storageKey="eaos.typography.druchi-studio.v1"><main className={"de-library" + (adminAppearance === "dark" ? " theme-dark" : "")}>
     <header className="de-topbar">
       <div className="de-brand"><div className="de-brand-mark"><Blocks size={19}/></div><div><strong>DruChi <span>Elements</span></strong><small>DESIGN SYSTEM</small></div></div>
       <div className="de-topbar-center"><span>Studio</span><ChevronRight size={14}/><strong>Elements Library</strong></div>
@@ -106,7 +131,7 @@ export default function DruChiElementsLibrary() {
         <footer className="de-page-footer"><span>© DruChi Elements · Governed by EAOS Platform</span><span><i/> All systems operational</span></footer>
       </section>
     </div>
-  </main>;
+  </main></TypographyProvider>;
 }
 
 function usageSnippet(item: (typeof ELEMENT_CATALOGUE)[number]) {
