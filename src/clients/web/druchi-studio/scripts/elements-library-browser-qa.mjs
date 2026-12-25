@@ -150,6 +150,7 @@ try {
     incomplete: axeResult.incomplete.length,
     violations: results.accessibility
   }, null, 2));
+  process.stdout.write(`Accessibility findings: ${JSON.stringify(results.accessibility, null, 2)}\n`);
   const serious = results.accessibility.filter(item => item.impact === "critical" || item.impact === "serious");
   assert.equal(serious.length, 0, `Serious/critical accessibility findings: ${serious.map(item => item.id).join(", ")}`);
   pass("axe-core WCAG 2.1 A/AA automated scan", `${axeResult.passes.length} rules passed; ${results.accessibility.length} non-serious findings`);
