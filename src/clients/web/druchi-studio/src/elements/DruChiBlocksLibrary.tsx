@@ -202,7 +202,7 @@ export default function DruChiBlocksLibrary() {
                 <div className="db-preview-toolbar"><Typography variant="body-small">Preview Mode:</Typography><div className="db-mode-toggle"><button type="button" className={previewMode === "block" ? "active" : ""} onClick={() => setPreviewMode("block")}>Block Preview</button><button type="button" className={previewMode === "page" ? "active" : ""} onClick={() => setPreviewMode("page")}><Monitor size={14}/> Full Page Preview</button></div><div className="db-device-toggle" data-typography-role="button-label" aria-label="Preview viewport">{(["desktop", "tablet", "mobile"] as const).map(value => <button type="button" aria-label={value+" preview"} aria-pressed={viewport === value} className={viewport === value ? "active" : ""} key={value} onClick={() => setViewport(value)}>{value === "desktop" ? <Monitor size={16}/> : value === "tablet" ? <Tablet size={16}/> : <Smartphone size={16}/>}</button>)}</div></div>
                 <div className={"db-preview-scroll "+(viewport === "mobile" ? "mobile" : viewport === "tablet" ? "tablet" : "desktop")}>
                   <div className={"db-preview-page "+(previewMode === "page" ? "full-page" : "block-only")}>
-                    {previewMode === "page" && <PreviewSiteHeader item={selected}/ >}
+                    {previewMode === "page" && <PreviewSiteHeader item={selected} />}
                     <HeroPreview item={selected} content={appliedContent}/>
                     {previewMode === "page" && <FullPageSections item={selected}/>}
                   </div>
@@ -268,11 +268,19 @@ function viewportIconSize(industry: Industry) { return industry === "Manufacturi
 function FullPageSections({ item }: { item: BlockRecord }) {
   const cards = item.industry === "Manufacturing"
     ? ["CNC Machining", "Fabrication", "Assembly"]
-    : item.industry === "Education" ? ["Programmes", "Faculty", "Admissions"] : ["Discover", "Explore", "Connect"];
+    : item.industry === "Education" ? ["Programmes", "Faculty", "Admissions"]
+    : item.industry === "Hospitality" ? ["Rooms", "Facilities", "Experiences"]
+    : item.industry === "Retail / Grocery" ? ["Categories", "Offers", "Best Sellers"]
+    : ["Discover", "Explore", "Connect"];
+  const heading = item.industry === "Manufacturing" ? "Capabilities built around your needs"
+    : item.industry === "Education" ? "Learning built around your ambitions"
+    : item.industry === "Hospitality" ? "Experiences designed around you"
+    : item.industry === "Retail / Grocery" ? "Discover products for everyday living"
+    : "Solutions designed around your needs";
   return <>
-    <section className="db-full-section"><div><Typography variant="eyebrow">WHAT WE DO</Typography><Typography variant="section-title" as="h2">{heading}</Typography><Typography variant="body-small">A connected set of services, expertise and quality processes for every project.</Typography></div><div className="db-capability-grid">{cards.map((card,index)=><article key={card}><span>{index+1}</span><Typography variant="card-title">{card}</Typography><Typography variant="body-small">Designed for reliable outcomes and consistent quality.</Typography></article>)}</div></section>
+    <section className="db-full-section"><div><Typography variant="eyebrow">WHAT WE DO</Typography><Typography variant="section-title" as="h2">{heading}</Typography><Typography variant="body-small">A connected set of services, expertise and quality processes for every project.</Typography></div><div className="db-capability-grid">{cards.map((card,index)=><article key={card}><span data-typography-role="badge-label">{index+1}</span><Typography variant="card-title">{card}</Typography><Typography variant="body-small">Designed for reliable outcomes and consistent quality.</Typography></article>)}</div></section>
     <section className="db-full-product"><div><Typography variant="eyebrow">FEATURED SOLUTIONS</Typography><Typography variant="section-title" as="h2">{item.industry === "Manufacturing" ? "Precision components for demanding applications" : "Explore our featured solutions"}</Typography><Typography variant="body-small">Explore products and capabilities backed by a quality-first process.</Typography></div><div className="db-product-illustration"><Box size={70}/></div></section>
-    <section className="db-full-cta"><Typography variant="section-title" as="h2">{item.industry === "Manufacturing" ? "Have a project in mind?" : "Ready to take the next step?"}</Typography><Typography variant="body-small">Talk to our team about your requirements.</Typography><span>Start an Enquiry <ArrowRight size={14}/></span></section>
+    <section className="db-full-cta"><Typography variant="section-title" as="h2">{item.industry === "Manufacturing" ? "Have a project in mind?" : "Ready to take the next step?"}</Typography><Typography variant="body-small">Talk to our team about your requirements.</Typography><span data-typography-role="button-label">Start an Enquiry <ArrowRight size={14}/></span></section>
     <footer className="db-site-footer" data-typography-role="caption"><strong>{item.industry.toUpperCase()}</strong><span>Overview · Solutions · About · Contact</span></footer>
   </>;
 }
