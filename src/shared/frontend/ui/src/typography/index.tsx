@@ -142,24 +142,21 @@ function writeLocalTypographyOverrides(value: TypographyRoleOverrides, storageKe
 export interface TypographyContextValue {
   readonly applicationDefaults: Readonly<Partial<Record<TypographyRoleId, Partial<TypographyRoleDefinition>>>>;
   readonly tenantDefaults: Readonly<Partial<Record<TypographyRoleId, Partial<TypographyRoleDefinition>>>>;
-  readonly baseFontSize: string;
   readonly storageKey: string;
 }
 const TypographyContext = createContext<TypographyContextValue>({
   applicationDefaults: {},
   tenantDefaults: {},
-  baseFontSize: TYPOGRAPHY_BASE_SIZE,
   storageKey: TYPOGRAPHY_LOCAL_STORAGE_KEY
 });
 
-export function TypographyProvider({ children, applicationDefaults = {}, tenantDefaults = {}, baseFontSize = TYPOGRAPHY_BASE_SIZE, storageKey = TYPOGRAPHY_LOCAL_STORAGE_KEY }: {
+export function TypographyProvider({ children, applicationDefaults = {}, tenantDefaults = {}, storageKey = TYPOGRAPHY_LOCAL_STORAGE_KEY }: {
   readonly children: ReactNode;
   readonly applicationDefaults?: Readonly<Partial<Record<TypographyRoleId, Partial<TypographyRoleDefinition>>>>;
   readonly tenantDefaults?: Readonly<Partial<Record<TypographyRoleId, Partial<TypographyRoleDefinition>>>>;
-  readonly baseFontSize?: string;
   readonly storageKey?: string;
 }) {
-  return <TypographyContext.Provider value={{ applicationDefaults, tenantDefaults, baseFontSize, storageKey }}>{children}</TypographyContext.Provider>;
+  return <TypographyContext.Provider value={{ applicationDefaults, tenantDefaults, storageKey }}>{children}</TypographyContext.Provider>;
 }
 
 function resolvedRoleDefinition(roleId: TypographyRoleId, applicationDefaults: TypographyContextValue["applicationDefaults"], tenantDefaults: TypographyContextValue["tenantDefaults"]): TypographyRoleDefinition {
