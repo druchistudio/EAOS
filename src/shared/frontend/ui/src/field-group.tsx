@@ -44,17 +44,17 @@ export function FieldGroup({
       aria-describedby={joinIds(descriptionId, describedBy)}
       className={composeClassNames("m-0 min-w-0 max-w-full border-0 p-0", className)}
     >
-      <legend className="text-inherit" style={{ ...labelTextStyle, background: "var(--color-secondary, #e8eef6)", color: "var(--color-secondary-foreground, #243044)", borderRadius: 6, padding: "4px 8px" }}>
+      <legend data-typography-role="form-section-title" className="text-inherit" style={{ ...labelTextStyle, background: "var(--color-secondary, #e8eef6)", color: "var(--color-secondary-foreground, #243044)", borderRadius: 6, padding: "4px 8px" }}>
         {collapsible ? (
-          <button type="button" aria-expanded={isExpanded} onClick={toggle} style={{ border: 0, background: "transparent", color: "inherit", font: "inherit", cursor: "pointer" }}>
+          <button type="button" data-typography-role="form-section-title" aria-expanded={isExpanded} onClick={toggle} style={{ border: 0, background: "transparent", color: "inherit", font: "inherit", cursor: "pointer" }}>
             <span aria-hidden="true">{isExpanded ? "▾" : "▸"} </span>
             {legend}
           </button>
         ) : legend}
-        {invalid ? <span role="status"> Contains invalid fields</span> : null}
+        {invalid ? <span data-typography-role="form-error" role="status"> Contains invalid fields</span> : null}
       </legend>
       {descriptionId !== undefined && (!collapsible || isExpanded) ? (
-        <p id={descriptionId} className="m-0 max-w-full text-inherit" style={helperTextStyle}>
+        <p data-typography-role="form-description" id={descriptionId} className="m-0 max-w-full text-inherit" style={helperTextStyle}>
           {description}
         </p>
       ) : null}
