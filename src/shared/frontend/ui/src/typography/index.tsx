@@ -195,7 +195,7 @@ export function TypographySettings({ roles = TYPOGRAPHY_ROLE_IDS, title = "Typog
 
   React.useEffect(() => setDraft(stored), [settings?.settings]);
   const visibleRoles = roles.filter((id) => {
-    const definition = DEFAULT_TYPOGRAPHY_ROLES[id];
+    const definition = { ...DEFAULT_TYPOGRAPHY_ROLES[id], ...typographyContext.applicationDefaults[id] };
     const term = query.trim().toLowerCase();
     return !term || `${id} ${definition.label} ${definition.description}`.toLowerCase().includes(term);
   });
@@ -243,9 +243,9 @@ export function TypographySettings({ roles = TYPOGRAPHY_ROLE_IDS, title = "Typog
         <button type="button" onClick={resetAll} disabled={saving || Object.keys(draft).length === 0}>Reset all</button>
       </header>
       <label className="eaos-typography-settings__search">Find a text role<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search typography roles" /></label>
-      <div className="eaos-typography-settings__list">
+      <div className="eaos-typography-settings__preview" aria-label="Typography preview">\n        <Typography role="page-title" as="h3">Page title preview</Typography>\n        <Typography role="section-title" as="h4">Section title preview</Typography>\n        <Typography role="body" as="p">Standard body text preview for your application.</Typography>\n        <Typography role="form-label" as="p">Form label preview</Typography>\n        <Typography role="caption" as="p">Supporting information preview.</Typography>\n      </div>\n      <div className="eaos-typography-settings__list">
         {visibleRoles.map((id) => {
-          const definition = DEFAULT_TYPOGRAPHY_ROLES[id];
+          const definition = { ...DEFAULT_TYPOGRAPHY_ROLES[id], ...typographyContext.applicationDefaults[id] };
           const value = draft[id] ?? definition.defaultSizeRem;
           const customized = draft[id] !== undefined;
           return <div className="eaos-typography-settings__row" key={id}>
