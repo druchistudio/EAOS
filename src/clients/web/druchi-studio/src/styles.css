@@ -1,6 +1,4 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss" prefix(tw);
 
 /* Temporary Studio-preview-only styling for DEV-003A-2.
    Not the DruChi Elements token contract, not a token resolver,
