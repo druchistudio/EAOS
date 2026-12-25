@@ -31,7 +31,8 @@ function readinessClass(readiness: CatalogueReadiness) {
 }
 
 export default function DruChiElementsLibrary() {
-  const [activeArea, setActiveArea] = useState<"components" | "typography">("components");\n  const [category, setCategory] = useState<Category>("All components");
+  const [activeArea, setActiveArea] = useState<"components" | "typography">("components");
+  const [category, setCategory] = useState<Category>("All components");
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState("button");
   const [showCode, setShowCode] = useState(false);
