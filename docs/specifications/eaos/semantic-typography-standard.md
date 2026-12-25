@@ -56,7 +56,7 @@ import { Typography } from "@eaos/ui";
 </Typography>
 ```
 
-The `role` prop is required. `as` selects the semantic HTML element and does not change the typography role.
+The `variant` prop is required and must be a registered semantic role. `as` selects the semantic HTML element and does not change the typography role.
 
 Applications and tenant runtimes may provide role-specific defaults. Tenant defaults take precedence over application defaults:
 
@@ -65,7 +65,9 @@ import { TypographyProvider } from "@eaos/ui";
 
 <TypographyProvider
   applicationDefaults={{
-    "page-title": { defaultSizeRem: 1.8, fontWeight: 650 },
+    "page-title": { defaultSizeRem: 1.8, fontWeight: 650 }
+  }}
+  tenantDefaults={{
     "sidebar-label": { defaultSizeRem: 0.9 }
   }}
 >
