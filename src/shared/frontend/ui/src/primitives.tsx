@@ -84,11 +84,11 @@ export function AlertDialog({ title, description, confirmLabel = "Continue", can
   const handleOpenChange = (next: boolean) => { if (!next) cancelRef.current?.(); onOpenChange(next); };
   return <Dialog {...props} role="alertdialog" titleId={titleRef} descriptionId={descriptionRef}
     onOpenChange={handleOpenChange}>
-    <header className="eaos-dialog__header"><h2 id={titleRef}>{title}</h2>{description ? <p id={descriptionRef}>{description}</p> : null}</header>
+    <header className="eaos-dialog__header"><h2 id={titleRef} data-typography-role="dialog-title">{title}</h2>{description ? <p id={descriptionRef} data-typography-role="dialog-description">{description}</p> : null}</header>
     {children}
     <footer className="eaos-dialog__footer">
-      <button type="button" disabled={busy} onClick={() => handleOpenChange(false)}>{cancelLabel}</button>
-      <button type="button" disabled={busy} data-variant={destructive ? "danger" : "default"} onClick={onConfirm}>{busy ? "Working…" : confirmLabel}</button>
+      <button type="button" data-typography-role="button-label" disabled={busy} onClick={() => handleOpenChange(false)}>{cancelLabel}</button>
+      <button type="button" data-typography-role="button-label" disabled={busy} data-variant={destructive ? "danger" : "default"} onClick={onConfirm}>{busy ? "Working…" : confirmLabel}</button>
     </footer>
   </Dialog>;
 }
@@ -100,7 +100,7 @@ export function Tooltip({ content, children, className, ...props }: TooltipProps
     ? React.cloneElement(children, { "aria-describedby": [children.props["aria-describedby"], id].filter(Boolean).join(" ") })
     : <span tabIndex={0} aria-describedby={id}>{children}</span>;
   return <span {...props} className={["eaos-tooltip", className].filter(Boolean).join(" ")}>
-    {trigger}<span id={id} role="tooltip" className="eaos-tooltip__content">{content}</span>
+    {trigger}<span id={id} role="tooltip" data-typography-role="tooltip-text" className="eaos-tooltip__content">{content}</span>
   </span>;
 }
 
@@ -140,7 +140,7 @@ export function DropdownMenu({ trigger, children, align = "start", className, on
 }
 export interface DropdownMenuItemProps extends ButtonHTMLAttributes<HTMLButtonElement> { destructive?: boolean; }
 export function DropdownMenuItem({ destructive = false, className, onClick, ...props }: DropdownMenuItemProps) {
-  return <button {...props} type={props.type ?? "button"} role="menuitem" data-variant={destructive ? "danger" : undefined}
+  return <button {...props} type={props.type ?? "button"} role="menuitem" data-typography-role="menu-item-label" data-variant={destructive ? "danger" : undefined}
     className={["eaos-dropdown__item", className].filter(Boolean).join(" ")} onClick={(event) => { onClick?.(event); if (!event.defaultPrevented) (event.currentTarget.closest("details") as HTMLDetailsElement | null)?.removeAttribute("open"); }} />;
 }
 
@@ -176,7 +176,7 @@ export interface TabsTriggerProps extends ButtonHTMLAttributes<HTMLButtonElement
 export function TabsTrigger({ value, children, className, onClick, ...props }: TabsTriggerProps) {
   const context = React.useContext(TabsContext); if (!context) throw new Error("TabsTrigger must be used within Tabs.");
   const selected = context.value === value; const safe = encodeURIComponent(value);
-  return <button {...props} type="button" role="tab" id={`${context.id}-tab-${safe}`} aria-selected={selected}
+  return <button {...props} type="button" role="tab" data-typography-role="tab-label" id={`${context.id}-tab-${safe}`} aria-selected={selected}
     aria-controls={`${context.id}-panel-${safe}`} tabIndex={selected ? 0 : -1}
     className={["eaos-tabs__trigger", className].filter(Boolean).join(" ")}
     onClick={(event) => { onClick?.(event); if (!event.defaultPrevented) context.onValueChange(value); }}>{children}</button>;
@@ -223,7 +223,7 @@ export function AccordionItem({ value, children, className, ...props }: Accordio
 export interface AccordionTriggerProps extends ButtonHTMLAttributes<HTMLButtonElement> {}
 export function AccordionTrigger({ children, className, type = "button", onClick, ...props }: AccordionTriggerProps) {
   const item = React.useContext(AccordionItemContext);
-  return <button {...props} type={type} id={props.id ?? item?.triggerId} aria-expanded={item ? item.open : props["aria-expanded"]}
+  return <button {...props} type={type} id={props.id ?? item?.triggerId} data-typography-role="menu-item-label" aria-expanded={item ? item.open : props["aria-expanded"]}
     aria-controls={item ? item.panelId : props["aria-controls"]}
     className={["eaos-accordion__trigger", className].filter(Boolean).join(" ")}
     onClick={(event) => { onClick?.(event); if (!event.defaultPrevented) item?.toggle(); }}>{children}</button>;
