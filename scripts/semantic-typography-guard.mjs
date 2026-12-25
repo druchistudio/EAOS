@@ -3,7 +3,6 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { extname } from "node:path";
 
-const root = process.cwd();
 const event = process.env.GITHUB_EVENT_NAME ?? "";
 const before = process.env.GITHUB_EVENT_BEFORE ?? "";
 const baseRef = process.env.GITHUB_BASE_REF ?? "";
@@ -38,8 +37,8 @@ const contractFiles = [
 const sizePatterns = [
   { name: "CSS font-size declaration", regex: /\bfont-size\s*:/i },
   { name: "inline fontSize declaration", regex: /\bfontSize\s*:/ },
-  { name: "Tailwind font-size utility", regex: /(?:^|[\\s"'\x60])(?:tw:)?text-(?:xs|sm|base|lg|xl|[2-9]xl)(?=$|[\\s"'\x60])/ },
-  { name: "arbitrary Tailwind font-size utility", regex: /(?:^|[\\s"'\x60])(?:tw:)?text-\\[(?:length:)?[^\\]]*(?:px|rem|em)\\](?=$|[\\s"'\x60])/ }
+  { name: "Tailwind font-size utility", regex: /(?:^|[\s"'\x60])(?:tw:)?text-(?:xs|sm|base|lg|xl|[2-9]xl)(?=$|[\s"'\x60])/ },
+  { name: "arbitrary Tailwind font-size utility", regex: /(?:^|[\s"'\x60])(?:tw:)?text-\[(?:length:)?[^\]]*(?:px|rem|em)\](?=$|[\s"'\x60])/ }
 ];
 
 const violations = [];
