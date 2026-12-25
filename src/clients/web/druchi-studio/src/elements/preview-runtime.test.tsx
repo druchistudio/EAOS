@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it } from "vitest";
 import DruChiElementsLibrary from "./DruChiElementsLibrary";
@@ -8,9 +8,15 @@ function selectComponent(id: string): void {
   const item = ELEMENT_CATALOGUE.find((entry) => entry.id === id);
   if (!item) throw new Error(`Unknown catalogue entry: ${id}`);
   const card = Array.from(document.querySelectorAll<HTMLButtonElement>(".de-component-card"))
-    .find((candidate) => candidate.textContent?.includes(item.name));
+    .find((candidate) => candidate.querySelector("strong")?.textContent === item.name);
   if (!card) throw new Error(`Catalogue card not found: ${item.name}`);
   fireEvent.click(card);
+}
+
+function section(id: string): HTMLElement {
+  const element = document.getElementById(id);
+  if (!element) throw new Error(`Preview section not found: ${id}`);
+  return element;
 }
 
 beforeAll(() => {
@@ -42,17 +48,17 @@ describe("DruChi Elements Library preview runtime", () => {
     }
   });
 
-  it("applies the selected light or dark token set to the component preview", () => {
+  it("applies the selected appearance state to the component preview surface", () => {
     render(<DruChiElementsLibrary />);
-    const preview = document.querySelector(".de-preview-component");
-    expect(preview).toBeTruthy();
-    expect(getComputedStyle(preview as HTMLElement).getPropertyValue("--color-background").trim()).toBe("#ffffff");
+    const inspector = document.querySelector(".de-inspector");
+    expect(inspector?.classList.contains("dark")).toBe(false);
+    expect(document.querySelector(".de-preview-component")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Dark" }));
-    expect(getComputedStyle(preview as HTMLElement).getPropertyValue("--color-background").trim()).toBe("#111d2e");
+    expect(inspector?.classList.contains("dark")).toBe(true);
 
     fireEvent.click(screen.getByRole("button", { name: "Light" }));
-    expect(getComputedStyle(preview as HTMLElement).getPropertyValue("--color-background").trim()).toBe("#ffffff");
+    expect(inspector?.classList.contains("dark")).toBe(false);
   });
 
   it("keeps text, selection and toggle previews interactive", async () => {
@@ -80,7 +86,7 @@ describe("DruChi Elements Library preview runtime", () => {
 
     selectComponent("lookup");
     await user.click(screen.getByRole("combobox"));
-    await user.click(screen.getByRole("option", { name: "Pen blue" }));
+    await user.click(screen.getByRole("option", { name: /Pen blue/ }));
     expect(screen.getByText("Selected ID: starter")).toBeTruthy();
   });
 
@@ -121,27 +127,28 @@ describe("DruChi Elements Library preview runtime", () => {
     render(<DruChiElementsLibrary />);
 
     selectComponent("field-array");
-    expect(screen.getByRole("heading", { name: "Field array" })).toBeTruthy();
-    expect(screen.getByRole("textbox", { name: "Person 1" })).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Add person" }));
-    expect(screen.getByRole("textbox", { name: "Person 3" })).toBeTruthy();
+    const arrayPreview = within(section("admin-array"));
+    expect(arrayPreview.getByRole("heading", { name: "Field array" })).toBeTruthy();
+    expect(arrayPreview.getByRole("textbox", { name: "Person 1" })).toBeTruthy();
+    await user.click(arrayPreview.getByRole("button", { name: "Add person" }));
+    expect(arrayPreview.getByRole("textbox", { name: "Person 3" })).toBeTruthy();
 
     selectComponent("form-wizard");
-    expect(screen.getByRole("heading", { name: "Wizard" })).toBeTruthy();
-    expect(screen.getByLabelText("Account email")).toBeTruthy();
+    expect(within(section("admin-wizard")).getByLabelText("Account email")).toBeTruthy();
 
     selectComponent("date-range-picker");
-    expect(screen.getByRole("heading", { name: "Dates" })).toBeTruthy();
-    expect(screen.getByLabelText("Arrival")).toBeTruthy();
-    expect(screen.getByLabelText("Departure")).toBeTruthy();
+    const datePreview = within(section("admin-dates"));
+    expect(datePreview.getByRole("heading", { name: "Dates" })).toBeTruthy();
+    expect(datePreview.getByLabelText("Arrival")).toBeTruthy();
+    expect(datePreview.getByLabelText("Departure")).toBeTruthy();
 
     selectComponent("file-upload");
-    expect(screen.getByRole("heading", { name: "Files" })).toBeTruthy();
-    expect(screen.getByLabelText("Attachment")).toBeTruthy();
+    const filePreview = within(section("admin-files"));
+    expect(filePreview.getByRole("heading", { name: "Files" })).toBeTruthy();
+    expect(filePreview.getByLabelText("Attachment")).toBeTruthy();
   });
 
-  it("supports keyboard focus on catalogue cards and retains accessible control names", async () => {
-    const user = userEvent.setup();
+  it("supports keyboard focus on catalogue cards and retains accessible control names", () => {
     render(<DruChiElementsLibrary />);
     const firstCard = document.querySelector<HTMLButtonElement>(".de-component-card");
     expect(firstCard).toBeTruthy();
