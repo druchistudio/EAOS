@@ -62,7 +62,7 @@ describe("DruChi Blocks Library", () => {
     expect(screen.getByRole("link", { name: "EAOS Studio home" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Blocks/ })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Blocks Library" })).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "Block catalogue" })).toBeNull();
+    expect(screen.getByRole("region", { name: "Block catalogue" })).toBeTruthy(); // CSS hides the catalogue visually; it remains mounted for a reversible workspace toggle.
     expect(container.querySelector(".db-content")?.classList.contains("workspace-preview")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Exit Workspace Preview" }));
     expect(container.querySelector(".db-content")?.classList.contains("workspace-preview")).toBe(false);
