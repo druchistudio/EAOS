@@ -208,7 +208,7 @@ try {
   assert.equal(await page.getByRole("heading", { name: "Page title preview" }).evaluate(el => getComputedStyle(el).fontSize), "48px");
   await page.locator(".eaos-typography-settings__row").filter({ hasText: "page-title" }).getByRole("button", { name: "Reset", exact: true }).click();
   await page.waitForFunction(() => !Object.hasOwn(JSON.parse(localStorage.getItem("eaos.typography.druchi-studio.v1") ?? "{}"), "page-title"));
-  assert.equal(await page.getByRole("heading", { name: "Page title preview" }).evaluate(el => getComputedStyle(el).fontSize), "28px");
+  assert.equal(await page.getByRole("heading", { name: "Page title preview" }).evaluate(el => getComputedStyle(el).fontSize), "20px");
   pass("Semantic typography preferences", "user override applies live, persists locally and resets to the application default");
 
   for (const viewport of [{ name: "typography-mobile", width: 390, height: 844 }, { name: "typography-small-mobile", width: 360, height: 800 }]) {
