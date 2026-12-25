@@ -366,6 +366,7 @@ export function useTypographyRole(roleId: TypographyRoleId) {
 export interface TypographyProps extends Omit<HTMLAttributes<HTMLElement>, "children"> {
   readonly variant: TypographyRoleId;
   readonly as?: ElementType;
+  readonly htmlFor?: string;
   readonly children?: ReactNode;
 }
 
