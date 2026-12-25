@@ -35,8 +35,8 @@ const contractFiles = [
   /^src\/shared\/frontend\/design-tokens\//
 ];
 const sizePatterns = [
-  { name: "CSS font-size declaration", regex: /\bfont-size\s*:\s*(?!var\(\s*--eaos-(?:role|typography)-)/i },
-  { name: "inline fontSize declaration", regex: /\bfontSize\s*:\s*(?!["\x60]?\s*var\(\s*--eaos-(?:role|typography)-)/ },
+  { name: "CSS font-size declaration", regex: /\bfont-size\s*:\s*(?!\s*var\(\s*--eaos-(?:role|typography)-)/i },
+  { name: "inline fontSize declaration", regex: /\bfontSize\s*:\s*(?!\s*["\x60]?\s*var\(\s*--eaos-(?:role|typography)-)/ },
   { name: "Tailwind font-size utility", regex: /(?:^|[\s"'\x60])(?:tw:)?text-(?:xs|sm|base|lg|xl|[2-9]xl)(?=$|[\s"'\x60])/ },
   { name: "arbitrary Tailwind font-size utility", regex: /(?:^|[\s"'\x60])(?:tw:)?text-\[(?:length:)?[^\]]*(?:px|rem|em)\](?=$|[\s"'\x60])/ }
 ];
