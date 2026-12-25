@@ -1,5 +1,6 @@
 import type { AriaAttributes, CSSProperties } from "react";
 import type { FieldBinding } from "./form-state";
+import { TYPOGRAPHY_THEME_ROLE_MAP, type TypographyRoleId } from "./typography";
 
 export function composeClassNames(...parts: Array<string | undefined>): string {
   return parts.filter((part) => part !== undefined && part.trim().length > 0).join(" ");
@@ -10,37 +11,43 @@ export function composeClassNames(...parts: Array<string | undefined>): string {
  * role is not published. Other metrics have no fallback: a missing variable drops the
  * declaration so an existing class or inherited value remains.
  */
-export function roleTextStyle(roleId: string): CSSProperties {
+export function roleTextStyle(roleId: string, semanticRoleId?: TypographyRoleId): CSSProperties {
   const prefix = `--eaos-role-${roleId}`;
+  const semantic = semanticRoleId ?? Object.entries(TYPOGRAPHY_THEME_ROLE_MAP).find(([, themeRole]) => themeRole === roleId)?.[0];
+  const semanticPrefix = semantic ? `--eaos-typography-${semantic}` : null;
+  const metric = (name: string, fallback: string) => semanticPrefix
+    ? `var(${semanticPrefix}-user-${name},var(${semanticPrefix}-default-${name},var(${prefix}-${name === "size" ? "size" : name === "weight" ? "weight" : name === "line-height" ? "line-height" : name === "spacing" ? "spacing" : name},${fallback})))`
+    : `var(${prefix}-${name},${fallback})`;
   return {
-    fontSize: `var(${prefix}-size, var(--eaos-font-body, 1rem))`,
-    fontFamily: `var(${prefix}-family)`,
-    fontWeight: `var(${prefix}-weight)`,
-    lineHeight: `var(${prefix}-line-height)`,
-    letterSpacing: `var(${prefix}-spacing)`,
-    textTransform: `var(${prefix}-transform)` as CSSProperties["textTransform"],
-    fontStyle: `var(${prefix}-style)`
+    fontSize: metric("size", "var(--eaos-font-body, 1rem)"),
+    fontFamily: `var(${prefix}-family,inherit)`,
+    fontWeight: metric("weight", "inherit"),
+    lineHeight: metric("line-height", "inherit"),
+    letterSpacing: metric("spacing", "normal"),
+    textTransform: metric("transform", "none") as CSSProperties["textTransform"],
+    fontStyle: metric("style", "normal")
   };
 }
 
-export const inputTextStyle = roleTextStyle("input-text");
-export const labelTextStyle = roleTextStyle("form-label-text");
-export const helperTextStyle = roleTextStyle("helper-text");
-export const sectionHeaderTextStyle = roleTextStyle("section-header-text");
-export const sectionDescriptionTextStyle = roleTextStyle("section-description-text");
-export const navigationTextStyle = roleTextStyle("navigation-text");
-export const captionTextStyle = roleTextStyle("caption-text");
-export const tableHeaderTextStyle = roleTextStyle("table-header-text");
-export const tableCellTextStyle = roleTextStyle("table-cell-text");
-export const primaryContentTextStyle = roleTextStyle("primary-content-text");
+export const inputTextStyle = roleTextStyle("input-text", "form-value");
+export const labelTextStyle = roleTextStyle("form-label-text", "form-label");
+export const helperTextStyle = roleTextStyle("helper-text", "form-helper");
+export const errorTextStyle = roleTextStyle("helper-text", "form-error");
+export const sectionHeaderTextStyle = roleTextStyle("section-header-text", "section-title");
+export const sectionDescriptionTextStyle = roleTextStyle("section-description-text", "section-description");
+export const navigationTextStyle = roleTextStyle("navigation-text", "sidebar-label");
+export const captionTextStyle = roleTextStyle("caption-text", "caption");
+export const tableHeaderTextStyle = roleTextStyle("table-header-text", "data-table-header");
+export const tableCellTextStyle = roleTextStyle("table-cell-text", "data-table-cell");
+export const primaryContentTextStyle = roleTextStyle("primary-content-text", "body");
 
 /** Button text follows the role variables, then the provider's button-text aliases. */
 export const buttonTextStyle: CSSProperties = {
-  fontSize: "var(--eaos-role-button-text-size, var(--eaos-button-text-size, 0.875rem))",
+  fontSize: "var(--eaos-typography-button-label-user-size, var(--eaos-typography-button-label-default-size, var(--eaos-role-button-text-size, var(--eaos-button-text-size, 0.875rem))))",
   fontFamily: "var(--eaos-role-button-text-family, var(--eaos-button-text-family, inherit))",
-  fontWeight: "var(--eaos-role-button-text-weight, var(--eaos-button-text-weight, 500))",
-  lineHeight: "var(--eaos-role-button-text-line-height, var(--eaos-button-text-line-height, 1.4))",
-  letterSpacing: "var(--eaos-role-button-text-spacing, var(--eaos-button-text-letter-spacing, 0em))",
+  fontWeight: "var(--eaos-typography-button-label-default-weight, var(--eaos-role-button-text-weight, var(--eaos-button-text-weight, 500)))",
+  lineHeight: "var(--eaos-typography-button-label-default-line-height, var(--eaos-role-button-text-line-height, var(--eaos-button-text-line-height, 1.4)))",
+  letterSpacing: "var(--eaos-typography-button-label-default-spacing, var(--eaos-role-button-text-spacing, var(--eaos-button-text-letter-spacing, 0em)))",
   textTransform: "var(--eaos-role-button-text-transform, var(--eaos-button-text-transform, none))" as CSSProperties["textTransform"],
   fontStyle: "var(--eaos-role-button-text-style, var(--eaos-button-text-style, normal))"
 };
