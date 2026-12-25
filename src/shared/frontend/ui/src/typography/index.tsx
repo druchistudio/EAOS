@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, type CSSProperties, type ElementType, type HTMLAttributes, type ReactNode } from "react";
+import React, { createContext, useContext, useEffect, useMemo, useState, type CSSProperties, type ElementType, type HTMLAttributes, type ReactNode } from "react";
 import { APPEARANCE_SETTING_KEYS, useUserSettingsOptional } from "../user-settings";
 import type { TypographyRoleId as ThemeTypographyRoleId } from "@eaos/design-tokens";
 import "./typography-settings.css";
@@ -244,12 +244,67 @@ const TypographyContext = createContext<TypographyContextValue>({
   storageKey: TYPOGRAPHY_LOCAL_STORAGE_KEY
 });
 
+function buildTypographyStyles(
+  applicationDefaults: TypographyContextValue["applicationDefaults"],
+  overrides: TypographyRoleOverrides
+): string {
+  const rootVariables: string[] = [];
+  for (const [roleId, size] of Object.entries(overrides)) {
+    if (size !== undefined && isTypographyRoleId(roleId)) rootVariables.push(`--eaos-typography-${roleId}-user-size:${size}rem`);
+  }
+  for (const roleId of TYPOGRAPHY_ROLE_IDS) {
+    const configured = applicationDefaults[roleId];
+    if (!configured) continue;
+    if (configured.defaultSizeRem !== undefined) rootVariables.push(`--eaos-typography-${roleId}-default-size:${normalizeTypographySize(configured.defaultSizeRem)}rem`);
+    if (configured.fontWeight !== undefined) rootVariables.push(`--eaos-typography-${roleId}-default-weight:${configured.fontWeight}`);
+    if (configured.lineHeight !== undefined) rootVariables.push(`--eaos-typography-${roleId}-default-line-height:${configured.lineHeight}`);
+    if (configured.letterSpacing !== undefined && /^[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:px|em|rem)$/.test(configured.letterSpacing)) rootVariables.push(`--eaos-typography-${roleId}-default-spacing:${configured.letterSpacing}`);
+    if (configured.textTransform !== undefined) rootVariables.push(`--eaos-typography-${roleId}-default-transform:${configured.textTransform}`);
+  }
+  const roleRules = TYPOGRAPHY_ROLE_IDS.map((roleId) => {
+    const definition = resolvedRoleDefinition(roleId, applicationDefaults);
+    const themeRole = TYPOGRAPHY_THEME_ROLE_MAP[roleId];
+    const themeValue = (metric: string, fallback: string) => themeRole
+      ? `var(--eaos-typography-${roleId}-default-${metric},var(--eaos-role-${themeRole}-${metric === "spacing" ? "spacing" : metric},${fallback}))`
+      : `var(--eaos-typography-${roleId}-default-${metric},${fallback})`;
+    const sizeFallback = themeRole ? `var(--eaos-role-${themeRole}-size,${definition.defaultSizeRem}rem)` : `${definition.defaultSizeRem}rem`;
+    const weightFallback = themeRole ? `var(--eaos-role-${themeRole}-weight,${definition.fontWeight})` : String(definition.fontWeight);
+    const lineFallback = themeRole ? `var(--eaos-role-${themeRole}-line-height,${definition.lineHeight})` : String(definition.lineHeight);
+    const spacingFallback = themeRole ? `var(--eaos-role-${themeRole}-spacing,${definition.letterSpacing ?? "normal"})` : (definition.letterSpacing ?? "normal");
+    const transformFallback = themeRole ? `var(--eaos-role-${themeRole}-transform,${definition.textTransform ?? "none"})` : (definition.textTransform ?? "none");
+    const styleFallback = themeRole ? `var(--eaos-role-${themeRole}-style,normal)` : "normal";
+    return `[data-typography-role="${roleId}"]{font-size:var(--eaos-typography-${roleId}-user-size,var(--eaos-typography-${roleId}-default-size,${sizeFallback}));font-weight:var(--eaos-typography-${roleId}-default-weight,${weightFallback});line-height:var(--eaos-typography-${roleId}-default-line-height,${lineFallback});letter-spacing:var(--eaos-typography-${roleId}-default-spacing,${spacingFallback});text-transform:var(--eaos-typography-${roleId}-default-transform,${transformFallback});font-style:${styleFallback};}`;
+  }).join("\\n");
+  return `:root{${rootVariables.join(";")}}\\n${roleRules}`;
+}
+
 export function TypographyProvider({ children, applicationDefaults = {}, storageKey = TYPOGRAPHY_LOCAL_STORAGE_KEY }: {
   readonly children: ReactNode;
   readonly applicationDefaults?: Readonly<Partial<Record<TypographyRoleId, Partial<TypographyRoleDefinition>>>>;
   readonly storageKey?: string;
 }) {
-  return <TypographyContext.Provider value={{ applicationDefaults, storageKey }}>{children}</TypographyContext.Provider>;
+  const userSettings = useUserSettingsOptional();
+  const [localOverrides, setLocalOverrides] = useState<TypographyRoleOverrides>(() => readLocalTypographyOverrides(storageKey));
+  useEffect(() => {
+    const sync = () => setLocalOverrides(readLocalTypographyOverrides(storageKey));
+    window.addEventListener(TYPOGRAPHY_LOCAL_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(TYPOGRAPHY_LOCAL_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, [storageKey]);
+  const accountValue = userSettings?.getSetting(TYPOGRAPHY_SETTING_CATEGORY, TYPOGRAPHY_SETTING_KEY);
+  const overrides = userSettings?.enabled && accountValue !== undefined
+    ? validateTypographyOverrides(accountValue)
+    : localOverrides;
+  const styles = useMemo(() => buildTypographyStyles(applicationDefaults, overrides), [applicationDefaults, overrides]);
+  return (
+    <TypographyContext.Provider value={{ applicationDefaults, storageKey }}>
+      <style data-eaos-typography-contract>{styles}</style>
+      {children}
+    </TypographyContext.Provider>
+  );
 }
 
 function resolvedRoleDefinition(roleId: TypographyRoleId, applicationDefaults: TypographyContextValue["applicationDefaults"]): TypographyRoleDefinition {
