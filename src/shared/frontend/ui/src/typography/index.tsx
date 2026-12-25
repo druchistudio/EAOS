@@ -204,7 +204,7 @@ export function validateTypographyOverrides(value: unknown): TypographyRoleOverr
   const result: Partial<Record<TypographyRoleId, number>> = {};
   for (const [key, raw] of Object.entries(value)) {
     if (!isTypographyRoleId(key) || typeof raw !== "number" || !Number.isFinite(raw) || raw < TYPOGRAPHY_MIN_REM || raw > TYPOGRAPHY_MAX_REM) continue;
-    result[key] = Math.round(raw * 1000) / 1000;
+    result[key] = normalizeTypographySize(raw);
   }
   return result;
 }
@@ -270,7 +270,8 @@ function buildTypographyStyles(
     const spacingFallback = themeRole ? `var(--eaos-role-${themeRole}-spacing,${definition.letterSpacing ?? "normal"})` : (definition.letterSpacing ?? "normal");
     const transformFallback = themeRole ? `var(--eaos-role-${themeRole}-transform,${definition.textTransform ?? "none"})` : (definition.textTransform ?? "none");
     const styleFallback = themeRole ? `var(--eaos-role-${themeRole}-style,normal)` : "normal";
-    return `[data-typography-role="${roleId}"]{font-size:var(--eaos-typography-${roleId}-user-size,var(--eaos-typography-${roleId}-default-size,${sizeFallback}))!important;font-weight:var(--eaos-typography-${roleId}-default-weight,${weightFallback})!important;line-height:var(--eaos-typography-${roleId}-default-line-height,${lineFallback})!important;letter-spacing:var(--eaos-typography-${roleId}-default-spacing,${spacingFallback})!important;text-transform:var(--eaos-typography-${roleId}-default-transform,${transformFallback})!important;font-family:var(--eaos-role-${themeRole ?? "primary-content-text"}-family,inherit)!important;font-style:${styleFallback}!important;}`;
+    const familyFallback = themeRole ? `var(--eaos-role-${themeRole}-family,inherit)` : "inherit";
+    return `[data-typography-role="${roleId}"]{font-size:var(--eaos-typography-${roleId}-user-size,var(--eaos-typography-${roleId}-default-size,${sizeFallback}))!important;font-weight:var(--eaos-typography-${roleId}-default-weight,${weightFallback})!important;line-height:var(--eaos-typography-${roleId}-default-line-height,${lineFallback})!important;letter-spacing:var(--eaos-typography-${roleId}-default-spacing,${spacingFallback})!important;text-transform:var(--eaos-typography-${roleId}-default-transform,${transformFallback})!important;font-family:${familyFallback}!important;font-style:${styleFallback}!important;}`;
   }).join("\n");
   const placeholder = `[data-typography-placeholder="form-placeholder"]::placeholder{font-size:var(--eaos-typography-form-placeholder-user-size,var(--eaos-role-placeholder-text-size,0.875rem))!important;font-weight:var(--eaos-typography-form-placeholder-default-weight,var(--eaos-role-placeholder-text-weight,400))!important;line-height:var(--eaos-typography-form-placeholder-default-line-height,var(--eaos-role-placeholder-text-line-height,1.5))!important;letter-spacing:var(--eaos-typography-form-placeholder-default-spacing,var(--eaos-role-placeholder-text-spacing,normal))!important;}`;
   return `:root{${rootVariables.join(";")}}
