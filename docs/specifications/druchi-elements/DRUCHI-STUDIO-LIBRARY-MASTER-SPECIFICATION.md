@@ -190,7 +190,7 @@ Rules:
 
 ### 5.2 Blocks Library
 
-**Purpose:** Define reusable content/composition units that combine Elements and other permitted Blocks.
+**Purpose:** Define reusable content/composition units that combine Elements and other permitted Blocks. Blocks must support industry-targeted variants—for example, a Retail Product Highlight, a Manufacturing Product Specification panel and an Education Course Highlight. These variants may share underlying Elements while differing in fields, slot composition, information hierarchy, actions and responsive behavior.
 
 Examples: Hero Content, Image with Text, Feature Card, Testimonial Card, Pricing Card, FAQ Item, Statistics, Product Highlight, CTA.
 
@@ -221,14 +221,14 @@ Rules:
 
 ### 5.3 Sections Library
 
-**Purpose:** Define reusable page-level regions composed from Blocks, with their own content, layout and responsive contract.
+**Purpose:** Define reusable page-level regions composed from Blocks, with their own content, layout and responsive contract. Sections must support industry-targeted variants—for example, a Retail Product Discovery section, an Education Course Catalogue, a Hospitality Room Showcase and a Manufacturing Industries/Capabilities section.
 
 Examples: Site Header, Hero Section, Features, Services, Product Showcase, Gallery, Testimonials, Pricing, FAQ, Contact and Footer.
 
 A Section version declares:
 
 - Stable identity and immutable version.
-- Display metadata, category, industry/use-case tags and compatibility.
+- Display metadata, category, governed industry profile applicability, use-case identifiers and compatibility.
 - Ordered Block placements/slots and their exact version pins.
 - Section-level content schema and defaults.
 - Required/optional composition rules.
@@ -247,14 +247,14 @@ Rules:
 
 ### 5.4 Page Templates Library
 
-**Purpose:** Define a complete page starting point assembled from ordered Sections.
+**Purpose:** Define a complete page starting point assembled from ordered Sections. Page Templates must support industry-specific page archetypes and variants—for example, a Retail Product Detail page, an Education Admissions page, a Healthcare Doctor/Appointment page and a Manufacturing Product/RFQ page.
 
 Examples: Home, About, Contact, Product Listing, Product Detail, Service Listing, Service Detail, Blog Listing, Blog Detail, FAQ, Campaign Landing and custom pages.
 
 A Page Template version declares:
 
 - Stable identity and immutable version.
-- Display metadata, page archetype, industry/use-case tags and compatibility.
+- Display metadata, page archetype, governed industry profile applicability, use-case identifiers and compatibility.
 - Page-level metadata/SEO defaults and content schema.
 - Ordered Section placements with exact Section AssetId/VersionId pins.
 - Required and optional Sections; permitted repeated placements.
@@ -273,12 +273,12 @@ Rules:
 
 ### 5.5 Website Templates Library
 
-**Purpose:** Package a coherent multi-page website starting point for an industry or business use case.
+**Purpose:** Package a coherent multi-page website starting point for an industry or business use case. Website Templates must provide industry-specific multi-page structures, navigation, page archetypes, content models and conversion journeys—not just alternate skins.
 
 A Website Template version declares:
 
 - Stable identity and immutable version.
-- Industry profile, business goals, target audience, description, tags and preview imagery.
+- Primary governed industry profile, any additional validated profile applicability, business goals, target audience, description, use-case identifiers and preview imagery.
 - Included Page Template dependencies with exact version pins.
 - Site navigation and page hierarchy.
 - Shared header/footer and site-wide Section choices, where supported.
@@ -288,7 +288,7 @@ A Website Template version declares:
 - Responsive behavior, compatibility and full dependency closure.
 - Validation evidence and lifecycle state.
 
-Initial industry coverage should prioritize the governed Studio profiles: education/institutional, retail/grocery, restaurant/hospitality, distributor/stockist, manufacturing/engineering, corporate/professional services, and SaaS/technology. Additional verticals require their own content, conversion and compliance review; a palette change alone does not constitute an industry template.
+Initial industry coverage uses the eight governed Studio profiles: Retail/Grocery, Education, Hospitality, Distributor/Stockist, Manufacturing, Corporate/Professional Services, SaaS/Technology and Non-profit/Community. Each profile supports multiple composition variants and page archetypes. Restaurant-specific experiences are represented within the Hospitality profile unless a separately governed profile is introduced. Additional verticals require their own content, conversion and compliance review; a palette change alone does not constitute an industry variant.
 
 **Tenant installation/selection workflow:**
 
@@ -301,6 +301,78 @@ Initial industry coverage should prioritize the governed Studio profiles: educat
 7. Draft preview, revision and publication follow the existing Studio workflow.
 
 The exact clone/instantiate persistence algorithm belongs to its implementation work package and must be reconciled with the current tenant composition and revision contracts. Do not implement a second website/content store.
+
+## 5.6 Industry profiles and variant system
+
+Industry specialization is a first-class classification and composition dimension for **Blocks, Sections, Page Templates and Website Templates**. It must be represented in catalogue metadata and validated composition contracts, not implemented as informal tags alone.
+
+### 5.6.1 Industry profile registry
+
+Use the established eight initial industry profiles:
+
+1. Retail / Grocery — commerce discovery, product/category browsing, offers and purchase or enquiry journeys.
+2. Education — institutional information, courses, admissions, faculty and student enquiries.
+3. Hospitality — accommodation, facilities, experiences, galleries and booking journeys.
+4. Distributor / Stockist — technical B2B catalogues, brands, territories, availability and quotation enquiries.
+5. Manufacturing — engineering/product catalogues, specifications, industries served, certifications and RFQ journeys.
+6. Corporate / Professional Services — services, expertise, people, case studies, credibility and consultation enquiries.
+7. SaaS / Technology — product-led storytelling, features, integrations, pricing, demos and trials.
+8. Non-profit / Community — mission, programmes, impact stories, beneficiaries, events, donations and volunteer engagement.
+
+Industry profiles are governed identifiers with descriptions, business goals, content vocabulary, common page archetypes, common section/block needs and conversion goals. They are composition profiles, not fixed designs. Each profile supports multiple distinct templates and page archetypes.
+
+### 5.6.2 Variant classification on each composition asset
+
+Blocks, Sections, Page Templates and Website Templates must carry structured industry applicability metadata:
+
+- `industryProfileIds`: one or more governed profile IDs the asset is designed for.
+- `variantKey`: stable key identifying the variant within its canonical asset family.
+- `variantLabel`: human-readable industry/use-case label.
+- `variantKind`: `industry-specific`, `cross-industry` or `general-purpose`.
+- `useCases`: governed business/use-case identifiers, not arbitrary executable behavior.
+- `audience` and `businessGoals`: descriptive metadata where relevant.
+- `contentSchema`: type-specific schema and terminology for the variant.
+- `compositionContract`: ordered slots/children and exact immutable dependency references.
+- `responsiveContract`: supported layout transformations and constraints.
+- `compatibility`: runtime, schema and adapter compatibility.
+
+The physical schema and exact field names must be reconciled with the existing Admin Experience asset document contracts before implementation. This logical contract does not authorize an independent metadata database or a parallel catalogue.
+
+### 5.6.3 Variant identity, inheritance and reuse
+
+- A variant is a separately identifiable, versioned canonical asset definition under the existing catalogue lifecycle; it is not a tenant override and not a mutable theme setting.
+- A variant may share Elements and Blocks with other variants by referencing exact published versions.
+- A cross-industry asset may declare applicability to multiple profiles when its content model and composition are genuinely suitable for each.
+- Do not duplicate an asset solely to change colors, typography or surface styling; use the approved Theme and Visual Treatment systems for appearance-only differences.
+- Create a distinct industry variant when information architecture, content schema, slot composition, terminology, interaction, conversion objective or responsive behavior materially differs.
+- Do not use an inheritance/override chain that makes the resolved composition ambiguous. Any future base/derived asset mechanism must be explicitly specified, cycle-safe, version-pinned and deterministic. Until then, reuse is through explicit child dependencies and shared schemas/contracts, not implicit inheritance.
+- Published variant versions are immutable and all dependencies are pinned by exact VersionId.
+- Industry compatibility is not a substitute for technical runtime compatibility or permission checks.
+
+### 5.6.4 Expected cross-library examples
+
+| Industry | Block variant examples | Section variant examples | Page Template examples | Website Template examples |
+|---|---|---|---|---|
+| Retail / Grocery | Product Card, Offer Banner, Category Tile, Brand Highlight | Product Discovery, Categories, Offers, Best Sellers | Home, Category Listing, Product Detail, Store/Contact | Grocery/Retail storefront and catalogue |
+| Education | Course Card, Faculty Profile, Admission CTA, Campus Highlight | Courses, Admissions, Faculty, Campus Life | Home, Courses, Admissions, Faculty, Contact | School, College or Training Institution |
+| Hospitality | Room Card, Facility Highlight, Experience Card, Booking CTA | Rooms, Facilities, Gallery, Experiences | Home, Rooms, Facilities, Gallery, Booking | Hotel/Resort or Hospitality property |
+| Distributor / Stockist | Brand Card, Technical Product Card, Territory Contact, RFQ CTA | Brands, Product Catalogue, Industries Served, Enquiry | Home, Brands, Product Catalogue, Product Detail, Enquiry | Distributor/Stockist B2B catalogue |
+| Manufacturing | Specification Panel, Industry Application, Certification, RFQ CTA | Products, Industries, Capabilities, Certifications | Home, Products, Industries, About, Enquiry | Manufacturer/Engineering company |
+| Corporate / Professional | Service Card, Team Profile, Case Study, Consultation CTA | Services, Expertise, Team, Case Studies | Home, Services, About, Team, Contact | Professional Services / Corporate |
+| SaaS / Technology | Feature Card, Integration Logo, Pricing Tier, Demo CTA | Features, Integrations, Pricing, Customer Proof | Home, Product, Integrations, Pricing, Demo | SaaS Product Marketing |
+| Non-profit / Community | Impact Metric, Programme Card, Beneficiary Story, Donation CTA | Mission, Programmes, Impact, Events, Get Involved | Home, About, Programmes, Impact, Donate | NGO / Community Organization |
+
+These are examples of the required breadth, not a frozen list of every asset. Each industry may have multiple variants for different business models, audiences and conversion strategies.
+
+### 5.6.5 Industry-aware discovery and validation
+
+- Catalogue filters must support industry profile, use case, asset type, status and compatibility.
+- Asset detail views must show the intended industry profiles and explain cross-industry applicability.
+- Composition validation must check that selected variants are appropriate for the target Website Template/Page Template industry profile. A cross-industry/general-purpose asset is allowed when its declared contract supports the target context.
+- Incompatible industry composition must produce a clear validation issue; the system must not silently substitute a different variant.
+- A Website Template must declare its primary industry profile and may declare additional supported profiles only when the included pages, sections, blocks and content schemas have been validated for them.
+- A Page Template must declare the profiles it supports; Section and Block variants must be compatible with those profiles or explicitly cross-industry/general-purpose.
+- The UI may recommend compatible variants, but the server-side validator remains authoritative.
 
 ## 6. Supporting libraries and reference destinations
 
@@ -510,6 +582,9 @@ The existing `WP-2.9-library-areas-navigation.md` remains the detailed scope for
 The complete Studio Library is accepted only when:
 
 1. All five primary catalogues are discoverable through one consistent workspace.
+2. Blocks, Sections, Page Templates and Website Templates expose governed industry profiles and versioned industry-specific/cross-industry variants.
+3. Industry variants materially adapt composition, content schema, terminology, information hierarchy, interaction or conversion goals where required; they are not merely color/theme duplicates.
+4. Industry compatibility is validated across Website Template → Page Template → Section → Block → Element dependencies, with no silent variant substitution.
 2. Each catalogue has its own accurate type-specific schema, authoring, preview and validation behavior.
 3. Elements are atomic allow-listed UI contracts; Blocks are reusable nested compositions; Sections are page-level regions; Page Templates compose Sections; Website Templates package multiple pages.
 4. All published dependencies are exact immutable version references.
