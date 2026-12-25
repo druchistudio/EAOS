@@ -9,6 +9,7 @@ import {
   ELEMENT_CATALOGUE, ELEMENT_CATEGORIES,
   type CatalogueReadiness, type ElementCategory
 } from "./catalogue/element-catalogue";
+import PackageBackedPreview from "./previews/PackageBackedPreview";
 import { readAdminLayoutPreferences } from "../layout/admin-preferences";
 import { resolveRuntimeAppearance, systemPrefersDark } from "../layout/runtime-theme";
 import "./druchi-elements-library.css";
@@ -118,6 +119,9 @@ function Preview({ item }: { item: (typeof ELEMENT_CATALOGUE)[number] }) {
   const [tab, setTab] = useState("Overview");
   const [expanded, setExpanded] = useState(true);
   const [checked, setChecked] = useState(true);
+  if (["input", "select", "checkbox", "switch", "textarea", "radio-group", "slider", "date-picker", "label", "description", "required-indicator", "error-message", "dialog", "tabs", "accordion", "dropdown-menu", "tooltip", "data-table"].includes(item.id)) {
+    return <PackageBackedPreview itemId={item.id} />;
+  }
   switch (item.id) {
     case "button": return <div className="de-demo-stack"><Button>Primary action</Button><Button variant="outline">Secondary</Button><Button variant="ghost">Ghost action</Button></div>;
     case "dialog": return <div className="de-demo-stack"><div className="de-mini-dialog"><div className="de-mini-dialog-bar"/><strong>Confirm changes</strong><p>Review your changes before continuing.</p><div><Button size="sm" variant="outline">Cancel</Button><Button size="sm" onClick={() => setDialogOpen(true)}>Continue</Button></div></div>{dialogOpen && <div className="de-demo-toast" role="status">Dialog interaction preview <button onClick={() => setDialogOpen(false)} type="button">Dismiss</button></div>}</div>;
