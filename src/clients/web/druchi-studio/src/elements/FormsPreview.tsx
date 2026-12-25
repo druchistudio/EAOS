@@ -58,7 +58,7 @@ function issue(path: string, code: string, message: string): FieldIssue {
   return { path, code, message };
 }
 
-export default function FormsPreview({ appearance = "light" }: { appearance?: "light" | "dark" }) {
+export default function FormsPreview({ appearance = "light", focus }: { appearance?: "light" | "dark"; focus?: string }) {
   return (
     <section className="panel" style={{ marginTop: 16 }}>
       <div className="page-heading">
@@ -73,14 +73,14 @@ export default function FormsPreview({ appearance = "light" }: { appearance?: "l
         <a href="#cms-forms">CMS forms</a>
       </nav>
       <div className="two-col" style={{ marginTop: 16 }}>
-        <ThemeColumn context="admin" appearance={appearance} />
-        <ThemeColumn context="cms" appearance={appearance} />
+        <ThemeColumn context="admin" appearance={appearance} focus={focus} />
+        <ThemeColumn context="cms" appearance={appearance} focus={focus} />
       </div>
     </section>
   );
 }
 
-function ThemeColumn({ context, appearance }: { context: ThemeContextName; appearance: "light" | "dark" }) {
+function ThemeColumn({ context, appearance, focus }: { context: ThemeContextName; appearance: "light" | "dark"; focus?: string }) {
   const theme = themes[context];
   const overrides = appearance === "dark" ? {
     ...theme.overrides,
@@ -94,12 +94,12 @@ function ThemeColumn({ context, appearance }: { context: ThemeContextName; appea
   } : theme.overrides;
   return (
     <ThemeProvider context={context} mode="applied" contextOverrides={overrides}>
-      <ThemeFrame context={context} />
+      <ThemeFrame context={context} focus={focus} />
     </ThemeProvider>
   );
 }
 
-function ThemeFrame({ context }: { context: ThemeContextName }) {
+function ThemeFrame({ context, focus }: { context: ThemeContextName; focus?: string }) {
   const theme = useTheme();
   const copy = themes[context];
   return (
@@ -114,12 +114,19 @@ function ThemeFrame({ context }: { context: ThemeContextName }) {
         <a href={`#${context}-dates`}>Dates</a>
         <a href={`#${context}-files`}>Files</a>
       </nav>
-      <FormsDemo prefix={context} />
+      <FormsDemo prefix={context} focus={focus} />
     </div>
   );
 }
 
-function FormsDemo({ prefix }: { prefix: string }) {
+function FormsDemo({ prefix, focus }: { prefix: string; focus?: string }) {
+  if (focus === "field-array") return <ArrayDemo prefix={prefix} />;
+  if (focus === "form-wizard") return <WizardDemo prefix={prefix} />;
+  if (focus === "date-range-picker" || focus === "time-picker") return <DateDemo prefix={prefix} />;
+  if (focus === "file-upload") return <FileDemo prefix={prefix} />;
+  if (focus === "form" || focus === "form-field" || focus === "field-group" || focus === "form-section") {
+    return <ControlsDemo prefix={prefix} />;
+  }
   return (
     <>
       <ControlsDemo prefix={prefix} />
