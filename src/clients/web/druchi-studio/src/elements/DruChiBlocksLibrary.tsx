@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import {
-  ArrowLeft, ArrowRight, Blocks, Box, ChevronDown, ChevronRight, Code2, Component,
-  Factory, FileText, Grid2X2, Layers3, List, Monitor, MoreHorizontal,
-  Pencil, Search, ShieldCheck, Smartphone, Tablet
+  ArrowRight, Blocks, Box, ChevronDown, Code2, Factory, FileText, Grid2X2,
+  Layers3, List, Maximize2, Minimize2, Minus, Monitor, MoreHorizontal,
+  Pencil, Plus, Search, ShieldCheck, Smartphone, Tablet
 } from "lucide-react";
 import {
   Button, FieldGroup, Form, FormField, Input, Textarea, Typography, useFormState
@@ -81,6 +81,8 @@ export default function DruChiBlocksLibrary() {
   const [viewport, setViewport] = useState<Viewport>("desktop");
   const [tab, setTab] = useState<InspectorTab>("preview");
   const [showEditor, setShowEditor] = useState(true);
+  const [workspacePreview, setWorkspacePreview] = useState(false);
+  const [zoom, setZoom] = useState(100);
   const [appliedContent, setAppliedContent] = useState<BlockContent>(initialContent);
   const [saveMessage, setSaveMessage] = useState("");
 
@@ -131,34 +133,7 @@ export default function DruChiBlocksLibrary() {
 
   return (
     <main className="db-library">
-      <header className="db-topbar">
-        <a data-typography-role="app-title" className="db-brand" href="/admin" aria-label="EAOS Studio home">
-          <span className="db-brand-mark"><Blocks size={22}/></span>
-          <span><strong data-typography-role="app-title">EAOS</strong><small data-typography-role="caption">ENTERPRISE APPLICATION OPERATING SYSTEM</small></span>
-        </a>
-        <div className="db-product" data-typography-role="app-title"><span className="db-product-mark"><Blocks size={17}/></span><strong>DruChi Studio</strong><ChevronDown size={14}/></div>
-        <div className="db-top-actions"><Search size={18}/><span className="db-notification">●</span><span className="db-avatar">S</span><Typography variant="body-small">Studio workspace</Typography></div>
-      </header>
-
       <div className="db-shell">
-        <aside className="db-sidebar">
-          <a data-typography-role="sidebar-label" className="db-side-link" href="/admin"><ArrowLeft size={17}/> Home</a>
-          <div className="db-side-group"><div className="db-side-heading" data-typography-role="sidebar-group-title"><Blocks size={17}/> Studio Library <ChevronDown size={14}/></div>
-            <a data-typography-role="sidebar-label" className="db-side-link" href="/admin/components"><Component size={17}/> Elements</a>
-            <a data-typography-role="sidebar-label" className="db-side-link active" href="/admin/blocks" aria-current="page"><Box size={17}/> Blocks</a>
-            <span data-typography-role="sidebar-label" className="db-side-link planned"><Layers3 size={17}/> Sections <small>Next</small></span>
-            <span className="db-side-link planned"><FileText size={17}/> Page Templates <small>Next</small></span>
-            <span className="db-side-link planned"><Grid2X2 size={17}/> Website Templates <small>Next</small></span>
-          </div>
-          <div className="db-side-divider"/>
-          <a data-typography-role="sidebar-label" className="db-side-link" href="/admin/components"><ShieldCheck size={17}/> Foundations</a>
-          <a data-typography-role="sidebar-label" className="db-side-link" href="/admin/components"><Grid2X2 size={17}/> Patterns</a>
-          <a data-typography-role="sidebar-label" className="db-side-link" href="/admin/components"><FileText size={17}/> Guidelines</a>
-          <a className="db-side-link" href="/admin/components"><Code2 size={17}/> API Reference</a>
-          <div className="db-side-divider"/>
-          <div data-typography-role="sidebar-description" className="db-side-bottom"><ShieldCheck size={16}/><span>Platform-governed library</span></div>
-        </aside>
-
         <section className="db-main">
           <div className="db-heading-row">
             <div className="db-heading-copy">
@@ -180,7 +155,7 @@ export default function DruChiBlocksLibrary() {
             <div className="db-view-toggle" aria-label="Catalogue view"><button type="button" className="active" aria-label="Grid view"><Grid2X2 size={17}/></button><button type="button" aria-label="List view" disabled><List size={17}/></button></div>
           </div>
 
-          <div className="db-content">
+          <div className={"db-content" + (workspacePreview ? " workspace-preview" : "")}>
             <section className="db-catalogue" aria-label="Block catalogue">
               <div className="db-results-line"><Typography variant="body-small">{filtered.length} sample blocks · illustrative catalogue data</Typography><Typography variant="caption">Select a card to inspect its preview</Typography></div>
               <div className="db-card-grid">
@@ -195,20 +170,20 @@ export default function DruChiBlocksLibrary() {
             </section>
 
             <aside className="db-inspector" aria-label="Block inspector">
-              <div className="db-inspector-tabs" data-typography-role="tab-label" role="tablist" aria-label="Block inspector tabs">
+              {!workspacePreview && <div className="db-inspector-tabs" data-typography-role="tab-label" role="tablist" aria-label="Block inspector tabs">
                 {(["preview", "details", "versions", "dependencies"] as const).map(value => <button type="button" role="tab" aria-selected={tab === value} className={tab === value ? "active" : ""} key={value} onClick={() => setTab(value)}>{value[0]!.toUpperCase()+value.slice(1)}</button>)}
-              </div>
+              </div>}
               {tab === "preview" && <>
-                <div className="db-preview-toolbar"><Typography variant="body-small">Preview Mode:</Typography><div className="db-mode-toggle"><button type="button" className={previewMode === "block" ? "active" : ""} onClick={() => setPreviewMode("block")}>Block Preview</button><button type="button" className={previewMode === "page" ? "active" : ""} onClick={() => setPreviewMode("page")}><Monitor size={14}/> Full Page Preview</button></div><div className="db-device-toggle" data-typography-role="button-label" aria-label="Preview viewport">{(["desktop", "tablet", "mobile"] as const).map(value => <button type="button" aria-label={value+" preview"} aria-pressed={viewport === value} className={viewport === value ? "active" : ""} key={value} onClick={() => setViewport(value)}>{value === "desktop" ? <Monitor size={16}/> : value === "tablet" ? <Tablet size={16}/> : <Smartphone size={16}/>}</button>)}</div></div>
-                <div className={"db-preview-scroll "+(viewport === "mobile" ? "mobile" : viewport === "tablet" ? "tablet" : "desktop")}>
+                <div className="db-preview-toolbar"><div className="db-preview-mode"><Typography variant="body-small">Preview:</Typography><div className="db-mode-toggle"><button type="button" className={previewMode === "block" ? "active" : ""} onClick={() => setPreviewMode("block")}>Block Preview</button><button type="button" className={previewMode === "page" ? "active" : ""} onClick={() => setPreviewMode("page")}><Monitor size={14}/> Full Page Preview</button></div></div><div className="db-preview-tools"><div className="db-device-toggle" data-typography-role="button-label" aria-label="Preview viewport">{(["desktop", "tablet", "mobile"] as const).map(value => <button type="button" aria-label={value+" preview"} aria-pressed={viewport === value} className={viewport === value ? "active" : ""} key={value} onClick={() => setViewport(value)}>{value === "desktop" ? <Monitor size={16}/> : value === "tablet" ? <Tablet size={16}/> : <Smartphone size={16}/>}</button>)}</div><div className="db-zoom-controls" aria-label="Preview zoom controls"><button type="button" aria-label="Zoom out" title="Zoom out" disabled={zoom <= 50} onClick={() => setZoom(value => Math.max(50, value - 10))}><Minus size={15}/></button><span aria-live="polite">{zoom}%</span><button type="button" aria-label="Zoom in" title="Zoom in" disabled={zoom >= 150} onClick={() => setZoom(value => Math.min(150, value + 10))}><Plus size={15}/></button><button type="button" aria-label="Reset zoom" title="Reset zoom" onClick={() => setZoom(100)}>100%</button></div><button type="button" className="db-workspace-toggle" onClick={() => setWorkspacePreview(value => !value)}>{workspacePreview ? <Minimize2 size={15}/> : <Maximize2 size={15}/>} {workspacePreview ? "Exit Workspace Preview" : "Workspace Preview"}</button></div></div>
+                <div className={"db-preview-scroll "+(viewport === "mobile" ? "mobile" : viewport === "tablet" ? "tablet" : "desktop")} style={{ zoom: zoom / 100 }}>
                   <div className={"db-preview-page "+(previewMode === "page" ? "full-page" : "block-only")}>
                     {previewMode === "page" && <PreviewSiteHeader item={selected} />}
                     <HeroPreview item={selected} content={appliedContent}/>
                     {previewMode === "page" && <FullPageSections item={selected}/>}
                   </div>
                 </div>
-                <div className="db-editor-heading"><button type="button" onClick={() => setShowEditor(value => !value)} aria-expanded={showEditor}><Pencil size={15}/><Typography variant="card-title">Content Editor (First-Class Form)</Typography><ChevronDown size={16} className={showEditor ? "rotate" : ""}/></button></div>
-                {showEditor && <div className="db-editor">
+                {!workspacePreview && <div className="db-editor-heading"><button type="button" onClick={() => setShowEditor(value => !value)} aria-expanded={showEditor}><Pencil size={15}/><Typography variant="card-title">Content Editor (First-Class Form)</Typography><ChevronDown size={16} className={showEditor ? "rotate" : ""}/></button></div>}
+                {showEditor && !workspacePreview && <div className="db-editor">
                   <div className="db-editor-note"><ShieldCheck size={15}/><Typography variant="body-small">Edit only the content values. Layout, design and composition remain platform-managed.</Typography></div>
                   <Form form={form} className="db-content-form">
                     <FieldGroup legend="Block content" description="Sample content fields rendered with EAOS first-class form controls. A registered Block schema will govern these fields when the platform catalogue is connected.">
@@ -221,13 +196,13 @@ export default function DruChiBlocksLibrary() {
                   </Form>
                 </div>}
               </>}
-              {tab === "details" && <InspectorDetails item={selected}/>}
-              {tab === "versions" && <InspectorPlaceholder title="Version history" message="Version history will be populated from the governed platform asset registry. Sample catalogue records do not have published versions."/>}
-              {tab === "dependencies" && <InspectorPlaceholder title="Composition dependencies" message="Exact Element and Block version dependencies will appear here when the canonical Block registry is connected."/>}
+              {!workspacePreview && tab === "details" && <InspectorDetails item={selected}/>}
+              {!workspacePreview && tab === "versions" && <InspectorPlaceholder title="Version history" message="Version history will be populated from the governed platform asset registry. Sample catalogue records do not have published versions."/>}
+              {!workspacePreview && tab === "dependencies" && <InspectorPlaceholder title="Composition dependencies" message="Exact Element and Block version dependencies will appear here when the canonical Block registry is connected."/>}
             </aside>
           </div>
 
-          <footer className="db-footer"><span><ShieldCheck size={14}/> Preview workspace · no platform asset changes</span><span>WP-3.0 · Blocks Library</span></footer>
+          {!workspacePreview && <footer className="db-footer"><span><ShieldCheck size={14}/> Preview workspace · no platform asset changes</span><span>WP-3.0 · Blocks Library</span></footer>}
         </section>
       </div>
     </main>
