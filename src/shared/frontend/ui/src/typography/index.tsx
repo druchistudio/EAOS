@@ -7,7 +7,7 @@ export const TYPOGRAPHY_SETTING_KEY = "typography.roles";
 export const TYPOGRAPHY_SETTING_SCHEMA_VERSION = 1;
 export const TYPOGRAPHY_MIN_REM = 0.6;
 export const TYPOGRAPHY_MAX_REM = 3;
-export const TYPOGRAPHY_STEP_REM = 0.05;
+export const TYPOGRAPHY_STEP_REM = 0.025;
 export const TYPOGRAPHY_BASE_SIZE = "1rem";
 export const TYPOGRAPHY_LOCAL_STORAGE_KEY = "eaos.typography.preferences.v1";
 const TYPOGRAPHY_LOCAL_EVENT = "eaos-typography-preferences-changed";
@@ -110,7 +110,7 @@ export function isTypographyRoleId(value: unknown): value is TypographyRoleId {
 export function normalizeTypographySize(value: unknown, fallback = 1): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
   const stepped = Math.round(value / TYPOGRAPHY_STEP_REM) * TYPOGRAPHY_STEP_REM;
-  return Math.min(TYPOGRAPHY_MAX_REM, Math.max(TYPOGRAPHY_MIN_REM, Math.round(stepped * 100) / 100));
+  return Math.min(TYPOGRAPHY_MAX_REM, Math.max(TYPOGRAPHY_MIN_REM, Math.round(stepped * 1000) / 1000));
 }
 
 export function validateTypographyOverrides(value: unknown): TypographyRoleOverrides {
@@ -118,7 +118,7 @@ export function validateTypographyOverrides(value: unknown): TypographyRoleOverr
   const result: Partial<Record<TypographyRoleId, number>> = {};
   for (const [key, raw] of Object.entries(value)) {
     if (!isTypographyRoleId(key) || typeof raw !== "number" || !Number.isFinite(raw) || raw < TYPOGRAPHY_MIN_REM || raw > TYPOGRAPHY_MAX_REM) continue;
-    result[key] = Math.round(raw * 100) / 100;
+    result[key] = Math.round(raw * 1000) / 1000;
   }
   return result;
 }
@@ -286,7 +286,7 @@ export function TypographySettings({ roles = TYPOGRAPHY_ROLE_IDS, title = "Typog
           const customized = draft[id] !== undefined;
           return <div className="eaos-typography-settings__row" key={id}>
             <div className="eaos-typography-settings__role"><Typography variant="form-label" as="strong">{id}</Typography><Typography variant="form-helper" as="span">{definition.label} · {definition.description}</Typography></div>
-            <label className="eaos-typography-settings__control"><Typography variant="form-value" as="span">{value.toFixed(2)}rem</Typography><input aria-label={`${id} font size in rem`} type="range" min={TYPOGRAPHY_MIN_REM} max={TYPOGRAPHY_MAX_REM} step={TYPOGRAPHY_STEP_REM} value={value} disabled={saving} onChange={(event) => update(id, Number(event.target.value))} /><Typography variant="caption" as="small">Default {definition.defaultSizeRem.toFixed(2)}rem · range {TYPOGRAPHY_MIN_REM}–{TYPOGRAPHY_MAX_REM}rem</Typography></label>
+            <label className="eaos-typography-settings__control"><Typography variant="form-value" as="span">{value.toFixed(3)}rem</Typography><input aria-label={`${id} font size in rem`} type="range" min={TYPOGRAPHY_MIN_REM} max={TYPOGRAPHY_MAX_REM} step={TYPOGRAPHY_STEP_REM} value={value} disabled={saving} onChange={(event) => update(id, Number(event.target.value))} /><Typography variant="caption" as="small">Default {definition.defaultSizeRem.toFixed(3)}rem · range {TYPOGRAPHY_MIN_REM}–{TYPOGRAPHY_MAX_REM}rem</Typography></label>
             <button type="button" onClick={() => reset(id)} disabled={!customized || saving}><Typography variant="button-label">Reset</Typography></button>
           </div>;
         })}
