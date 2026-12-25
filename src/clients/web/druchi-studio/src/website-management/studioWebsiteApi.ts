@@ -37,13 +37,14 @@ export function createStudioWebsiteApi(baseUrl: string, fetchImpl: typeof fetch 
     if (response.status === 204) return undefined as T;
     const payload = await response.json().catch(() => null) as (T & { detail?: string; title?: string }) | null;
     if (!response.ok) throw new StudioWebsiteApiError(payload?.detail || payload?.title || `Studio request failed (HTTP ${response.status}).`, response.status);
-    if (payload === null && response.status !== 204) throw new StudioWebsiteApiError("EAOS.Host returned an empty response.", response.status);
+    if (payload === null) throw new StudioWebsiteApiError("EAOS.Host returned an empty response.", response.status);
     return payload as T;
   }
   const base = (scope: StudioWebsiteScope) => `/api/v1/studio/instances/${encodeURIComponent(scope.instanceId)}`;
   const query = (scope: StudioWebsiteScope) => `?applicationCode=${encodeURIComponent(scope.applicationCode)}`;
   const pages = (scope: StudioWebsiteScope, websiteId: string) => `${base(scope)}/websites/${encodeURIComponent(websiteId)}/pages`;
-  const page = (scope: StudioWebsiteScope, websiteId: string, pageId: string) => `${pages(scope, websiteId)}/${encodeURIComponent(pageId)}${query(scope)}`;
+  const pagePath = (scope: StudioWebsiteScope, websiteId: string, pageId: string) => `${pages(scope, websiteId)}/${encodeURIComponent(pageId)}`;
+  const page = (scope: StudioWebsiteScope, websiteId: string, pageId: string) => `${pagePath(scope, websiteId, pageId)}${query(scope)}`;
   return {
     createWebsite: (scope: StudioWebsiteScope, input: { name: string; primaryHost: string }) =>
       send<StudioWebsite>(`${base(scope)}/websites${query(scope)}`, "POST", { name: input.name, primaryHost: input.primaryHost }),
@@ -58,6 +59,6 @@ export function createStudioWebsiteApi(baseUrl: string, fetchImpl: typeof fetch 
     updatePage: (scope: StudioWebsiteScope, websiteId: string, pageId: string, input: StudioPageInput) =>
       send<StudioPage>(page(scope, websiteId, pageId), "PUT", input),
     archivePage: (scope: StudioWebsiteScope, websiteId: string, pageId: string) =>
-      send<void>(`${page(scope, websiteId, pageId)}/archive`, "POST")
+      send<void>(`${pagePath(scope, websiteId, pageId)}/archive${query(scope)}`, "POST")
   };
 }
