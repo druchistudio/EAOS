@@ -142,8 +142,7 @@ try {
     impact: violation.impact,
     description: violation.description,
     help: violation.help,
-    nodes: violation.nodes.length,
-    targets: violation.nodes.slice(0, 8).map(node => node.target)
+    nodes: violation.nodes.map(node => ({ target: node.target, html: node.html, failureSummary: node.failureSummary, checks: node.any.map(check => ({ id: check.id, message: check.message, data: check.data })) }))
   }));
   await writeFile(new URL("axe-accessibility-report.json", artifactsDir), JSON.stringify({
     passes: axeResult.passes.length,
