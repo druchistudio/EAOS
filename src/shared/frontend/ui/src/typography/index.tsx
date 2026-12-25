@@ -18,7 +18,7 @@ export const TYPOGRAPHY_ROLE_IDS = [
   "dialog-title", "dialog-description", "body", "body-small", "body-strong",
   "lead", "caption", "helper-text", "muted-text", "eyebrow", "blockquote",
   "sidebar-label", "sidebar-description", "sidebar-group-title", "sidebar-submenu-label",
-  "breadcrumb-label", "breadcrumb-current", "tab-label", "menu-item-label",
+  "breadcrumb-label", "breadcrumb-current", "tab-label", "menu-item-label", "button-label",
   "form-label", "form-label-required", "form-description", "form-helper",
   "form-error", "form-success", "form-placeholder", "form-value", "form-section-title",
   "data-table-header", "data-table-cell", "data-table-secondary", "data-table-numeric",
@@ -73,6 +73,7 @@ export const DEFAULT_TYPOGRAPHY_ROLES: Readonly<Record<TypographyRoleId, Typogra
   "breadcrumb-current": role("Current breadcrumb", "Current location in breadcrumb navigation.", 0.8, 600),
   "tab-label": role("Tab label", "Tab navigation text.", 0.9, 500, 1.35),
   "menu-item-label": role("Menu item label", "Dropdown and context menu item.", 0.9, 500, 1.35),
+  "button-label": role("Button label", "Text within an interactive button.", 0.875, 500, 1.35),
   "form-label": role("Form label", "Label associated with a form control.", 0.9, 500, 1.4),
   "form-label-required": role("Required form label", "Required field label; required state remains separately conveyed.", 0.9, 600, 1.4),
   "form-description": role("Form description", "Field or form section explanation.", 0.8),
@@ -127,10 +128,15 @@ function readLocalTypographyOverrides(storageKey: string): TypographyRoleOverrid
   try { return validateTypographyOverrides(JSON.parse(localStorage.getItem(storageKey) ?? "{}")); } catch { return {}; }
 }
 
-function writeLocalTypographyOverrides(value: TypographyRoleOverrides, storageKey: string): void {
-  if (typeof localStorage === "undefined") return;
-  localStorage.setItem(storageKey, JSON.stringify(value));
-  if (typeof window !== "undefined") window.dispatchEvent(new Event("eaos-typography-preferences-changed"));
+function writeLocalTypographyOverrides(value: TypographyRoleOverrides, storageKey: string): boolean {
+  if (typeof localStorage === "undefined") return false;
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(value));
+    if (typeof window !== "undefined") window.dispatchEvent(new Event("eaos-typography-preferences-changed"));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export interface TypographyContextValue {
@@ -223,8 +229,8 @@ export function TypographySettings({ roles = TYPOGRAPHY_ROLE_IDS, title = "Typog
 
   async function persist(next: TypographyRoleOverrides) {
     if (!settings) {
-      writeLocalTypographyOverrides(next, typographyContext.storageKey);
-      setMessage("Typography preferences saved on this device.");
+      const saved = writeLocalTypographyOverrides(next, typographyContext.storageKey);
+      setMessage(saved ? "Typography preferences saved on this device." : "Browser storage is unavailable; preferences could not be saved.");
       return;
     }
     setSaving(true);
@@ -262,10 +268,10 @@ export function TypographySettings({ roles = TYPOGRAPHY_ROLE_IDS, title = "Typog
   return (
     <section className="eaos-typography-settings" aria-labelledby="eaos-typography-settings-title">
       <header className="eaos-typography-settings__header">
-        <div><h2 id="eaos-typography-settings-title">{title}</h2><p>{description}</p></div>
-        <button type="button" onClick={resetAll} disabled={saving || Object.keys(draft).length === 0}>Reset all</button>
+        <div><Typography role="section-title" as="h2" id="eaos-typography-settings-title">{title}</Typography><Typography role="section-description" as="p">{description}</Typography></div>
+        <button type="button" onClick={resetAll} disabled={saving || Object.keys(draft).length === 0}><Typography role="button-label">Reset all</Typography></button>
       </header>
-      <label className="eaos-typography-settings__search">Find a text role<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search typography roles" /></label>
+      <label className="eaos-typography-settings__search"><Typography role="form-label" as="span">Find a text role</Typography><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search typography roles" /></label>
       <div className="eaos-typography-settings__preview" aria-label="Typography preview">
         <Typography role="page-title" as="h3">Page title preview</Typography>
         <Typography role="section-title" as="h4">Section title preview</Typography>
@@ -279,14 +285,14 @@ export function TypographySettings({ roles = TYPOGRAPHY_ROLE_IDS, title = "Typog
           const value = draft[id] ?? definition.defaultSizeRem;
           const customized = draft[id] !== undefined;
           return <div className="eaos-typography-settings__row" key={id}>
-            <div className="eaos-typography-settings__role"><strong>{id}</strong><span>{definition.label} · {definition.description}</span></div>
-            <label className="eaos-typography-settings__control"><span>{value.toFixed(2)}rem</span><input aria-label={`${id} font size in rem`} type="range" min={TYPOGRAPHY_MIN_REM} max={TYPOGRAPHY_MAX_REM} step={TYPOGRAPHY_STEP_REM} value={value} disabled={saving} onChange={(event) => update(id, Number(event.target.value))} /><small>Default {definition.defaultSizeRem.toFixed(2)}rem · range {TYPOGRAPHY_MIN_REM}–{TYPOGRAPHY_MAX_REM}rem</small></label>
+            <div className="eaos-typography-settings__role"><Typography role="form-label" as="strong">{id}</Typography><Typography role="form-helper" as="span">{definition.label} · {definition.description}</Typography></div>
+            <label className="eaos-typography-settings__control"><Typography role="form-value" as="span">{value.toFixed(2)}rem</Typography><input aria-label={`${id} font size in rem`} type="range" min={TYPOGRAPHY_MIN_REM} max={TYPOGRAPHY_MAX_REM} step={TYPOGRAPHY_STEP_REM} value={value} disabled={saving} onChange={(event) => update(id, Number(event.target.value))} /><Typography role="caption" as="small">Default {definition.defaultSizeRem.toFixed(2)}rem · range {TYPOGRAPHY_MIN_REM}–{TYPOGRAPHY_MAX_REM}rem</Typography></label>
             <button type="button" onClick={() => reset(id)} disabled={!customized || saving}>Reset</button>
           </div>;
         })}
-        {visibleRoles.length === 0 && <p role="status">No typography roles match this search.</p>}
+        {visibleRoles.length === 0 && <Typography role="empty-state-description" as="p" aria-live="polite">No typography roles match this search.</Typography>}
       </div>
-      <p className="eaos-typography-settings__status" role="status" aria-live="polite">{saving ? "Saving typography preferences…" : message ?? (settings ? "Changes are saved to your user preferences." : "Changes are saved locally on this device.")}</p>
+      <Typography role="form-helper" as="p" className="eaos-typography-settings__status" role="status" aria-live="polite">{saving ? "Saving typography preferences…" : message ?? (settings ? "Changes are saved to your user preferences." : "Changes are saved locally on this device.")}</Typography>
     </section>
   );
 }
