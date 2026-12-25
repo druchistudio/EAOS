@@ -154,7 +154,7 @@ export function Lookup({
             }}
             onBlur={() => binding?.onBlur()}
           >
-            <span className="eaos-lookup-trigger-label" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            <span data-typography-role="form-value" className="eaos-lookup-trigger-label" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {selected?.label || placeholder}
             </span>
             <span aria-hidden="true" style={{ flexShrink: 0, fontSize: "0.75rem", opacity: 0.7 }}>▾</span>
