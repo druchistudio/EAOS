@@ -345,3 +345,37 @@
   .de-preview-stage { margin-inline: 8px; padding: 14px 10px; }
   .de-preview-component { overflow-x: auto; }
 }
+
+
+/* WP-2.7 Chromium accessibility fixes: readable status copy and non-nested dropdown trigger. */
+.de-library .de-page-heading p,
+.de-library .de-summary-strip small,
+.de-library .de-coverage,
+.de-library .de-status.planned-concept {
+  color:#334155;
+}
+.de-library .de-coverage{color:#166534}
+.de-library .de-status.planned-concept{background:#e2e8f0}
+.de-library .de-dropdown-trigger{
+  display:inline-flex;
+  align-items:center;
+  min-height:34px;
+  padding:0 12px;
+  border:1px solid var(--color-input,#d9e1eb);
+  border-radius:6px;
+  background:var(--color-background,#fff);
+  color:var(--color-foreground,#17263b);
+  font:inherit;
+  font-size:12px;
+  cursor:pointer;
+}
+.de-library.theme-dark .de-page-heading p,
+.de-library.theme-dark .de-summary-strip small,
+.de-library.theme-dark .de-coverage,
+.de-library.theme-dark .de-status.planned-concept{color:#e2e8f0}
+.de-library.theme-dark .de-status.planned-concept{background:#334155}
+.de-library.theme-dark .de-dropdown-trigger{
+  border-color:#52647b;
+  background:#263449;
+  color:#f1f5f9;
+}
