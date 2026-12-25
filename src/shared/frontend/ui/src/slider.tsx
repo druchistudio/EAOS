@@ -21,7 +21,7 @@ export function Slider({ id, label, value, min, max, step, onValueChange }: Slid
   return (
     <div className="eaos-slider" style={{ display: "flex", flexDirection: "column", gap: 4, width: "100%", minWidth: 0 }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <label htmlFor={inputId}>{label}</label>
+        <label htmlFor={inputId} data-typography-role="form-label">{label}</label>
         <output htmlFor={inputId}>{shown}</output>
       </div>
       <input
