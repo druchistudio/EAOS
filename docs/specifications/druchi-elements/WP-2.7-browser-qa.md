@@ -2,8 +2,11 @@
 
 **Status:** Automated Chromium and axe-core verification complete on GitHub Actions.  
 **Branch:** `EAOS-DruChi-Studio-Elements-Library`  
-**Verification commit:** `ac01d390f59b2346d57295bd8b5e6a83f7e80d95`  
-**GitHub Actions run:** [DruChi Studio Elements Library Validation #28](https://github.com/druchistudio/EAOS/actions/runs/51790422337)
+**Verification commit:** `4f0995a36a29c77cb4d9ed88fbef095bab0dfd67`  
+**GitHub Actions run:** [DruChi Studio Elements Library Validation #29](https://github.com/druchistudio/EAOS/actions/runs/51791088738)  
+**Implementation CI fix commit:** `ac01d390f59b2346d57295bd8b5e6a83f7e80d95`
+
+The verification commit above is the documentation commit that first recorded this evidence and passed the full workflow. A later SHA-only documentation refresh, if present on the branch, must also pass the same workflow before WP-2.7 is treated as complete.
 
 This document records automated browser QA for the in-Studio Elements Library. It is not a WCAG conformance certification and does not include manual screen-reader testing.
 
@@ -37,7 +40,7 @@ Local verification used the existing workspace scripts:
 | Browser QA tools | `npm install --prefix <temp>/elements-browser-qa --no-save playwright@1.56.1 axe-core@4.10.3` then Playwright Chromium install | Exit code 0 |
 | Chromium + axe | `node src/clients/web/druchi-studio/scripts/elements-library-browser-qa.mjs` | Exit code 0; process exited after cleanup |
 
-GitHub Actions run `51790422337` executed the workflow equivalents:
+GitHub Actions run `51791088738` executed the workflow equivalents against documentation commit `4f0995a36a29c77cb4d9ed88fbef095bab0dfd67`. The preceding clean implementation run was [`51790422337`](https://github.com/druchistudio/EAOS/actions/runs/51790422337) on `ac01d390f59b2346d57295bd8b5e6a83f7e80d95`.
 
 - `pnpm install --frozen-lockfile`
 - `pnpm --filter @eaos/druchi-studio typecheck`
@@ -74,7 +77,7 @@ Rule scope: `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`.
 
 Failure threshold: any `serious` or `critical` violation fails the suite. Rules were not disabled or weakened.
 
-Run `51790422337` result:
+Run `51791088738` result:
 - 12 rules passed
 - 0 violations
 - 1 incomplete result
@@ -92,7 +95,7 @@ Those defects were already committed before this clean CI pass and were not rein
 
 The remaining CI failure on the latest pre-fix HEAD was not an application assertion failure. Run [51776346465](https://github.com/druchistudio/EAOS/actions/runs/51776346465) completed every browser check, including axe-core, then the Node process stayed alive because the Vite/pnpm process tree was not fully stopped. GitHub Actions cancelled the job after the 20-minute timeout.
 
-Corrected in `ac01d390f59b2346d57295bd8b5e6a83f7e80d95`:
+Corrected in `ac01d390f59b2346d57295bd8b5e6a83f7e80d95` and re-verified on `4f0995a36a29c77cb4d9ed88fbef095bab0dfd67`:
 - Kill the Vite/pnpm process tree and wait for exit.
 - Bound server readiness, navigation, interaction, axe and shutdown timeouts.
 - Reload the default library state before the axe scan and assert that default state.
@@ -101,13 +104,13 @@ Corrected in `ac01d390f59b2346d57295bd8b5e6a83f7e80d95`:
 
 ## 6. Evidence artifact
 
-Run `51790422337` uploaded artifact `druchi-elements-library-browser-qa` (artifact ID `17850488177`):
+Run `51791088738` uploaded artifact `druchi-elements-library-browser-qa` (artifact ID `17850288296`):
 
 - `desktop.png`, `tablet.png`, `mobile.png`, `small-mobile.png`
 - `browser-qa-summary.json`
 - `axe-accessibility-report.json`
 
-Artifact URL: https://github.com/druchistudio/EAOS/actions/runs/51790422337/artifacts/17850488177
+Artifact URL: https://github.com/druchistudio/EAOS/actions/runs/51791088738/artifacts/17850288296
 
 ## 7. Limitations
 
