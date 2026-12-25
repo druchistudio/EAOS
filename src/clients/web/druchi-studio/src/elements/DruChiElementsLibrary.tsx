@@ -58,12 +58,12 @@ export default function DruChiElementsLibrary() {
     <header className="de-topbar">
       <div className="de-brand"><div className="de-brand-mark"><Blocks size={19}/></div><div><strong>DruChi <span>Elements</span></strong><small>DESIGN SYSTEM</small></div></div>
       <div className="de-topbar-center"><span>Studio</span><ChevronRight size={14}/><strong>Elements Library</strong></div>
-      <div className="de-topbar-actions"><span className="de-version"><i/> v1.0 foundations</span><button className="de-icon-button" type="button" aria-label="Documentation"><BookOpen size={17}/></button><button className="de-avatar" type="button" aria-label="Studio workspace">S</button></div>
+      <div className="de-topbar-actions"><span className="de-version"><i/> v1.0 foundations</span><button className="de-icon-button" type="button" aria-label="Open usage snippet" onClick={() => setShowCode(true)}><BookOpen size={17}/></button><div className="de-avatar" aria-label="Studio workspace">S</div></div>
     </header>
     <div className="de-workspace">
       <aside className="de-sidebar">
         <div className="de-sidebar-label">LIBRARY</div>
-        <button className="de-sidebar-link active" type="button"><Grid2X2 size={16}/> Components <span>18</span></button>
+        <button className="de-sidebar-link active" type="button" onClick={() => setCategory("All components")}><Grid2X2 size={16}/> Components <span>18</span></button>
         <button className="de-sidebar-link" type="button" onClick={() => setCategory("All components")}><Layers3 size={16}/> Foundations</button>
         <button className="de-sidebar-link" type="button" onClick={() => setCategory("Layout")}><PanelTop size={16}/> Patterns</button>
         <div className="de-sidebar-divider"/><div className="de-sidebar-label">RESOURCES</div>
@@ -78,7 +78,7 @@ export default function DruChiElementsLibrary() {
           <div><span className="de-summary-icon green"><Check size={17}/></span><span><strong>{items.filter(item => item.status === "Available").length}</strong><small>Ready to use</small></span></div>
           <div className="de-summary-note"><Sparkles size={15}/><span>Built for consistency across EAOS applications</span></div>
         </div>
-        <div className="de-catalogue-toolbar"><div><h2>Browse components</h2><p>Select a component to inspect its variants and usage.</p></div><label className="de-search"><Search size={16}/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search components..." aria-label="Search components"/><kbd>⌘ K</kbd></label></div>
+        <div className="de-catalogue-toolbar"><div><h2>Browse components</h2><p>Select a component to inspect its variants and usage.</p></div><label className="de-search"><Search size={16}/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search components..." aria-label="Search components"/></label></div>
         <div className="de-content-grid">
           <div className="de-catalogue">
             <nav className="de-category-list" aria-label="Component categories">{categories.map(item => <button key={item.name} type="button" className={category === item.name ? "selected" : ""} onClick={() => setCategory(item.name)}><span>{item.name}</span><small>{item.count}</small></button>)}</nav>
