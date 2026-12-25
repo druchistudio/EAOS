@@ -143,7 +143,7 @@ export const ELEMENT_CATALOGUE: readonly ElementCatalogueEntry[] = [
   exported("field-group", "Field Group", "Group related controls under a shared legend.", "Forms & inputs", "FieldGroup", FormInput, ["form", "composition"], "Package-backed interactive"),
   exported("field-array", "Field Array", "Represent repeatable groups of form fields.", "Forms & inputs", "FieldArray", FormInput, ["form", "repeatable"], "Package-backed interactive"),
   exported("form-section", "Form Section", "Organize a form into titled content sections.", "Forms & inputs", "FormSection", FormInput, ["form", "composition"], "Package-backed interactive"),
-  exported("form-wizard", "Form Wizard", "Guide users through a multi-step form workflow.", "Forms & inputs", "FormWizard", FormInput, ["form", "workflow"])
+  exported("form-wizard", "Form Wizard", "Guide users through a multi-step form workflow.", "Forms & inputs", "FormWizard", FormInput, ["form", "workflow"], "Package-backed interactive")
 ];
 
 export const ELEMENT_CATALOGUE_COUNTS = {
