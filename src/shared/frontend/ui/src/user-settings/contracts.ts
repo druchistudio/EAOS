@@ -18,6 +18,7 @@ export const APPEARANCE_SETTING_KEYS = {
   themeMode: "theme.mode",
   theme: "theme",
   typography: "typography",
+  typographyRoles: "typography.roles",
   interfaceZoom: "interface.zoom"
 } as const;
 
