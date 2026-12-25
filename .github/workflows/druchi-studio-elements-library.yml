@@ -1,0 +1,48 @@
+name: DruChi Studio Elements Library Validation
+
+on:
+  push:
+    branches:
+      - EAOS-DruChi-Studio-Elements-Library
+  pull_request:
+    branches:
+      - EAOS-DruChi-Studio-Elements-Library
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: druchi-elements-library-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  studio-frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.12.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type-check DruChi Studio
+        run: pnpm --filter @eaos/druchi-studio typecheck
+
+      - name: Run DruChi Studio tests
+        run: pnpm --filter @eaos/druchi-studio test
+
+      - name: Build DruChi Studio
+        run: pnpm --filter @eaos/druchi-studio build
