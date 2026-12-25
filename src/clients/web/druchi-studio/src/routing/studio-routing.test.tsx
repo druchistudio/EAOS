@@ -48,6 +48,9 @@ function installFetch(options?: { applications?: "ok" | "down" }) {
 }
 
 function openAt(path: string) {
+  // Keep route tests independent of the developer's local launch profile.
+  vi.stubEnv("VITE_EAOS_HOST_URL", "http://host.test");
+  vi.stubEnv("VITE_SAAS_MANAGEMENT_API_URL", "http://saas.test");
   if (path.startsWith("/admin")) sessionStorage.setItem("eaos.smp.identity.access", "test-access-token");
   window.history.replaceState(null, "", path);
   return render(<App />);
@@ -56,6 +59,7 @@ function openAt(path: string) {
 describe("studio route restoration", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
     localStorage.clear();
     sessionStorage.clear();
     window.history.replaceState(null, "", "/");
