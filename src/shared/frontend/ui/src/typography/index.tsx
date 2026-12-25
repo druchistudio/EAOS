@@ -408,7 +408,7 @@ export function TypographySettings({ roles = TYPOGRAPHY_ROLE_IDS, title = "Typog
       </div>
       <div className="eaos-typography-settings__list">
         {visibleRoles.map((id) => {
-          const definition = resolvedRoleDefinition(id, typographyContext.applicationDefaults, typographyContext.tenantDefaults);
+          const definition = resolvedRoleDefinition(id, typographyContext.applicationDefaults);
           const value = draft[id] ?? definition.defaultSizeRem;
           const customized = draft[id] !== undefined;
           return <div className="eaos-typography-settings__row" key={id}>
