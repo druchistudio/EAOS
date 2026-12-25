@@ -279,7 +279,7 @@ export function UniversalAdminShell({
         </div>
         {showPanel ? (
           <AdminRightPanel open={infoOpen} pinned={infoPinned} onTogglePin={onToggleInfoPin} title={panelTitle} onClose={closeInfo} closeRef={infoCloseRef}>
-            {panel ?? <div className="info-panel-body"><p>No details are published for {displayName}.</p></div>}
+            {panel ?? <div className="info-panel-body"><p data-typography-role="empty-state-description">No details are published for {displayName}.</p></div>}
           </AdminRightPanel>
         ) : null}
       </div>
@@ -340,5 +340,5 @@ function sidebarContextInset(node: HTMLElement, collapsed: boolean, compact: boo
 }
 
 export function EmptyNavigationState({ name }: { name: string }) {
-  return <p className="eaos-empty-navigation" role="status">No navigation is published for {name}.</p>;
+  return <p className="eaos-empty-navigation" data-typography-role="empty-state-description" role="status">No navigation is published for {name}.</p>;
 }
