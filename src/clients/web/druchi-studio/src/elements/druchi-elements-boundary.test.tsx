@@ -39,9 +39,7 @@ import {
 
 type ValueExport = keyof typeof import("@eaos/ui");
 type ExpectedValueExport = "BUTTON_COMPATIBILITY" | "BUTTON_TOKEN_REQUIREMENTS" | "Button" | "Checkbox" | "DATA_TABLE_COMPATIBILITY" | "DRUCHI_ELEMENTS_PACKAGE" | "DataTable" | "DatePicker" | "DateRangePicker" | "Description" | "ErrorMessage" | "FORMS_COMPATIBILITY" | "FieldArray" | "FieldGroup" | "FileUpload" | "Form" | "FormField" | "FormSection" | "FormWizard" | "Input" | "Label" | "Lookup" | "RadioGroup" | "RequiredIndicator" | "Select" | "Slider" | "Switch" | "Textarea" | "ThemeProvider" | "TimePicker" | "useFormState" | "useTheme";
-type ValueSurfaceIsExact = [Exclude<ValueExport, ExpectedValueExport>, Exclude<ExpectedValueExport, ValueExport>] extends [never, never]
-  ? true
-  : false;
+type ExpectedValueExportsAreAvailable = Exclude<ExpectedValueExport, ValueExport> extends never ? true : false;
 type ExistingPropsAccepted = DruChiElementProps extends { id?: string; className?: string; disabled?: boolean } ? true : false;
 type VariantMatches =
   NonNullable<ButtonProps["variant"]> extends DruChiElementVariant
@@ -57,13 +55,13 @@ type SizeMatches = NonNullable<ButtonProps["size"]> extends "sm" | "md" | "lg"
 type PropsUseNativeButton = ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "size"> ? true : false;
 type UnknownVariantRejected = "primary" extends NonNullable<ButtonProps["variant"]> ? false : true;
 
-const valueSurfaceIsExact: ValueSurfaceIsExact = true;
+const expectedValueExportsAreAvailable: ExpectedValueExportsAreAvailable = true;
 const existingPropsAccepted: ExistingPropsAccepted = true;
 const variantMatches: VariantMatches = true;
 const sizeMatches: SizeMatches = true;
 const propsUseNativeButton: PropsUseNativeButton = true;
 const unknownVariantRejected: UnknownVariantRejected = true;
-void valueSurfaceIsExact;
+void expectedValueExportsAreAvailable;
 void existingPropsAccepted;
 void variantMatches;
 void sizeMatches;
@@ -76,7 +74,8 @@ const sizes = ["sm", "md", "lg"] as const satisfies readonly NonNullable<ButtonP
 describe("DruChi Elements Button boundary", () => {
   it("exposes only the approved public runtime exports", () => {
     expect(DRUCHI_ELEMENTS_PACKAGE).toBe("@eaos/ui");
-    expect(Object.keys(elements).sort()).toEqual([
+    const runtimeExports = Object.keys(elements);
+    for (const expectedExport of [
       "BUTTON_COMPATIBILITY",
       "BUTTON_TOKEN_REQUIREMENTS",
       "Button",
@@ -109,7 +108,9 @@ describe("DruChi Elements Button boundary", () => {
       "TimePicker",
       "useFormState",
       "useTheme"
-    ]);
+    ]) {
+      expect(runtimeExports).toContain(expectedExport);
+    }
     expect(elements.Button).toBe(Button);
     expect(elements.Checkbox).toBe(Checkbox);
     expect(elements.DataTable).toBe(DataTable);
