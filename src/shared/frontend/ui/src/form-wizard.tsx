@@ -133,25 +133,25 @@ export function FormWizard<TValues extends Record<string, unknown>>({
               >
                 {entry.label}
               </button>
-              <span className="text-inherit" style={captionTextStyle}> {statusText[status]}</span>
+              <span data-typography-role="caption" className="text-inherit" style={captionTextStyle}> {statusText[status]}</span>
             </li>
           );
         })}
       </ol>
       <div className="grid gap-2">
-        <h2 ref={headingRef} tabIndex={-1} className="m-0 font-semibold text-inherit focus:outline focus:outline-2" style={sectionHeaderTextStyle}>
+        <h2 data-typography-role="section-title" ref={headingRef} tabIndex={-1} className="m-0 font-semibold text-inherit focus:outline focus:outline-2" style={sectionHeaderTextStyle}>
           {step.label}
         </h2>
         {step.description != null && step.description !== "" ? (
-          <p className="m-0 text-inherit" style={sectionDescriptionTextStyle}>{step.description}</p>
+          <p data-typography-role="section-description" className="m-0 text-inherit" style={sectionDescriptionTextStyle}>{step.description}</p>
         ) : null}
         {children(api)}
       </div>
       <div className="flex gap-2">
-        <button type="button" disabled={isFirst || steps[index - 1]?.disabled === true} onClick={() => void api.previous()}>
+        <button data-typography-role="button-label" type="button" disabled={isFirst || steps[index - 1]?.disabled === true} onClick={() => void api.previous()}>
           Previous
         </button>
-        <button type="button" disabled={isLast || steps[index + 1]?.disabled === true} onClick={() => void api.next()}>
+        <button data-typography-role="button-label" type="button" disabled={isLast || steps[index + 1]?.disabled === true} onClick={() => void api.next()}>
           Next
         </button>
       </div>
