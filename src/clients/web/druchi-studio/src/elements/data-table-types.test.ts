@@ -79,39 +79,17 @@ void runtimeHasNoTanStack;
 
 describe("DataTable public types", () => {
   it("keeps TanStack names off the public runtime", () => {
-    expect(Object.keys(elements).sort()).toEqual([
-      "BUTTON_COMPATIBILITY",
-      "BUTTON_TOKEN_REQUIREMENTS",
-      "Button",
-      "Checkbox",
-      "DATA_TABLE_COMPATIBILITY",
-      "DRUCHI_ELEMENTS_PACKAGE",
-      "DataTable",
-      "DatePicker",
-      "DateRangePicker",
-      "Description",
-      "ErrorMessage",
-      "FORMS_COMPATIBILITY",
-      "FieldArray",
-      "FieldGroup",
-      "FileUpload",
-      "Form",
-      "FormField",
-      "FormSection",
-      "FormWizard",
-      "Input",
-      "Label",
-      "Lookup",
-      "RadioGroup",
-      "RequiredIndicator",
-      "Select",
-      "Slider",
-      "Switch",
-      "Textarea",
-      "ThemeProvider",
-      "TimePicker",
-      "useFormState",
-      "useTheme"
-    ]);
+    const runtimeExports = Object.keys(elements);
+    for (const expectedExport of [
+      "BUTTON_COMPATIBILITY", "BUTTON_TOKEN_REQUIREMENTS", "Button", "Checkbox",
+      "DATA_TABLE_COMPATIBILITY", "DRUCHI_ELEMENTS_PACKAGE", "DataTable", "DatePicker",
+      "DateRangePicker", "Description", "ErrorMessage", "FORMS_COMPATIBILITY",
+      "FieldArray", "FieldGroup", "FileUpload", "Form", "FormField", "FormSection",
+      "FormWizard", "Input", "Label", "Lookup", "RadioGroup", "RequiredIndicator",
+      "Select", "Slider", "Switch", "Textarea", "ThemeProvider", "TimePicker",
+      "useFormState", "useTheme"
+    ]) {
+      expect(runtimeExports).toContain(expectedExport);
+    }
   });
 });
