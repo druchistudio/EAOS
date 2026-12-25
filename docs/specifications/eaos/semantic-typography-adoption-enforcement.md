@@ -27,7 +27,7 @@ The existing tenant Admin Experience contract permits the global `typographyScal
 - Application-instance user preferences use the existing runtime User Settings endpoint and the existing user + application + instance cache scope.
 - SMP operator preferences use the existing management User Settings endpoint and authenticated SMP session identity.
 - Browser-local typography storage is a fallback only when the corresponding server-backed User Settings provider is not enabled.
-- The server-backed setting is `appearance / typography.roles`, schema version 1.
+- The server-backed setting is `appearance / typography.roles`, schema version 1. The shared C# `TypographyRoleContract` validates the same 55 registered role IDs and rejects non-object payloads, unknown roles, non-finite/out-of-range values and values outside the `0.025rem` increment before persistence.
 - The legacy `appearance / typography` global scale remains unchanged and is not overwritten by per-role values.
 - No new database tables, endpoints, or server persistence model are introduced.
 
@@ -78,7 +78,7 @@ The following shared surfaces now consume registered roles and the same user pre
 
 The tenant application runtime mounts `TypographyProvider` inside the existing theme and User Settings providers. Its Settings panel exposes a collapsed per-role editor alongside the retained global typography scale. DruChi Studio/SMP mounts the provider after the authenticated SMP session is verified and uses the management User Settings endpoint. The standalone Elements Library retains its device-local fallback.
 
-The CI workflow now checks the shared runtime application and DruChi Studio independently, including type-check, tests and production builds, then runs Chromium visual/accessibility QA.
+The CI workflow tests the server-side typography contract, checks the shared runtime application and DruChi Studio independently (type-check, tests and production builds), then runs Chromium visual/accessibility QA.
 
 ## 10. Remaining migration boundary
 
