@@ -18,3 +18,70 @@
 @media(max-width:1250px){.de-content-grid{grid-template-columns:minmax(0,1fr) 285px}.de-component-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.de-summary-strip{grid-template-columns:repeat(3,minmax(120px,1fr))}.de-summary-note{display:none}}
 @media(max-width:900px){.de-workspace{grid-template-columns:1fr}.de-sidebar{position:static;height:auto;display:flex;flex-direction:row;align-items:center;gap:5px;padding:10px 18px;border-right:0;border-bottom:1px solid var(--de-line);overflow:auto}.de-sidebar-label,.de-sidebar-divider,.de-resource-card,.de-sidebar-bottom{display:none}.de-sidebar-link{width:auto;white-space:nowrap}.de-content-grid{grid-template-columns:minmax(0,1fr)}.de-inspector{position:static}.de-preview-stage{min-height:170px}.de-main{padding-top:23px}}
 @media(max-width:600px){.de-topbar{height:58px;padding:0 14px}.de-topbar-center,.de-version{display:none}.de-brand{min-width:0}.de-workspace{min-height:calc(100dvh - 58px)}.de-main{padding:20px 13px 15px}.de-page-heading{align-items:flex-start;flex-direction:column}.de-page-heading h1{font-size:23px}.de-heading-actions{width:100%;justify-content:space-between}.de-summary-strip{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:11px}.de-summary-strip>div{gap:6px}.de-summary-icon{width:27px;height:27px}.de-summary-strip strong{font-size:13px}.de-summary-strip small{font-size:8px}.de-catalogue-toolbar{align-items:stretch;flex-direction:column}.de-search{width:100%}.de-component-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.de-component-card{min-height:145px;padding:10px}.de-component-card>p{font-size:8px}.de-category-list{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.de-category-list button{flex:0 0 auto}.de-page-footer{align-items:flex-start;gap:8px;flex-direction:column}}
+
+/* Typography refinement: improve legibility at normal desktop viewing scale. */
+.de-library{font-size:14px}
+.de-brand strong{font-size:16px}
+.de-brand small{font-size:9px}
+.de-topbar-center{font-size:12px}
+.de-version{font-size:11px}
+.de-sidebar-label{font-size:10px}
+.de-sidebar-link{font-size:12px}
+.de-sidebar-link span{font-size:11px}
+.de-resource-card strong{font-size:12px}
+.de-resource-card p{font-size:11px}
+.de-resource-card>span{font-size:10px}
+.de-sidebar-bottom{font-size:10px}
+.de-eyebrow{font-size:10px}
+.de-page-heading h1{font-size:30px}
+.de-page-heading p{font-size:13px}
+.de-coverage{font-size:11px}
+.de-summary-strip strong{font-size:17px}
+.de-summary-strip small{font-size:10px}
+.de-summary-note{font-size:11px}
+.de-catalogue-toolbar h2{font-size:17px}
+.de-catalogue-toolbar p{font-size:12px}
+.de-search input{font-size:12px}
+.de-category-list button{font-size:11px}
+.de-category-list small{font-size:10px}
+.de-component-card>strong{font-size:13px}
+.de-component-card>p{font-size:11px}
+.de-component-card-foot{font-size:10px}
+.de-status{font-size:9px}
+.de-inspector-head span{font-size:9px}
+.de-inspector-head strong{font-size:15px}
+.de-preview-toolbar{font-size:10px}
+.de-preview-toolbar button{font-size:9px}
+.de-demo-tabs button{font-size:9px}
+.de-demo-tabs>strong{font-size:12px}
+.de-demo-tabs p,.de-demo-accordion p{font-size:10px}
+.de-demo-accordion>button{font-size:11px}
+.de-demo-check{font-size:12px}
+.de-demo-input{font-size:11px}
+.de-demo-input input,.de-demo-input select{font-size:12px}
+.de-demo-table{font-size:10px}
+.de-demo-table>div:first-child{font-size:8px}
+.de-demo-card span{font-size:9px}
+.de-demo-card strong{font-size:22px}
+.de-demo-card small{font-size:9px}
+.de-demo-coming strong{font-size:13px}
+.de-demo-coming p{font-size:10px}
+.de-inspector-meta{font-size:10px}
+.de-inspector-description{font-size:11px}
+.de-inspector-section>strong{font-size:12px}
+.de-inspector-section>p{font-size:10px}
+.de-variant-placeholder{font-size:10px}
+.de-code-panel>div{font-size:10px}
+.de-code-panel>div button{font-size:9px}
+.de-code-panel pre{font-size:10px}
+.de-inspector-footer{font-size:9px}
+.de-page-footer{font-size:10px}
+@media(max-width:1250px){
+  .de-component-card>p{font-size:10px}
+}
+@media(max-width:600px){
+  .de-page-heading h1{font-size:26px}
+  .de-page-heading p{font-size:12px}
+  .de-summary-strip small{font-size:9px}
+  .de-component-card>p{font-size:10px}
+}
