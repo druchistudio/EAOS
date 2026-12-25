@@ -28,6 +28,7 @@ import { restoreSmpSession, signOutSmp, SmpSignIn, smpAccessToken } from "./auth
 import { studioHostConfig } from "./platform/eaosHostConfig";
 import { WebsitesScreen } from "./website-management/WebsitesScreen";
 import { StudioLandingPage } from "./landing/StudioLandingPage";
+import DruChiElementsLibrary from "./elements/DruChiElementsLibrary";
 
 type Section = StudioSection;
 
@@ -174,6 +175,11 @@ export default function App() {
     if (smpGate === "checking") return <p role="status">Checking the SMP session…</p>;
     return <SmpSignIn applicationName="EAOS SMP" initialScreen={smpGate === "change" ? "forced-password-change" : "sign-in"} onAuthenticated={() => setSmpGate("ready")} />;
   }
+
+  // The Elements Library is a dedicated Studio workspace, intentionally rendered
+  // outside AdminLayout so the existing Admin Shell remains unchanged.
+  if (pathname === "/admin/components")
+    return <DruChiElementsLibrary />;
 
   if (isStudioAuthoringWorkspacePath(pathname))
     return <StudioAuthoringWorkspaceRoute />;
