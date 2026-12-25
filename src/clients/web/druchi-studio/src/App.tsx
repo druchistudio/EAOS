@@ -249,7 +249,7 @@ function SmpTypographyBoundary({ children }: { children: ReactNode }) {
     <UserSettingsProvider
       scope={{ userId, applicationCode: "smp", instanceId: "smp" }}
       hostUrl={host.baseUrl}
-      headers={() => {
+      headers={(): Record<string, string> => {
         const currentToken = smpAccessToken();
         return currentToken ? { Authorization: `Bearer ${currentToken}` } : {};
       }}
