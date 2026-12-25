@@ -379,3 +379,12 @@
   background:#263449;
   color:#f1f5f9;
 }
+
+
+/* WP-2.7 axe findings: correct the remaining low-contrast utility copy. */
+.de-library .de-brand small,
+.de-library .de-preview-component .de-demo-stack > p,
+.de-library .de-variant-placeholder{color:#475569}
+.de-library.theme-dark .de-brand small,
+.de-library.theme-dark .de-preview-component .de-demo-stack > p,
+.de-library.theme-dark .de-variant-placeholder{color:#cbd5e1}
