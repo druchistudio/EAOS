@@ -82,8 +82,7 @@ export default function DruChiElementsLibrary() {
             <footer className="de-page-footer"><span>© DruChi Elements · Governed by EAOS Platform</span><span><i/> Typography settings</span></footer>
           </section>
         </div>
-      </main>
-    </TypographyProvider>;
+      </main>;
   }
 
   return <main className={"de-library" + (adminAppearance === "dark" ? " theme-dark" : "")}>
