@@ -1,9 +1,9 @@
 import React, { createContext, useContext, useEffect, useState, type CSSProperties, type ElementType, type HTMLAttributes, type ReactNode } from "react";
-import { useUserSettingsOptional } from "../user-settings";
+import { APPEARANCE_SETTING_KEYS, useUserSettingsOptional } from "../user-settings";
 import "./typography-settings.css";
 
 export const TYPOGRAPHY_SETTING_CATEGORY = "appearance";
-export const TYPOGRAPHY_SETTING_KEY = "typography.roles";
+export const TYPOGRAPHY_SETTING_KEY = APPEARANCE_SETTING_KEYS.typographyRoles;
 export const TYPOGRAPHY_SETTING_SCHEMA_VERSION = 1;
 export const TYPOGRAPHY_MIN_REM = 0.6;
 export const TYPOGRAPHY_MAX_REM = 3;
