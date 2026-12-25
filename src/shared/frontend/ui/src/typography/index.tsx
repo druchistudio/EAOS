@@ -47,59 +47,59 @@ function role(label: string, description: string, defaultSizeRem: number, fontWe
 /** Platform fallback defaults. Applications may supply role-specific defaults through TypographyProvider. */
 export const DEFAULT_TYPOGRAPHY_ROLES: Readonly<Record<TypographyRoleId, TypographyRoleDefinition>> = {
   "app-title": role("Application title", "Application identity in the application shell.", 2, 700, 1.2),
-  "app-subtitle": role("Application subtitle", "Supporting application descriptor.", 0.875),
+  "app-subtitle": role("Application subtitle", "Supporting application descriptor.", 0.9),
   "page-title": role("Page title", "Primary heading for a page.", 1.75, 600, 1.25),
-  "page-description": role("Page description", "Introductory explanation beneath a page title.", 0.9375, 400, 1.55),
+  "page-description": role("Page description", "Introductory explanation beneath a page title.", 0.95, 400, 1.55),
   "section-title": role("Section title", "Major section heading.", 1.25, 600, 1.3),
-  "section-description": role("Section description", "Supporting explanation for a section.", 0.875),
-  "subsection-title": role("Subsection title", "Heading within a section.", 1.0625, 600, 1.35),
+  "section-description": role("Section description", "Supporting explanation for a section.", 0.9),
+  "subsection-title": role("Subsection title", "Heading within a section.", 1.05, 600, 1.35),
   "card-title": role("Card title", "Heading for a content card.", 1, 600, 1.35),
   "dialog-title": role("Dialog title", "Heading for a modal dialog.", 1.125, 600, 1.3),
-  "dialog-description": role("Dialog description", "Supporting dialog explanation.", 0.875),
+  "dialog-description": role("Dialog description", "Supporting dialog explanation.", 0.9),
   "body": role("Body", "Standard interface and content text.", 1),
-  "body-small": role("Small body", "Compact supporting content.", 0.875),
+  "body-small": role("Small body", "Compact supporting content.", 0.9),
   "body-strong": role("Strong body", "Emphasized body content.", 1, 600),
   "lead": role("Lead", "Introductory or prominent paragraph.", 1.125, 400, 1.6),
   "caption": role("Caption", "Compact supplementary information.", 0.75, 400, 1.4),
-  "helper-text": role("Helper text", "Additional instruction associated with content or a field.", 0.8125, 400, 1.45),
-  "muted-text": role("Muted text", "Low-emphasis supporting content.", 0.875),
-  "eyebrow": role("Eyebrow", "Short introductory overline.", 0.6875, 700, 1.3, "uppercase"),
+  "helper-text": role("Helper text", "Additional instruction associated with content or a field.", 0.8, 400, 1.45),
+  "muted-text": role("Muted text", "Low-emphasis supporting content.", 0.9),
+  "eyebrow": role("Eyebrow", "Short introductory overline.", 0.7, 700, 1.3, "uppercase"),
   "blockquote": role("Blockquote", "Quoted or cited content.", 1, 400, 1.6),
-  "sidebar-label": role("Sidebar label", "Primary sidebar navigation item.", 0.875, 500, 1.35),
+  "sidebar-label": role("Sidebar label", "Primary sidebar navigation item.", 0.9, 500, 1.35),
   "sidebar-description": role("Sidebar description", "Supporting sidebar navigation description.", 0.75, 400, 1.4),
-  "sidebar-group-title": role("Sidebar group title", "Sidebar navigation group heading.", 0.6875, 600, 1.3, "uppercase"),
-  "sidebar-submenu-label": role("Sidebar submenu label", "Nested sidebar navigation item.", 0.8125, 500, 1.35),
-  "breadcrumb-label": role("Breadcrumb label", "Non-current breadcrumb item.", 0.8125),
-  "breadcrumb-current": role("Current breadcrumb", "Current location in breadcrumb navigation.", 0.8125, 600),
-  "tab-label": role("Tab label", "Tab navigation text.", 0.875, 500, 1.35),
-  "menu-item-label": role("Menu item label", "Dropdown and context menu item.", 0.875, 500, 1.35),
-  "form-label": role("Form label", "Label associated with a form control.", 0.875, 500, 1.4),
-  "form-label-required": role("Required form label", "Required field label; required state remains separately conveyed.", 0.875, 600, 1.4),
-  "form-description": role("Form description", "Field or form section explanation.", 0.8125),
+  "sidebar-group-title": role("Sidebar group title", "Sidebar navigation group heading.", 0.7, 600, 1.3, "uppercase"),
+  "sidebar-submenu-label": role("Sidebar submenu label", "Nested sidebar navigation item.", 0.8, 500, 1.35),
+  "breadcrumb-label": role("Breadcrumb label", "Non-current breadcrumb item.", 0.8),
+  "breadcrumb-current": role("Current breadcrumb", "Current location in breadcrumb navigation.", 0.8, 600),
+  "tab-label": role("Tab label", "Tab navigation text.", 0.9, 500, 1.35),
+  "menu-item-label": role("Menu item label", "Dropdown and context menu item.", 0.9, 500, 1.35),
+  "form-label": role("Form label", "Label associated with a form control.", 0.9, 500, 1.4),
+  "form-label-required": role("Required form label", "Required field label; required state remains separately conveyed.", 0.9, 600, 1.4),
+  "form-description": role("Form description", "Field or form section explanation.", 0.8),
   "form-helper": role("Form helper", "Additional field instruction.", 0.75, 400, 1.4),
-  "form-error": role("Form error", "Field validation error.", 0.8125, 500, 1.4),
-  "form-success": role("Form success", "Field validation success.", 0.8125, 500, 1.4),
-  "form-placeholder": role("Form placeholder", "Placeholder text; never a replacement for a label.", 0.875),
-  "form-value": role("Form value", "Entered or selected field value.", 0.9375),
-  "form-section-title": role("Form section title", "Heading for a group of form fields.", 1.0625, 600, 1.35),
-  "data-table-header": role("Data table header", "Column heading in a data table.", 0.8125, 600, 1.35),
-  "data-table-cell": role("Data table cell", "Standard data table value.", 0.875, 400, 1.4),
+  "form-error": role("Form error", "Field validation error.", 0.8, 500, 1.4),
+  "form-success": role("Form success", "Field validation success.", 0.8, 500, 1.4),
+  "form-placeholder": role("Form placeholder", "Placeholder text; never a replacement for a label.", 0.9),
+  "form-value": role("Form value", "Entered or selected field value.", 0.95),
+  "form-section-title": role("Form section title", "Heading for a group of form fields.", 1.05, 600, 1.35),
+  "data-table-header": role("Data table header", "Column heading in a data table.", 0.8, 600, 1.35),
+  "data-table-cell": role("Data table cell", "Standard data table value.", 0.9, 400, 1.4),
   "data-table-secondary": role("Secondary table text", "Supporting text within a table cell.", 0.75, 400, 1.35),
-  "data-table-numeric": role("Numeric table value", "Numeric data with tabular alignment.", 0.875, 500, 1.4),
-  "data-table-total": role("Table total", "Subtotal or total row value.", 0.9375, 700, 1.4),
+  "data-table-numeric": role("Numeric table value", "Numeric data with tabular alignment.", 0.9, 500, 1.4),
+  "data-table-total": role("Table total", "Subtotal or total row value.", 0.95, 700, 1.4),
   "metric-value": role("Metric value", "Primary KPI or dashboard value.", 1.75, 700, 1.15),
-  "metric-label": role("Metric label", "Description of a KPI value.", 0.8125, 500),
+  "metric-label": role("Metric label", "Description of a KPI value.", 0.8, 500),
   "metric-trend": role("Metric trend", "Growth or decline annotation.", 0.75, 600),
-  "currency-value": role("Currency value", "Monetary amount in business interfaces.", 0.9375, 600),
+  "currency-value": role("Currency value", "Monetary amount in business interfaces.", 0.95, 600),
   "status-label": role("Status label", "Text inside a status indicator.", 0.75, 600, 1.3),
-  "alert-title": role("Alert title", "Heading within an alert.", 0.9375, 600),
-  "alert-description": role("Alert description", "Alert supporting explanation.", 0.8125),
-  "toast-title": role("Toast title", "Notification heading.", 0.875, 600),
-  "toast-description": role("Toast description", "Notification details.", 0.8125),
-  "badge-label": role("Badge label", "Compact badge text.", 0.6875, 600, 1.2),
+  "alert-title": role("Alert title", "Heading within an alert.", 0.95, 600),
+  "alert-description": role("Alert description", "Alert supporting explanation.", 0.8),
+  "toast-title": role("Toast title", "Notification heading.", 0.9, 600),
+  "toast-description": role("Toast description", "Notification details.", 0.8),
+  "badge-label": role("Badge label", "Compact badge text.", 0.7, 600, 1.2),
   "tooltip-text": role("Tooltip text", "Text displayed in a tooltip.", 0.75, 400, 1.35),
   "empty-state-title": role("Empty-state title", "Heading shown when a view has no content.", 1.125, 600, 1.3),
-  "empty-state-description": role("Empty-state description", "Explanation and next-step guidance for an empty view.", 0.875)
+  "empty-state-description": role("Empty-state description", "Explanation and next-step guidance for an empty view.", 0.9)
 };
 
 export function isTypographyRoleId(value: unknown): value is TypographyRoleId {
@@ -153,10 +153,10 @@ export function TypographyProvider({ children, applicationDefaults = {}, baseFon
   return <TypographyContext.Provider value={{ applicationDefaults, baseFontSize, storageKey }}>{children}</TypographyContext.Provider>;
 }
 
-export function useTypographyRole(roleId: TypographyRoleId) {
+function resolvedRoleDefinition(roleId: TypographyRoleId, applicationDefaults: TypographyContextValue["applicationDefaults"]): TypographyRoleDefinition {\n  const definition = { ...DEFAULT_TYPOGRAPHY_ROLES[roleId], ...applicationDefaults[roleId] };\n  return { ...definition, defaultSizeRem: normalizeTypographySize(definition.defaultSizeRem, DEFAULT_TYPOGRAPHY_ROLES[roleId].defaultSizeRem) };\n}\n\nexport function useTypographyRole(roleId: TypographyRoleId) {
   const context = useContext(TypographyContext);
   const userSettings = useUserSettingsOptional();
-  const definition = { ...DEFAULT_TYPOGRAPHY_ROLES[roleId], ...context.applicationDefaults[roleId] };
+  const definition = resolvedRoleDefinition(roleId, context.applicationDefaults);
   const [localOverrides, setLocalOverrides] = useState<TypographyRoleOverrides>(() => readLocalTypographyOverrides(context.storageKey));
   useEffect(() => {
     const sync = () => setLocalOverrides(readLocalTypographyOverrides(context.storageKey));
@@ -191,7 +191,7 @@ export interface TypographyProps extends Omit<HTMLAttributes<HTMLElement>, "chil
 
 export function Typography({ role: roleId, as: Component = "span", children, style, ...props }: TypographyProps) {
   const resolved = useTypographyRole(roleId);
-  return <Component {...props} data-typography-role={roleId} style={{ ...resolved.style, ...style } as CSSProperties}>{children}</Component>;
+  return <Component {...props} data-typography-role={roleId} style={{ ...style, ...resolved.style } as CSSProperties}>{children}</Component>;
 }
 
 export interface TypographySettingsProps {
@@ -211,7 +211,7 @@ export function TypographySettings({ roles = TYPOGRAPHY_ROLE_IDS, title = "Typog
 
   useEffect(() => setDraft(stored), [settings?.settings]);
   const visibleRoles = roles.filter((id) => {
-    const definition = { ...DEFAULT_TYPOGRAPHY_ROLES[id], ...typographyContext.applicationDefaults[id] };
+    const definition = resolvedRoleDefinition(id, typographyContext.applicationDefaults);
     const term = query.trim().toLowerCase();
     return !term || `${id} ${definition.label} ${definition.description}`.toLowerCase().includes(term);
   });
@@ -236,7 +236,7 @@ export function TypographySettings({ roles = TYPOGRAPHY_ROLE_IDS, title = "Typog
   }
 
   function update(roleId: TypographyRoleId, value: number) {
-    const definition = { ...DEFAULT_TYPOGRAPHY_ROLES[roleId], ...typographyContext.applicationDefaults[roleId] };
+    const definition = resolvedRoleDefinition(roleId, typographyContext.applicationDefaults);
     const next = { ...draft, [roleId]: normalizeTypographySize(value, definition.defaultSizeRem) };
     setDraft(next);
     void persist(next);
@@ -270,7 +270,7 @@ export function TypographySettings({ roles = TYPOGRAPHY_ROLE_IDS, title = "Typog
       </div>
       <div className="eaos-typography-settings__list">
         {visibleRoles.map((id) => {
-          const definition = { ...DEFAULT_TYPOGRAPHY_ROLES[id], ...typographyContext.applicationDefaults[id] };
+          const definition = resolvedRoleDefinition(id, typographyContext.applicationDefaults);
           const value = draft[id] ?? definition.defaultSizeRem;
           const customized = draft[id] !== undefined;
           return <div className="eaos-typography-settings__row" key={id}>
