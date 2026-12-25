@@ -149,8 +149,7 @@ try {
         nodes: violation.nodes.map(node => ({
           target: node.target,
           html: node.html,
-          failureSummary: node.failureSummary,
-          checks: node.any.map(check => ({ id: check.id, message: check.message, data: check.data }))
+          failureSummary: node.failureSummary
         }))
       }))
     };
