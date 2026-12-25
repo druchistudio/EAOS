@@ -6,7 +6,6 @@ import {
   composeClassNames,
   controlRingStyle,
   labelTextStyle,
-  primaryContentTextStyle,
   isMarkedInvalid,
   joinIds,
   textFromBinding
