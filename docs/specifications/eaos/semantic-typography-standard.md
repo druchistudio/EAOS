@@ -82,9 +82,9 @@ The `TypographySettings` component renders the searchable role editor, range con
 
 Tenant Admin Experience remains restricted to its existing global `typographyScale`; tenant-defined per-role sizes are not enabled by this contract.
 
-When `UserSettingsProvider` is mounted, overrides are stored using the existing application-scoped user settings service under category `appearance`, key `typography.roles`. The existing `appearance/typography` setting remains the legacy global scale and is not overwritten.
+Tenant application overrides are stored through the existing runtime User Settings endpoint, scoped by authenticated user + application + instance. SMP operator overrides use the existing management User Settings endpoint after the SMP session endpoint has verified and returned the operator user ID. Both use category `appearance`, key `typography.roles`, schema version 1. The existing `appearance/typography` setting remains the legacy global scale and is not overwritten.
 
-When no `UserSettingsProvider` is available, the editor stores preferences in browser local storage. This fallback is device/browser scoped and is not account-synchronized. Applications requiring cross-device persistence must mount `UserSettingsProvider` with the authenticated user, application and instance scope.
+When the matching `UserSettingsProvider` is not enabled, the editor stores preferences in browser local storage using a user/application/instance-specific key where that identity is available. This fallback is device/browser scoped and is not account-synchronized.
 
 ## 6. Enforcement and migration
 
@@ -101,4 +101,4 @@ Typography customization must not remove native labels, heading hierarchy, acces
 
 ## 8. Implementation status
 
-The shared role registry, theme-role mapping, role-aware text component, application-default provider, user settings editor, validation and Studio typography preferences workspace are implemented. Shared component adoption and automated enforcement are being delivered in the semantic typography adoption work package. Existing application screens are not all migrated until their usage is verified.
+The shared role registry, theme-role mapping, role-aware text component, application-default provider, user settings editor, validation and Studio typography preferences workspace are implemented. The shared controls and shell surfaces listed in the EAOS Semantic Typography Adoption and Enforcement specification consume registered semantic roles. Product-specific screen text still requires a screen-by-screen legacy audit and migration; the implementation does not claim that every existing text node has been converted.
