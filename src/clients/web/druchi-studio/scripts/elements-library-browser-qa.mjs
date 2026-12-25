@@ -206,7 +206,7 @@ try {
   await pageTitleSlider.press("End");
   await page.waitForFunction(() => JSON.parse(localStorage.getItem("eaos.typography.druchi-studio.v1") ?? "{}")["page-title"] === 3);
   assert.equal(await page.getByRole("heading", { name: "Page title preview" }).evaluate(el => getComputedStyle(el).fontSize), "48px");
-  await page.getByRole("button", { name: "Reset", exact: true }).first().click();
+  await page.locator(".eaos-typography-settings__row").filter({ hasText: "page-title" }).getByRole("button", { name: "Reset", exact: true }).click();
   await page.waitForFunction(() => !Object.hasOwn(JSON.parse(localStorage.getItem("eaos.typography.druchi-studio.v1") ?? "{}"), "page-title"));
   assert.equal(await page.getByRole("heading", { name: "Page title preview" }).evaluate(el => getComputedStyle(el).fontSize), "28px");
   pass("Semantic typography preferences", "user override applies live, persists locally and resets to the application default");
