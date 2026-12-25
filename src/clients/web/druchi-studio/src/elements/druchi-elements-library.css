@@ -85,3 +85,125 @@
   .de-summary-strip small{font-size:9px}
   .de-component-card>p{font-size:10px}
 }
+
+/* Readability baseline: comfortable type sizes and stronger light-mode contrast. */
+.de-sidebar-label{font-size:15px;color:#344256;letter-spacing:.8px}
+.de-sidebar-link{font-size:14px;color:#344256}
+.de-sidebar-link span{font-size:12px;color:#475569}
+.de-resource-card strong{font-size:15px;color:#17263b}
+.de-resource-card p{font-size:13px;color:#475569;line-height:1.6}
+.de-resource-card>span{font-size:15px;color:#245b9e}
+.de-sidebar-bottom{font-size:12px;color:#475569}
+.de-topbar-center{color:#475569}
+.de-version{color:#475569}
+.de-eyebrow{color:#475569}
+.de-summary-strip small,.de-summary-note{color:#475569}
+.de-catalogue-toolbar p{color:#475569}
+.de-search{color:#475569}
+.de-search input{color:#17263b}
+.de-search input::placeholder{color:#64748b;opacity:1}
+.de-category-list button{color:#334155}
+.de-category-list small{color:#475569}
+.de-component-card>p{color:#475569}
+.de-component-card-foot{color:#475569}
+.de-status.planned{background:#edf0f4;color:#334155}
+.de-inspector-head span,.de-preview-toolbar,.de-inspector-meta,.de-inspector-description,
+.de-inspector-section>p,.de-inspector-footer,.de-demo-coming p,.de-demo-tabs p,
+.de-demo-accordion p,.de-demo-table>div:first-child,.de-demo-card span{color:#475569}
+.de-preview-toolbar button{color:#475569}
+.de-demo-input,.de-demo-check,.de-demo-table{color:#26364b}
+.de-demo-coming strong,.de-demo-tabs>strong{color:#17263b}
+.de-code-panel>div,.de-code-panel pre{color:#334155}
+.de-page-footer{color:#475569}
+
+/* The dedicated workspace inherits the Admin appearance preference without changing Admin Shell styles. */
+.de-library.theme-dark{
+  --de-ink:#f1f5f9;
+  --de-muted:#cbd5e1;
+  --de-line:#3b4a60;
+  --de-soft:#243247;
+  background:#0f172a;
+  color:#f1f5f9;
+  color-scheme:dark;
+}
+.de-library.theme-dark .de-topbar,
+.de-library.theme-dark .de-sidebar,
+.de-library.theme-dark .de-summary-strip,
+.de-library.theme-dark .de-component-card,
+.de-library.theme-dark .de-inspector{
+  background:#1e293b;
+  color:#f1f5f9;
+  border-color:#3b4a60;
+}
+.de-library.theme-dark .de-brand strong,
+.de-library.theme-dark .de-topbar-center strong,
+.de-library.theme-dark .de-page-heading h1,
+.de-library.theme-dark .de-catalogue-toolbar h2,
+.de-library.theme-dark .de-component-card>strong,
+.de-library.theme-dark .de-inspector-head strong,
+.de-library.theme-dark .de-inspector-section>strong,
+.de-library.theme-dark .de-demo-coming strong,
+.de-library.theme-dark .de-demo-tabs>strong{color:#f8fafc}
+.de-library.theme-dark .de-brand small,
+.de-library.theme-dark .de-topbar-center,
+.de-library.theme-dark .de-version,
+.de-library.theme-dark .de-sidebar-label,
+.de-library.theme-dark .de-sidebar-link,
+.de-library.theme-dark .de-sidebar-link span,
+.de-library.theme-dark .de-resource-card p,
+.de-library.theme-dark .de-sidebar-bottom,
+.de-library.theme-dark .de-page-heading p,
+.de-library.theme-dark .de-summary-strip small,
+.de-library.theme-dark .de-summary-note,
+.de-library.theme-dark .de-catalogue-toolbar p,
+.de-library.theme-dark .de-category-list button,
+.de-library.theme-dark .de-category-list small,
+.de-library.theme-dark .de-component-card>p,
+.de-library.theme-dark .de-component-card-foot,
+.de-library.theme-dark .de-inspector-head span,
+.de-library.theme-dark .de-preview-toolbar,
+.de-library.theme-dark .de-inspector-meta,
+.de-library.theme-dark .de-inspector-description,
+.de-library.theme-dark .de-inspector-section>p,
+.de-library.theme-dark .de-inspector-footer,
+.de-library.theme-dark .de-page-footer{color:#cbd5e1}
+.de-library.theme-dark .de-sidebar-link.active,
+.de-library.theme-dark .de-category-list button.selected{background:#263d5c;color:#bfdbfe;border-color:#5275a3}
+.de-library.theme-dark .de-resource-card,
+.de-library.theme-dark .de-search,
+.de-library.theme-dark .de-category-list button,
+.de-library.theme-dark .de-preview-toolbar>div,
+.de-library.theme-dark .de-code-panel,
+.de-library.theme-dark .de-variant-placeholder{background:#263449;border-color:#43536a;color:#e2e8f0}
+.de-library.theme-dark .de-search input{color:#f8fafc}
+.de-library.theme-dark .de-search input::placeholder{color:#aab8ca}
+.de-library.theme-dark .de-preview-stage{background:#111d2e;border-color:#52647b}
+.de-library.theme-dark .de-component-icon,
+.de-library.theme-dark .de-resource-icon,
+.de-library.theme-dark .de-summary-icon{background:#293d58;color:#bfdbfe}
+.de-library.theme-dark .de-component-card.selected{border-color:#78a7df;box-shadow:0 0 0 2px #31527a}
+.de-library.theme-dark .de-inspector-head,
+.de-library.theme-dark .de-inspector-section,
+.de-library.theme-dark .de-inspector-footer{border-color:#3b4a60}
+.de-library.theme-dark .de-demo-tabs button,
+.de-library.theme-dark .de-preview-toolbar button{color:#cbd5e1}
+.de-library.theme-dark .de-demo-tabs button.active,
+.de-library.theme-dark .de-preview-toolbar button.active{background:#344b69;color:#fff}
+.de-library.theme-dark .de-demo-accordion,
+.de-library.theme-dark .de-demo-card,
+.de-library.theme-dark .de-mini-dialog{background:#1e293b;border-color:#46566d;color:#f1f5f9}
+.de-library.theme-dark .de-demo-accordion>button,
+.de-library.theme-dark .de-demo-card strong,
+.de-library.theme-dark .de-demo-input{color:#f1f5f9}
+.de-library.theme-dark .de-demo-input input,
+.de-library.theme-dark .de-demo-input select{background:#111d2e;border-color:#52647b;color:#f8fafc}
+.de-library.theme-dark .de-demo-table>div{border-color:#3b4a60}
+.de-library.theme-dark .de-demo-table>div:first-child,
+.de-library.theme-dark .de-demo-tabs p,
+.de-library.theme-dark .de-demo-accordion p,
+.de-library.theme-dark .de-demo-coming p{color:#cbd5e1}
+.de-library.theme-dark .de-code-panel>div,
+.de-library.theme-dark .de-code-panel pre{color:#e2e8f0}
+.de-library.theme-dark .de-status.planned{background:#334155;color:#e2e8f0}
+.de-library.theme-dark .de-icon-button{background:#263449;border-color:#52647b;color:#e2e8f0}
+.de-library.theme-dark .de-avatar{background:#344b69;color:#f8fafc}
