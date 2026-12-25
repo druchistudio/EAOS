@@ -113,7 +113,7 @@ function usageSnippet(item: (typeof ELEMENT_CATALOGUE)[number]) {
   return `import { ${item.exportName} } from "@eaos/ui";\n\n<${item.exportName} />`;
 }
 
-function Preview({ item }: { item: LibraryItem }) {
+function Preview({ item }: { item: (typeof ELEMENT_CATALOGUE)[number] }) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [tab, setTab] = useState("Overview");
   const [expanded, setExpanded] = useState(true);
