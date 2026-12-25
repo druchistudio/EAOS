@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import DruChiElementsLibrary from "./DruChiElementsLibrary";
 import { ELEMENT_CATALOGUE, ELEMENT_CATALOGUE_COUNTS } from "./catalogue/element-catalogue";
 
@@ -12,6 +12,19 @@ function selectComponent(id: string): void {
   if (!card) throw new Error(`Catalogue card not found: ${item.name}`);
   fireEvent.click(card);
 }
+
+beforeAll(() => {
+  if (typeof HTMLDialogElement === "undefined") return;
+  if (typeof HTMLDialogElement.prototype.showModal !== "function") {
+    HTMLDialogElement.prototype.showModal = function showModal() { this.open = true; };
+  }
+  if (typeof HTMLDialogElement.prototype.close !== "function") {
+    HTMLDialogElement.prototype.close = function close() {
+      this.open = false;
+      this.dispatchEvent(new Event("close"));
+    };
+  }
+});
 
 describe("DruChi Elements Library preview runtime", () => {
   it("keeps the canonical catalogue counts and renders every catalogue preview", () => {
@@ -95,7 +108,7 @@ describe("DruChi Elements Library preview runtime", () => {
     const disclosure = screen.getByRole("button", { name: "What is DruChi Elements?" });
     expect(screen.getByText(/A governed library of reusable interface components/)).toBeTruthy();
     await user.click(disclosure);
-    expect(screen.queryByText(/A governed library of reusable interface components/)).toBeNull();
+    expect(screen.queryByRole("region", { name: "What is DruChi Elements?" })).toBeNull();
 
     selectComponent("dropdown-menu");
     await user.click(screen.getByRole("button", { name: /More actions/ }));
