@@ -56,9 +56,9 @@ import { Typography } from "@eaos/ui";
 </Typography>
 ```
 
-The `variant` prop is required and must be a registered semantic role. `as` selects the semantic HTML element and does not change the typography role.
+The `variant` prop is required and must be a registered semantic role. `as` selects the semantic HTML element and does not change the typography role. Where an equivalent `@eaos/design-tokens` role exists, the component inherits that role’s resolved theme values until a user override is applied.
 
-Applications and tenant runtimes may provide role-specific defaults. Tenant defaults take precedence over application defaults:
+Applications may provide role-specific defaults through platform-controlled application configuration:
 
 ```tsx
 import { TypographyProvider } from "@eaos/ui";
@@ -66,9 +66,6 @@ import { TypographyProvider } from "@eaos/ui";
 <TypographyProvider
   applicationDefaults={{
     "page-title": { defaultSizeRem: 1.8, fontWeight: 650 }
-  }}
-  tenantDefaults={{
-    "sidebar-label": { defaultSizeRem: 0.9 }
   }}
 >
   {children}
@@ -79,10 +76,11 @@ The `TypographySettings` component renders the searchable role editor, range con
 
 ## 5. Preference persistence and precedence
 
-1. Platform role definitions provide fallback defaults.
-2. Application defaults supplied through `TypographyProvider` override platform defaults.
-3. Tenant defaults supplied through `TypographyProvider` override application defaults.
-4. A user's per-role preference overrides the tenant default for that role.
+1. Existing EAOS theme appearance roles provide platform visual defaults, including the current global `typographyScale`.
+2. Platform-controlled application defaults supplied through `TypographyProvider` override those mapped theme defaults.
+3. A user's per-role preference overrides the resolved default for that role.
+
+Tenant Admin Experience remains restricted to its existing global `typographyScale`; tenant-defined per-role sizes are not enabled by this contract.
 
 When `UserSettingsProvider` is mounted, overrides are stored using the existing application-scoped user settings service under category `appearance`, key `typography.roles`. The existing `appearance/typography` setting remains the legacy global scale and is not overwritten.
 
@@ -103,4 +101,4 @@ Typography customization must not remove native labels, heading hierarchy, acces
 
 ## 8. Implementation status
 
-The shared role registry, role-aware text component, application-default provider, user settings editor, validation and Studio typography preferences workspace are implemented in this increment. Existing application screens and all existing shared components have not yet been exhaustively migrated to the new component. The policy is mandatory for new and modified UI text; complete legacy migration and automated repository-wide compliance are follow-up work and must be reported separately.
+The shared role registry, theme-role mapping, role-aware text component, application-default provider, user settings editor, validation and Studio typography preferences workspace are implemented. Shared component adoption and automated enforcement are being delivered in the semantic typography adoption work package. Existing application screens are not all migrated until their usage is verified.
