@@ -45,7 +45,7 @@ export default function PackageBackedPreview({ itemId, appearance = "light" }: {
     case "field-array":
     case "form-section":
     case "form-wizard":
-      return <FormsPreview appearance={appearance} />;
+      return <FormsPreview appearance={appearance} focus={itemId} />;
     case "input":
       return <div className="de-demo-stack"><Label htmlFor="package-input">Workspace name</Label><Input id="package-input" value={text} onValueChange={setText}/><Description>Uses the public @eaos/ui Input component.</Description><p>Value: {text}</p></div>;
     case "select":
