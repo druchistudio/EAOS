@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import {
-  ArrowRight, Blocks, Box, ChevronDown, ChevronRight, Code2, Component,
+  ArrowLeft, ArrowRight, Blocks, Box, ChevronDown, ChevronRight, Code2, Component,
   Factory, FileText, Grid2X2, Layers3, List, Monitor, MoreHorizontal,
   Pencil, Search, ShieldCheck, Smartphone, Tablet
 } from "lucide-react";
@@ -36,7 +36,7 @@ interface BlockRecord {
   icon: typeof Blocks;
 }
 
-interface BlockContent {
+interface BlockContent extends Record<string, unknown> {
   heading: string;
   subHeading: string;
   primaryButtonText: string;
