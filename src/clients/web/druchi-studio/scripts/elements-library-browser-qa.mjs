@@ -288,7 +288,7 @@ try {
   assert.equal(await page.getByRole("button", { name: "tablet preview" }).getAttribute("aria-pressed"), "true");
   pass("Blocks preview viewport controls", "desktop, tablet and mobile modes are selectable");
 
-  await page.getByRole("textbox", { name: /Heading/ }).fill("Precision Components for Tomorrow");
+  await page.getByRole("textbox", { name: "Heading required" }).fill("Precision Components for Tomorrow");
   await page.getByRole("button", { name: "Save Changes" }).click();
   await page.getByRole("heading", { name: "Precision Components for Tomorrow" }).waitFor();
   await page.getByRole("status").filter({ hasText: "updated locally" }).waitFor();
