@@ -21,7 +21,7 @@ import { Label } from "./label";
 import { Select } from "./select";
 import {
   captionTextStyle,
-  helperTextStyle,
+  errorTextStyle,
   primaryContentTextStyle,
   tableCellTextStyle,
   tableHeaderTextStyle
@@ -415,7 +415,7 @@ export function DataTable<TData>({
       <style>{tableLayoutStyle}</style>
       {rendered ? <TreatmentStyles /> : null}
       {duplicateId !== null ? (
-        <div role="alert" data-typography-role="form-error" style={helperTextStyle}>Duplicate column id "{duplicateId}".</div>
+        <div role="alert" data-typography-role="form-error" style={errorTextStyle}>Duplicate column id "{duplicateId}".</div>
       ) : (
         <>
         <div className="eaos-table-toolbar" data-narrow={narrow ? "true" : "false"}>
@@ -628,7 +628,7 @@ export function DataTable<TData>({
         </>
       )}
       {error !== null && duplicateId === null ? (
-        <div role="alert" data-typography-role="form-error" style={helperTextStyle}>
+        <div role="alert" data-typography-role="form-error" style={errorTextStyle}>
           <p>{error.message}</p>
           {error.onRetry ? (
             <Button size="sm" onClick={error.onRetry}>Retry</Button>
