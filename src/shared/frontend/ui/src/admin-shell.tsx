@@ -399,7 +399,7 @@ export function AdminFooter({ items }: { items: readonly AdminFooterItem[] }) {
       {(["left", "middle", "right"] as const).map((section) => (
         <div key={section} className={`admin-status-section ${section}`}>
           {items.filter((item) => item.section === section).map((item) => (
-            <span key={item.id} data-typography-role="footer-status-text" title={item.label}>{item.label}</span>
+            <span key={item.id} data-typography-role="caption" title={item.label}>{item.label}</span>
           ))}
         </div>
       ))}
