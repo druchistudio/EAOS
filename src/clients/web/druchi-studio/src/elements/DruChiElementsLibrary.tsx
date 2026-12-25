@@ -71,7 +71,7 @@ export default function DruChiElementsLibrary() {
         <div className="de-sidebar-label">LIBRARY</div>
         <button className="de-sidebar-link active" type="button" onClick={() => setCategory("All components")}><Grid2X2 size={16}/> Components <span>{items.length}</span></button>
         <button className="de-sidebar-link" type="button" onClick={() => setCategory("All components")}><Layers3 size={16}/> Foundations</button>
-        <button className="de-sidebar-link" type="button" onClick={() => setCategory("Layout")}><PanelTop size={16}/> Patterns</button>
+        <button className="de-sidebar-link" type="button" onClick={() => setCategory("Layout & surfaces")}><PanelTop size={16}/> Patterns</button>
         <div className="de-sidebar-divider"/><div className="de-sidebar-label">RESOURCES</div>
         <div className="de-resource-card"><div className="de-resource-icon"><Code2 size={16}/></div><strong>Usage guidelines</strong><p>API conventions, accessibility and composition rules.</p><span>Coming soon <ArrowRight size={12}/></span></div>
         <div className="de-sidebar-bottom"><ShieldCheck size={15}/><span>Platform governed library</span></div>
