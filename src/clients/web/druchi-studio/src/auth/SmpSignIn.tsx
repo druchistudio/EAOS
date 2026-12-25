@@ -4,6 +4,7 @@ import { hostConfigurationMessage, studioHostConfig } from "../platform/eaosHost
 
 const accessKey = "eaos.smp.identity.access";
 const restrictedKey = "eaos.smp.identity.restricted";
+const userIdKey = "eaos.smp.identity.user-id";
 
 export function smpIdentityAuthenticated(): boolean {
   try {
@@ -22,9 +23,14 @@ export function smpAccessToken(): string | null {
   }
 }
 
+export function smpUserId(): string | null {
+  try { return sessionStorage.getItem(userIdKey)?.trim() || null; } catch { return null; }
+}
+
 export function clearSmpSession(): void {
   sessionStorage.removeItem(accessKey);
   sessionStorage.removeItem(restrictedKey);
+  sessionStorage.removeItem(userIdKey);
 }
 
 export async function restoreSmpSession(baseUrl: string): Promise<"authenticated" | "password-change-required" | "signed-out"> {
@@ -34,10 +40,17 @@ export async function restoreSmpSession(baseUrl: string): Promise<"authenticated
   if (!access) return "signed-out";
   try {
     const response = await fetch(`${baseUrl}/api/v1/platform/identity/smp/session`, { headers: { Accept: "application/json", Authorization: `Bearer ${access}` } });
-    if (response.ok) return "authenticated";
+    if (response.ok) {
+      const body = await response.json().catch(() => null) as { userId?: unknown } | null;
+      if (typeof body?.userId === "string" && body.userId.trim()) sessionStorage.setItem(userIdKey, body.userId.trim());
+      else sessionStorage.removeItem(userIdKey);
+      return "authenticated";
+    }
+    sessionStorage.removeItem(userIdKey);
     sessionStorage.removeItem(accessKey);
     return restricted ? "password-change-required" : "signed-out";
   } catch {
+    sessionStorage.removeItem(userIdKey);
     sessionStorage.removeItem(accessKey);
     return "signed-out";
   }
@@ -84,11 +97,13 @@ async function signIn(baseUrl: string, configurationError: string | null, userna
   try {
     const body = await post(baseUrl, "/api/v1/platform/identity/smp/login", { username, password }) as { status?: string; accessToken?: string; restrictedToken?: string; code?: string };
     if (body.status === "password-change-required" && body.restrictedToken) {
+      sessionStorage.removeItem(userIdKey);
       sessionStorage.setItem(restrictedKey, body.restrictedToken);
       sessionStorage.removeItem(accessKey);
       return { status: "password-change-required" };
     }
     if (body.status === "authenticated" && body.accessToken) {
+      sessionStorage.removeItem(userIdKey);
       sessionStorage.setItem(accessKey, body.accessToken);
       sessionStorage.removeItem(restrictedKey);
       return { status: "authenticated" };
