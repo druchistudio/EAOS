@@ -287,7 +287,7 @@ export function TypographySettings({ roles = TYPOGRAPHY_ROLE_IDS, title = "Typog
           return <div className="eaos-typography-settings__row" key={id}>
             <div className="eaos-typography-settings__role"><Typography variant="form-label" as="strong">{id}</Typography><Typography variant="form-helper" as="span">{definition.label} · {definition.description}</Typography></div>
             <label className="eaos-typography-settings__control"><Typography variant="form-value" as="span">{value.toFixed(2)}rem</Typography><input aria-label={`${id} font size in rem`} type="range" min={TYPOGRAPHY_MIN_REM} max={TYPOGRAPHY_MAX_REM} step={TYPOGRAPHY_STEP_REM} value={value} disabled={saving} onChange={(event) => update(id, Number(event.target.value))} /><Typography variant="caption" as="small">Default {definition.defaultSizeRem.toFixed(2)}rem · range {TYPOGRAPHY_MIN_REM}–{TYPOGRAPHY_MAX_REM}rem</Typography></label>
-            <button type="button" onClick={() => reset(id)} disabled={!customized || saving}>Reset</button>
+            <button type="button" onClick={() => reset(id)} disabled={!customized || saving}><Typography variant="button-label">Reset</Typography></button>
           </div>;
         })}
         {visibleRoles.length === 0 && <Typography variant="empty-state-description" as="p" aria-live="polite">No typography roles match this search.</Typography>}
