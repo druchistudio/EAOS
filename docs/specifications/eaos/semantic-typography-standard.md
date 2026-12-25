@@ -47,11 +47,11 @@ The global legacy theme scale (`typographyScale`) remains a separate compatibili
 ```tsx
 import { Typography } from "@eaos/ui";
 
-<Typography role="page-title" as="h1">Product Catalogue</Typography>
-<Typography role="page-description" as="p">
+<Typography variant="page-title" as="h1">Product Catalogue</Typography>
+<Typography variant="page-description" as="p">
   Manage products and their details.
 </Typography>
-<Typography role="form-label" as="label" htmlFor="product-name">
+<Typography variant="form-label" as="label" htmlFor="product-name">
   Product name
 </Typography>
 ```
