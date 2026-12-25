@@ -46,3 +46,23 @@ jobs:
 
       - name: Build DruChi Studio
         run: pnpm --filter @eaos/druchi-studio build
+
+      - name: Install browser QA tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/elements-browser-qa" --no-save playwright@1.56.1 axe-core@4.10.3
+          "$RUNNER_TEMP/elements-browser-qa/node_modules/.bin/playwright" install --with-deps chromium
+
+      - name: Run Chromium visual and accessibility QA
+        env:
+          PLAYWRIGHT_MODULE_URL: file://${{ runner.temp }}/elements-browser-qa/node_modules/playwright/index.mjs
+          AXE_MODULE_URL: file://${{ runner.temp }}/elements-browser-qa/node_modules/axe-core/axe.js
+        run: node src/clients/web/druchi-studio/scripts/elements-library-browser-qa.mjs
+
+      - name: Upload browser QA evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: druchi-elements-library-browser-qa
+          path: artifacts/elements-library-browser-qa/
+          if-no-files-found: warn
+          retention-days: 14
