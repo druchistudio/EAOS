@@ -99,7 +99,7 @@ describe("semantic typography", () => {
     const slider = await screen.findByRole("slider", { name: "page-title font size in rem" });
     fireEvent.change(slider, { target: { value: "2.25" } });
     await waitFor(() => expect(fetchImpl).toHaveBeenCalledWith(
-      "https://eaos.example/api/v1/platform/management/user-settings/appearance/typography.roles",
+      "https://eaos.example/api/v1/platform/runtime/instances/smp/user-settings/appearance/typography.roles?applicationCode=smp",
       expect.objectContaining({ method: "PUT" })
     ));
     await waitFor(() => expect(document.querySelector("style[data-eaos-typography-contract]")?.textContent).toContain("--eaos-typography-page-title-user-size:2.25rem"));
