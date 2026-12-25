@@ -132,31 +132,31 @@ export default function DruChiBlocksLibrary() {
   return (
     <main className="db-library">
       <header className="db-topbar">
-        <a className="db-brand" href="/admin" aria-label="EAOS Studio home">
+        <a data-typography-role="app-title" className="db-brand" href="/admin" aria-label="EAOS Studio home">
           <span className="db-brand-mark"><Blocks size={22}/></span>
-          <span><strong>EAOS</strong><small>ENTERPRISE APPLICATION OPERATING SYSTEM</small></span>
+          <span><strong data-typography-role="app-title">EAOS</strong><small data-typography-role="caption">ENTERPRISE APPLICATION OPERATING SYSTEM</small></span>
         </a>
-        <div className="db-product"><span className="db-product-mark"><Blocks size={17}/></span><strong>DruChi Studio</strong><ChevronDown size={14}/></div>
+        <div className="db-product" data-typography-role="app-title"><span className="db-product-mark"><Blocks size={17}/></span><strong>DruChi Studio</strong><ChevronDown size={14}/></div>
         <div className="db-top-actions"><Search size={18}/><span className="db-notification">●</span><span className="db-avatar">S</span><Typography variant="body-small">Studio workspace</Typography></div>
       </header>
 
       <div className="db-shell">
         <aside className="db-sidebar">
-          <a className="db-side-link" href="/admin"><ArrowLeft size={17}/> Home</a>
-          <div className="db-side-group"><div className="db-side-heading"><Blocks size={17}/> Studio Library <ChevronDown size={14}/></div>
-            <a className="db-side-link" href="/admin/components"><Component size={17}/> Elements</a>
-            <a className="db-side-link active" href="/admin/blocks" aria-current="page"><Box size={17}/> Blocks</a>
-            <span className="db-side-link planned"><Layers3 size={17}/> Sections <small>Next</small></span>
+          <a data-typography-role="sidebar-label" className="db-side-link" href="/admin"><ArrowLeft size={17}/> Home</a>
+          <div className="db-side-group"><div className="db-side-heading" data-typography-role="sidebar-group-title"><Blocks size={17}/> Studio Library <ChevronDown size={14}/></div>
+            <a data-typography-role="sidebar-label" className="db-side-link" href="/admin/components"><Component size={17}/> Elements</a>
+            <a data-typography-role="sidebar-label" className="db-side-link active" href="/admin/blocks" aria-current="page"><Box size={17}/> Blocks</a>
+            <span data-typography-role="sidebar-label" className="db-side-link planned"><Layers3 size={17}/> Sections <small>Next</small></span>
             <span className="db-side-link planned"><FileText size={17}/> Page Templates <small>Next</small></span>
             <span className="db-side-link planned"><Grid2X2 size={17}/> Website Templates <small>Next</small></span>
           </div>
           <div className="db-side-divider"/>
-          <a className="db-side-link" href="/admin/components"><ShieldCheck size={17}/> Foundations</a>
-          <a className="db-side-link" href="/admin/components"><Grid2X2 size={17}/> Patterns</a>
-          <a className="db-side-link" href="/admin/components"><FileText size={17}/> Guidelines</a>
+          <a data-typography-role="sidebar-label" className="db-side-link" href="/admin/components"><ShieldCheck size={17}/> Foundations</a>
+          <a data-typography-role="sidebar-label" className="db-side-link" href="/admin/components"><Grid2X2 size={17}/> Patterns</a>
+          <a data-typography-role="sidebar-label" className="db-side-link" href="/admin/components"><FileText size={17}/> Guidelines</a>
           <a className="db-side-link" href="/admin/components"><Code2 size={17}/> API Reference</a>
           <div className="db-side-divider"/>
-          <div className="db-side-bottom"><ShieldCheck size={16}/><span>Platform-governed library</span></div>
+          <div data-typography-role="sidebar-description" className="db-side-bottom"><ShieldCheck size={16}/><span>Platform-governed library</span></div>
         </aside>
 
         <section className="db-main">
@@ -168,15 +168,15 @@ export default function DruChiBlocksLibrary() {
             <Button type="button" disabled title="Platform authoring workflow is not connected"><span>＋ Create Block</span><ChevronDown size={15}/></Button>
           </div>
 
-          <div className="db-tabs" role="tablist" aria-label="Block lifecycle filters">
+          <div className="db-tabs" data-typography-role="tab-label" role="tablist" aria-label="Block lifecycle filters">
             {(["All Blocks", "My Blocks", "Drafts", "Published", "Deprecated"] as const).map((label, index) => <button type="button" role="tab" aria-selected={index === 0} className={index === 0 ? "active" : ""} key={label} disabled={index !== 0} title={index === 0 ? undefined : "Lifecycle catalogue is not connected"}>{label}</button>)}
           </div>
 
           <div className="db-toolbar">
-            <label className="db-filter"><Typography variant="form-label" as="span">Industry</Typography><span className="db-select-wrap"><Factory size={15}/><select aria-label="Filter by industry" value={industry} onChange={event => setIndustry(event.target.value as Industry | "All Industries")}><option>All Industries</option>{industries.map(item => <option key={item}>{item}</option>)}</select><ChevronDown size={14}/></span></label>
-            <label className="db-filter"><Typography variant="form-label" as="span">Category</Typography><span className="db-select-wrap"><select aria-label="Filter by category" value={category} onChange={event => setCategory(event.target.value as typeof category)}>{categories.map(item => <option key={item}>{item}</option>)}</select><ChevronDown size={14}/></span></label>
-            <label className="db-filter"><Typography variant="form-label" as="span">Tags</Typography><span className="db-select-wrap"><select aria-label="Filter by tag" defaultValue="all"><option value="all">Select tags...</option><option>Responsive</option><option>Lead generation</option><option>Product</option></select><ChevronDown size={14}/></span></label>
-            <label className="db-search"><Search size={16}/><input aria-label="Search blocks" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search blocks..."/></label>
+            <label className="db-filter"><Typography variant="form-label" as="span">Industry</Typography><span className="db-select-wrap"><Factory size={15}/><select data-typography-role="form-value" aria-label="Filter by industry" value={industry} onChange={event => setIndustry(event.target.value as Industry | "All Industries")}><option>All Industries</option>{industries.map(item => <option key={item}>{item}</option>)}</select><ChevronDown size={14}/></span></label>
+            <label className="db-filter"><Typography variant="form-label" as="span">Category</Typography><span className="db-select-wrap"><select data-typography-role="form-value" aria-label="Filter by category" value={category} onChange={event => setCategory(event.target.value as typeof category)}>{categories.map(item => <option key={item}>{item}</option>)}</select><ChevronDown size={14}/></span></label>
+            <label className="db-filter"><Typography variant="form-label" as="span">Tags</Typography><span className="db-select-wrap"><select data-typography-role="form-value" aria-label="Filter by tag" defaultValue="all"><option value="all">Select tags...</option><option>Responsive</option><option>Lead generation</option><option>Product</option></select><ChevronDown size={14}/></span></label>
+            <label className="db-search"><Search size={16}/><input data-typography-role="form-value" data-typography-placeholder="form-placeholder" aria-label="Search blocks" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search blocks..."/></label>
             <div className="db-view-toggle" aria-label="Catalogue view"><button type="button" className="active" aria-label="Grid view"><Grid2X2 size={17}/></button><button type="button" aria-label="List view" disabled><List size={17}/></button></div>
           </div>
 
@@ -187,7 +187,7 @@ export default function DruChiBlocksLibrary() {
                 {filtered.map(item => {
                   return <button type="button" key={item.id} className={"db-block-card" + (selectedId === item.id ? " selected" : "")} onClick={() => selectBlock(item)}>
                     <BlockArtwork item={item}/>
-                    <div className="db-card-copy"><div className="db-card-title"><Typography variant="card-title">{item.name}</Typography><span className="db-industry-chip">{industryCode(item.industry)}</span></div><Typography variant="body-small">{item.description}</Typography><div className="db-card-tags"><span>{item.category}</span><span>{item.industry}</span></div><div className="db-card-foot"><Typography variant="caption">Illustrative · not published</Typography><span className="db-sample-status">Sample</span><MoreHorizontal size={16}/></div></div>
+                    <div className="db-card-copy"><div className="db-card-title"><Typography variant="card-title">{item.name}</Typography><span data-typography-role="badge-label" className="db-industry-chip">{industryCode(item.industry)}</span></div><Typography variant="body-small">{item.description}</Typography><div className="db-card-tags" data-typography-role="badge-label"><span data-typography-role="badge-label">{item.category}</span><span data-typography-role="badge-label">{item.industry}</span></div><div className="db-card-foot" data-typography-role="caption"><Typography variant="caption">Illustrative · not published</Typography><span className="db-sample-status">Sample</span><MoreHorizontal size={16}/></div></div>
                   </button>;
                 })}
                 {filtered.length === 0 && <div className="db-empty"><Search size={24}/><Typography variant="card-title">No matching Blocks</Typography><Typography variant="body-small">Change the industry, category or search terms.</Typography></div>}
@@ -195,14 +195,14 @@ export default function DruChiBlocksLibrary() {
             </section>
 
             <aside className="db-inspector" aria-label="Block inspector">
-              <div className="db-inspector-tabs" role="tablist" aria-label="Block inspector tabs">
+              <div className="db-inspector-tabs" data-typography-role="tab-label" role="tablist" aria-label="Block inspector tabs">
                 {(["preview", "details", "versions", "dependencies"] as const).map(value => <button type="button" role="tab" aria-selected={tab === value} className={tab === value ? "active" : ""} key={value} onClick={() => setTab(value)}>{value[0]!.toUpperCase()+value.slice(1)}</button>)}
               </div>
               {tab === "preview" && <>
-                <div className="db-preview-toolbar"><Typography variant="body-small">Preview Mode:</Typography><div className="db-mode-toggle"><button type="button" className={previewMode === "block" ? "active" : ""} onClick={() => setPreviewMode("block")}>Block Preview</button><button type="button" className={previewMode === "page" ? "active" : ""} onClick={() => setPreviewMode("page")}><Monitor size={14}/> Full Page Preview</button></div><div className="db-device-toggle" aria-label="Preview viewport">{(["desktop", "tablet", "mobile"] as const).map(value => <button type="button" aria-label={value+" preview"} aria-pressed={viewport === value} className={viewport === value ? "active" : ""} key={value} onClick={() => setViewport(value)}>{value === "desktop" ? <Monitor size={16}/> : value === "tablet" ? <Tablet size={16}/> : <Smartphone size={16}/>}</button>)}</div></div>
+                <div className="db-preview-toolbar"><Typography variant="body-small">Preview Mode:</Typography><div className="db-mode-toggle"><button type="button" className={previewMode === "block" ? "active" : ""} onClick={() => setPreviewMode("block")}>Block Preview</button><button type="button" className={previewMode === "page" ? "active" : ""} onClick={() => setPreviewMode("page")}><Monitor size={14}/> Full Page Preview</button></div><div className="db-device-toggle" data-typography-role="button-label" aria-label="Preview viewport">{(["desktop", "tablet", "mobile"] as const).map(value => <button type="button" aria-label={value+" preview"} aria-pressed={viewport === value} className={viewport === value ? "active" : ""} key={value} onClick={() => setViewport(value)}>{value === "desktop" ? <Monitor size={16}/> : value === "tablet" ? <Tablet size={16}/> : <Smartphone size={16}/>}</button>)}</div></div>
                 <div className={"db-preview-scroll "+(viewport === "mobile" ? "mobile" : viewport === "tablet" ? "tablet" : "desktop")}>
                   <div className={"db-preview-page "+(previewMode === "page" ? "full-page" : "block-only")}>
-                    {previewMode === "page" && <PreviewSiteHeader/>}
+                    {previewMode === "page" && <PreviewSiteHeader item={selected}/ >}
                     <HeroPreview item={selected} content={appliedContent}/>
                     {previewMode === "page" && <FullPageSections item={selected}/>}
                   </div>
@@ -251,14 +251,14 @@ function BlockArtwork({ item }: { item: BlockRecord }) {
   </div>;
 }
 
-function PreviewSiteHeader() {
-  return <div className="db-site-header"><div className="db-site-logo"><span/> <strong>PRECISION INDUSTRIES</strong></div><nav><span>Home</span><span>Products</span><span>Capabilities</span><span>About</span><span>Contact</span></nav><span className="db-site-cta">Get a Quote</span></div>;
+function PreviewSiteHeader({ item }: { item: BlockRecord }) {
+  return <div className="db-site-header"><div className="db-site-logo"><span/> <strong>{item.industry === "Manufacturing" ? "PRECISION INDUSTRIES" : item.industry.toUpperCase()}</strong></div><nav data-typography-role="navigation-text"><span>Home</span><span>Products</span><span>Capabilities</span><span>About</span><span>Contact</span></nav><span className="db-site-cta">Get a Quote</span></div>;
 }
 
 function HeroPreview({ item, content }: { item: BlockRecord; content: BlockContent }) {
   return <section className={"db-hero-preview "+item.accent}>
     <div className="db-hero-overlay"/>
-    <div className="db-hero-copy"><span className="db-hero-kicker">{item.industry} · {item.category}</span><Typography variant="section-title" as="h2">{content.heading}</Typography><Typography variant="body-small" as="p">{content.subHeading}</Typography><span className="db-hero-button">{content.primaryButtonText} <ArrowRight size={14}/></span></div>
+    <div className="db-hero-copy"><span data-typography-role="eyebrow" className="db-hero-kicker">{item.industry} · {item.category}</span><Typography variant="section-title" as="h2">{content.heading}</Typography><Typography variant="body-small" as="p">{content.subHeading}</Typography><span data-typography-role="button-label" className="db-hero-button">{content.primaryButtonText} <ArrowRight size={14}/></span></div>
     <div className="db-hero-visual"><Factory size={viewportIconSize(item.industry)}/><span>PRECISION<br/>ENGINEERING</span></div>
   </section>;
 }
@@ -270,10 +270,10 @@ function FullPageSections({ item }: { item: BlockRecord }) {
     ? ["CNC Machining", "Fabrication", "Assembly"]
     : item.industry === "Education" ? ["Programmes", "Faculty", "Admissions"] : ["Discover", "Explore", "Connect"];
   return <>
-    <section className="db-full-section"><div><Typography variant="eyebrow">WHAT WE DO</Typography><Typography variant="section-title" as="h2">Capabilities built around your needs</Typography><Typography variant="body-small">A connected set of services, expertise and quality processes for every project.</Typography></div><div className="db-capability-grid">{cards.map((card,index)=><article key={card}><span>{index+1}</span><Typography variant="card-title">{card}</Typography><Typography variant="body-small">Designed for reliable outcomes and consistent quality.</Typography></article>)}</div></section>
-    <section className="db-full-product"><div><Typography variant="eyebrow">FEATURED SOLUTIONS</Typography><Typography variant="section-title" as="h2">Precision components for demanding applications</Typography><Typography variant="body-small">Explore products and capabilities backed by a quality-first process.</Typography></div><div className="db-product-illustration"><Box size={70}/></div></section>
-    <section className="db-full-cta"><Typography variant="section-title" as="h2">Have a project in mind?</Typography><Typography variant="body-small">Talk to our team about your requirements.</Typography><span>Start an Enquiry <ArrowRight size={14}/></span></section>
-    <footer className="db-site-footer"><strong>PRECISION INDUSTRIES</strong><span>Products · Capabilities · About · Contact</span></footer>
+    <section className="db-full-section"><div><Typography variant="eyebrow">WHAT WE DO</Typography><Typography variant="section-title" as="h2">{heading}</Typography><Typography variant="body-small">A connected set of services, expertise and quality processes for every project.</Typography></div><div className="db-capability-grid">{cards.map((card,index)=><article key={card}><span>{index+1}</span><Typography variant="card-title">{card}</Typography><Typography variant="body-small">Designed for reliable outcomes and consistent quality.</Typography></article>)}</div></section>
+    <section className="db-full-product"><div><Typography variant="eyebrow">FEATURED SOLUTIONS</Typography><Typography variant="section-title" as="h2">{item.industry === "Manufacturing" ? "Precision components for demanding applications" : "Explore our featured solutions"}</Typography><Typography variant="body-small">Explore products and capabilities backed by a quality-first process.</Typography></div><div className="db-product-illustration"><Box size={70}/></div></section>
+    <section className="db-full-cta"><Typography variant="section-title" as="h2">{item.industry === "Manufacturing" ? "Have a project in mind?" : "Ready to take the next step?"}</Typography><Typography variant="body-small">Talk to our team about your requirements.</Typography><span>Start an Enquiry <ArrowRight size={14}/></span></section>
+    <footer className="db-site-footer" data-typography-role="caption"><strong>{item.industry.toUpperCase()}</strong><span>Overview · Solutions · About · Contact</span></footer>
   </>;
 }
 
