@@ -28,7 +28,7 @@ function draft(applicationId: string, name: string) {
 function installFetch(options?: { applications?: "ok" | "down" }) {
   const applications = options?.applications ?? "ok";
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
-    const url = String(input);
+    const url = input instanceof Request ? input.url : String(input);
     if (url.includes("/api/v1/platform/identity/smp/session")) return json({});
     if (url.includes("/api/v1/app-configurations"))
       return json({ items: [], ownerScopes: [], page: 1, pageSize: 25, totalCount: 0 });
