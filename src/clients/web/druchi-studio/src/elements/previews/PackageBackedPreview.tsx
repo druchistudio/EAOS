@@ -36,9 +36,9 @@ export default function PackageBackedPreview({ itemId }: { itemId: string }) {
     case "select":
       return <div className="de-demo-stack"><Label htmlFor="package-select">Subscription plan</Label><Select id="package-select" value={choice} onValueChange={setChoice}><option value="starter">Starter</option><option value="growth">Growth</option><option value="enterprise">Enterprise</option></Select><p>Selected: {choice}</p></div>;
     case "checkbox":
-      return <div className="de-demo-stack"><Label><Checkbox checked={checked} onValueChange={setChecked}/> Enable notifications</Label><p>{checked ? "Notifications enabled" : "Notifications disabled"}</p></div>;
+      return <div className="de-demo-stack"><Label><Checkbox value={checked} onValueChange={setChecked}/> Enable notifications</Label><p>{checked ? "Notifications enabled" : "Notifications disabled"}</p></div>;
     case "switch":
-      return <div className="de-demo-stack"><Label><Switch checked={enabled} onValueChange={setEnabled}/> Automatic stock alerts</Label><p>{enabled ? "On" : "Off"}</p></div>;
+      return <div className="de-demo-stack"><Label><Switch value={enabled} onValueChange={setEnabled}/> Automatic stock alerts</Label><p>{enabled ? "On" : "Off"}</p></div>;
     case "textarea":
       return <div className="de-demo-stack"><Label htmlFor="package-textarea">Page introduction</Label><Textarea id="package-textarea" rows={4} value={notes} onValueChange={setNotes}/></div>;
     case "radio-group":
