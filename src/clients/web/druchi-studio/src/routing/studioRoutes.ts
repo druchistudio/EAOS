@@ -14,6 +14,7 @@ export const studioPaths = {
   Metadata: "/admin/metadata",
   Preview: "/admin/preview",
   Components: "/admin/components",
+  Blocks: "/admin/blocks",
   Payments: "/admin/payments",
   Plans: "/admin/plans",
   Entitlements: "/admin/entitlements",
