@@ -3,7 +3,7 @@ import { isStudioAuthoringWorkspacePath, pathForSection, sectionForPath, type St
 import { normalizeEntry, sectionVisible } from "./routing/entryPoints";
 import { isRequestCancelled } from "@eaos/api-client";
 import {
-  Activity, Blocks, Brush, Database, Eye, FileCog, LayoutDashboard, LayoutGrid,
+  Activity, Blocks, Box, Brush, Database, Eye, FileCog, LayoutDashboard, LayoutGrid,
   Palette, Puzzle, Receipt, Settings2, SlidersHorizontal, WandSparkles, PackageCheck
 } from "lucide-react";
 import { AppConfigurationScreen } from "./app-configuration/AppConfigurationScreen";
@@ -45,7 +45,8 @@ const navigation: readonly AdminNavGroup[] = [
       { id: "App Configuration", label: "App Configuration", icon: <SlidersHorizontal size={18} /> },
       { id: "Theme Designer", label: "Theme Designer", icon: <Palette size={18} /> },
       { id: "Visual Studio", label: "Visual Studio", icon: <Brush size={18} /> },
-      { id: "Websites", label: "Website Platform", icon: <LayoutGrid size={18} /> }
+      { id: "Websites", label: "Website Platform", icon: <LayoutGrid size={18} /> },
+      { id: "Blocks", label: "Blocks Library", icon: <Box size={18} /> }
     ]
   },
   {
@@ -224,7 +225,7 @@ export default function App() {
       {section === "Theme Designer" && <ThemeDesigner />}
       {section === "Visual Studio" && <StudioTreatmentScreen />}
       {section === "Websites" && <WebsitesScreen />}
-      {section === "Components" && <><ButtonPreview /><DataTablePreview /><FormsPreview /></>}
+      {section === "Components" && <><ButtonPreview /><DataTablePreview /><FormsPreview /></>}\n      {section === "Blocks" && <DruChiBlocksLibrary />}
       {(section === "Applications" || section === "Plugins") && <RegisteredCatalogue kind={section === "Plugins" ? "plugins" : "applications"} />}
       {(section === "Applications" || section === "Plugins" || section === "Models" || section === "Metadata" || section === "Preview") && <PlatformWorkbench section={section} onOpenModels={() => openSection("Models")} />}
       {section === "Payments" && <PaymentVerificationScreen />}
