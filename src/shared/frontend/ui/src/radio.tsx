@@ -83,7 +83,7 @@ export function RadioGroup({
         {options.map((option) => {
           const optionId = `${groupName}-${option.value}`;
           return (
-            <label key={option.value} htmlFor={optionId} className="inline-flex items-center gap-2" style={primaryContentTextStyle}>
+            <label key={option.value} htmlFor={optionId} className="inline-flex items-center gap-2" data-typography-role="form-label" style={labelTextStyle}>
               <input
                 id={optionId}
                 type="radio"
