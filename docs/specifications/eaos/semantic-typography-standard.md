@@ -36,7 +36,7 @@ The registry is the source of truth. A role must not be invented locally. New ro
 - Users may override each role independently.
 - A resolved role size is an absolute rem value, not a scale multiplier.
 - Allowed resolved values: `0.6rem` through `3rem`, inclusive.
-- Editor step: `0.05rem`.
+- Editor step: `0.025rem`.
 - Invalid, unknown or out-of-range persisted entries are ignored.
 - Resetting a role removes its override and restores the application default.
 
