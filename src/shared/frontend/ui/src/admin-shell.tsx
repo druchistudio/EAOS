@@ -151,9 +151,9 @@ export function AdminTopbar({
         {collapsed ? <PanelLeftIcon /> : <PanelLeftCloseIcon />}
       </button>
       <div className="breadcrumbs">
-        <strong className={`app-title${breadcrumbs.length === 1 ? " is-application" : ""}`}>{applicationTitle}</strong>
+        <strong data-typography-role="app-title" className={`app-title${breadcrumbs.length === 1 ? " is-application" : ""}`}>{applicationTitle}</strong>
         {breadcrumbs.slice(1).map((crumb, index) => (
-          <span key={`${crumb.label}-${index}`} className="crumb-rest">
+          <span key={`${crumb.label}-${index}`} data-typography-role="breadcrumb-label" className="crumb-rest">
             <b>/</b>
             {crumb.label}
           </span>
@@ -242,7 +242,7 @@ export function AdminContextBar({
 }) {
   return (
     <div className={className} data-region={className === "admin-context" ? "context" : undefined}>
-      <strong className="admin-context-title">{title}</strong>
+      <strong data-typography-role="page-title" className="admin-context-title">{title}</strong>
       {crumbs.length > 0 ? (
         <nav aria-label="Breadcrumb">
           <ol className="admin-context-crumbs">
@@ -263,7 +263,7 @@ export function AdminContextBar({
                       {crumb.label}
                     </a>
                   ) : (
-                    <span aria-current={current ? "page" : undefined}>{crumb.label}</span>
+                    <span data-typography-role={current ? "breadcrumb-current" : "breadcrumb-label"} aria-current={current ? "page" : undefined}>{crumb.label}</span>
                   )}
                 </li>
               );
@@ -302,8 +302,8 @@ export function AdminSidebar({
         <div className="brand-mark">{branding.mark}</div>
         {showLabels ? (
           <div>
-            <strong>{branding.title}</strong>
-            {branding.subtitle ? <span>{branding.subtitle}</span> : null}
+            <strong data-typography-role="app-title">{branding.title}</strong>
+            {branding.subtitle ? <span data-typography-role="app-subtitle">{branding.subtitle}</span> : null}
           </div>
         ) : null}
       </div>
@@ -313,8 +313,8 @@ export function AdminSidebar({
           {showLabels ? (
             <>
               <div className="workspace-copy">
-                <strong>{workspace.title}</strong>
-                {workspace.subtitle ? <span>{workspace.subtitle}</span> : null}
+                <strong data-typography-role="section-title">{workspace.title}</strong>
+                {workspace.subtitle ? <span data-typography-role="section-description">{workspace.subtitle}</span> : null}
               </div>
               <ChevronIcon />
             </>
@@ -334,8 +334,8 @@ export function AdminSidebar({
             <div className="avatar">{profile.initials}</div>
             {showLabels ? (
               <div>
-                <strong>{profile.name}</strong>
-                {profile.role ? <span>{profile.role}</span> : null}
+                <strong data-typography-role="body-strong">{profile.name}</strong>
+                {profile.role ? <span data-typography-role="body-small">{profile.role}</span> : null}
               </div>
             ) : null}
           </div>
@@ -370,7 +370,7 @@ export function AdminRightPanel({
     <aside id="admin-info-panel" className={`admin-info-panel${open ? " is-open" : ""}`} data-region="info-panel" data-pinned={pinned ? "true" : "false"} hidden={!open} aria-labelledby="info-panel-title">
       <div className="info-panel-header">
         <InfoMarkIcon />
-        <h2 id="info-panel-title">{title}</h2>
+        <h2 id="info-panel-title" data-typography-role="section-title">{title}</h2>
         <button
           type="button"
           className="icon-btn info-pin"
@@ -399,7 +399,7 @@ export function AdminFooter({ items }: { items: readonly AdminFooterItem[] }) {
       {(["left", "middle", "right"] as const).map((section) => (
         <div key={section} className={`admin-status-section ${section}`}>
           {items.filter((item) => item.section === section).map((item) => (
-            <span key={item.id} title={item.label}>{item.label}</span>
+            <span key={item.id} data-typography-role="footer-status-text" title={item.label}>{item.label}</span>
           ))}
         </div>
       ))}
