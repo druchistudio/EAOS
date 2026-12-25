@@ -22,7 +22,7 @@ The shared role registry is exported as `TYPOGRAPHY_ROLE_IDS` from `@eaos/ui`. I
 
 - Application and page hierarchy: `app-title`, `app-subtitle`, `page-title`, `page-description`, `section-title`, `section-description`, `subsection-title`, `card-title`, `dialog-title`, `dialog-description`.
 - Body content: `body`, `body-small`, `body-strong`, `lead`, `caption`, `helper-text`, `muted-text`, `eyebrow`, `blockquote`.
-- Navigation: `sidebar-label`, `sidebar-description`, `sidebar-group-title`, `sidebar-submenu-label`, `breadcrumb-label`, `breadcrumb-current`, `tab-label`, `menu-item-label`.
+- Navigation: `sidebar-label`, `sidebar-description`, `sidebar-group-title`, `sidebar-submenu-label`, `breadcrumb-label`, `breadcrumb-current`, `tab-label`, `menu-item-label`, `button-label`.
 - Forms: `form-label`, `form-label-required`, `form-description`, `form-helper`, `form-error`, `form-success`, `form-placeholder`, `form-value`, `form-section-title`.
 - Data and business: `data-table-header`, `data-table-cell`, `data-table-secondary`, `data-table-numeric`, `data-table-total`, `metric-value`, `metric-label`, `metric-trend`, `currency-value`, `status-label`.
 - Feedback: `alert-title`, `alert-description`, `toast-title`, `toast-description`, `badge-label`, `tooltip-text`, `empty-state-title`, `empty-state-description`.
