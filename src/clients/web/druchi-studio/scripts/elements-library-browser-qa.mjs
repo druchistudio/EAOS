@@ -108,7 +108,7 @@ try {
   pass("Accordion disclosure interaction");
 
   await page.locator(".de-component-card").filter({ has: page.locator("strong", { hasText: "Dropdown Menu" }) }).click();
-  await page.getByRole("button", { name: /More actions/ }).click();
+  await page.locator(".de-preview-component summary").filter({ hasText: "More actions" }).click();
   await page.getByRole("menuitem", { name: "Edit" }).click();
   await page.getByText("Edit selected", { exact: true }).waitFor();
   pass("Dropdown menu action interaction");
