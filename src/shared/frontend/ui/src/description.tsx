@@ -12,8 +12,9 @@ export function Description({ id, className, style, ...props }: DescriptionProps
     <p
       {...props}
       id={id ?? generatedId}
+      data-typography-role="form-helper"
       className={composeClassNames("m-0 max-w-full text-inherit", className)}
-      style={{ ...helperTextStyle, ...style }}
+      style={{ ...style, ...helperTextStyle }}
     />
   );
 }
