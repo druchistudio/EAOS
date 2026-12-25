@@ -379,7 +379,7 @@ export function DataTable<TData>({
       nodes.push(
         <tr key={rowId} data-selected={selectionState[rowId] === true ? "true" : undefined}>
           {enableRowSelection ? (
-            <td className={bodyClass} style={tableCellTextStyle}>
+            <td data-typography-role="data-table-cell" className={bodyClass} style={tableCellTextStyle}>
               <Checkbox
                 aria-label={getRowLabel ? getRowLabel(row.original, rowId) : `Select row ${rowId}`}
                 value={selectionState[rowId] === true}
@@ -390,7 +390,7 @@ export function DataTable<TData>({
           {shown.map((column) => {
             const value = column.accessor ? column.accessor(row.original) : undefined;
             return (
-              <td key={column.id} className={composeClassNames(bodyClass, column.truncate ? "max-w-xs overflow-hidden text-ellipsis whitespace-nowrap" : undefined)} style={{ ...tableCellTextStyle, ...columnBox(column, sizingState, enableColumnResizing) }} title={column.truncate ? displayText(value) : undefined}>
+              <td key={column.id} data-typography-role="data-table-cell" className={composeClassNames(bodyClass, column.truncate ? "max-w-xs overflow-hidden text-ellipsis whitespace-nowrap" : undefined)} style={{ ...tableCellTextStyle, ...columnBox(column, sizingState, enableColumnResizing) }} title={column.truncate ? displayText(value) : undefined}>
                 {renderCell(column, row.original, rowId, value)}
               </td>
             );
@@ -415,13 +415,13 @@ export function DataTable<TData>({
       <style>{tableLayoutStyle}</style>
       {rendered ? <TreatmentStyles /> : null}
       {duplicateId !== null ? (
-        <div role="alert" style={helperTextStyle}>Duplicate column id "{duplicateId}".</div>
+        <div role="alert" data-typography-role="form-error" style={helperTextStyle}>Duplicate column id "{duplicateId}".</div>
       ) : (
         <>
         <div className="eaos-table-toolbar" data-narrow={narrow ? "true" : "false"}>
           <div className="eaos-table-heading">
             {showTitle ? <TableGlyph /> : null}
-            {showTitle ? <p className="eaos-table-title" aria-hidden="true">{label}</p> : null}
+            {showTitle ? <p className="eaos-table-title" data-typography-role="section-title" aria-hidden="true">{label}</p> : null}
             {titleActions}
           </div>
           <div className="eaos-table-actions">
@@ -523,11 +523,11 @@ export function DataTable<TData>({
         ) : null}
         <div className="eaos-data-table-body" style={{ flex: "1 1 auto", minHeight: 0, minWidth: 0, overflow: "auto", maxHeight: "calc(100dvh - 148px)" }}>
         <table className={tableClass}>
-          <caption className="eaos-sr-only" style={captionTextStyle}>{label}</caption>
+          <caption className="eaos-sr-only" data-typography-role="caption" style={captionTextStyle}>{label}</caption>
           <thead>
             <tr>
               {enableRowSelection ? (
-                <th scope="col" className={headClass} style={tableHeaderTextStyle}>
+                <th data-typography-role="data-table-header" scope="col" className={headClass} style={tableHeaderTextStyle}>
                   <Checkbox
                     aria-label="Select all rows on this page"
                     value={pageAllSelected}
@@ -540,7 +540,7 @@ export function DataTable<TData>({
                 const sortable = column.enableSorting !== false;
                 const box = columnBox(column, sizingState, enableColumnResizing);
                 return (
-                  <th key={column.id} scope="col" className={headClass} style={{ ...tableHeaderTextStyle, ...box }} aria-sort={sortable ? ariaSort(direction) : undefined} data-sortable={sortable ? "true" : undefined}>
+                  <th key={column.id} data-typography-role="data-table-header" scope="col" className={headClass} style={{ ...tableHeaderTextStyle, ...box }} aria-sort={sortable ? ariaSort(direction) : undefined} data-sortable={sortable ? "true" : undefined}>
                     {sortable ? (
                       <button
                         type="button"
@@ -569,13 +569,13 @@ export function DataTable<TData>({
                   </th>
                 );
               })}
-              {rowActions ? <th scope="col" className={headClass} style={tableHeaderTextStyle}>Actions</th> : null}
+              {rowActions ? <th data-typography-role="data-table-header" scope="col" className={headClass} style={tableHeaderTextStyle}>Actions</th> : null}
             </tr>
             {enableColumnFilters && !narrow ? (
               <tr>
-                {enableRowSelection ? <td className={headClass} /> : null}
+                {enableRowSelection ? <td data-typography-role="data-table-header" className={headClass} /> : null}
                 {shown.map((column) => (
-                  <td key={column.id} className={headClass}>
+                  <td key={column.id} data-typography-role="data-table-header" className={headClass}>
                     {column.enableFiltering === false ? null : columnFilterControl(column, columnFilterState[column.id] ?? "", (value) => commitColumnFilters({ ...columnFilterState, [column.id]: value }), "header")}
                   </td>
                 ))}
