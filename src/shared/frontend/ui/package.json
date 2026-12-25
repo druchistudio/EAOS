@@ -13,7 +13,8 @@
     "./navigation": "./src/navigation.tsx",
     "./runtime": "./src/runtime.ts",
     "./admin-experience": "./src/admin-experience/index.ts",
-    "./user-settings": "./src/user-settings/index.ts"
+    "./user-settings": "./src/user-settings/index.ts",
+    "./typography": "./src/typography/index.tsx"
   },
   "dependencies": {
     "@eaos/design-tokens": "workspace:*",
