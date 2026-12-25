@@ -11,7 +11,7 @@ describe("DruChi Blocks Library", () => {
     expect(screen.getByRole("button", { name: /Capabilities Grid/ })).toBeTruthy();
     expect(screen.getByRole("textbox", { name: "Heading required" })).toBeTruthy();
     expect(screen.getByRole("textbox", { name: "Sub Heading" })).toBeTruthy();
-    expect(screen.getByText(/Edit only the content of this Block/)).toBeTruthy();
+    expect(screen.getByText(/Edit only the content values/)).toBeTruthy();
   });
 
   it("switches between Block Preview and Full Page Preview", () => {
@@ -43,7 +43,7 @@ describe("DruChi Blocks Library", () => {
 
   it("updates the local preview using EAOS first-class form controls without claiming publication", () => {
     render(<DruChiBlocksLibrary />);
-    const heading = screen.getByRole("textbox", { name: "Heading" });
+    const heading = screen.getByRole("textbox", { name: "Heading required" });
     fireEvent.change(heading, { target: { value: "Precision Components for Tomorrow" } });
     fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
     expect(screen.getByRole("heading", { name: "Precision Components for Tomorrow" })).toBeTruthy();
