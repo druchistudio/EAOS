@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { ThemeProvider } from "@eaos/ui";
+import { ThemeProvider, TypographyProvider } from "@eaos/ui";
 import {
   APPEARANCE_SETTING_KEYS,
   USER_SETTING_CATEGORIES,
@@ -226,6 +226,7 @@ function ApplicationPanelChromeInner({
 
   return (
     <ThemeProvider context="admin" mode="applied" appearance={profile}>
+      <TypographyProvider storageKey={`eaos.typography.${[scope.userId, scope.applicationCode, scope.instanceId].map(encodeURIComponent).join(".")}`}>
       {children({
         panel: (
           <ApplicationFavouritesPanel
@@ -265,6 +266,7 @@ function ApplicationPanelChromeInner({
         },
         interfaceZoom
       })}
+      </TypographyProvider>
     </ThemeProvider>
   );
 }
