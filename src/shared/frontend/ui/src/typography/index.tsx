@@ -447,7 +447,7 @@ export function TypographySettings({ roles = TYPOGRAPHY_ROLE_IDS, title = "Typog
         <div><Typography variant="section-title" as="h2" id="eaos-typography-settings-title">{title}</Typography><Typography variant="section-description" as="p">{description}</Typography></div>
         <button type="button" onClick={resetAll} disabled={saving || Object.keys(draft).length === 0}><Typography variant="button-label">Reset all</Typography></button>
       </header>
-      <label className="eaos-typography-settings__search"><Typography variant="form-label" as="span">Find a text role</Typography><input data-typography-role="form-value" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search typography roles" /></label>
+      <label className="eaos-typography-settings__search"><Typography variant="form-label" as="span">Find a text role</Typography><input data-typography-role="form-value" data-typography-placeholder="form-placeholder" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search typography roles" /></label>
       <div className="eaos-typography-settings__preview" aria-label="Typography preview">
         <Typography variant="page-title" as="h3">Page title preview</Typography>
         <Typography variant="section-title" as="h4">Section title preview</Typography>
