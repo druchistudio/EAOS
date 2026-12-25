@@ -59,6 +59,7 @@ export function Select({
   const rendered = useRenderedTreatment(effective.treatment, "form", effective.mode, treatmentViewport, effective.page);
   const control = (
     <select
+      data-typography-role="form-value"
       {...props}
       name={name ?? binding?.name}
       value={textFromBinding(binding, value)}
@@ -69,7 +70,7 @@ export function Select({
       aria-describedby={joinIds(describedBy, suppliedDescribedBy)}
       aria-busy={pending ? true : suppliedBusy}
       className={composeClassNames(textControlClass, className)}
-      style={{ ...inputTextStyle, ...controlSurfaceStyle, ...controlRingStyle, ...(rendered ? treatmentStyle(rendered.variables) : {}), ...style }}
+      style={{ ...inputTextStyle, ...controlSurfaceStyle, ...controlRingStyle, ...(rendered ? treatmentStyle(rendered.variables) : {}), ...style, ...inputTextStyle }}
       onChange={(event) => {
         const next = event.currentTarget.value;
         onValueChange?.(next);
