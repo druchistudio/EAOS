@@ -12,5 +12,7 @@ describe("SMP and Studio entry points", () => {
     expect(sectionVisible("smp", "Theme Designer")).toBe(false);
     expect(sectionVisible("smp", "Plugins")).toBe(true);
     expect(sectionVisible("studio", "Models")).toBe(true);
+    expect(sectionVisible("studio", "Blocks")).toBe(true);
+    expect(sectionVisible("smp", "Blocks")).toBe(false);
   });
 });
