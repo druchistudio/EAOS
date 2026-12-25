@@ -1,6 +1,6 @@
 # EAOS Semantic Typography Adoption and Enforcement
 
-**Status:** Implementation in progress  
+**Status:** Implemented on the Elements Library branch; final CI verification in progress  
 **Branch:** `EAOS-DruChi-Studio-Elements-Library`  
 **Shared contract:** `@eaos/ui` semantic typography API  
 **Theme source:** `@eaos/design-tokens` appearance roles  
@@ -65,3 +65,21 @@ CI runs the guard together with application type-checks, tests, production build
 - No change to theme/visual-treatment persistence, Admin Shell geometry, or shared layout architecture.
 - No new database schema or endpoint.
 - No blanket claim that all legacy application text has been migrated merely because the guard is installed.
+
+## 9. Delivered adoption
+
+The following shared surfaces now consume registered roles and the same user preference variables:
+
+- Buttons, form labels, descriptions, validation errors, inputs, selects, textareas, radio labels and sliders.
+- Data table headings, cells, captions, empty/error states and filter/pagination text.
+- Navigation items, group headings, badges, breadcrumbs, tabs, menu items, tooltips, dialogs and accordions.
+- Form sections, field groups, form wizards, file-upload status and the shared Admin Shell / Universal Admin Shell.
+- Studio page headings and Elements Library headings.
+
+The tenant application runtime mounts `TypographyProvider` inside the existing theme and User Settings providers. Its Settings panel exposes a collapsed per-role editor alongside the retained global typography scale. DruChi Studio/SMP mounts the provider after the authenticated SMP session is verified and uses the management User Settings endpoint. The standalone Elements Library retains its device-local fallback.
+
+The CI workflow now checks the shared runtime application and DruChi Studio independently, including type-check, tests and production builds, then runs Chromium visual/accessibility QA.
+
+## 10. Remaining migration boundary
+
+The shared primitives and shell are adopted, but legacy screen-specific headings, paragraphs and bespoke content outside these shared components have not been exhaustively migrated. The source guard is incremental: it prevents new arbitrary font-size declarations and invalid role attributes in added lines; it does not certify every pre-existing screen. Continue screen-specific migration in bounded product work packages and report their coverage separately.
