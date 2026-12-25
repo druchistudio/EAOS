@@ -141,22 +141,25 @@ function writeLocalTypographyOverrides(value: TypographyRoleOverrides, storageKe
 
 export interface TypographyContextValue {
   readonly applicationDefaults: Readonly<Partial<Record<TypographyRoleId, Partial<TypographyRoleDefinition>>>>;
+  readonly tenantDefaults: Readonly<Partial<Record<TypographyRoleId, Partial<TypographyRoleDefinition>>>>;
   readonly baseFontSize: string;
   readonly storageKey: string;
 }
 const TypographyContext = createContext<TypographyContextValue>({
   applicationDefaults: {},
+  tenantDefaults: {},
   baseFontSize: TYPOGRAPHY_BASE_SIZE,
   storageKey: TYPOGRAPHY_LOCAL_STORAGE_KEY
 });
 
-export function TypographyProvider({ children, applicationDefaults = {}, baseFontSize = TYPOGRAPHY_BASE_SIZE, storageKey = TYPOGRAPHY_LOCAL_STORAGE_KEY }: {
+export function TypographyProvider({ children, applicationDefaults = {}, tenantDefaults = {}, baseFontSize = TYPOGRAPHY_BASE_SIZE, storageKey = TYPOGRAPHY_LOCAL_STORAGE_KEY }: {
   readonly children: ReactNode;
   readonly applicationDefaults?: Readonly<Partial<Record<TypographyRoleId, Partial<TypographyRoleDefinition>>>>;
+  readonly tenantDefaults?: Readonly<Partial<Record<TypographyRoleId, Partial<TypographyRoleDefinition>>>>;
   readonly baseFontSize?: string;
   readonly storageKey?: string;
 }) {
-  return <TypographyContext.Provider value={{ applicationDefaults, baseFontSize, storageKey }}>{children}</TypographyContext.Provider>;
+  return <TypographyContext.Provider value={{ applicationDefaults, tenantDefaults, baseFontSize, storageKey }}>{children}</TypographyContext.Provider>;
 }
 
 function resolvedRoleDefinition(roleId: TypographyRoleId, applicationDefaults: TypographyContextValue["applicationDefaults"]): TypographyRoleDefinition {
@@ -167,7 +170,7 @@ function resolvedRoleDefinition(roleId: TypographyRoleId, applicationDefaults: T
 export function useTypographyRole(roleId: TypographyRoleId) {
   const context = useContext(TypographyContext);
   const userSettings = useUserSettingsOptional();
-  const definition = resolvedRoleDefinition(roleId, context.applicationDefaults);
+  const definition = resolvedRoleDefinition(roleId, context.applicationDefaults, context.tenantDefaults);
   const [localOverrides, setLocalOverrides] = useState<TypographyRoleOverrides>(() => readLocalTypographyOverrides(context.storageKey));
   useEffect(() => {
     const sync = () => setLocalOverrides(readLocalTypographyOverrides(context.storageKey));
@@ -222,7 +225,7 @@ export function TypographySettings({ roles = TYPOGRAPHY_ROLE_IDS, title = "Typog
 
   useEffect(() => setDraft(stored), [settings?.settings]);
   const visibleRoles = roles.filter((id) => {
-    const definition = resolvedRoleDefinition(id, typographyContext.applicationDefaults);
+    const definition = resolvedRoleDefinition(id, typographyContext.applicationDefaults, typographyContext.tenantDefaults);
     const term = query.trim().toLowerCase();
     return !term || `${id} ${definition.label} ${definition.description}`.toLowerCase().includes(term);
   });
