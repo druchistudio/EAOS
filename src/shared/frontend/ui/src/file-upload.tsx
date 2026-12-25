@@ -157,13 +157,13 @@ export function FileUpload({
           binding?.onBlur();
         }}
       />
-      <div id={statusId} aria-live="polite" aria-atomic="true" className="grid gap-2" style={helperTextStyle}>
-        {files.length === 0 ? <p className="m-0">{multiple ? "No files selected" : "No file selected"}</p> : null}
+      <div id={statusId} data-typography-role="form-helper" aria-live="polite" aria-atomic="true" className="grid gap-2" style={helperTextStyle}>
+        {files.length === 0 ? <p data-typography-role="body-small" className="m-0">{multiple ? "No files selected" : "No file selected"}</p> : null}
         {files.length > 0 ? (
           <ul className="m-0 grid list-disc gap-2 pl-5">
             {files.map((file, index) => (
               <li key={`${file.name}:${file.size}:${file.lastModified}:${index}`} className="grid gap-1">
-                <span>{file.name}</span>
+                <span data-typography-role="body-small">{file.name}</span>
                 {multiple ? (
                   <button
                     type="button"
