@@ -353,7 +353,7 @@ export function DataTable<TData>({
           const collapsed = collapsedGroups.has(key);
           nodes.push(
             <tr key={key}>
-              <th className={headClass} scope="rowgroup" colSpan={columnCount} style={tableHeaderTextStyle}>
+              <th data-typography-role="data-table-header" className={headClass} scope="rowgroup" colSpan={columnCount} style={tableHeaderTextStyle}>
                 <Button
                   size="sm"
                   variant="ghost"
@@ -395,7 +395,7 @@ export function DataTable<TData>({
               </td>
             );
           })}
-          {rowActions ? <td className={bodyClass} style={tableCellTextStyle}>{rowActions(row.original, rowId)}</td> : null}
+          {rowActions ? <td data-typography-role="data-table-cell" className={bodyClass} style={tableCellTextStyle}>{rowActions(row.original, rowId)}</td> : null}
         </tr>
       );
     }
@@ -519,7 +519,7 @@ export function DataTable<TData>({
           </div>
         ) : null}
         {!(loading && data.length === 0) && !filterMessage(mode, filteredCount, paginationState, rowCount).startsWith("Page ") ? (
-          <p className="eaos-sr-only" role="status">{filterMessage(mode, filteredCount, paginationState, rowCount)}</p>
+          <p className="eaos-sr-only" data-typography-role="body-small" role="status">{filterMessage(mode, filteredCount, paginationState, rowCount)}</p>
         ) : null}
         <div className="eaos-data-table-body" style={{ flex: "1 1 auto", minHeight: 0, minWidth: 0, overflow: "auto", maxHeight: "calc(100dvh - 148px)" }}>
         <table className={tableClass}>
@@ -605,7 +605,7 @@ export function DataTable<TData>({
               <tr>
                 {enableRowSelection ? <td className={bodyClass} style={tableCellTextStyle} /> : null}
                 {shown.map((column) => (
-                  <td key={column.id} className={bodyClass} style={tableCellTextStyle}>
+                  <td key={column.id} data-typography-role="data-table-cell" className={bodyClass} style={tableCellTextStyle}>
                     {renderFooter(column, footerRows)}
                   </td>
                 ))}
@@ -628,7 +628,7 @@ export function DataTable<TData>({
         </>
       )}
       {error !== null && duplicateId === null ? (
-        <div role="alert" style={helperTextStyle}>
+        <div role="alert" data-typography-role="form-error" style={helperTextStyle}>
           <p>{error.message}</p>
           {error.onRetry ? (
             <Button size="sm" onClick={error.onRetry}>Retry</Button>
