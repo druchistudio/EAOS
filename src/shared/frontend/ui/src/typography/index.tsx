@@ -162,8 +162,8 @@ export function TypographyProvider({ children, applicationDefaults = {}, tenantD
   return <TypographyContext.Provider value={{ applicationDefaults, tenantDefaults, baseFontSize, storageKey }}>{children}</TypographyContext.Provider>;
 }
 
-function resolvedRoleDefinition(roleId: TypographyRoleId, applicationDefaults: TypographyContextValue["applicationDefaults"]): TypographyRoleDefinition {
-  const definition = { ...DEFAULT_TYPOGRAPHY_ROLES[roleId], ...applicationDefaults[roleId] };
+function resolvedRoleDefinition(roleId: TypographyRoleId, applicationDefaults: TypographyContextValue["applicationDefaults"], tenantDefaults: TypographyContextValue["tenantDefaults"]): TypographyRoleDefinition {
+  const definition = { ...DEFAULT_TYPOGRAPHY_ROLES[roleId], ...applicationDefaults[roleId], ...tenantDefaults[roleId] };
   return { ...definition, defaultSizeRem: normalizeTypographySize(definition.defaultSizeRem, DEFAULT_TYPOGRAPHY_ROLES[roleId].defaultSizeRem) };
 }
 
