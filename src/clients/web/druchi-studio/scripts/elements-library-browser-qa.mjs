@@ -274,6 +274,8 @@ try {
 
   await page.goto(`${baseUrl}/admin/blocks`, { waitUntil: "domcontentloaded", timeout: NAVIGATION_TIMEOUT_MS });
   await page.getByRole("heading", { name: "Blocks Library" }).waitFor();
+  await page.getByRole("link", { name: /Blocks Library/ }).waitFor();
+  pass("Admin Layout Blocks navigation", "Blocks Library is available in the shared Studio sidebar");
   assert.equal(await page.locator(".db-block-card").count(), 6);
   pass("Blocks Library route and sample catalogue", "industry-aware sample records are clearly marked as illustrative");
 
@@ -281,6 +283,21 @@ try {
   await page.getByText("PRECISION INDUSTRIES", { exact: true }).waitFor();
   await page.getByRole("heading", { name: "Capabilities built around your needs" }).waitFor();
   pass("Full Page Preview composition", "site header, selected Block, supporting sections and footer render in context");
+
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  assert.equal(await page.getByText("110%", { exact: true }).count(), 1);
+  await page.getByRole("button", { name: "Zoom out" }).click();
+  await page.getByRole("button", { name: "Reset zoom" }).click();
+  assert.equal(await page.getByText("100%", { exact: true }).count(), 1);
+  pass("Preview zoom controls", "zoom in, zoom out and reset work without changing the selected preview mode");
+
+  await page.getByRole("button", { name: "Workspace Preview" }).click();
+  await page.getByRole("button", { name: "Exit Workspace Preview" }).waitFor();
+  await page.getByRole("heading", { name: "Capabilities built around your needs" }).waitFor();
+  assert.equal(await page.locator(".db-catalogue").isVisible(), false);
+  pass("Full Studio Workspace Preview", "preview expands into the available Admin workspace while retaining Full Page Preview composition");
+  await page.getByRole("button", { name: "Exit Workspace Preview" }).click();
+  await page.locator(".db-catalogue").waitFor({ state: "visible" });
 
   await page.getByRole("button", { name: "mobile preview" }).click();
   assert.equal(await page.getByRole("button", { name: "mobile preview" }).getAttribute("aria-pressed"), "true");
