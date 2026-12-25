@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { isStudioAuthoringWorkspacePath, pathForSection, sectionForPath, type StudioSection } from "./routing/studioRoutes";
 import { normalizeEntry, sectionVisible } from "./routing/entryPoints";
 import { isRequestCancelled } from "@eaos/api-client";
@@ -21,10 +21,11 @@ import { PaymentVerificationScreen } from "./payments/PaymentVerificationScreen"
 import { PluginRegistryConsole } from "./management/PluginRegistryConsole";
 import { PluginInstallationConsole } from "./management/PluginInstallationConsole";
 import { ManagementConsole, RegisteredCatalogue, type ManagementSection } from "./management/ManagementConsole";
-import { Button } from "@eaos/ui";
+import { Button, TypographyProvider } from "@eaos/ui";
+import { UserSettingsProvider } from "@eaos/ui/user-settings";
 import { AdminExperienceScreen, type AdminExperienceSection } from "./admin-experience/AdminExperienceScreens";
 import { createStudioAppConfigurationApi, type AppConfigurationRecord } from "./services/appConfigurationApi";
-import { restoreSmpSession, signOutSmp, SmpSignIn, smpAccessToken } from "./auth/SmpSignIn";
+import { restoreSmpSession, signOutSmp, SmpSignIn, smpAccessToken, smpUserId } from "./auth/SmpSignIn";
 import { studioHostConfig } from "./platform/eaosHostConfig";
 import { WebsitesScreen } from "./website-management/WebsitesScreen";
 import { StudioLandingPage } from "./landing/StudioLandingPage";
@@ -155,6 +156,24 @@ export default function App() {
     setPathname(path);
   }
 
+  async function completeSmpAuthentication() {
+    const host = studioHostConfig();
+    if (host.problem) {
+      setSmpGate("login");
+      return;
+    }
+    const status = await restoreSmpSession(host.baseUrl);
+    if (status !== "authenticated") {
+      setSmpGate(status === "password-change-required" ? "change" : "login");
+      return;
+    }
+    setSmpGate("ready");
+    if (entry !== "smp") {
+      window.history.pushState(null, "", "/admin");
+      setPathname("/admin");
+    }
+  }
+
   const quickActions: readonly QuickAction[] = [
     { id: "overview", label: "Overview", description: "Open the workspace overview.", onSelect: () => openSection("Overview") },
     { id: "configuration", label: "App Configuration", description: "Open platform configuration.", onSelect: () => openSection("App Configuration") },
@@ -169,22 +188,23 @@ export default function App() {
     return <StudioLandingPage onSignIn={() => { window.history.pushState(null, "", "/admin/login"); setPathname("/admin/login"); }} />;
 
   if (entry !== "smp" && pathname.startsWith("/admin") && (smpGate !== "ready" || !smpAccessToken()))
-    return <SmpSignIn applicationName="DruChi Studio" onAuthenticated={() => { setSmpGate("ready"); window.history.pushState(null, "", "/admin"); setPathname("/admin"); }} />;
+    return <SmpSignIn applicationName="DruChi Studio" onAuthenticated={() => { void completeSmpAuthentication(); }} />;
 
   if (entry === "smp" && smpGate !== "ready") {
     if (smpGate === "checking") return <p role="status">Checking the SMP session…</p>;
-    return <SmpSignIn applicationName="EAOS SMP" initialScreen={smpGate === "change" ? "forced-password-change" : "sign-in"} onAuthenticated={() => setSmpGate("ready")} />;
+    return <SmpSignIn applicationName="EAOS SMP" initialScreen={smpGate === "change" ? "forced-password-change" : "sign-in"} onAuthenticated={() => { void completeSmpAuthentication(); }} />;
   }
 
   // The Elements Library is a dedicated Studio workspace, intentionally rendered
   // outside AdminLayout so the existing Admin Shell remains unchanged.
   if (pathname === "/admin/components")
-    return <DruChiElementsLibrary />;
+    return <SmpTypographyBoundary><DruChiElementsLibrary /></SmpTypographyBoundary>;
 
   if (isStudioAuthoringWorkspacePath(pathname))
-    return <StudioAuthoringWorkspaceRoute />;
+    return <SmpTypographyBoundary><StudioAuthoringWorkspaceRoute /></SmpTypographyBoundary>;
 
   return (
+    <SmpTypographyBoundary>
     <AdminLayout
       section={section ?? "Not found"}
       groups={groups}
@@ -209,8 +229,38 @@ export default function App() {
       {isManagementSection(section) && <ManagementConsole section={section} />}
       {isAdminExperienceSection(section) && <AdminExperienceScreen section={section} />}
     </AdminLayout>
+    </SmpTypographyBoundary>
   );
 }
+
+
+function SmpTypographyBoundary({ children }: { children: ReactNode }) {
+  const host = studioHostConfig();
+  const userId = smpUserId();
+  const token = smpAccessToken();
+  const storageKey = userId
+    ? `eaos.typography.smp.${encodeURIComponent(userId)}`
+    : "eaos.typography.smp.unverified";
+  const content = <TypographyProvider storageKey={storageKey}>{children}</TypographyProvider>;
+
+  if (host.problem || !host.baseUrl || !userId || !token) return content;
+
+  return (
+    <UserSettingsProvider
+      scope={{ userId, applicationCode: "smp", instanceId: "smp" }}
+      hostUrl={host.baseUrl}
+      headers={() => {
+        const currentToken = smpAccessToken();
+        return currentToken ? { Authorization: `Bearer ${currentToken}` } : {};
+      }}
+      endpoint="management"
+      enabled
+    >
+      {content}
+    </UserSettingsProvider>
+  );
+}
+
 
 function isAdminExperienceSection(section: Section | null): section is AdminExperienceSection {
   return section === "Admin Templates" || section === "Admin Themes" || section === "Visual Treatments" || section === "Element Catalogue" || section === "Publication" || section === "Application Defaults" || section === "Admin Audit";
