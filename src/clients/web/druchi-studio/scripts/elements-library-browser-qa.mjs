@@ -295,10 +295,15 @@ try {
   await page.getByRole("button", { name: "Exit Workspace Preview" }).waitFor();
   await page.getByRole("heading", { name: "Capabilities built around your needs" }).waitFor();
   assert.equal(await page.locator(".db-catalogue").isVisible(), false);
-  assert.equal(await page.locator(".db-topbar").isVisible(), true);
-  assert.equal(await page.locator(".db-sidebar").isVisible(), true);
-  assert.equal(await page.getByRole("heading", { name: "Blocks Library" }).isVisible(), true);
-  pass("Right-side Workspace Preview", "preview expands across the Blocks content workspace; page heading, topbar and sidebar remain visible");
+  const previewBounds = await page.locator(".db-inspector").evaluate(element => {
+    const rect = element.getBoundingClientRect();
+    return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+  });
+  const viewport = page.viewportSize();
+  assert.ok(Math.abs(previewBounds.x) <= 1 && Math.abs(previewBounds.y) <= 1, "workspace preview must start at viewport origin");
+  assert.ok(Math.abs(previewBounds.width - viewport.width) <= 1, "workspace preview must fill viewport width");
+  assert.ok(Math.abs(previewBounds.height - viewport.height) <= 1, "workspace preview must fill viewport height");
+  pass("Viewport-sized Workspace Preview", "preview panel alone overlays the app and fills the full viewport width and height");
   await page.getByRole("button", { name: "Exit Workspace Preview" }).click();
   await page.locator(".db-catalogue").waitFor({ state: "visible" });
 
