@@ -1,0 +1,289 @@
+import { useMemo, useState } from "react";
+import {
+  ArrowLeft, ArrowRight, Blocks, Box, Check, ChevronDown, ChevronLeft,
+  ChevronRight, Code2, Component, Factory, FileText, Grid2X2, Layers3,
+  List, Monitor, MoreHorizontal, Pencil, Search, ShieldCheck, Smartphone,
+  Tablet, X
+} from "lucide-react";
+import {
+  Button, FieldGroup, Form, FormField, Input, Textarea, Typography, useFormState
+} from "@eaos/ui";
+import "./druchi-blocks-library.css";
+
+type Industry =
+  | "Retail / Grocery"
+  | "Education"
+  | "Hospitality"
+  | "Distributor / Stockist"
+  | "Manufacturing"
+  | "Corporate / Professional"
+  | "SaaS / Technology"
+  | "Non-profit / Community";
+
+type BlockCategory = "Hero" | "Features" | "Product" | "Industries" | "Trust" | "Lead";
+
+interface BlockRecord {
+  id: string;
+  name: string;
+  description: string;
+  industry: Industry;
+  category: BlockCategory;
+  title: string;
+  subtitle: string;
+  action: string;
+  actionLink: string;
+  version: string;
+  accent: string;
+  icon: typeof Blocks;
+}
+
+interface BlockContent {
+  heading: string;
+  subHeading: string;
+  primaryButtonText: string;
+  primaryButtonLink: string;
+}
+
+const industries: Industry[] = [
+  "Retail / Grocery", "Education", "Hospitality", "Distributor / Stockist",
+  "Manufacturing", "Corporate / Professional", "SaaS / Technology", "Non-profit / Community"
+];
+
+const records: BlockRecord[] = [
+  { id: "mfg-hero", name: "Hero – Manufacturing", description: "Industrial hero with value, capabilities and enquiry action.", industry: "Manufacturing", category: "Hero", title: "Precision Manufacturing for a Better Tomorrow", subtitle: "Advanced manufacturing solutions with quality, precision and reliability.", action: "Get a Quote", actionLink: "/enquiry", version: "Sample", accent: "industrial", icon: Factory },
+  { id: "mfg-capabilities", name: "Capabilities Grid", description: "Showcase key manufacturing capabilities with icons.", industry: "Manufacturing", category: "Features", title: "Our Manufacturing Capabilities", subtitle: "CNC machining, fabrication and assembly.", action: "Explore Capabilities", actionLink: "/capabilities", version: "Sample", accent: "capabilities", icon: Layers3 },
+  { id: "mfg-product", name: "Product Highlight", description: "Feature a key product with image, benefits and link.", industry: "Manufacturing", category: "Product", title: "Precision Components", subtitle: "High-quality, custom-engineered components for diverse industries.", action: "View Products", actionLink: "/products", version: "Sample", accent: "product", icon: Box },
+  { id: "mfg-industries", name: "Industries Served", description: "Display target industries with icons and short titles.", industry: "Manufacturing", category: "Industries", title: "Industries We Serve", subtitle: "Automotive, aerospace, energy and industrial equipment.", action: "Explore Industries", actionLink: "/industries", version: "Sample", accent: "industries", icon: Grid2X2 },
+  { id: "mfg-certifications", name: "Certifications", description: "Showcase quality certifications and compliance.", industry: "Manufacturing", category: "Trust", title: "Certifications & Standards", subtitle: "Quality systems and standards that build confidence.", action: "Our Standards", actionLink: "/quality", version: "Sample", accent: "trust", icon: ShieldCheck },
+  { id: "mfg-rfq", name: "RFQ – Enquiry Form", description: "Lead capture for product enquiry and quotation.", industry: "Manufacturing", category: "Lead", title: "Request a Quote", subtitle: "Tell us what you need and our team will get back to you.", action: "Submit Enquiry", actionLink: "/enquiry", version: "Sample", accent: "lead", icon: FileText },
+  { id: "retail-hero", name: "Hero – Retail Store", description: "Storefront hero focused on discovery and shopping.", industry: "Retail / Grocery", category: "Hero", title: "Everyday Essentials, Delivered Fresh", subtitle: "Discover trusted products and great value for your family.", action: "Shop Now", actionLink: "/shop", version: "Sample", accent: "retail", icon: Box },
+  { id: "edu-courses", name: "Course Discovery", description: "Present learning pathways and course enquiries.", industry: "Education", category: "Features", title: "Find Your Learning Path", subtitle: "Explore programmes designed for your next step.", action: "Explore Courses", actionLink: "/courses", version: "Sample", accent: "education", icon: FileText },
+  { id: "hotel-rooms", name: "Room Showcase", description: "Highlight rooms, facilities and booking actions.", industry: "Hospitality", category: "Product", title: "Stay Somewhere Special", subtitle: "Thoughtful spaces and memorable experiences.", action: "Explore Rooms", actionLink: "/rooms", version: "Sample", accent: "hospitality", icon: Box }
+];
+
+const categories = ["All Categories", "Hero", "Features", "Product", "Industries", "Trust", "Lead"] as const;
+type PreviewMode = "block" | "page";
+type Viewport = "desktop" | "tablet" | "mobile";
+type InspectorTab = "preview" | "details" | "versions" | "dependencies";
+
+const initialContent: BlockContent = {
+  heading: records[0]!.title,
+  subHeading: records[0]!.subtitle,
+  primaryButtonText: records[0]!.action,
+  primaryButtonLink: records[0]!.actionLink
+};
+
+export default function DruChiBlocksLibrary() {
+  const [industry, setIndustry] = useState<Industry | "All Industries">("Manufacturing");
+  const [category, setCategory] = useState<(typeof categories)[number]>("All Categories");
+  const [query, setQuery] = useState("");
+  const [selectedId, setSelectedId] = useState("mfg-hero");
+  const [previewMode, setPreviewMode] = useState<PreviewMode>("block");
+  const [viewport, setViewport] = useState<Viewport>("desktop");
+  const [tab, setTab] = useState<InspectorTab>("preview");
+  const [showEditor, setShowEditor] = useState(true);
+  const [appliedContent, setAppliedContent] = useState<BlockContent>(initialContent);
+  const [saveMessage, setSaveMessage] = useState("");
+
+  const selected = records.find(item => item.id === selectedId) ?? records[0]!;
+  const Icon = selected.icon;
+  const form = useFormState<BlockContent>({
+    initialValues: {
+      heading: selected.title,
+      subHeading: selected.subtitle,
+      primaryButtonText: selected.action,
+      primaryButtonLink: selected.actionLink
+    },
+    onSubmit: values => {
+      setAppliedContent(values);
+      setSaveMessage("Preview updated locally. This sample is not published.");
+    }
+  });
+
+  const filtered = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    return records.filter(item =>
+      (industry === "All Industries" || item.industry === industry) &&
+      (category === "All Categories" || item.category === category) &&
+      (!term || [item.name, item.description, item.industry, item.category, item.title, ...item.description.split(" ")].join(" ").toLowerCase().includes(term))
+    );
+  }, [industry, category, query]);
+
+  function selectBlock(item: BlockRecord) {
+    setSelectedId(item.id);
+    setAppliedContent({ heading: item.title, subHeading: item.subtitle, primaryButtonText: item.action, primaryButtonLink: item.actionLink });
+    form.setValue("heading", item.title);
+    form.setValue("subHeading", item.subtitle);
+    form.setValue("primaryButtonText", item.action);
+    form.setValue("primaryButtonLink", item.actionLink);
+    setSaveMessage("");
+    setPreviewMode("block");
+    setTab("preview");
+  }
+
+  function resetEditor() {
+    const defaults = { heading: selected.title, subHeading: selected.subtitle, primaryButtonText: selected.action, primaryButtonLink: selected.actionLink };
+    form.setValue("heading", defaults.heading);
+    form.setValue("subHeading", defaults.subHeading);
+    form.setValue("primaryButtonText", defaults.primaryButtonText);
+    form.setValue("primaryButtonLink", defaults.primaryButtonLink);
+    setAppliedContent(defaults);
+    setSaveMessage("");
+  }
+
+  return (
+    <main className="db-library">
+      <header className="db-topbar">
+        <a className="db-brand" href="/admin" aria-label="EAOS Studio home">
+          <span className="db-brand-mark"><Blocks size={22}/></span>
+          <span><strong>EAOS</strong><small>ENTERPRISE APPLICATION OPERATING SYSTEM</small></span>
+        </a>
+        <div className="db-product"><span className="db-product-mark"><Blocks size={17}/></span><strong>DruChi Studio</strong><ChevronDown size={14}/></div>
+        <div className="db-top-actions"><Search size={18}/><span className="db-notification">●</span><span className="db-avatar">S</span><Typography variant="body-small">Studio workspace</Typography></div>
+      </header>
+
+      <div className="db-shell">
+        <aside className="db-sidebar">
+          <a className="db-side-link" href="/admin"><ArrowLeft size={17}/> Home</a>
+          <div className="db-side-group"><div className="db-side-heading"><Blocks size={17}/> Studio Library <ChevronDown size={14}/></div>
+            <a className="db-side-link" href="/admin/components"><Component size={17}/> Elements</a>
+            <a className="db-side-link active" href="/admin/blocks" aria-current="page"><Box size={17}/> Blocks</a>
+            <span className="db-side-link planned"><Layers3 size={17}/> Sections <small>Next</small></span>
+            <span className="db-side-link planned"><FileText size={17}/> Page Templates <small>Next</small></span>
+            <span className="db-side-link planned"><Grid2X2 size={17}/> Website Templates <small>Next</small></span>
+          </div>
+          <div className="db-side-divider"/>
+          <a className="db-side-link" href="/admin/components"><ShieldCheck size={17}/> Foundations</a>
+          <a className="db-side-link" href="/admin/components"><Grid2X2 size={17}/> Patterns</a>
+          <a className="db-side-link" href="/admin/components"><FileText size={17}/> Guidelines</a>
+          <a className="db-side-link" href="/admin/components"><Code2 size={17}/> API Reference</a>
+          <div className="db-side-divider"/>
+          <div className="db-side-bottom"><ShieldCheck size={16}/><span>Platform-governed library</span></div>
+        </aside>
+
+        <section className="db-main">
+          <div className="db-heading-row">
+            <div className="db-heading-copy">
+              <div className="db-eyebrow"><i/> STUDIO LIBRARY / COMPOSITION</div>
+              <div className="db-title-line"><span className="db-title-icon"><Box size={30}/></span><div><Typography variant="page-title" as="h1">Blocks Library</Typography><Typography variant="page-description" as="p">Reusable content compositions built with Elements. Available in industry-specific variants.</Typography></div></div>
+            </div>
+            <Button type="button" disabled title="Platform authoring workflow is not connected"><span>＋ Create Block</span><ChevronDown size={15}/></Button>
+          </div>
+
+          <div className="db-tabs" role="tablist" aria-label="Block lifecycle filters">
+            {(["All Blocks", "My Blocks", "Drafts", "Published", "Deprecated"] as const).map((label, index) => <button type="button" role="tab" aria-selected={index === 0} className={index === 0 ? "active" : ""} key={label} disabled={index !== 0} title={index === 0 ? undefined : "Lifecycle catalogue is not connected"}>{label}</button>)}
+          </div>
+
+          <div className="db-toolbar">
+            <label className="db-filter"><Typography variant="form-label" as="span">Industry</Typography><span className="db-select-wrap"><Factory size={15}/><select aria-label="Filter by industry" value={industry} onChange={event => setIndustry(event.target.value as Industry | "All Industries")}><option>All Industries</option>{industries.map(item => <option key={item}>{item}</option>)}</select><ChevronDown size={14}/></span></label>
+            <label className="db-filter"><Typography variant="form-label" as="span">Category</Typography><span className="db-select-wrap"><select aria-label="Filter by category" value={category} onChange={event => setCategory(event.target.value as typeof category)}>{categories.map(item => <option key={item}>{item}</option>)}</select><ChevronDown size={14}/></span></label>
+            <label className="db-filter"><Typography variant="form-label" as="span">Tags</Typography><span className="db-select-wrap"><select aria-label="Filter by tag" defaultValue="all"><option value="all">Select tags...</option><option>Responsive</option><option>Lead generation</option><option>Product</option></select><ChevronDown size={14}/></span></label>
+            <label className="db-search"><Search size={16}/><input aria-label="Search blocks" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search blocks..."/></label>
+            <div className="db-view-toggle" aria-label="Catalogue view"><button type="button" className="active" aria-label="Grid view"><Grid2X2 size={17}/></button><button type="button" aria-label="List view" disabled><List size={17}/></button></div>
+          </div>
+
+          <div className="db-content">
+            <section className="db-catalogue" aria-label="Block catalogue">
+              <div className="db-results-line"><Typography variant="body-small">{filtered.length} sample blocks · illustrative catalogue data</Typography><Typography variant="caption">Select a card to inspect its preview</Typography></div>
+              <div className="db-card-grid">
+                {filtered.map(item => {
+                  const CardIcon = item.icon;
+                  return <button type="button" key={item.id} className={"db-block-card" + (selectedId === item.id ? " selected" : "")} onClick={() => selectBlock(item)}>
+                    <BlockArtwork item={item}/>
+                    <div className="db-card-copy"><div className="db-card-title"><Typography variant="card-title">{item.name}</Typography><span className="db-industry-chip">{industryCode(item.industry)}</span></div><Typography variant="body-small">{item.description}</Typography><div className="db-card-tags"><span>{item.category}</span><span>{item.industry}</span></div><div className="db-card-foot"><Typography variant="caption">Illustrative · not published</Typography><span className="db-sample-status">Sample</span><MoreHorizontal size={16}/></div></div>
+                  </button>;
+                })}
+                {filtered.length === 0 && <div className="db-empty"><Search size={24}/><Typography variant="card-title">No matching Blocks</Typography><Typography variant="body-small">Change the industry, category or search terms.</Typography></div>}
+              </div>
+            </section>
+
+            <aside className="db-inspector" aria-label="Block inspector">
+              <div className="db-inspector-tabs" role="tablist" aria-label="Block inspector tabs">
+                {(["preview", "details", "versions", "dependencies"] as const).map(value => <button type="button" role="tab" aria-selected={tab === value} className={tab === value ? "active" : ""} key={value} onClick={() => setTab(value)}>{value[0]!.toUpperCase()+value.slice(1)}</button>)}
+              </div>
+              {tab === "preview" && <>
+                <div className="db-preview-toolbar"><Typography variant="body-small">Preview Mode:</Typography><div className="db-mode-toggle"><button type="button" className={previewMode === "block" ? "active" : ""} onClick={() => setPreviewMode("block")}>Block Preview</button><button type="button" className={previewMode === "page" ? "active" : ""} onClick={() => setPreviewMode("page")}><Monitor size={14}/> Full Page Preview</button></div><div className="db-device-toggle" aria-label="Preview viewport">{(["desktop", "tablet", "mobile"] as const).map(value => <button type="button" aria-label={value+" preview"} aria-pressed={viewport === value} className={viewport === value ? "active" : ""} key={value} onClick={() => setViewport(value)}>{value === "desktop" ? <Monitor size={16}/> : value === "tablet" ? <Tablet size={16}/> : <Smartphone size={16}/>}</button>)}</div></div>
+                <div className={"db-preview-scroll "+(viewport === "mobile" ? "mobile" : viewport === "tablet" ? "tablet" : "desktop")}>
+                  <div className={"db-preview-page "+(previewMode === "page" ? "full-page" : "block-only")}>
+                    {previewMode === "page" && <PreviewSiteHeader/>}
+                    <HeroPreview item={selected} content={appliedContent}/>
+                    {previewMode === "page" && <FullPageSections item={selected}/>}
+                  </div>
+                </div>
+                <div className="db-editor-heading"><button type="button" onClick={() => setShowEditor(value => !value)} aria-expanded={showEditor}><Pencil size={15}/><Typography variant="card-title">Content Editor (First-Class Form)</Typography><ChevronDown size={16} className={showEditor ? "rotate" : ""}/></button></div>
+                {showEditor && <div className="db-editor">
+                  <div className="db-editor-note"><ShieldCheck size={15}/><Typography variant="body-small">Edit only the content of this Block. Layout, design and structure are managed by the platform.</Typography></div>
+                  <Form form={form} className="db-content-form">
+                    <FieldGroup legend="Block content" description="Schema-driven fields shown using EAOS first-class form controls.">
+                      <FormField label="Heading" required><Input binding={form.register("heading")} /></FormField>
+                      <FormField label="Sub Heading"><Textarea rows={2} binding={form.register("subHeading")}/></FormField>
+                      <div className="db-form-two"><FormField label="Primary Button Text" required><Input binding={form.register("primaryButtonText")}/></FormField><FormField label="Primary Button Link" required><Input binding={form.register("primaryButtonLink")}/></FormField></div>
+                    </FieldGroup>
+                    <div className="db-form-actions"><Button type="button" variant="outline" onClick={resetEditor}>Reset</Button><Button type="submit">Save Changes</Button></div>
+                    {saveMessage && <Typography variant="body-small" role="status" className="db-save-message">{saveMessage}</Typography>}
+                  </Form>
+                </div>}
+              </>}
+              {tab === "details" && <InspectorDetails item={selected}/>}
+              {tab === "versions" && <InspectorPlaceholder title="Version history" message="Version history will be populated from the governed platform asset registry. Sample catalogue records do not have published versions."/>}
+              {tab === "dependencies" && <InspectorPlaceholder title="Composition dependencies" message="Exact Element and Block version dependencies will appear here when the canonical Block registry is connected."/>}
+            </aside>
+          </div>
+
+          <footer className="db-footer"><span><ShieldCheck size={14}/> Preview workspace · no platform asset changes</span><span>WP-3.0 · Blocks Library</span></footer>
+        </section>
+      </div>
+    </main>
+  );
+}
+
+function industryCode(industry: Industry) {
+  return industry === "Manufacturing" ? "MFG" : industry === "Retail / Grocery" ? "RTL" : industry === "Education" ? "EDU" : industry === "Hospitality" ? "HSP" : industry === "Distributor / Stockist" ? "DST" : industry === "SaaS / Technology" ? "SaaS" : industry === "Non-profit / Community" ? "NPO" : "COR";
+}
+
+function BlockArtwork({ item }: { item: BlockRecord }) {
+  return <div className={"db-artwork "+item.accent}>
+    <div className="db-artwork-badge">{industryCode(item.industry)}</div>
+    {item.accent === "industrial" && <div className="db-industrial-art"><Factory size={48}/><div className="db-cranes"><i/><i/><i/></div></div>}
+    {item.accent === "capabilities" && <div className="db-art-title"><strong>Our Manufacturing<br/>Capabilities</strong><div className="db-mini-caps"><span>CNC Machining</span><span>Fabrication</span><span>Assembly</span></div></div>}
+    {item.accent === "product" && <div className="db-product-art"><Box size={48}/><div><strong>Precision Components</strong><small>Custom engineered</small></div></div>}
+    {item.accent === "industries" && <div className="db-art-title"><strong>Industries We Serve</strong><div className="db-mini-caps"><span>Automotive</span><span>Aerospace</span><span>Energy</span></div></div>}
+    {item.accent === "trust" && <div className="db-trust-art"><strong>Certifications &amp; Standards</strong><div><span>ISO<br/>9001</span><span>ISO<br/>14001</span><span>CE</span><span>RoHS</span></div></div>}
+    {item.accent === "lead" && <div className="db-lead-art"><strong>Request a Quote</strong><span>Product / Service</span><span>Quantity</span><b>Submit Enquiry</b></div>}
+    {!["industrial","capabilities","product","industries","trust","lead"].includes(item.accent) && <div className="db-generic-art"><item.icon size={40}/><strong>{item.title}</strong></div>}
+  </div>;
+}
+
+function PreviewSiteHeader() {
+  return <div className="db-site-header"><div className="db-site-logo"><span/> <strong>PRECISION INDUSTRIES</strong></div><nav><span>Home</span><span>Products</span><span>Capabilities</span><span>About</span><span>Contact</span></nav><span className="db-site-cta">Get a Quote</span></div>;
+}
+
+function HeroPreview({ item, content }: { item: BlockRecord; content: BlockContent }) {
+  return <section className={"db-hero-preview "+item.accent}>
+    <div className="db-hero-overlay"/>
+    <div className="db-hero-copy"><span className="db-hero-kicker">{item.industry} · {item.category}</span><Typography variant="section-title" as="h2">{content.heading}</Typography><Typography variant="body-small" as="p">{content.subHeading}</Typography><span className="db-hero-button">{content.primaryButtonText} <ArrowRight size={14}/></span></div>
+    <div className="db-hero-visual"><Factory size={viewportIconSize(item.industry)}/><span>PRECISION<br/>ENGINEERING</span></div>
+  </section>;
+}
+
+function viewportIconSize(industry: Industry) { return industry === "Manufacturing" ? 88 : 68; }
+
+function FullPageSections({ item }: { item: BlockRecord }) {
+  const cards = item.industry === "Manufacturing"
+    ? ["CNC Machining", "Fabrication", "Assembly"]
+    : item.industry === "Education" ? ["Programmes", "Faculty", "Admissions"] : ["Discover", "Explore", "Connect"];
+  return <>
+    <section className="db-full-section"><div><Typography variant="eyebrow">WHAT WE DO</Typography><Typography variant="section-title" as="h2">Capabilities built around your needs</Typography><Typography variant="body-small">A connected set of services, expertise and quality processes for every project.</Typography></div><div className="db-capability-grid">{cards.map((card,index)=><article key={card}><span>{index+1}</span><Typography variant="card-title">{card}</Typography><Typography variant="body-small">Designed for reliable outcomes and consistent quality.</Typography></article>)}</div></section>
+    <section className="db-full-product"><div><Typography variant="eyebrow">FEATURED SOLUTIONS</Typography><Typography variant="section-title" as="h2">Precision components for demanding applications</Typography><Typography variant="body-small">Explore products and capabilities backed by a quality-first process.</Typography></div><div className="db-product-illustration"><Box size={70}/></div></section>
+    <section className="db-full-cta"><Typography variant="section-title" as="h2">Have a project in mind?</Typography><Typography variant="body-small">Talk to our team about your requirements.</Typography><span>Start an Enquiry <ArrowRight size={14}/></span></section>
+    <footer className="db-site-footer"><strong>PRECISION INDUSTRIES</strong><span>Products · Capabilities · About · Contact</span></footer>
+  </>;
+}
+
+function InspectorDetails({ item }: { item: BlockRecord }) {
+  return <div className="db-inspector-panel"><Typography variant="section-title" as="h2">{item.name}</Typography><Typography variant="body-small">{item.description}</Typography><dl><dt>Industry profile</dt><dd>{item.industry}</dd><dt>Variant type</dt><dd>Industry-specific sample</dd><dt>Category</dt><dd>{item.category}</dd><dt>Stable key</dt><dd>{item.id}</dd><dt>Content schema</dt><dd>Illustrative only · not registered</dd><dt>Lifecycle</dt><dd>Preview data · not published</dd></dl><div className="db-editor-note"><ShieldCheck size={15}/><Typography variant="body-small">This is a visual-first sample record. Canonical ownership, immutable versions and publication are not connected yet.</Typography></div></div>;
+}
+
+function InspectorPlaceholder({ title, message }: { title: string; message: string }) {
+  return <div className="db-inspector-panel"><Typography variant="section-title" as="h2">{title}</Typography><Typography variant="body-small">{message}</Typography></div>;
+}
