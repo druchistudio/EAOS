@@ -83,7 +83,7 @@ describe("studio route restoration", () => {
     ["/admin/models", "Models"],
     ["/admin/metadata", "Metadata"],
     ["/admin/preview", "Preview"],
-    ["/admin/components", "Button Preview"],
+    ["/admin/components", "Elements Library"],
     ["/admin/payments", "Payment verification"]
   ])("initializes %s on its own page", async (path, heading) => {
     installFetch();
