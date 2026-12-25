@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 
 const playwrightUrl = process.env.PLAYWRIGHT_MODULE_URL;
@@ -9,8 +10,6 @@ if (!playwrightUrl || !axeUrl) throw new Error("PLAYWRIGHT_MODULE_URL and AXE_MO
 
 const playwrightModule = await import(playwrightUrl);
 const { chromium } = playwrightModule;
-const axeModule = await import(axeUrl);
-const axe = axeModule.default ?? axeModule;
 
 const root = process.cwd();
 const artifactsDir = new URL("../../../../../artifacts/elements-library-browser-qa/", import.meta.url);
@@ -134,9 +133,10 @@ try {
   pass("Responsive viewport overflow checks", "1440px, 768px, 390px and 360px");
 
   await page.setViewportSize({ width: 1440, height: 1000 });
-  const axeResult = await axe.run(await page.locator(".de-library").elementHandle(), {
+  await page.addScriptTag({ path: fileURLToPath(axeUrl) });
+  const axeResult = await page.evaluate(async () => window.axe.run(document.querySelector(".de-library"), {
     runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }
-  });
+  }));
   results.accessibility = axeResult.violations.map(violation => ({
     id: violation.id,
     impact: violation.impact,
