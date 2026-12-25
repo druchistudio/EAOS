@@ -96,6 +96,7 @@ export default function DruChiElementsLibrary() {
       <aside className="de-sidebar">
         <div className="de-sidebar-label">LIBRARY</div>
         <button className="de-sidebar-link active" type="button" onClick={() => setCategory("All components")}><Grid2X2 size={16}/> Components <span>{items.length}</span></button>
+        <button className="de-sidebar-link" type="button" onClick={() => setActiveArea("typography")}><Type size={16}/> Typography</button>
         <button className="de-sidebar-link" type="button" onClick={() => setCategory("All components")}><Layers3 size={16}/> Foundations</button>
         <button className="de-sidebar-link" type="button" onClick={() => setCategory("Layout & surfaces")}><PanelTop size={16}/> Patterns</button>
         <div className="de-sidebar-divider"/><div className="de-sidebar-label">RESOURCES</div>
