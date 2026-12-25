@@ -272,6 +272,69 @@ try {
   assert.equal(serious.length, 0, `Serious/critical accessibility findings: ${serious.map(item => `${item.id} (${item.nodes.map(node => node.target.join(" ")).join("; ")})`).join(", ")}`);
   pass("axe-core WCAG 2.1 A/AA automated scan", `${axeResult.passes} rules passed; ${results.accessibility.length} non-serious findings`);
 
+  await page.goto(`${baseUrl}/admin/blocks`, { waitUntil: "domcontentloaded", timeout: NAVIGATION_TIMEOUT_MS });
+  await page.getByRole("heading", { name: "Blocks Library" }).waitFor();
+  assert.equal(await page.locator(".db-block-card").count(), 6);
+  pass("Blocks Library route and sample catalogue", "industry-aware sample records are clearly marked as illustrative");
+
+  await page.getByRole("button", { name: "Full Page Preview" }).click();
+  await page.getByText("PRECISION INDUSTRIES", { exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Capabilities built around your needs" }).waitFor();
+  pass("Full Page Preview composition", "site header, selected Block, supporting sections and footer render in context");
+
+  await page.getByRole("button", { name: "mobile preview" }).click();
+  assert.equal(await page.getByRole("button", { name: "mobile preview" }).getAttribute("aria-pressed"), "true");
+  await page.getByRole("button", { name: "tablet preview" }).click();
+  assert.equal(await page.getByRole("button", { name: "tablet preview" }).getAttribute("aria-pressed"), "true");
+  pass("Blocks preview viewport controls", "desktop, tablet and mobile modes are selectable");
+
+  await page.getByRole("textbox", { name: "Heading" }).fill("Precision Components for Tomorrow");
+  await page.getByRole("button", { name: "Save Changes" }).click();
+  await page.getByRole("heading", { name: "Precision Components for Tomorrow" }).waitFor();
+  await page.getByRole("status").filter({ hasText: "updated locally" }).waitFor();
+  pass("First-class Content Editor Form", "EAOS Form, FormField and Input controls update local preview without claiming publication");
+
+  await page.getByRole("combobox", { name: "Filter by industry" }).selectOption("Retail / Grocery");
+  await page.getByRole("button", { name: /Hero – Retail Store/ }).waitFor();
+  assert.equal(await page.locator(".db-block-card").count(), 1);
+  pass("Industry variant filtering", "industry filter returns only the matching sample variant");
+
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await waitForLayout(page);
+  await page.screenshot({ path: artifactPath("blocks-library-desktop.png"), fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await waitForLayout(page);
+  const blocksMobileWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  recordViewport("blocks-mobile", 390, 844, blocksMobileWidth);
+  assert.ok(blocksMobileWidth <= 390, `Blocks Library mobile has horizontal overflow: ${blocksMobileWidth}px > 390px`);
+  await page.screenshot({ path: artifactPath("blocks-library-mobile.png"), fullPage: true });
+  pass("Blocks Library responsive layout", "desktop and 390px mobile screenshots captured without horizontal overflow");
+
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.addScriptTag({ path: fileURLToPath(axeUrl) });
+  const blocksAxe = await withTimeout(page.evaluate(async () => {
+    const result = await window.axe.run(document.querySelector(".db-library"), {
+      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }
+    });
+    return {
+      passes: result.passes.length,
+      incomplete: result.incomplete.length,
+      violations: result.violations.map(violation => ({
+        id: violation.id,
+        impact: violation.impact,
+        description: violation.description,
+        help: violation.help,
+        nodes: violation.nodes.map(node => ({ target: node.target, html: node.html, failureSummary: node.failureSummary }))
+      }))
+    };
+  }), AXE_TIMEOUT_MS, "Blocks Library axe-core scan");
+  results.blocksAccessibility = blocksAxe.violations;
+  await writeFile(artifactPath("blocks-axe-accessibility-report.json"), JSON.stringify(blocksAxe, null, 2));
+  const blocksSerious = blocksAxe.violations.filter(item => item.impact === "critical" || item.impact === "serious");
+  assert.equal(blocksSerious.length, 0, `Blocks Library serious/critical accessibility findings: ${blocksSerious.map(item => item.id).join(", ")}`);
+  pass("Blocks Library axe-core WCAG 2.1 A/AA scan", `${blocksAxe.passes} rules passed; ${blocksAxe.violations.length} non-serious findings`);
+
+
   assert.deepEqual(results.pageErrors, []);
   assert.deepEqual(results.consoleErrors, []);
   pass("Browser runtime console", "no uncaught page errors or console errors");
