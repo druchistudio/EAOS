@@ -229,7 +229,7 @@ export default function DruChiBlocksLibrary() {
             </aside>
           </div>
 
-          {!workspacePreview && <footer className="db-footer"><span><ShieldCheck size={14}/> Preview workspace · no platform asset changes</span><span>WP-3.0 · Blocks Library</span></footer>}
+          <footer className="db-footer"><span><ShieldCheck size={14}/> Preview workspace · no platform asset changes</span><span>WP-3.0 · Blocks Library</span></footer>
         </section>
       </div>
     </main>
