@@ -34,6 +34,7 @@ export function createStudioWebsiteApi(baseUrl: string, fetchImpl: typeof fetch 
         ...(body === undefined ? {} : { body: JSON.stringify(body) })
       });
     } catch { throw new StudioWebsiteApiError("EAOS.Host cannot be reached.", 0); }
+    if (response.status === 204) return undefined as T;
     const payload = await response.json().catch(() => null) as (T & { detail?: string; title?: string }) | null;
     if (!response.ok) throw new StudioWebsiteApiError(payload?.detail || payload?.title || `Studio request failed (HTTP ${response.status}).`, response.status);
     if (payload === null && response.status !== 204) throw new StudioWebsiteApiError("EAOS.Host returned an empty response.", response.status);
