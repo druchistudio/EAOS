@@ -68,6 +68,8 @@ export function Input({
     <input
       {...props}
       type={type}
+      data-typography-role="form-value"
+      data-typography-placeholder="form-placeholder"
       name={name ?? binding?.name}
       value={textFromBinding(binding, value)}
       data-invalid={isMarkedInvalid(invalid, suppliedInvalid) ? "true" : undefined}
@@ -79,7 +81,7 @@ export function Input({
       aria-describedby={joinIds(describedBy, suppliedDescribedBy)}
       aria-busy={pending ? true : suppliedBusy}
       className={composeClassNames(textControlClass, className)}
-      style={{ ...inputTextStyle, ...controlSurfaceStyle, ...controlRingStyle, ...(rendered ? treatmentStyle(rendered.variables) : {}), ...style }}
+      style={{ ...inputTextStyle, ...controlSurfaceStyle, ...controlRingStyle, ...(rendered ? treatmentStyle(rendered.variables) : {}), ...style, ...inputTextStyle }}
       onChange={(event) => {
         const next = event.currentTarget.value;
         onValueChange?.(next);
