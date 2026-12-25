@@ -50,6 +50,18 @@ describe("semantic typography", () => {
     expect(label.getAttribute("data-typography-role")).toBe("button-label");
   });
 
+  it("publishes semantic role CSS for shared controls and user overrides", () => {
+    localStorage.setItem("test.typography", JSON.stringify({ "button-label": 2.125 }));
+    render(
+      <TypographyProvider storageKey="test.typography">
+        <button data-typography-role="button-label">Save</button>
+      </TypographyProvider>
+    );
+    const stylesheet = document.querySelector("style[data-eaos-typography-contract]")?.textContent ?? "";
+    expect(stylesheet).toContain('[data-typography-role="button-label"]');
+    expect(stylesheet).toContain("--eaos-typography-button-label-user-size:2.125rem");
+  });
+
   it("saves role overrides locally and applies them to semantic text", async () => {
     render(
       <TypographyProvider storageKey="test.typography">
