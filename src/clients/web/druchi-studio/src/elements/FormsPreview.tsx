@@ -58,7 +58,7 @@ function issue(path: string, code: string, message: string): FieldIssue {
   return { path, code, message };
 }
 
-export default function FormsPreview() {
+export default function FormsPreview({ appearance = "light" }: { appearance?: "light" | "dark" }) {
   return (
     <section className="panel" style={{ marginTop: 16 }}>
       <div className="page-heading">
@@ -73,17 +73,27 @@ export default function FormsPreview() {
         <a href="#cms-forms">CMS forms</a>
       </nav>
       <div className="two-col" style={{ marginTop: 16 }}>
-        <ThemeColumn context="admin" />
-        <ThemeColumn context="cms" />
+        <ThemeColumn context="admin" appearance={appearance} />
+        <ThemeColumn context="cms" appearance={appearance} />
       </div>
     </section>
   );
 }
 
-function ThemeColumn({ context }: { context: ThemeContextName }) {
+function ThemeColumn({ context, appearance }: { context: ThemeContextName; appearance: "light" | "dark" }) {
   const theme = themes[context];
+  const overrides = appearance === "dark" ? {
+    ...theme.overrides,
+    "color.primary": color("#78a7df"),
+    "color.accent": color("#344b69"),
+    "color.background": color("#111d2e"),
+    "color.surface": color("#1b2738"),
+    "color.foreground": color("#e7edf5"),
+    "color.input": color("#52647b"),
+    "color.focus": color("#93c5fd")
+  } : theme.overrides;
   return (
-    <ThemeProvider context={context} mode="applied" contextOverrides={theme.overrides}>
+    <ThemeProvider context={context} mode="applied" contextOverrides={overrides}>
       <ThemeFrame context={context} />
     </ThemeProvider>
   );
