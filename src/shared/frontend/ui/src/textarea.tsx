@@ -41,6 +41,8 @@ export function Textarea({
 }: TextareaProps) {
   return (
     <textarea
+      data-typography-role="form-value"
+      data-typography-placeholder="form-placeholder"
       {...props}
       name={name ?? binding?.name}
       value={textFromBinding(binding, value)}
@@ -50,7 +52,7 @@ export function Textarea({
       aria-describedby={joinIds(describedBy, suppliedDescribedBy)}
       aria-busy={pending ? true : suppliedBusy}
       className={composeClassNames(textControlClass, "min-h-24 resize-y", className)}
-      style={{ ...inputTextStyle, ...controlSurfaceStyle, ...controlRingStyle, minHeight: "72px", ...style }}
+      style={{ ...controlSurfaceStyle, ...controlRingStyle, minHeight: "72px", ...style, ...inputTextStyle }}
       onChange={(event) => {
         const next = event.currentTarget.value;
         onValueChange?.(next);
