@@ -63,6 +63,31 @@ describe("EAOS UI interaction primitives", () => {
     expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Two" }));
   });
 
+  it("keeps a controlled dialog open when the owner ignores the close request", async () => {
+    render(<Dialog open onOpenChange={() => undefined} titleId="locked-title">
+      <h2 id="locked-title">Locked</h2>
+    </Dialog>);
+    const dialog = screen.getByRole("dialog", { name: "Locked" }) as HTMLDialogElement;
+    await waitFor(() => expect(dialog.open).toBe(true));
+    fireEvent(dialog, new Event("cancel", { bubbles: false, cancelable: true }));
+    expect(dialog.open).toBe(true);
+  });
+
+  it("exposes accordion semantics when the trigger is wrapped", () => {
+    render(<Accordion type="single" collapsible>
+      <AccordionItem value="wrapped">
+        <h3><AccordionTrigger>Wrapped</AccordionTrigger></h3>
+        <AccordionContent>Wrapped panel</AccordionContent>
+      </AccordionItem>
+    </Accordion>);
+    const trigger = screen.getByRole("button", { name: "Wrapped" });
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(trigger.getAttribute("aria-controls")).toBeTruthy();
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("region", { name: "Wrapped" }).hasAttribute("hidden")).toBe(false);
+  });
+
   it("supports controlled accordion expansion and accessible trigger relationships", () => {
     const onValueChange = vi.fn();
     render(<Accordion type="single" value="" onValueChange={onValueChange}>

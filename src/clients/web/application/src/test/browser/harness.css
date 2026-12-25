@@ -1,0 +1,31 @@
+.harness {
+  min-height: 100vh;
+  padding: 1.25rem;
+  display: grid;
+  gap: 1.5rem;
+  color: var(--color-foreground, #111111);
+  background: var(--color-background, #f5f7fb);
+}
+.harness h1 { margin: 0; font-size: 1.25rem; }
+.harness section {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 0.75rem;
+}
+.harness h2 { margin: 0; font-size: 1rem; }
+.harness .row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+.harness .stack { display: grid; gap: 0.5rem; }
+.harness .clip-box { overflow: hidden; max-width: 16rem; padding: 0.5rem; border: 1px dashed currentColor; }
+.harness .edge-bottom { margin-top: 40vh; }
+.harness .long-copy { display: grid; gap: 0.75rem; }
+.harness button.plain {
+  border: 1px solid var(--color-border, #888);
+  border-radius: 0.375rem;
+  background: var(--color-background, Canvas);
+  color: inherit;
+  padding: 0.5rem 0.875rem;
+  cursor: pointer;
+}
+.harness button.plain:focus-visible { outline: 2px solid var(--color-focus, currentColor); outline-offset: 2px; }

@@ -1,11 +1,14 @@
 .eaos-dialog {
+  box-sizing: border-box;
   color: var(--color-foreground, inherit);
   background: var(--color-background, Canvas);
   border: 1px solid var(--color-border, currentColor);
   border-radius: var(--eaos-radius-lg, 0.75rem);
   box-shadow: var(--eaos-shadow-xl, 0 20px 50px rgb(0 0 0 / 0.2));
   width: min(42rem, calc(100vw - 2rem));
+  max-width: calc(100vw - 2rem);
   max-height: min(85dvh, 52rem);
+  overflow: auto;
   padding: 1.5rem;
 }
 .eaos-dialog::backdrop { background: rgb(0 0 0 / 0.48); }

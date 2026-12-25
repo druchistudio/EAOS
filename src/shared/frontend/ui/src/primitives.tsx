@@ -12,16 +12,61 @@ export function Dialog({ open, onOpenChange, titleId, descriptionId, children, o
   const ref = useRef<HTMLDialogElement>(null);
   const openChangeRef = useRef(onOpenChange);
   const isOpenRef = useRef(open);
+  const sessionOpenRef = useRef(false);
+  const openerRef = useRef<HTMLElement | null>(null);
   openChangeRef.current = onOpenChange;
+  const restoreOpener = () => {
+    const opener = openerRef.current;
+    if (!opener) return;
+    const focusOpener = () => { if (opener.isConnected) opener.focus(); };
+    focusOpener();
+    queueMicrotask(focusOpener);
+    window.setTimeout(focusOpener, 0);
+  };
+  useEffect(() => {
+    const remember = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement) || target === document.body) return;
+      if (ref.current?.contains(target)) return;
+      openerRef.current = target;
+    };
+    document.addEventListener("focusin", remember);
+    document.addEventListener("pointerdown", remember);
+    return () => {
+      document.removeEventListener("focusin", remember);
+      document.removeEventListener("pointerdown", remember);
+    };
+  }, []);
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) { isOpenRef.current = true; dialog.showModal(); }
-    if (!open && dialog.open) { isOpenRef.current = false; dialog.close(); }
+    if (open && !dialog.open) {
+      if (!sessionOpenRef.current) {
+        const active = document.activeElement;
+        if (active instanceof HTMLElement && active !== document.body && !dialog.contains(active)) openerRef.current = active;
+        sessionOpenRef.current = true;
+      }
+      isOpenRef.current = true;
+      dialog.showModal();
+    }
+    if (!open && sessionOpenRef.current) {
+      isOpenRef.current = false;
+      sessionOpenRef.current = false;
+      if (dialog.open) dialog.close();
+      restoreOpener();
+    }
   }, [open]);
   return <dialog {...props} ref={ref} aria-labelledby={titleId} aria-describedby={descriptionId}
-    onCancel={(event) => { onCancel?.(event); if (!event.defaultPrevented) { isOpenRef.current = false; openChangeRef.current(false); } }}
-    onClose={() => { if (isOpenRef.current) { isOpenRef.current = false; openChangeRef.current(false); } }}
+    onCancel={(event) => {
+      onCancel?.(event);
+      if (event.defaultPrevented) return;
+      event.preventDefault();
+      openChangeRef.current(false);
+    }}
+    onClose={() => {
+      if (isOpenRef.current) { isOpenRef.current = false; openChangeRef.current(false); }
+      restoreOpener();
+    }}
     className={["eaos-dialog", props.className].filter(Boolean).join(" ")}>{children}</dialog>;
 }
 
@@ -147,6 +192,8 @@ export function TabsContent({ value, forceMount = false, children, className, ..
 
 interface AccordionContextValue { value: string | string[]; type: "single" | "multiple"; setValue: (value: string | string[]) => void; collapsible: boolean; id: string; }
 const AccordionContext = React.createContext<AccordionContextValue | null>(null);
+interface AccordionItemContextValue { open: boolean; triggerId: string; panelId: string; toggle: () => void; }
+const AccordionItemContext = React.createContext<AccordionItemContextValue | null>(null);
 export interface AccordionProps extends HTMLAttributes<HTMLDivElement> { type?: "single" | "multiple"; value?: string | string[]; defaultValue?: string | string[]; onValueChange?: (value: string | string[]) => void; collapsible?: boolean; children: ReactNode; }
 export function Accordion({ type = "single", value, defaultValue, onValueChange, collapsible = true, children, className, ...props }: AccordionProps) {
   const [internal, setInternal] = useState<string | string[]>(defaultValue ?? (type === "single" ? "" : []));
@@ -169,19 +216,21 @@ export function AccordionItem({ value, children, className, ...props }: Accordio
     if (context.type === "single") context.setValue(open ? (context.collapsible ? "" : value) : value);
     else context.setValue(open ? (Array.isArray(context.value) ? context.value : []).filter(item => item !== value) : [...(Array.isArray(context.value) ? context.value : []), value]);
   };
-  return <div {...props} className={["eaos-accordion__item", className].filter(Boolean).join(" ")} data-value={value}>
-    {React.Children.map(children, child => React.isValidElement(child) && child.type === AccordionTrigger
-      ? React.cloneElement(child as React.ReactElement<AccordionTriggerProps>, { id: triggerId, "aria-expanded": open, "aria-controls": panelId, onClick: (event: React.MouseEvent<HTMLButtonElement>) => { (child.props as AccordionTriggerProps).onClick?.(event); if (!event.defaultPrevented) toggle(); } })
-      : React.isValidElement(child) && child.type === AccordionContent
-        ? React.cloneElement(child as React.ReactElement<AccordionContentProps>, { id: panelId, role: "region", "aria-labelledby": triggerId, hidden: !open })
-        : child)}
-  </div>;
+  return <AccordionItemContext.Provider value={{ open, triggerId, panelId, toggle }}>
+    <div {...props} className={["eaos-accordion__item", className].filter(Boolean).join(" ")} data-value={value}>{children}</div>
+  </AccordionItemContext.Provider>;
 }
 export interface AccordionTriggerProps extends ButtonHTMLAttributes<HTMLButtonElement> {}
-export function AccordionTrigger({ children, className, type = "button", ...props }: AccordionTriggerProps) {
-  return <button {...props} type={type} className={["eaos-accordion__trigger", className].filter(Boolean).join(" ")}>{children}</button>;
+export function AccordionTrigger({ children, className, type = "button", onClick, ...props }: AccordionTriggerProps) {
+  const item = React.useContext(AccordionItemContext);
+  return <button {...props} type={type} id={props.id ?? item?.triggerId} aria-expanded={item ? item.open : props["aria-expanded"]}
+    aria-controls={item ? item.panelId : props["aria-controls"]}
+    className={["eaos-accordion__trigger", className].filter(Boolean).join(" ")}
+    onClick={(event) => { onClick?.(event); if (!event.defaultPrevented) item?.toggle(); }}>{children}</button>;
 }
 export interface AccordionContentProps extends HTMLAttributes<HTMLDivElement> {}
 export function AccordionContent({ children, className, ...props }: AccordionContentProps) {
-  return <div {...props} className={["eaos-accordion__content", className].filter(Boolean).join(" ")}>{children}</div>;
+  const item = React.useContext(AccordionItemContext);
+  return <div {...props} id={props.id ?? item?.panelId} role={item ? "region" : props.role} aria-labelledby={item ? item.triggerId : props["aria-labelledby"]}
+    hidden={item ? !item.open : props.hidden} className={["eaos-accordion__content", className].filter(Boolean).join(" ")}>{children}</div>;
 }
