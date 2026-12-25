@@ -165,6 +165,21 @@ try {
   assert.ok(!(await page.locator(".de-inspector").evaluate(el => el.classList.contains("dark"))));
   pass("Light and dark component preview tokens", `dark preview token: ${darkBackground}`);
 
+  await page.getByRole("button", { name: "Workspace Preview" }).click();
+  const elementsPreviewBounds = await page.locator(".de-inspector").evaluate(element => {
+    const rect = element.getBoundingClientRect();
+    return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+  });
+  const elementsViewport = page.viewportSize();
+  assert.ok(Math.abs(elementsPreviewBounds.x) <= 1 && Math.abs(elementsPreviewBounds.y) <= 1, "Elements preview must start at viewport origin");
+  assert.ok(Math.abs(elementsPreviewBounds.width - elementsViewport.width) <= 1, "Elements preview must fill viewport width");
+  assert.ok(Math.abs(elementsPreviewBounds.height - elementsViewport.height) <= 1, "Elements preview must fill viewport height");
+  assert.equal(await page.locator(".de-inspector-meta").isVisible(), false);
+  pass("Elements Library viewport Workspace Preview", "only the right inspector expands to the full viewport; preview canvas fills remaining height");
+  await page.getByRole("button", { name: "Exit Workspace Preview" }).click();
+  assert.equal(await page.locator(".de-inspector").evaluate(element => getComputedStyle(element).position), "sticky");
+  pass("Elements Library Workspace Preview exit", "exit restores the original inspector layout");
+
   await page.locator(".de-component-card").filter({ has: page.locator("strong", { hasText: /^Dialog$/ }) }).click();
   await page.getByRole("button", { name: "Open dialog" }).click();
   await page.getByRole("dialog").waitFor();
