@@ -28,7 +28,7 @@ const registeredRoles = new Set([...registryBlock[1].matchAll(/"([a-z][a-z-]+)"/
 
 const serverContractPath = "src/server/EAOS.Contracts/UserSettings/UserSettingContracts.cs";
 const serverContractSource = readFileSync(serverContractPath, "utf8");
-const serverRoleBlock = serverContractSource.match(/private static readonly HashSet<string> RoleIds = new\\(StringComparer\\.Ordinal\\)\\s*\\{([\\s\\S]*?)\\};/);
+const serverRoleBlock = serverContractSource.match(/private static readonly HashSet<string> RoleIds = new\(StringComparer\.Ordinal\)\s*\{([\s\S]*?)\};/);
 if (!serverRoleBlock) {
   console.error(`Could not read the server semantic typography role contract at ${serverContractPath}.`);
   process.exit(2);
