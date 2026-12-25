@@ -42,25 +42,26 @@ describe("DruChi Blocks Library", () => {
   });
 
   it("supports zoom controls and reset", () => {
-    render(<DruChiBlocksLibrary />);
+    const { container } = render(<DruChiBlocksLibrary />);
+    const zoomValue = () => container.querySelector(".db-zoom-controls span")?.textContent;
     fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
-    expect(screen.getByText("110%")).toBeTruthy();
+    expect(zoomValue()).toBe("110%");
     fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
-    expect(screen.getByText("100%")).toBeTruthy();
+    expect(zoomValue()).toBe("100%");
     fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
     fireEvent.click(screen.getByRole("button", { name: "Reset zoom" }));
-    expect(screen.getByText("100%")).toBeTruthy();
+    expect(zoomValue()).toBe("100%");
   });
 
   it("expands preview into the full Admin workspace without changing Full Page Preview", () => {
-    render(<DruChiBlocksLibrary />);
+    const { container } = render(<DruChiBlocksLibrary />);
     fireEvent.click(screen.getByRole("button", { name: "Full Page Preview" }));
     fireEvent.click(screen.getByRole("button", { name: "Workspace Preview" }));
     expect(screen.getByRole("button", { name: "Exit Workspace Preview" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Capabilities built around your needs" })).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "Block catalogue" })).toBeNull();
+    expect(container.querySelector(".db-content")?.classList.contains("workspace-preview")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Exit Workspace Preview" }));
-    expect(screen.getByRole("region", { name: "Block catalogue" })).toBeTruthy();
+    expect(container.querySelector(".db-content")?.classList.contains("workspace-preview")).toBe(false);
     expect(screen.getByRole("button", { name: "Full Page Preview" }).getAttribute("class")).toContain("active");
   });
 
