@@ -26,6 +26,23 @@ if (!registryBlock) {
 }
 const registeredRoles = new Set([...registryBlock[1].matchAll(/"([a-z][a-z-]+)"/g)].map((match) => match[1]));
 
+const serverContractPath = "src/server/EAOS.Contracts/UserSettings/UserSettingContracts.cs";
+const serverContractSource = readFileSync(serverContractPath, "utf8");
+const serverRoleBlock = serverContractSource.match(/private static readonly HashSet<string> RoleIds = new\\(StringComparer\\.Ordinal\\)\\s*\\{([\\s\\S]*?)\\};/);
+if (!serverRoleBlock) {
+  console.error(`Could not read the server semantic typography role contract at ${serverContractPath}.`);
+  process.exit(2);
+}
+const serverRoles = new Set([...serverRoleBlock[1].matchAll(/"([a-z][a-z-]+)"/g)].map((match) => match[1]));
+const rolesMissingOnServer = [...registeredRoles].filter((role) => !serverRoles.has(role));
+const rolesMissingInFrontend = [...serverRoles].filter((role) => !registeredRoles.has(role));
+if (rolesMissingOnServer.length || rolesMissingInFrontend.length) {
+  console.error("Frontend and server semantic typography role registries differ.");
+  if (rolesMissingOnServer.length) console.error(`Missing on server: ${rolesMissingOnServer.join(", ")}`);
+  if (rolesMissingInFrontend.length) console.error(`Missing in frontend: ${rolesMissingInFrontend.join(", ")}`);
+  process.exit(1);
+}
+
 const sourceExtensions = new Set([".ts", ".tsx", ".js", ".jsx", ".css", ".scss", ".html"]);
 const contractFiles = [
   /^scripts\/semantic-typography-guard\.mjs$/,
@@ -81,4 +98,4 @@ if (violations.length > 0) {
   process.exit(1);
 }
 
-console.log(`Semantic typography guard passed. Checked added source lines against ${registeredRoles.size} registered roles.`);
+console.log(`Semantic typography guard passed. Frontend and server registries match across ${registeredRoles.size} roles; added source lines satisfy the typography rules.`);
