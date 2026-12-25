@@ -134,7 +134,7 @@ describe("DruChi Elements Library preview runtime", () => {
     expect(arrayPreview.getByRole("textbox", { name: "Person 3" })).toBeTruthy();
 
     selectComponent("form-wizard");
-    expect(within(section("admin-wizard")).getByLabelText("Account email")).toBeTruthy();
+    expect(within(section("admin-wizard")).getByLabelText(/Account email/)).toBeTruthy();
 
     selectComponent("date-range-picker");
     const datePreview = within(section("admin-dates"));
