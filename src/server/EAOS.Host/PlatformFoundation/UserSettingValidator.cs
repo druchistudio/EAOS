@@ -47,7 +47,7 @@ internal static class UserSettingValidator
             throw new OnboardingException(400, "invalid-user-setting", $"The setting value exceeds the {UserSettingLimits.JsonMaxBytes} byte limit.");
 
         using var document = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = UserSettingLimits.JsonMaxDepth });
-        ValidateKnown(category, settingKey, document.RootElement);
+        ValidateKnown(category, settingKey, document.RootElement, schemaVersion);
         return json;
     }
 
@@ -63,11 +63,11 @@ internal static class UserSettingValidator
             throw new OnboardingException(400, "invalid-user-setting", "The setting key is not valid.");
     }
 
-    private static void ValidateKnown(string category, string settingKey, JsonElement value)
+    private static void ValidateKnown(string category, string settingKey, JsonElement value, int schemaVersion)
     {
         if (string.Equals(category, UserSettingCategories.Appearance, StringComparison.OrdinalIgnoreCase))
         {
-            ValidateAppearance(settingKey, value);
+            ValidateAppearance(settingKey, value, schemaVersion);
             return;
         }
 
@@ -91,7 +91,7 @@ internal static class UserSettingValidator
         }
     }
 
-    private static void ValidateAppearance(string settingKey, JsonElement value)
+    private static void ValidateAppearance(string settingKey, JsonElement value, int schemaVersion)
     {
         if (string.Equals(settingKey, AppearanceSettingKeys.InterfaceZoom, StringComparison.OrdinalIgnoreCase))
         {
@@ -122,6 +122,19 @@ internal static class UserSettingValidator
             var theme = ReadString(value, "Theme");
             if (theme.Length is < 1 or > 128)
                 throw new OnboardingException(400, "invalid-user-setting", "The theme reference is not valid.");
+            return;
+        }
+
+        if (string.Equals(settingKey, AppearanceSettingKeys.TypographyRoles, StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                TypographyRoleContract.ValidateOverrides(value, schemaVersion);
+            }
+            catch (ArgumentException exception)
+            {
+                throw new OnboardingException(400, "invalid-user-setting", exception.Message);
+            }
             return;
         }
 
