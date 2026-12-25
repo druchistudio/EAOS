@@ -71,7 +71,7 @@ export default function PackageBackedPreview({ itemId, appearance = "light" }: {
     case "error-message":
       return <div className="de-demo-stack"><Label htmlFor="package-error-input">Email address</Label><Input id="package-error-input" value="invalid-email" invalid readOnly/><ErrorMessage errors="Enter a valid email address."/></div>;
     case "dialog":
-      return <div className="de-demo-stack"><Button onClick={() => setDialogOpen(true)}>Open dialog</Button><Dialog open={dialogOpen} onOpenChange={setDialogOpen} aria-label="Component preview"><h2>Review changes</h2><p>This is the actual @eaos/ui Dialog component.</p><Button variant="outline" onClick={() => setDialogOpen(false)}>Close</Button></Dialog></div>;
+      return <div className="de-demo-stack"><Button onClick={() => setDialogOpen(true)}>Open dialog</Button><Dialog open={dialogOpen} title="Component preview" onClose={() => setDialogOpen(false)}><h2>Review changes</h2><p>This is the actual @eaos/ui Dialog component.</p><Button variant="outline" onClick={() => setDialogOpen(false)}>Close</Button></Dialog></div>;
     case "tabs":
       return <Tabs value={tab} onValueChange={setTab}><TabsList><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="activity">Activity</TabsTrigger><TabsTrigger value="settings">Settings</TabsTrigger></TabsList><TabsContent value="overview"><p>Workspace summary and key information.</p></TabsContent><TabsContent value="activity"><p>Recent changes and events.</p></TabsContent><TabsContent value="settings"><p>Configure workspace preferences.</p></TabsContent></Tabs>;
     case "accordion":
