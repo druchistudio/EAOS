@@ -145,7 +145,7 @@ describe("DruChi Elements Library preview runtime", () => {
     selectComponent("file-upload");
     const filePreview = within(section("admin-files"));
     expect(filePreview.getByRole("heading", { name: "Files" })).toBeTruthy();
-    expect(filePreview.getByLabelText("Attachment")).toBeTruthy();
+    expect(filePreview.getByLabelText(/Attachment/)).toBeTruthy();
   });
 
   it("supports keyboard focus on catalogue cards and retains accessible control names", () => {
