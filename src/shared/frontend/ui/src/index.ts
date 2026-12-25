@@ -99,3 +99,30 @@ export type { FieldBinding, UseFormStateOptions, UseFormStateResult } from "./fo
 
 export { Dialog, AlertDialog, Tooltip, DropdownMenu, DropdownMenuItem, Tabs, TabsList, TabsTrigger, TabsContent, Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "./primitives";
 export type { DialogProps, AlertDialogProps, TooltipProps, DropdownMenuProps, DropdownMenuItemProps, TabsProps, TabsListProps, TabsTriggerProps, TabsContentProps, AccordionProps, AccordionItemProps } from "./primitives";
+
+export {
+  DEFAULT_TYPOGRAPHY_ROLES,
+  TYPOGRAPHY_BASE_SIZE,
+  TYPOGRAPHY_MAX_REM,
+  TYPOGRAPHY_MIN_REM,
+  TYPOGRAPHY_ROLE_IDS,
+  TYPOGRAPHY_SETTING_CATEGORY,
+  TYPOGRAPHY_SETTING_KEY,
+  TYPOGRAPHY_SETTING_SCHEMA_VERSION,
+  TYPOGRAPHY_STEP_REM,
+  Typography,
+  TypographyProvider,
+  TypographySettings,
+  isTypographyRoleId,
+  normalizeTypographySize,
+  useTypographyRole,
+  validateTypographyOverrides
+} from "./typography";
+export type {
+  TypographyContextValue,
+  TypographyProps,
+  TypographyRoleDefinition,
+  TypographyRoleId,
+  TypographyRoleOverrides,
+  TypographySettingsProps
+} from "./typography";
