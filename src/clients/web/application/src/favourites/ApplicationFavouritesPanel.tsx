@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent } from "react";
-import { Button, Select, Slider } from "@eaos/ui";
+import { Button, Select, Slider, TypographySettings } from "@eaos/ui";
 import { ADMIN_LAYOUT_TEMPLATES, isAdminLayoutTemplateId, type AdminLayoutTemplateId } from "@eaos/ui/layout";
 import { INTERFACE_ZOOM } from "@eaos/ui/runtime";
 import { createDefaultThemeDefinition } from "@eaos/ui/treatment";
@@ -254,13 +254,20 @@ function ApplicationSettings({
       </div>
       <Slider
         id="application-typography-scale"
-        label="Typography"
+        label="Global typography scale"
         min={0.6}
         max={3}
         step={0.1}
         value={typographyScale}
         onValueChange={(value) => void save({ typographyScale: value })}
       />
+      <details className="info-setting info-setting--semantic-typography">
+        <summary data-typography-role="section-title">Per-role typography preferences</summary>
+        <TypographySettings
+          title="Semantic text roles"
+          description="Customize individual text sizes for your account in this application instance. These preferences override the global typography scale for the selected roles."
+        />
+      </details>
       <div className="info-setting">
         <Slider
           id="application-interface-zoom"
