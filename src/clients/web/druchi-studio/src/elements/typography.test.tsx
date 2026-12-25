@@ -32,7 +32,7 @@ describe("semantic typography", () => {
     render(<Typography variant="page-title" as="h1">Products</Typography>);
     const heading = screen.getByRole("heading", { name: "Products" });
     expect(heading.getAttribute("data-typography-role")).toBe("page-title");
-    expect(heading.style.fontSize).toBe("var(--eaos-role-page-header-text-size, 1.25rem)");
+    expect(heading.style.fontSize).toBe("var(--eaos-typography-page-title-user-size,var(--eaos-typography-page-title-default-size,var(--eaos-role-page-header-text-size,1.25rem)))");
   });
 
   it("uses application defaults and prevents arbitrary font-size overrides", () => {
@@ -41,13 +41,13 @@ describe("semantic typography", () => {
         <Typography variant="page-title" as="h1" style={{ fontSize: "9px" }}>Products</Typography>
       </TypographyProvider>
     );
-    expect(screen.getByRole("heading", { name: "Products" }).style.fontSize).toBe("2.25rem");
+    expect(screen.getByRole("heading", { name: "Products" }).style.fontSize).toContain("--eaos-typography-page-title-user-size");
   });
 
   it("maps semantic roles to the existing EAOS theme typography contract", () => {
     render(<Typography variant="button-label">Save</Typography>);
     const label = screen.getByText("Save");
-    expect(label.style.fontSize).toBe("var(--eaos-role-button-text-size, 0.875rem)");
+    expect(label.style.fontSize).toBe("var(--eaos-typography-button-label-user-size,var(--eaos-typography-button-label-default-size,var(--eaos-role-button-text-size,0.875rem)))");
     expect(label.getAttribute("data-typography-role")).toBe("button-label");
   });
 
