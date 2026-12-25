@@ -21,7 +21,7 @@ import { PaymentVerificationScreen } from "./payments/PaymentVerificationScreen"
 import { PluginRegistryConsole } from "./management/PluginRegistryConsole";
 import { PluginInstallationConsole } from "./management/PluginInstallationConsole";
 import { ManagementConsole, RegisteredCatalogue, type ManagementSection } from "./management/ManagementConsole";
-import { Button, TypographyProvider } from "@eaos/ui";
+import { Button, Typography, TypographyProvider } from "@eaos/ui";
 import { UserSettingsProvider } from "@eaos/ui/user-settings";
 import { AdminExperienceScreen, type AdminExperienceSection } from "./admin-experience/AdminExperienceScreens";
 import { createStudioAppConfigurationApi, type AppConfigurationRecord } from "./services/appConfigurationApi";
@@ -275,7 +275,7 @@ function NotFound({ pathname }: { pathname: string }) {
 }
 
 function PageHeading({eyebrow, title, description, action}: {eyebrow:string;title:string;description:string;action?:React.ReactNode}) {
-  return <div className="page-heading"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p></div>{action}</div>;
+  return <div className="page-heading"><div><Typography variant="eyebrow" as="div" className="eyebrow">{eyebrow}</Typography><Typography variant="page-title" as="h1">{title}</Typography><Typography variant="page-description" as="p">{description}</Typography></div>{action}</div>;
 }
 function Overview({setSection}:{setSection:(s:Section)=>void}) {
   const [items, setItems] = useState<AppConfigurationRecord[]>([]);
