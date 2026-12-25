@@ -295,3 +295,53 @@
   .de-library.theme-dark .de-summary-note{border-color:#3b4a60}
   .de-library .de-heading-actions{align-items:flex-start;flex-direction:column}
 }
+
+/* Preview appearance is applied to the rendered package component, not only its frame. */
+.de-preview-component {
+  --color-background: #ffffff;
+  --color-surface: #ffffff;
+  --color-foreground: #17263b;
+  --color-muted-foreground: #718096;
+  --color-placeholder-foreground: #718096;
+  --color-input: #d9e1eb;
+  --color-primary: #356fbd;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #edf1f7;
+  --color-secondary-foreground: #42536a;
+  --color-accent: #eaf1fc;
+  --color-accent-foreground: #315f9e;
+  --color-focus: #356fbd;
+  --color-success: #25845f;
+  --color-success-foreground: #ffffff;
+  --color-danger: #c84b4b;
+  --color-danger-foreground: #ffffff;
+  width: 100%;
+  min-width: 0;
+  color: var(--color-foreground);
+}
+.de-inspector.dark .de-preview-component {
+  --color-background: #111d2e;
+  --color-surface: #1b2738;
+  --color-foreground: #e7edf5;
+  --color-muted-foreground: #cbd5e1;
+  --color-placeholder-foreground: #aab8ca;
+  --color-input: #52647b;
+  --color-primary: #78a7df;
+  --color-primary-foreground: #101b2b;
+  --color-secondary: #344b69;
+  --color-secondary-foreground: #e2e8f0;
+  --color-accent: #344b69;
+  --color-accent-foreground: #ffffff;
+  --color-focus: #93c5fd;
+  --color-success: #3a9b70;
+  --color-success-foreground: #ffffff;
+  --color-danger: #d56b6b;
+  --color-danger-foreground: #ffffff;
+}
+.de-preview-component .de-demo-stack { align-items: stretch; }
+.de-preview-component .de-demo-stack > p { margin: 0; color: var(--color-muted-foreground); font-size: 11px; }
+.de-preview-component :focus-visible { outline-color: var(--color-focus); }
+@media (max-width: 600px) {
+  .de-preview-stage { margin-inline: 8px; padding: 14px 10px; }
+  .de-preview-component { overflow-x: auto; }
+}
