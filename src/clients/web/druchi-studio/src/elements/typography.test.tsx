@@ -41,7 +41,7 @@ describe("semantic typography", () => {
         <Typography variant="page-title" as="h1" style={{ fontSize: "9px" }}>Products</Typography>
       </TypographyProvider>
     );
-    expect(screen.getByRole("heading", { name: "Products" }).style.fontSize).toContain("--eaos-typography-page-title-user-size");
+    expect(document.querySelector("style[data-eaos-typography-contract]")?.textContent).toContain("--eaos-typography-page-title-default-size:2.25rem");
   });
 
   it("maps semantic roles to the existing EAOS theme typography contract", () => {
@@ -102,7 +102,7 @@ describe("semantic typography", () => {
       "https://eaos.example/api/v1/platform/management/user-settings/appearance/typography.roles",
       expect.objectContaining({ method: "PUT" })
     ));
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Products" }).style.fontSize).toBe("2.25rem"));
+    await waitFor(() => expect(document.querySelector("style[data-eaos-typography-contract]")?.textContent).toContain("--eaos-typography-page-title-user-size:2.25rem"));
     expect(localStorage.getItem("test.account-typography")).toBeNull();
   });
 
@@ -116,6 +116,6 @@ describe("semantic typography", () => {
     const slider = screen.getByRole("slider", { name: "page-title font size in rem" });
     fireEvent.change(slider, { target: { value: "2.25" } });
     await waitFor(() => expect(JSON.parse(localStorage.getItem("test.typography") ?? "{}")["page-title"]).toBe(2.25));
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Products" }).style.fontSize).toBe("2.25rem"));
+    await waitFor(() => expect(document.querySelector("style[data-eaos-typography-contract]")?.textContent).toContain("--eaos-typography-page-title-user-size:2.25rem"));
   });
 });
