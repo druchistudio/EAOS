@@ -35,7 +35,73 @@ public static class AppearanceSettingKeys
     public const string ThemeMode = "theme.mode";
     public const string Theme = "theme";
     public const string Typography = "typography";
+    public const string TypographyRoles = "typography.roles";
     public const string InterfaceZoom = "interface.zoom";
+}
+
+
+/// <summary>
+/// Per-user semantic typography role preferences. Tenant-owned role overrides remain governed by
+/// the existing Admin Experience appearance contract and are not represented by this setting.
+/// </summary>
+public static class TypographyRoleContract
+{
+    public const int SchemaVersion = 1;
+    public const double MinimumSizeRem = 0.6;
+    public const double MaximumSizeRem = 3.0;
+    public const double StepRem = 0.025;
+
+    private static readonly HashSet<string> RoleIds = new(StringComparer.Ordinal)
+    {
+        "app-title", "app-subtitle", "page-title", "page-description",
+        "section-title", "section-description", "subsection-title", "card-title",
+        "dialog-title", "dialog-description", "body", "body-small", "body-strong",
+        "lead", "caption", "helper-text", "muted-text", "eyebrow", "blockquote",
+        "sidebar-label", "sidebar-description", "sidebar-group-title", "sidebar-submenu-label",
+        "breadcrumb-label", "breadcrumb-current", "tab-label", "menu-item-label", "button-label",
+        "form-label", "form-label-required", "form-description", "form-helper",
+        "form-error", "form-success", "form-placeholder", "form-value", "form-section-title",
+        "data-table-header", "data-table-cell", "data-table-secondary", "data-table-numeric",
+        "data-table-total", "metric-value", "metric-label", "metric-trend", "currency-value",
+        "status-label", "alert-title", "alert-description", "toast-title", "toast-description",
+        "badge-label", "tooltip-text", "empty-state-title", "empty-state-description"
+    };
+
+    public static IReadOnlySet<string> KnownRoleIds => RoleIds;
+
+    public static bool IsKnownRole(string? roleId) =>
+        !string.IsNullOrWhiteSpace(roleId) && RoleIds.Contains(roleId);
+
+    public static bool IsValidSize(double size)
+    {
+        if (!double.IsFinite(size) || size < MinimumSizeRem || size > MaximumSizeRem)
+            return false;
+
+        var stepped = Math.Round(size / StepRem, MidpointRounding.AwayFromZero) * StepRem;
+        return Math.Abs(size - stepped) <= 1e-6;
+    }
+
+    public static void ValidateOverrides(JsonElement value, int schemaVersion)
+    {
+        if (schemaVersion != SchemaVersion)
+            throw new ArgumentException($"Semantic typography preferences require schema version {SchemaVersion}.");
+
+        if (value.ValueKind != JsonValueKind.Object)
+            throw new ArgumentException("Semantic typography preferences must be a JSON object.");
+
+        foreach (var property in value.EnumerateObject())
+        {
+            if (!IsKnownRole(property.Name))
+                throw new ArgumentException($"'{property.Name}' is not a registered semantic typography role.");
+
+            if (property.Value.ValueKind != JsonValueKind.Number
+                || !property.Value.TryGetDouble(out var size)
+                || !IsValidSize(size))
+            {
+                throw new ArgumentException($"Typography size for '{property.Name}' must be between {MinimumSizeRem}rem and {MaximumSizeRem}rem in {StepRem}rem increments.");
+            }
+        }
+    }
 }
 
 /// <summary>
