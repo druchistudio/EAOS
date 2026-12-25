@@ -134,7 +134,7 @@ export default function DruChiBlocksLibrary() {
   return (
     <main className="db-library">
       <div className="db-shell">
-        <section className="db-main">
+        <section className={"db-main" + (workspacePreview ? " workspace-preview" : "")}>
           <div className="db-heading-row">
             <div className="db-heading-copy">
               <div className="db-eyebrow"><i/> STUDIO LIBRARY / COMPOSITION</div>
