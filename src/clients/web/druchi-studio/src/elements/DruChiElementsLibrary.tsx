@@ -119,7 +119,7 @@ function Preview({ item }: { item: (typeof ELEMENT_CATALOGUE)[number] }) {
   const [tab, setTab] = useState("Overview");
   const [expanded, setExpanded] = useState(true);
   const [checked, setChecked] = useState(true);
-  if (["input", "select", "checkbox", "switch", "textarea", "radio-group", "slider", "date-picker", "label", "description", "required-indicator", "error-message", "dialog", "tabs", "accordion", "dropdown-menu", "tooltip", "data-table"].includes(item.id)) {
+  if (["input", "select", "checkbox", "switch", "textarea", "radio-group", "slider", "date-picker", "label", "description", "required-indicator", "error-message", "dialog", "alert-dialog", "tabs", "accordion", "dropdown-menu", "tooltip", "data-table", "lookup", "file-upload", "time-picker", "date-range-picker", "form-field", "form", "field-group", "field-array", "form-section", "form-wizard"].includes(item.id)) {
     return <PackageBackedPreview itemId={item.id} />;
   }
   switch (item.id) {
