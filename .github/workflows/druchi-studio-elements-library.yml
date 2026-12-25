@@ -53,6 +53,7 @@ jobs:
           "$RUNNER_TEMP/elements-browser-qa/node_modules/.bin/playwright" install chromium
 
       - name: Run Chromium visual and accessibility QA
+        timeout-minutes: 8
         env:
           PLAYWRIGHT_MODULE_URL: file://${{ runner.temp }}/elements-browser-qa/node_modules/playwright/index.mjs
           AXE_MODULE_URL: file://${{ runner.temp }}/elements-browser-qa/node_modules/axe-core/axe.js

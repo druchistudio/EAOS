@@ -8,6 +8,12 @@ const playwrightUrl = process.env.PLAYWRIGHT_MODULE_URL;
 const axeUrl = process.env.AXE_MODULE_URL;
 if (!playwrightUrl || !axeUrl) throw new Error("PLAYWRIGHT_MODULE_URL and AXE_MODULE_URL are required.");
 
+const SERVER_READY_TIMEOUT_MS = 60_000;
+const ACTION_TIMEOUT_MS = 15_000;
+const NAVIGATION_TIMEOUT_MS = 30_000;
+const AXE_TIMEOUT_MS = 60_000;
+const SHUTDOWN_TIMEOUT_MS = 5_000;
+
 const playwrightModule = await import(playwrightUrl);
 const { chromium } = playwrightModule;
 
@@ -15,29 +21,104 @@ const root = process.cwd();
 const artifactsDir = new URL("../../../../../artifacts/elements-library-browser-qa/", import.meta.url);
 await mkdir(artifactsDir, { recursive: true });
 
-const server = spawn("pnpm", ["--filter", "@eaos/druchi-studio", "dev"], {
-  cwd: root,
-  env: { ...process.env, VITE_EAOS_HOST_URL: "http://host.test" },
-  stdio: ["ignore", "pipe", "pipe"]
-});
+function artifactPath(name) {
+  return fileURLToPath(new URL(name, artifactsDir));
+}
+
+async function withTimeout(promise, timeoutMs, label) {
+  let timer;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`${label} timed out after ${timeoutMs}ms`)), timeoutMs);
+      })
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function startServer() {
+  return spawn("pnpm", ["--filter", "@eaos/druchi-studio", "dev"], {
+    cwd: root,
+    env: { ...process.env, VITE_EAOS_HOST_URL: "http://host.test" },
+    stdio: ["ignore", "pipe", "pipe"],
+    detached: process.platform !== "win32",
+    shell: process.platform === "win32"
+  });
+}
+
+async function waitForExit(child, timeoutMs) {
+  if (child.exitCode !== null) return true;
+  return await Promise.race([
+    new Promise(resolve => child.once("exit", () => resolve(true))),
+    delay(timeoutMs).then(() => false)
+  ]);
+}
+
+function killServerTree(server, signal) {
+  if (!server?.pid) return;
+  try {
+    if (process.platform === "win32") {
+      spawn("taskkill", ["/pid", String(server.pid), "/T", "/F"], { stdio: "ignore" });
+      return;
+    }
+    try {
+      process.kill(-server.pid, signal);
+    } catch {
+      server.kill(signal);
+    }
+  } catch {
+    // The process may already have exited.
+  }
+}
+
+async function stopServer(server) {
+  if (!server) return;
+  killServerTree(server, "SIGTERM");
+  const exited = await waitForExit(server, SHUTDOWN_TIMEOUT_MS);
+  if (!exited && server.exitCode === null) {
+    killServerTree(server, "SIGKILL");
+    await waitForExit(server, 2_000);
+  }
+  server.stdout?.destroy();
+  server.stderr?.destroy();
+}
+
+const server = startServer();
 let serverOutput = "";
 server.stdout.on("data", chunk => { serverOutput += chunk.toString(); });
 server.stderr.on("data", chunk => { serverOutput += chunk.toString(); });
 
 const baseUrl = "http://127.0.0.1:5173";
 async function waitForServer() {
-  for (let attempt = 0; attempt < 60; attempt++) {
+  const deadline = Date.now() + SERVER_READY_TIMEOUT_MS;
+  while (Date.now() < deadline) {
     if (server.exitCode !== null) throw new Error(`Vite exited early.\n${serverOutput}`);
     try {
-      const response = await fetch(baseUrl);
+      const response = await fetch(baseUrl, { signal: AbortSignal.timeout(2_000) });
       if (response.ok) return;
     } catch { /* Vite is still starting. */ }
-    await delay(1000);
+    await delay(250);
   }
   throw new Error(`Vite did not become ready.\n${serverOutput}`);
 }
 
-const browser = await chromium.launch({ headless: true });
+async function openLibrary(page) {
+  await page.goto(`${baseUrl}/admin/components`, { waitUntil: "domcontentloaded", timeout: NAVIGATION_TIMEOUT_MS });
+  await page.getByRole("heading", { name: "Elements Library" }).waitFor();
+  await page.locator(".de-component-card").first().waitFor();
+  await page.waitForFunction(() => document.querySelectorAll(".de-component-card").length === 37);
+}
+
+async function waitForLayout(page) {
+  await page.evaluate(() => new Promise(resolve => {
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+  }));
+}
+
+let browser;
 const results = { checks: [], accessibility: [], viewport: [], consoleErrors: [], pageErrors: [] };
 function pass(name, details = "") {
   results.checks.push({ name, status: "passed", details });
@@ -46,9 +127,13 @@ function pass(name, details = "") {
 function recordViewport(name, width, height, scrollWidth) {
   results.viewport.push({ name, width, height, scrollWidth, horizontalOverflow: scrollWidth > width });
 }
+
 try {
   await waitForServer();
+  browser = await chromium.launch({ headless: true, timeout: NAVIGATION_TIMEOUT_MS });
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
+  context.setDefaultTimeout(ACTION_TIMEOUT_MS);
+  context.setDefaultNavigationTimeout(NAVIGATION_TIMEOUT_MS);
   await context.addInitScript(() => sessionStorage.setItem("eaos.smp.identity.access", "elements-library-browser-qa-token"));
   const page = await context.newPage();
   page.on("pageerror", error => results.pageErrors.push(error.message));
@@ -59,9 +144,7 @@ try {
     body: JSON.stringify({ status: "authenticated" })
   }));
 
-  await page.goto(`${baseUrl}/admin/components`, { waitUntil: "networkidle" });
-  await page.getByRole("heading", { name: "Elements Library" }).waitFor();
-  await page.locator(".de-component-card").first().waitFor();
+  await openLibrary(page);
   assert.equal(await page.locator(".de-component-card").count(), 37);
   pass("Studio route and canonical catalogue", "authenticated route rendered 37 catalogue cards");
 
@@ -124,18 +207,21 @@ try {
     { name: "small-mobile", width: 360, height: 800 }
   ]) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
-    await page.waitForTimeout(150);
+    await waitForLayout(page);
     const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
     recordViewport(viewport.name, viewport.width, viewport.height, scrollWidth);
-    await page.screenshot({ path: new URL(`${viewport.name}.png`, artifactsDir).pathname, fullPage: true });
+    await page.screenshot({ path: artifactPath(`${viewport.name}.png`), fullPage: true });
     assert.ok(scrollWidth <= viewport.width, `${viewport.name} has horizontal overflow: ${scrollWidth}px > ${viewport.width}px`);
   }
   pass("Responsive viewport overflow checks", "1440px, 768px, 390px and 360px");
 
-  await page.goto(`${baseUrl}/admin/components`, { waitUntil: "networkidle" });
+  await openLibrary(page);
   await page.setViewportSize({ width: 1440, height: 1000 });
+  await waitForLayout(page);
+  assert.equal(await page.locator(".de-component-card.selected strong").innerText(), "Button");
+  assert.ok(!(await page.locator(".de-inspector").evaluate(el => el.classList.contains("dark"))));
   await page.addScriptTag({ path: fileURLToPath(axeUrl) });
-  const axeResult = await page.evaluate(async () => {
+  const axeResult = await withTimeout(page.evaluate(async () => {
     const result = await window.axe.run(document.querySelector(".de-library"), {
       runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }
     });
@@ -154,39 +240,32 @@ try {
         }))
       }))
     };
-  });
-  results.accessibility = axeResult.violations.map(violation => ({
-    id: violation.id,
-    impact: violation.impact,
-    description: violation.description,
-    help: violation.help,
-    nodes: violation.nodes.map(node => ({ target: node.target, html: node.html, failureSummary: node.failureSummary, checks: node.any.map(check => ({ id: check.id, message: check.message, data: check.data })) }))
-  }));
-  await writeFile(new URL("axe-accessibility-report.json", artifactsDir), JSON.stringify({
-    passes: axeResult.passes.length,
-    incomplete: axeResult.incomplete.length,
+  }), AXE_TIMEOUT_MS, "axe-core scan");
+  results.accessibility = axeResult.violations;
+  await writeFile(artifactPath("axe-accessibility-report.json"), JSON.stringify({
+    passes: axeResult.passes,
+    incomplete: axeResult.incomplete,
     violations: results.accessibility
   }, null, 2));
   process.stdout.write(`Accessibility findings: ${JSON.stringify(results.accessibility, null, 2)}\n`);
   const serious = results.accessibility.filter(item => item.impact === "critical" || item.impact === "serious");
-  assert.equal(serious.length, 0, `Serious/critical accessibility findings: ${serious.map(item => item.id).join(", ")}`);
-  pass("axe-core WCAG 2.1 A/AA automated scan", `${axeResult.passes.length} rules passed; ${results.accessibility.length} non-serious findings`);
+  assert.equal(serious.length, 0, `Serious/critical accessibility findings: ${serious.map(item => `${item.id} (${item.nodes.map(node => node.target.join(" ")).join("; ")})`).join(", ")}`);
+  pass("axe-core WCAG 2.1 A/AA automated scan", `${axeResult.passes} rules passed; ${results.accessibility.length} non-serious findings`);
 
   assert.deepEqual(results.pageErrors, []);
   assert.deepEqual(results.consoleErrors, []);
   pass("Browser runtime console", "no uncaught page errors or console errors");
 
-  await writeFile(new URL("browser-qa-summary.json", artifactsDir), JSON.stringify(results, null, 2));
+  await writeFile(artifactPath("browser-qa-summary.json"), JSON.stringify(results, null, 2));
   process.stdout.write("Browser QA completed successfully.\n");
 } catch (error) {
-  await writeFile(new URL("browser-qa-failure.json", artifactsDir), JSON.stringify({
+  await writeFile(artifactPath("browser-qa-failure.json"), JSON.stringify({
     error: error instanceof Error ? error.stack ?? error.message : String(error),
     serverOutput,
     results
   }, null, 2)).catch(() => {});
   throw error;
 } finally {
-  await browser.close().catch(() => {});
-  server.kill("SIGTERM");
-  await delay(250);
+  if (browser) await withTimeout(browser.close(), SHUTDOWN_TIMEOUT_MS, "browser shutdown").catch(() => {});
+  await stopServer(server);
 }
