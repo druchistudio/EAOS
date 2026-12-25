@@ -93,7 +93,7 @@ try {
   await page.locator(".de-component-card").filter({ has: page.locator("strong", { hasText: /^Alert Dialog$/ }) }).click();
   await page.getByRole("button", { name: "Open confirmation" }).click();
   await page.getByRole("alertdialog").waitFor();
-  await page.getByRole("button", { name: "Confirm" }).click();
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
   await page.getByRole("alertdialog").waitFor({ state: "hidden" });
   pass("AlertDialog confirmation interaction");
 
