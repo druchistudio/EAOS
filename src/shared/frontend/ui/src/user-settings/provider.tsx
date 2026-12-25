@@ -39,11 +39,13 @@ export interface UserSettingsProviderProps {
   readonly headers?: () => Record<string, string>;
   readonly fetchImpl?: typeof fetch;
   readonly enabled?: boolean;
+  readonly endpoint?: "runtime" | "management";
   readonly children: ReactNode;
 }
 
 export interface UserSettingsContextValue {
   readonly scope: UserSettingsScope;
+  readonly enabled: boolean;
   readonly settings: readonly UserSettingDto[];
   readonly loading: boolean;
   readonly error: string | null;
@@ -116,12 +118,14 @@ export function UserSettingsProvider({
   headers,
   fetchImpl,
   enabled = true,
+  endpoint = "runtime",
   children
 }: UserSettingsProviderProps) {
   const clientRef = useRef<UserSettingsClient>(createUserSettingsClient({
     hostUrl,
     instanceId: scope.instanceId,
     applicationCode: scope.applicationCode,
+    endpoint,
     headers,
     fetchImpl
   }));
@@ -438,6 +442,7 @@ export function UserSettingsProvider({
 
   const value = useMemo<UserSettingsContextValue>(() => ({
     scope,
+    enabled,
     settings,
     loading,
     error,
@@ -465,6 +470,7 @@ export function UserSettingsProvider({
     refresh
   }), [
     scope,
+    enabled,
     settings,
     loading,
     error,
