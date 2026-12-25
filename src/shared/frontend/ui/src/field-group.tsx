@@ -1,5 +1,5 @@
 import React, { useId, useState, type FieldsetHTMLAttributes, type ReactNode } from "react";
-import { composeClassNames, formDescriptionTextStyle, joinIds, labelTextStyle } from "./form-control";
+import { composeClassNames, formDescriptionTextStyle, formSectionTitleTextStyle, joinIds } from "./form-control";
 
 /** Groups related controls. Disabled is the native fieldset disabled state. */
 export interface FieldGroupProps extends FieldsetHTMLAttributes<HTMLFieldSetElement> {
@@ -44,9 +44,9 @@ export function FieldGroup({
       aria-describedby={joinIds(descriptionId, describedBy)}
       className={composeClassNames("m-0 min-w-0 max-w-full border-0 p-0", className)}
     >
-      <legend data-typography-role="form-section-title" className="text-inherit" style={{ ...labelTextStyle, background: "var(--color-secondary, #e8eef6)", color: "var(--color-secondary-foreground, #243044)", borderRadius: 6, padding: "4px 8px" }}>
+      <legend data-typography-role="form-section-title" className="text-inherit" style={{ ...formSectionTitleTextStyle, background: "var(--color-secondary, #e8eef6)", color: "var(--color-secondary-foreground, #243044)", borderRadius: 6, padding: "4px 8px" }}>
         {collapsible ? (
-          <button type="button" data-typography-role="form-section-title" aria-expanded={isExpanded} onClick={toggle} style={{ border: 0, background: "transparent", color: "inherit", font: "inherit", cursor: "pointer" }}>
+          <button type="button" data-typography-role="form-section-title" aria-expanded={isExpanded} onClick={toggle} style={{ ...formSectionTitleTextStyle, border: 0, background: "transparent", color: "inherit", cursor: "pointer" }}>
             <span aria-hidden="true">{isExpanded ? "▾" : "▸"} </span>
             {legend}
           </button>
