@@ -58,7 +58,7 @@ import { Typography } from "@eaos/ui";
 
 The `role` prop is required. `as` selects the semantic HTML element and does not change the typography role.
 
-Applications may provide role-specific defaults:
+Applications and tenant runtimes may provide role-specific defaults. Tenant defaults take precedence over application defaults:
 
 ```tsx
 import { TypographyProvider } from "@eaos/ui";
@@ -79,7 +79,8 @@ The `TypographySettings` component renders the searchable role editor, range con
 
 1. Platform role definitions provide fallback defaults.
 2. Application defaults supplied through `TypographyProvider` override platform defaults.
-3. A user's per-role preference overrides the application default for that role.
+3. Tenant defaults supplied through `TypographyProvider` override application defaults.
+4. A user's per-role preference overrides the tenant default for that role.
 
 When `UserSettingsProvider` is mounted, overrides are stored using the existing application-scoped user settings service under category `appearance`, key `typography.roles`. The existing `appearance/typography` setting remains the legacy global scale and is not overwritten.
 
