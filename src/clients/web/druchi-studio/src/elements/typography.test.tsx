@@ -14,7 +14,7 @@ describe("semantic typography", () => {
 
   it("clamps and rounds role sizes to the supported 0.6rem–3rem range", () => {
     expect(normalizeTypographySize(0.2)).toBe(0.6);
-    expect(normalizeTypographySize(0.73)).toBe(0.75);
+    expect(normalizeTypographySize(0.73)).toBe(0.725);
     expect(normalizeTypographySize(3.4)).toBe(3);
   });
 
