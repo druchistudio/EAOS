@@ -579,20 +579,20 @@ export function DataTable<TData>({
                     {column.enableFiltering === false ? null : columnFilterControl(column, columnFilterState[column.id] ?? "", (value) => commitColumnFilters({ ...columnFilterState, [column.id]: value }), "header")}
                   </td>
                 ))}
-                {rowActions ? <td className={headClass} /> : null}
+                {rowActions ? <td data-typography-role="data-table-header" className={headClass} /> : null}
               </tr>
             ) : null}
           </thead>
           <tbody>
             {error !== null ? null : loading && data.length === 0 ? (
               <tr>
-                <td className={bodyClass} style={tableCellTextStyle} colSpan={columnCount}>
+                <td data-typography-role="data-table-cell" className={bodyClass} style={tableCellTextStyle} colSpan={columnCount}>
                   <div role="status">Loading.</div>
                 </td>
               </tr>
             ) : showRows && renderedRows.length === 0 ? (
               <tr>
-                <td className={bodyClass} style={tableCellTextStyle} colSpan={columnCount}>
+                <td data-typography-role="data-table-cell" className={bodyClass} style={tableCellTextStyle} colSpan={columnCount}>
                   {empty ?? "No rows to display."}
                 </td>
               </tr>
@@ -603,13 +603,13 @@ export function DataTable<TData>({
           {shown.some((column) => column.footer !== undefined) ? (
             <tfoot>
               <tr>
-                {enableRowSelection ? <td className={bodyClass} style={tableCellTextStyle} /> : null}
+                {enableRowSelection ? <td data-typography-role="data-table-cell" className={bodyClass} style={tableCellTextStyle} /> : null}
                 {shown.map((column) => (
                   <td key={column.id} data-typography-role="data-table-cell" className={bodyClass} style={tableCellTextStyle}>
                     {renderFooter(column, footerRows)}
                   </td>
                 ))}
-                {rowActions ? <td className={bodyClass} style={tableCellTextStyle} /> : null}
+                {rowActions ? <td data-typography-role="data-table-cell" className={bodyClass} style={tableCellTextStyle} /> : null}
               </tr>
             </tfoot>
           ) : null}
