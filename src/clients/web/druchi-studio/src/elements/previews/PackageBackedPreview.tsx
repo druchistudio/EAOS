@@ -77,7 +77,7 @@ export default function PackageBackedPreview({ itemId, appearance = "light" }: {
     case "accordion":
       return <Accordion type="single" defaultValue="elements"><AccordionItem value="elements"><AccordionTrigger>What is DruChi Elements?</AccordionTrigger><AccordionContent>A governed library of reusable interface components for EAOS applications.</AccordionContent></AccordionItem><AccordionItem value="preview"><AccordionTrigger>What does this preview show?</AccordionTrigger><AccordionContent>The actual exported Accordion, Item, Trigger and Content components.</AccordionContent></AccordionItem></Accordion>;
     case "dropdown-menu":
-      return <div className="de-demo-stack"><DropdownMenu trigger={<Button variant="outline">More actions ▾</Button>}><DropdownMenuItem onClick={() => setMenuAction("Edit selected")}>Edit</DropdownMenuItem><DropdownMenuItem onClick={() => setMenuAction("Duplicate selected")}>Duplicate</DropdownMenuItem><DropdownMenuItem destructive onClick={() => setMenuAction("Delete selected")}>Delete</DropdownMenuItem></DropdownMenu><p>{menuAction}</p></div>;
+      return <div className="de-demo-stack"><DropdownMenu trigger={<span className="de-dropdown-trigger">More actions ▾</span>}><DropdownMenuItem onClick={() => setMenuAction("Edit selected")}>Edit</DropdownMenuItem><DropdownMenuItem onClick={() => setMenuAction("Duplicate selected")}>Duplicate</DropdownMenuItem><DropdownMenuItem destructive onClick={() => setMenuAction("Delete selected")}>Delete</DropdownMenuItem></DropdownMenu><p>{menuAction}</p></div>;
     case "tooltip":
       return <Tooltip content="Additional context from the actual @eaos/ui Tooltip."><Button variant="outline">Hover or focus for help</Button></Tooltip>;
     case "data-table":
