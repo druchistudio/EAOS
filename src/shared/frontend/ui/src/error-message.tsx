@@ -1,6 +1,6 @@
 import React, { useId } from "react";
 import type { FieldIssue } from "./form-types";
-import { composeClassNames, helperTextStyle } from "./form-control";
+import { composeClassNames, errorTextStyle } from "./form-control";
 
 /** Text this package can present. Issues contribute `message` only. */
 export type ErrorMessageContent = string | FieldIssue | readonly (string | FieldIssue)[];
@@ -31,13 +31,14 @@ export function ErrorMessage({ id, errors, className }: ErrorMessageProps) {
   return (
     <div
       id={id ?? generatedId}
+      data-typography-role="form-error"
       aria-live="polite"
       aria-atomic="true"
       className={composeClassNames(
         "m-0 max-w-full text-inherit outline outline-2 outline-offset-2",
         className
       )}
-      style={helperTextStyle}
+      style={errorTextStyle}
     >
       {messages.length === 1 ? (
         <p className="m-0">
