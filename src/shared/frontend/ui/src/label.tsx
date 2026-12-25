@@ -16,7 +16,7 @@ export function Label({ required = false, disabled = false, className, style, ch
     <label
       {...props}
       data-typography-role="form-label"
-      data-required={required ? "true" : undefined>
+      data-required={required ? "true" : undefined}
       data-disabled={disabled ? "true" : undefined}
       className={composeClassNames(
         "inline-flex max-w-full flex-wrap items-center gap-1 text-inherit",
