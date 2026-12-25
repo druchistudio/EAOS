@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import {
   Typography,
@@ -7,6 +7,7 @@ import {
   normalizeTypographySize,
   validateTypographyOverrides
 } from "@eaos/ui";
+import { UserSettingsProvider } from "@eaos/ui/user-settings";
 
 describe("semantic typography", () => {
   beforeEach(() => localStorage.clear());
@@ -60,6 +61,49 @@ describe("semantic typography", () => {
     const stylesheet = document.querySelector("style[data-eaos-typography-contract]")?.textContent ?? "";
     expect(stylesheet).toContain('[data-typography-role="button-label"]');
     expect(stylesheet).toContain("--eaos-typography-button-label-user-size:2.125rem");
+  });
+
+  it("persists semantic role overrides through the authenticated User Settings provider", async () => {
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === "PUT") {
+        return new Response(JSON.stringify({
+          id: 1,
+          userId: "smp-user-1",
+          category: "appearance",
+          settingKey: "typography.roles",
+          settingValue: { "page-title": 2.25 },
+          schemaVersion: 1,
+          createdAt: "2026-12-25T00:00:00Z",
+          updatedAt: "2026-12-25T00:00:00Z",
+          rowVersion: "row-1"
+        }), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
+      return new Response(JSON.stringify({ settings: [] }), { status: 200, headers: { "Content-Type": "application/json" } });
+    });
+
+    render(
+      <UserSettingsProvider
+        scope={{ userId: "smp-user-1", applicationCode: "smp", instanceId: "smp" }}
+        hostUrl="https://eaos.example"
+        endpoint="management"
+        fetchImpl={fetchImpl as typeof fetch}
+        enabled
+      >
+        <TypographyProvider storageKey="test.account-typography">
+          <Typography variant="page-title" as="h1">Products</Typography>
+          <TypographySettings roles={["page-title"]} />
+        </TypographyProvider>
+      </UserSettingsProvider>
+    );
+
+    const slider = await screen.findByRole("slider", { name: "page-title font size in rem" });
+    fireEvent.change(slider, { target: { value: "2.25" } });
+    await waitFor(() => expect(fetchImpl).toHaveBeenCalledWith(
+      "https://eaos.example/api/v1/platform/management/user-settings/appearance/typography.roles",
+      expect.objectContaining({ method: "PUT" })
+    ));
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Products" }).style.fontSize).toBe("2.25rem"));
+    expect(localStorage.getItem("test.account-typography")).toBeNull();
   });
 
   it("saves role overrides locally and applies them to semantic text", async () => {
