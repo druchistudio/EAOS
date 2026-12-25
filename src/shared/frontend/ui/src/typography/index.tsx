@@ -329,22 +329,12 @@ function typographyStyle(
   return {
     fontSize: userOverride !== undefined
       ? `${userOverride}rem`
-      : applicationDefault?.defaultSizeRem !== undefined || !prefix
-        ? `${definition.defaultSizeRem}rem`
-        : `var(${prefix}-size, ${definition.defaultSizeRem}rem)`,
-    lineHeight: applicationDefault?.lineHeight !== undefined || !prefix
-      ? definition.lineHeight
-      : `var(${prefix}-line-height, ${definition.lineHeight})`,
-    fontWeight: applicationDefault?.fontWeight !== undefined || !prefix
-      ? definition.fontWeight
-      : `var(${prefix}-weight, ${definition.fontWeight})`,
-    letterSpacing: applicationDefault?.letterSpacing !== undefined || !prefix
-      ? definition.letterSpacing ?? "normal"
-      : `var(${prefix}-spacing, ${definition.letterSpacing ?? "normal"})`,
+      : `var(--eaos-typography-${roleId}-user-size,var(--eaos-typography-${roleId}-default-size,${applicationDefault?.defaultSizeRem !== undefined || !prefix ? `${definition.defaultSizeRem}rem` : `var(${prefix}-size,${definition.defaultSizeRem}rem)`}))`,
+    lineHeight: `var(--eaos-typography-${roleId}-default-line-height,${applicationDefault?.lineHeight !== undefined || !prefix ? definition.lineHeight : `var(${prefix}-line-height,${definition.lineHeight})`})`,
+    fontWeight: `var(--eaos-typography-${roleId}-default-weight,${applicationDefault?.fontWeight !== undefined || !prefix ? definition.fontWeight : `var(${prefix}-weight,${definition.fontWeight})`})`,
+    letterSpacing: `var(--eaos-typography-${roleId}-default-spacing,${applicationDefault?.letterSpacing !== undefined || !prefix ? definition.letterSpacing ?? "normal" : `var(${prefix}-spacing,${definition.letterSpacing ?? "normal"})`})`,
     fontFamily: prefix ? `var(${prefix}-family, inherit)` : "inherit",
-    textTransform: applicationDefault?.textTransform !== undefined || !prefix
-      ? definition.textTransform ?? "none"
-      : `var(${prefix}-transform, ${definition.textTransform ?? "none"})` as CSSProperties["textTransform"],
+    textTransform: `var(--eaos-typography-${roleId}-default-transform,${applicationDefault?.textTransform !== undefined || !prefix ? definition.textTransform ?? "none" : `var(${prefix}-transform,${definition.textTransform ?? "none"})`})` as CSSProperties["textTransform"],
     fontStyle: prefix ? `var(${prefix}-style, normal)` : "normal"
   } satisfies CSSProperties;
 }
@@ -380,8 +370,10 @@ export interface TypographyProps extends Omit<HTMLAttributes<HTMLElement>, "chil
 }
 
 export function Typography({ variant: roleId, as: Component = "span", children, style, ...props }: TypographyProps) {
-  const resolved = useTypographyRole(roleId);
-  return <Component {...props} data-typography-role={roleId} style={{ ...style, ...resolved.style } as CSSProperties}>{children}</Component>;
+  const context = useContext(TypographyContext);
+  const definition = resolvedRoleDefinition(roleId, context.applicationDefaults);
+  const resolvedStyle = typographyStyle(roleId, definition, context.applicationDefaults[roleId], undefined);
+  return <Component {...props} data-typography-role={roleId} style={{ ...style, ...resolvedStyle } as CSSProperties}>{children}</Component>;
 }
 
 export interface TypographySettingsProps {
