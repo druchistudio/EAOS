@@ -63,8 +63,7 @@ export default function DruChiElementsLibrary() {
   }, [category, query]);
 
   if (activeArea === "typography") {
-    return <TypographyProvider storageKey="eaos.typography.druchi-studio.v1">
-      <main className={"de-library" + (adminAppearance === "dark" ? " theme-dark" : "")}>
+    return <main className={"de-library" + (adminAppearance === "dark" ? " theme-dark" : "")}>
         <header className="de-topbar">
           <div className="de-brand"><div className="de-brand-mark"><Blocks size={19}/></div><div><strong>DruChi <span>Elements</span></strong><small>DESIGN SYSTEM</small></div></div>
           <div className="de-topbar-center"><span>Studio</span><ChevronRight size={14}/><strong>Typography preferences</strong></div>
