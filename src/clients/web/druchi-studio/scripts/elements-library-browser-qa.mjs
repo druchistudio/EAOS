@@ -200,6 +200,26 @@ try {
   assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("de-component-card")), true);
   pass("Keyboard focus reaches catalogue cards");
 
+  await page.getByRole("button", { name: "Typography", exact: true }).click();
+  await page.getByRole("heading", { name: "Typography preferences" }).waitFor();
+  const pageTitleSlider = page.getByRole("slider", { name: "page-title font size in rem" });
+  await pageTitleSlider.press("End");
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("eaos.typography.druchi-studio.v1") ?? "{}")["page-title"] === 3);
+  assert.equal(await page.getByRole("heading", { name: "Page title preview" }).evaluate(el => getComputedStyle(el).fontSize), "48px");
+  await page.getByRole("button", { name: "Reset", exact: true }).first().click();
+  await page.waitForFunction(() => !Object.hasOwn(JSON.parse(localStorage.getItem("eaos.typography.druchi-studio.v1") ?? "{}"), "page-title"));
+  assert.equal(await page.getByRole("heading", { name: "Page title preview" }).evaluate(el => getComputedStyle(el).fontSize), "28px");
+  pass("Semantic typography preferences", "user override applies live, persists locally and resets to the application default");
+
+  for (const viewport of [{ name: "typography-mobile", width: 390, height: 844 }, { name: "typography-small-mobile", width: 360, height: 800 }]) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await waitForLayout(page);
+    const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    recordViewport(viewport.name, viewport.width, viewport.height, scrollWidth);
+    assert.ok(scrollWidth <= viewport.width, `${viewport.name} has horizontal overflow: ${scrollWidth}px > ${viewport.width}px`);
+  }
+  pass("Typography settings responsive layout", "390px and 360px without horizontal overflow");
+
   for (const viewport of [
     { name: "desktop", width: 1440, height: 1000 },
     { name: "tablet", width: 768, height: 1024 },
