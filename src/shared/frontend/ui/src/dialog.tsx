@@ -5,7 +5,7 @@ const dialogStyle = `
 .eaos-dialog-backdrop { position: fixed; inset: 0; z-index: 90; display: flex; align-items: flex-end; justify-content: center; padding: 12px; background: color-mix(in srgb, var(--color-foreground, #111111) 32%, transparent); }
 .eaos-dialog-panel { width: min(28rem, 100%); max-height: calc(100dvh - 24px); overflow: auto; padding: 12px; border: 1px solid var(--color-input, #d5deea); border-radius: 8px; background: var(--color-surface, #ffffff); color: var(--color-foreground, #111111); }
 .eaos-dialog-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; }
-.eaos-dialog-title h2 { margin: 0; font-size: 1rem; line-height: 1.3; }
+.eaos-dialog-title h2 { margin: 0; }
 @media (min-width: 640px) { .eaos-dialog-backdrop { align-items: center; } }
 `;
 
@@ -77,7 +77,7 @@ export function Dialog({ open, title, onClose, children }: DialogProps) {
       <style>{dialogStyle}</style>
       <div ref={panelRef} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} className="eaos-dialog-panel">
         <div className="eaos-dialog-title">
-          <h2>{title}</h2>
+          <h2 data-typography-role="dialog-title">{title}</h2>
         </div>
         {children}
       </div>
