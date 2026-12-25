@@ -43,11 +43,12 @@
 @media(max-width:760px){.db-topbar{padding:0 12px;gap:12px}.db-brand{min-width:0}.db-brand small,.db-top-actions>svg,.db-top-actions .db-notification{display:none}.db-shell{grid-template-columns:1fr}.db-sidebar{display:flex;flex-direction:row;overflow:auto;padding:8px;border-right:0;border-bottom:1px solid #e5eaf2}.db-side-group{display:flex;flex:none;gap:4px}.db-side-heading,.db-side-divider,.db-side-bottom,.db-sidebar>.db-side-link:not(:first-child){display:none}.db-side-link{white-space:nowrap}.db-main{padding:14px 12px}.db-heading-row{align-items:flex-start}.db-toolbar{grid-template-columns:1fr 1fr}.db-search{grid-column:1/-1}.db-view-toggle{display:none}.db-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.db-preview-toolbar{align-items:flex-start}.db-mode-toggle{order:3;flex-basis:100%}.db-device-toggle{margin-left:auto}.db-form-two{grid-template-columns:1fr}.db-site-header nav{display:none}.db-footer{flex-direction:column}}
 @media(max-width:460px){.db-card-grid{grid-template-columns:1fr}.db-toolbar{grid-template-columns:1fr}.db-search{grid-column:auto}.db-title-icon{display:none}.db-heading-row>.db-heading-copy{min-width:0}.db-heading-row>button{flex:none}.db-results-line{align-items:flex-start;flex-direction:column}.db-preview-scroll.tablet .db-preview-page{max-width:100%}.db-preview-scroll.mobile .db-preview-page{max-width:100%}.db-hero-copy{max-width:85%}.db-hero-visual{opacity:.25}.db-site-footer{flex-direction:column}}
 
-/* Full Studio Workspace Preview uses the complete Admin workspace canvas. */
-.db-content.workspace-preview{grid-template-columns:minmax(0,1fr) minmax(380px,440px);align-items:stretch}
-.db-content.workspace-preview .db-inspector{position:sticky;top:70px;max-height:calc(100dvh - 82px);overflow:auto}
+/* Workspace Preview expands only the inspector into the content workspace. */
+.db-content.workspace-preview{display:block;padding-top:16px}
+.db-content.workspace-preview .db-catalogue{display:none}
+.db-content.workspace-preview .db-inspector{width:100%;max-width:none;position:static;max-height:none;overflow:visible;border:1px solid #dfe5ee;border-radius:12px;box-shadow:0 4px 14px #2034510a}
 .db-content.workspace-preview .db-preview-toolbar{position:sticky;top:0;z-index:5;padding:10px 12px}
-.db-content.workspace-preview .db-preview-scroll{max-height:none;height:calc(100dvh - 210px);min-height:420px;padding:14px;overflow:auto}
+.db-content.workspace-preview .db-preview-scroll{max-height:none;height:calc(100dvh - 300px);min-height:420px;padding:18px;overflow:auto}
 .db-content.workspace-preview .db-preview-page{min-height:100%;max-width:100%;border-radius:5px}
 .db-content.workspace-preview .db-preview-scroll.tablet .db-preview-page{max-width:78%}
 .db-content.workspace-preview .db-preview-scroll.mobile .db-preview-page{max-width:310px}
