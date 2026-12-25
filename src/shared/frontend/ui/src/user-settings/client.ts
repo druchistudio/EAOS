@@ -51,11 +51,7 @@ export function createUserSettingsClient(options: UserSettingsClientOptions) {
       );
     },
     async getSetting(category: string, key: string): Promise<UserSettingDto | null> {
-      const path = settingsPath(
-        options.instanceId,
-        options.applicationCode,
-        `/${encodeURIComponent(category)}/${encodeURIComponent(key)}`
-      );
+      const path = settingsPath(options, `/${encodeURIComponent(category)}/${encodeURIComponent(key)}`);
       const response = await fetchImpl(`${options.hostUrl.replace(/\/$/, "")}${path}`, {
         headers: { Accept: "application/json", ...headers() }
       });
