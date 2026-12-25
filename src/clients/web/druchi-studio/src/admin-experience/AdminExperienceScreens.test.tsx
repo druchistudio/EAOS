@@ -83,7 +83,7 @@ describe("Admin Experience management screens", () => {
     render(<AdminExperienceScreen section="Admin Templates" />);
     expect(await screen.findByRole("button", { name: "New template" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "New template" }));
-    await userEvent.type(screen.getByLabelText("Key"), "x");
+    await userEvent.type(screen.getByLabelText("Asset key"), "x");
     await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
     expect(await screen.findByRole("alert")).toBeTruthy();
   });
