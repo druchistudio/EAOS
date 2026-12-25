@@ -138,7 +138,7 @@ export interface TypographyContextValue {
 }
 const TypographyContext = createContext<TypographyContextValue>({ applicationDefaults: {}, baseFontSize: TYPOGRAPHY_BASE_SIZE, storageKey: TYPOGRAPHY_LOCAL_STORAGE_KEY });
 
-export function TypographyProvider({ children, applicationDefaults = {}, baseFontSize = TYPOGRAPHY_BASE_SIZE }: {
+export function TypographyProvider({ children, applicationDefaults = {}, baseFontSize = TYPOGRAPHY_BASE_SIZE, storageKey = TYPOGRAPHY_LOCAL_STORAGE_KEY }: {
   readonly children: ReactNode;
   readonly applicationDefaults?: Readonly<Partial<Record<TypographyRoleId, Partial<TypographyRoleDefinition>>>>;
   readonly baseFontSize?: string;
@@ -182,6 +182,8 @@ export interface TypographySettingsProps {
   readonly title?: string;
   readonly description?: string;
 }
+
+import "./typography-settings.css";
 
 export function TypographySettings({ roles = TYPOGRAPHY_ROLE_IDS, title = "Typography", description = "Customize semantic text sizes for this application. Values are stored as per-user application preferences." }: TypographySettingsProps) {
   const settings = useUserSettingsOptional();
