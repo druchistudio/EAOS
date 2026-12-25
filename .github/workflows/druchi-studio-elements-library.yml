@@ -19,7 +19,7 @@ concurrency:
 jobs:
   studio-frontend:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -45,6 +45,15 @@ jobs:
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
           GITHUB_BASE_REF: ${{ github.base_ref }}
         run: pnpm typography:check
+
+      - name: Type-check EAOS application
+        run: pnpm --filter @eaos/application typecheck
+
+      - name: Run EAOS application tests
+        run: pnpm --filter @eaos/application test
+
+      - name: Build EAOS application
+        run: pnpm --filter @eaos/application build
 
       - name: Type-check DruChi Studio
         run: pnpm --filter @eaos/druchi-studio typecheck
