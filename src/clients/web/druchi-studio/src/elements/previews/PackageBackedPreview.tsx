@@ -1,11 +1,12 @@
 import { useState } from "react";
 import {
-  Accordion, AccordionContent, AccordionItem, AccordionTrigger,
+  Accordion, AccordionContent, AccordionItem, AccordionTrigger, AlertDialog,
   Checkbox, DatePicker, Description, Dialog, DropdownMenu, DropdownMenuItem,
-  ErrorMessage, Input, Label, RadioGroup, RequiredIndicator, Select, Slider,
+  ErrorMessage, Input, Label, Lookup, RadioGroup, RequiredIndicator, Select, Slider,
   Switch, Tabs, TabsContent, TabsList, TabsTrigger, Textarea, Tooltip,
   Button, DataTable, type DataTableColumn
 } from "@eaos/ui";
+import FormsPreview from "../FormsPreview";
 
 type PreviewRow = { id: string; product: string; stock: number; status: string };
 const rows: PreviewRow[] = [
@@ -31,6 +32,20 @@ export default function PackageBackedPreview({ itemId }: { itemId: string }) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [menuAction, setMenuAction] = useState("No action selected");
   switch (itemId) {
+    case "alert-dialog":
+      return <div className="de-demo-stack"><Button onClick={() => setDialogOpen(true)}>Open confirmation</Button><AlertDialog open={dialogOpen} onOpenChange={setDialogOpen} title="Delete this item?" description="This action is shown as a component preview and will not delete real data." confirmLabel="Confirm" onConfirm={() => setDialogOpen(false)}/></div>;
+    case "lookup":
+      return <div className="de-demo-stack"><Label>Product lookup</Label><Lookup value={choice} onValueChange={setChoice} options={[{id:"growth",label:"Notebook A5"},{id:"starter",label:"Pen blue"},{id:"enterprise",label:"Marker set"}]} placeholder="Choose a product" searchPlaceholder="Search products..."/><p>Selected ID: {choice}</p></div>;
+    case "file-upload":
+    case "time-picker":
+    case "date-range-picker":
+    case "form-field":
+    case "form":
+    case "field-group":
+    case "field-array":
+    case "form-section":
+    case "form-wizard":
+      return <FormsPreview />;
     case "input":
       return <div className="de-demo-stack"><Label htmlFor="package-input">Workspace name</Label><Input id="package-input" value={text} onValueChange={setText}/><Description>Uses the public @eaos/ui Input component.</Description><p>Value: {text}</p></div>;
     case "select":
