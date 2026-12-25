@@ -1,0 +1,247 @@
+import React, { createContext, useContext, type CSSProperties, type ElementType, type HTMLAttributes, type ReactNode } from "react";
+import { useUserSettingsOptional } from "../user-settings";
+
+export const TYPOGRAPHY_SETTING_CATEGORY = "appearance";
+export const TYPOGRAPHY_SETTING_KEY = "typography.roles";
+export const TYPOGRAPHY_SETTING_SCHEMA_VERSION = 1;
+export const TYPOGRAPHY_MIN_REM = 0.6;
+export const TYPOGRAPHY_MAX_REM = 3;
+export const TYPOGRAPHY_STEP_REM = 0.05;
+export const TYPOGRAPHY_BASE_SIZE = "1rem";
+
+export const TYPOGRAPHY_ROLE_IDS = [
+  "app-title", "app-subtitle", "page-title", "page-description",
+  "section-title", "section-description", "subsection-title", "card-title",
+  "dialog-title", "dialog-description", "body", "body-small", "body-strong",
+  "lead", "caption", "helper-text", "muted-text", "eyebrow", "blockquote",
+  "sidebar-label", "sidebar-description", "sidebar-group-title", "sidebar-submenu-label",
+  "breadcrumb-label", "breadcrumb-current", "tab-label", "menu-item-label",
+  "form-label", "form-label-required", "form-description", "form-helper",
+  "form-error", "form-success", "form-placeholder", "form-value", "form-section-title",
+  "data-table-header", "data-table-cell", "data-table-secondary", "data-table-numeric",
+  "data-table-total", "metric-value", "metric-label", "metric-trend", "currency-value",
+  "status-label", "alert-title", "alert-description", "toast-title", "toast-description",
+  "badge-label", "tooltip-text", "empty-state-title", "empty-state-description"
+] as const;
+
+export type TypographyRoleId = (typeof TYPOGRAPHY_ROLE_IDS)[number];
+export type TypographyRoleOverrides = Readonly<Partial<Record<TypographyRoleId, number>>>;
+
+export interface TypographyRoleDefinition {
+  readonly label: string;
+  readonly description: string;
+  readonly defaultSizeRem: number;
+  readonly fontWeight: number;
+  readonly lineHeight: number;
+  readonly letterSpacing?: string;
+  readonly textTransform?: "none" | "uppercase" | "lowercase" | "capitalize";
+}
+
+function role(label: string, description: string, defaultSizeRem: number, fontWeight = 400, lineHeight = 1.5, textTransform: TypographyRoleDefinition["textTransform"] = "none"): TypographyRoleDefinition {
+  return { label, description, defaultSizeRem, fontWeight, lineHeight, textTransform };
+}
+
+/** Platform fallback defaults. Applications may supply role-specific defaults through TypographyProvider. */
+export const DEFAULT_TYPOGRAPHY_ROLES: Readonly<Record<TypographyRoleId, TypographyRoleDefinition>> = {
+  "app-title": role("Application title", "Application identity in the application shell.", 2, 700, 1.2),
+  "app-subtitle": role("Application subtitle", "Supporting application descriptor.", 0.875, 400),
+  "page-title": role("Page title", "Primary heading for a page.", 1.75, 600, 1.25),
+  "page-description": role("Page description", "Introductory explanation beneath a page title.", 0.9375, 400, 1.55),
+  "section-title": role("Section title", "Major section heading.", 1.25, 600, 1.3),
+  "section-description": role("Section description", "Supporting explanation for a section.", 0.875, 400),
+  "subsection-title": role("Subsection title", "Heading within a section.", 1.0625, 600, 1.35),
+  "card-title": role("Card title", "Heading for a content card.", 1, 600, 1.35),
+  "dialog-title": role("Dialog title", "Heading for a modal dialog.", 1.125, 600, 1.3),
+  "dialog-description": role("Dialog description", "Supporting dialog explanation.", 0.875, 400),
+  "body": role("Body", "Standard interface and content text.", 1, 400),
+  "body-small": role("Small body", "Compact supporting content.", 0.875, 400),
+  "body-strong": role("Strong body", "Emphasized body content.", 1, 600),
+  "lead": role("Lead", "Introductory or prominent paragraph.", 1.125, 400, 1.6),
+  "caption": role("Caption", "Compact supplementary information.", 0.75, 400, 1.4),
+  "helper-text": role("Helper text", "Additional instruction associated with content or a field.", 0.8125, 400, 1.45),
+  "muted-text": role("Muted text", "Low-emphasis supporting content.", 0.875, 400),
+  "eyebrow": role("Eyebrow", "Short introductory overline.", 0.6875, 700, 1.3, "uppercase"),
+  "blockquote": role("Blockquote", "Quoted or cited content.", 1, 400, 1.6),
+  "sidebar-label": role("Sidebar label", "Primary sidebar navigation item.", 0.875, 500, 1.35),
+  "sidebar-description": role("Sidebar description", "Supporting sidebar navigation description.", 0.75, 400, 1.4),
+  "sidebar-group-title": role("Sidebar group title", "Sidebar navigation group heading.", 0.6875, 600, 1.3, "uppercase"),
+  "sidebar-submenu-label": role("Sidebar submenu label", "Nested sidebar navigation item.", 0.8125, 500, 1.35),
+  "breadcrumb-label": role("Breadcrumb label", "Non-current breadcrumb item.", 0.8125, 400),
+  "breadcrumb-current": role("Current breadcrumb", "Current location in breadcrumb navigation.", 0.8125, 600),
+  "tab-label": role("Tab label", "Tab navigation text.", 0.875, 500, 1.35),
+  "menu-item-label": role("Menu item label", "Dropdown and context menu item.", 0.875, 500, 1.35),
+  "form-label": role("Form label", "Label associated with a form control.", 0.875, 500, 1.4),
+  "form-label-required": role("Required form label", "Required field label; required state remains separately conveyed.", 0.875, 600, 1.4),
+  "form-description": role("Form description", "Field or form section explanation.", 0.8125, 400),
+  "form-helper": role("Form helper", "Additional field instruction.", 0.75, 400, 1.4),
+  "form-error": role("Form error", "Field validation error.", 0.8125, 500, 1.4),
+  "form-success": role("Form success", "Field validation success.", 0.8125, 500, 1.4),
+  "form-placeholder": role("Form placeholder", "Placeholder text; never a replacement for a label.", 0.875, 400),
+  "form-value": role("Form value", "Entered or selected field value.", 0.9375, 400),
+  "form-section-title": role("Form section title", "Heading for a group of form fields.", 1.0625, 600, 1.35),
+  "data-table-header": role("Data table header", "Column heading in a data table.", 0.8125, 600, 1.35),
+  "data-table-cell": role("Data table cell", "Standard data table value.", 0.875, 400, 1.4),
+  "data-table-secondary": role("Secondary table text", "Supporting text within a table cell.", 0.75, 400, 1.35),
+  "data-table-numeric": role("Numeric table value", "Numeric data with tabular alignment.", 0.875, 500, 1.4),
+  "data-table-total": role("Table total", "Subtotal or total row value.", 0.9375, 700, 1.4),
+  "metric-value": role("Metric value", "Primary KPI or dashboard value.", 1.75, 700, 1.15),
+  "metric-label": role("Metric label", "Description of a KPI value.", 0.8125, 500),
+  "metric-trend": role("Metric trend", "Growth or decline annotation.", 0.75, 600),
+  "currency-value": role("Currency value", "Monetary amount in business interfaces.", 0.9375, 600),
+  "status-label": role("Status label", "Text inside a status indicator.", 0.75, 600, 1.3),
+  "alert-title": role("Alert title", "Heading within an alert.", 0.9375, 600),
+  "alert-description": role("Alert description", "Alert supporting explanation.", 0.8125, 400),
+  "toast-title": role("Toast title", "Notification heading.", 0.875, 600),
+  "toast-description": role("Toast description", "Notification details.", 0.8125, 400),
+  "badge-label": role("Badge label", "Compact badge text.", 0.6875, 600, 1.2),
+  "tooltip-text": role("Tooltip text", "Text displayed in a tooltip.", 0.75, 400, 1.35),
+  "empty-state-title": role("Empty-state title", "Heading shown when a view has no content.", 1.125, 600, 1.3),
+  "empty-state-description": role("Empty-state description", "Explanation and next-step guidance for an empty view.", 0.875, 400)
+};
+
+export function isTypographyRoleId(value: unknown): value is TypographyRoleId {
+  return typeof value === "string" && (TYPOGRAPHY_ROLE_IDS as readonly string[]).includes(value);
+}
+
+export function normalizeTypographySize(value: unknown, fallback = 1): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
+  const stepped = Math.round(value / TYPOGRAPHY_STEP_REM) * TYPOGRAPHY_STEP_REM;
+  return Math.min(TYPOGRAPHY_MAX_REM, Math.max(TYPOGRAPHY_MIN_REM, Math.round(stepped * 100) / 100));
+}
+
+export function validateTypographyOverrides(value: unknown): TypographyRoleOverrides {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const result: Partial<Record<TypographyRoleId, number>> = {};
+  for (const [key, raw] of Object.entries(value)) {
+    if (!isTypographyRoleId(key) || typeof raw !== "number" || !Number.isFinite(raw) || raw < TYPOGRAPHY_MIN_REM || raw > TYPOGRAPHY_MAX_REM) continue;
+    result[key] = Math.round(raw * 100) / 100;
+  }
+  return result;
+}
+
+export interface TypographyContextValue {
+  readonly applicationDefaults: Readonly<Partial<Record<TypographyRoleId, Partial<TypographyRoleDefinition>>>>;
+  readonly baseFontSize: string;
+}
+const TypographyContext = createContext<TypographyContextValue>({ applicationDefaults: {}, baseFontSize: TYPOGRAPHY_BASE_SIZE });
+
+export function TypographyProvider({ children, applicationDefaults = {}, baseFontSize = TYPOGRAPHY_BASE_SIZE }: {
+  readonly children: ReactNode;
+  readonly applicationDefaults?: Readonly<Partial<Record<TypographyRoleId, Partial<TypographyRoleDefinition>>>>;
+  readonly baseFontSize?: string;
+}) {
+  return <TypographyContext.Provider value={{ applicationDefaults, baseFontSize }}>{children}</TypographyContext.Provider>;
+}
+
+export function useTypographyRole(roleId: TypographyRoleId) {
+  const context = useContext(TypographyContext);
+  const userSettings = useUserSettingsOptional();
+  const definition = { ...DEFAULT_TYPOGRAPHY_ROLES[roleId], ...context.applicationDefaults[roleId] };
+  const raw = userSettings?.getSetting(TYPOGRAPHY_SETTING_CATEGORY, TYPOGRAPHY_SETTING_KEY);
+  const overrides = validateTypographyOverrides(raw);
+  const fontSizeRem = overrides[roleId] ?? definition.defaultSizeRem;
+  return {
+    role: roleId,
+    fontSizeRem,
+    style: {
+      fontSize: `${fontSizeRem}rem`,
+      lineHeight: definition.lineHeight,
+      fontWeight: definition.fontWeight,
+      letterSpacing: definition.letterSpacing ?? "normal",
+      textTransform: definition.textTransform ?? "none"
+    } satisfies CSSProperties
+  };
+}
+
+export interface TypographyProps extends Omit<HTMLAttributes<HTMLElement>, "children"> {
+  readonly role: TypographyRoleId;
+  readonly as?: ElementType;
+  readonly children?: ReactNode;
+}
+
+export function Typography({ role: roleId, as: Component = "span", children, style, ...props }: TypographyProps) {
+  const resolved = useTypographyRole(roleId);
+  return <Component {...props} data-typography-role={roleId} style={{ ...resolved.style, ...style } as CSSProperties}>{children}</Component>;
+}
+
+export interface TypographySettingsProps {
+  readonly roles?: readonly TypographyRoleId[];
+  readonly title?: string;
+  readonly description?: string;
+}
+
+export function TypographySettings({ roles = TYPOGRAPHY_ROLE_IDS, title = "Typography", description = "Customize semantic text sizes for this application. Values are stored as per-user application preferences." }: TypographySettingsProps) {
+  const settings = useUserSettingsOptional();
+  const stored = validateTypographyOverrides(settings?.getSetting(TYPOGRAPHY_SETTING_CATEGORY, TYPOGRAPHY_SETTING_KEY));
+  const [draft, setDraft] = React.useState<TypographyRoleOverrides>(stored);
+  const [query, setQuery] = React.useState("");
+  const [saving, setSaving] = React.useState(false);
+  const [message, setMessage] = React.useState<string | null>(null);
+
+  React.useEffect(() => setDraft(stored), [settings?.settings]);
+  const visibleRoles = roles.filter((id) => {
+    const definition = DEFAULT_TYPOGRAPHY_ROLES[id];
+    const term = query.trim().toLowerCase();
+    return !term || `${id} ${definition.label} ${definition.description}`.toLowerCase().includes(term);
+  });
+
+  async function persist(next: TypographyRoleOverrides) {
+    if (!settings) {
+      setMessage("User settings are unavailable. Connect UserSettingsProvider to save personal typography preferences.");
+      return;
+    }
+    setSaving(true);
+    setMessage(null);
+    try {
+      if (Object.keys(next).length === 0) await settings.deleteSetting(TYPOGRAPHY_SETTING_CATEGORY, TYPOGRAPHY_SETTING_KEY);
+      else await settings.setSetting(TYPOGRAPHY_SETTING_CATEGORY, TYPOGRAPHY_SETTING_KEY, next, { persistDelayMs: 250 });
+      setMessage("Typography preferences saved.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Typography preferences could not be saved.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function update(roleId: TypographyRoleId, value: number) {
+    const next = { ...draft, [roleId]: normalizeTypographySize(value, DEFAULT_TYPOGRAPHY_ROLES[roleId].defaultSizeRem) };
+    setDraft(next);
+    void persist(next);
+  }
+
+  function reset(roleId: TypographyRoleId) {
+    const next = { ...draft };
+    delete (next as Partial<Record<TypographyRoleId, number>>)[roleId];
+    setDraft(next);
+    void persist(next);
+  }
+
+  function resetAll() {
+    setDraft({});
+    void persist({});
+  }
+
+  return (
+    <section className="eaos-typography-settings" aria-labelledby="eaos-typography-settings-title">
+      <header className="eaos-typography-settings__header">
+        <div><h2 id="eaos-typography-settings-title">{title}</h2><p>{description}</p></div>
+        <button type="button" onClick={resetAll} disabled={saving || Object.keys(draft).length === 0}>Reset all</button>
+      </header>
+      <label className="eaos-typography-settings__search">Find a text role<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search typography roles" /></label>
+      <div className="eaos-typography-settings__list">
+        {visibleRoles.map((id) => {
+          const definition = DEFAULT_TYPOGRAPHY_ROLES[id];
+          const value = draft[id] ?? definition.defaultSizeRem;
+          const customized = draft[id] !== undefined;
+          return <div className="eaos-typography-settings__row" key={id}>
+            <div className="eaos-typography-settings__role"><strong>{id}</strong><span>{definition.label} · {definition.description}</span></div>
+            <label className="eaos-typography-settings__control"><span>{value.toFixed(2)}rem</span><input aria-label={`${id} font size in rem`} type="range" min={TYPOGRAPHY_MIN_REM} max={TYPOGRAPHY_MAX_REM} step={TYPOGRAPHY_STEP_REM} value={value} disabled={!settings || saving} onChange={(event) => update(id, Number(event.target.value))} /><small>Default {definition.defaultSizeRem.toFixed(2)}rem · range {TYPOGRAPHY_MIN_REM}–{TYPOGRAPHY_MAX_REM}rem</small></label>
+            <button type="button" onClick={() => reset(id)} disabled={!customized || !settings || saving}>Reset</button>
+          </div>;
+        })}
+        {visibleRoles.length === 0 && <p role="status">No typography roles match this search.</p>}
+      </div>
+      <p className="eaos-typography-settings__status" role="status" aria-live="polite">{saving ? "Saving typography preferences…" : message ?? (settings ? "Changes are saved to your user preferences." : "Preview only: user settings are not connected.")}</p>
+    </section>
+  );
+}
