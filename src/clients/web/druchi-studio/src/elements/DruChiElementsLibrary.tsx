@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Activity, ArrowRight, BadgeCheck, Blocks, BookOpen, Check, ChevronDown,
   ChevronRight, CircleHelp, Code2, Component, Copy, CreditCard, FormInput,
