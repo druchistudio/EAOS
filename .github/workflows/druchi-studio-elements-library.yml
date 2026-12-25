@@ -42,6 +42,7 @@ jobs:
 
       - name: Enforce semantic typography
         env:
+          TYPOGRAPHY_GUARD_BASE: d00ec6953e584125e8820ff37c69991283838837
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
           GITHUB_BASE_REF: ${{ github.base_ref }}
         run: pnpm typography:check
