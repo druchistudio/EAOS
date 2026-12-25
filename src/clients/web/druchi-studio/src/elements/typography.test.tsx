@@ -34,6 +34,15 @@ describe("semantic typography", () => {
     expect(heading.style.fontSize).toBe("1.75rem");
   });
 
+  it("uses application defaults and prevents arbitrary font-size overrides", () => {
+    render(
+      <TypographyProvider applicationDefaults={{ "page-title": { defaultSizeRem: 2.25 } }}>
+        <Typography variant="page-title" as="h1" style={{ fontSize: "9px" }}>Products</Typography>
+      </TypographyProvider>
+    );
+    expect(screen.getByRole("heading", { name: "Products" }).style.fontSize).toBe("2.25rem");
+  });
+
   it("saves role overrides locally and applies them to semantic text", async () => {
     render(
       <TypographyProvider storageKey="test.typography">
