@@ -73,7 +73,7 @@ export function FormSection({
           color: "var(--color-secondary-foreground, #243044)"
         }}
       >
-        <Heading id={headingId} className="m-0 min-w-0 flex-1 font-semibold" style={{ ...sectionHeaderTextStyle, color: "inherit" }}>
+        <Heading data-typography-role="form-section-title" id={headingId} className="m-0 min-w-0 flex-1 font-semibold" style={{ ...sectionHeaderTextStyle, color: "inherit" }}>
           {collapsible ? (
             <button
               type="button"
@@ -87,10 +87,10 @@ export function FormSection({
             </button>
           ) : title}
         </Heading>
-        {invalid ? <span role="status">Contains invalid fields</span> : null}
+        {invalid ? <span data-typography-role="form-error" role="status">Contains invalid fields</span> : null}
       </div>
       {descriptionId !== undefined && (!collapsible || isExpanded) ? (
-        <p id={descriptionId} className="m-0 max-w-full text-inherit" style={sectionDescriptionTextStyle}>
+        <p data-typography-role="form-description" id={descriptionId} className="m-0 max-w-full text-inherit" style={sectionDescriptionTextStyle}>
           {description}
         </p>
       ) : null}
