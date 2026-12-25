@@ -77,7 +77,7 @@ describe("studio route restoration", () => {
     ["/admin/app-configuration", "App Configuration"],
     ["/admin/theme-builder", "Theme Designer"],
     ["/admin/visual-studio", "Visual Studio"],
-    ["/admin/websites", "Websites"],
+    ["/admin/websites", "Website platform"],
     ["/admin/applications", "Applications"],
     ["/admin/plugins", "Plugins"],
     ["/admin/models", "Models"],
@@ -114,6 +114,7 @@ describe("studio route restoration", () => {
     installFetch();
     const user = userEvent.setup();
     openAt("/admin");
+    await screen.findByRole("button", { name: "Theme Designer" });
     await user.click(screen.getByRole("button", { name: "Theme Designer" }));
     expect(await screen.findByRole("heading", { name: "Theme Designer" })).toBeTruthy();
     expect(window.location.pathname).toBe("/admin/theme-builder");
