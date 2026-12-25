@@ -582,22 +582,22 @@ The existing `WP-2.9-library-areas-navigation.md` remains the detailed scope for
 The complete Studio Library is accepted only when:
 
 1. All five primary catalogues are discoverable through one consistent workspace.
-2. Blocks, Sections, Page Templates and Website Templates expose governed industry profiles and versioned industry-specific/cross-industry variants.
-3. Industry variants materially adapt composition, content schema, terminology, information hierarchy, interaction or conversion goals where required; they are not merely color/theme duplicates.
-4. Industry compatibility is validated across Website Template → Page Template → Section → Block → Element dependencies, with no silent variant substitution.
 2. Each catalogue has its own accurate type-specific schema, authoring, preview and validation behavior.
 3. Elements are atomic allow-listed UI contracts; Blocks are reusable nested compositions; Sections are page-level regions; Page Templates compose Sections; Website Templates package multiple pages.
-4. All published dependencies are exact immutable version references.
-5. Dependency validation is deterministic, bounded, cycle-safe and server-authoritative.
-6. Published versions are immutable and lifecycle transitions reuse the existing catalogue service.
-7. Publication reservations, outbox, reconciliation and fail-closed retirement protections remain enforced.
-8. Tenant installation creates tenant-owned composition without modifying canonical platform assets.
-9. Preview and published output resolve the same validated definitions and revision manifest.
-10. The Simple Content Editor edits permitted content only and shares the canonical revision/publishing pipeline.
-11. Platform authoring and tenant permissions are enforced server-side.
-12. Accessibility, responsive, security, performance and tenant-isolation evidence is recorded.
-13. All five catalogues distinguish implemented, planned, unavailable and not-yet-verified capabilities accurately.
-14. No protected EAOS architecture, shared engine, Admin Shell or Visual Treatment infrastructure is changed without separate approval.
+4. Blocks, Sections, Page Templates and Website Templates expose governed industry profiles and versioned industry-specific/cross-industry variants.
+5. Industry variants materially adapt composition, content schema, terminology, information hierarchy, interaction or conversion goals where required; they are not merely color/theme duplicates.
+6. Industry compatibility is validated across Website Template → Page Template → Section → Block → Element dependencies, with no silent variant substitution.
+7. All published dependencies are exact immutable version references.
+8. Dependency validation is deterministic, bounded, cycle-safe and server-authoritative.
+9. Published versions are immutable and lifecycle transitions reuse the existing catalogue service.
+10. Publication reservations, outbox, reconciliation and fail-closed retirement protections remain enforced.
+11. Tenant installation creates tenant-owned composition without modifying canonical platform assets.
+12. Preview and published output resolve the same validated definitions and revision manifest.
+13. The Simple Content Editor edits permitted content only and shares the canonical revision/publishing pipeline.
+14. Platform authoring and tenant permissions are enforced server-side.
+15. Accessibility, responsive, security, performance and tenant-isolation evidence is recorded.
+16. All five catalogues distinguish implemented, planned, unavailable and not-yet-verified capabilities accurately.
+17. No protected EAOS architecture, shared engine, Admin Shell or Visual Treatment infrastructure is changed without separate approval.
 
 ## 14. Explicit non-goals
 
