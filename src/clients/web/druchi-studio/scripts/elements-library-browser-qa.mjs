@@ -294,8 +294,11 @@ try {
   await page.getByRole("button", { name: "Workspace Preview" }).click();
   await page.getByRole("button", { name: "Exit Workspace Preview" }).waitFor();
   await page.getByRole("heading", { name: "Capabilities built around your needs" }).waitFor();
-  assert.equal(await page.locator(".db-catalogue").isVisible(), false);
-  pass("Full Studio Workspace Preview", "preview expands into the available Admin workspace while retaining Full Page Preview composition");
+  assert.equal(await page.locator(".db-catalogue").isVisible(), true);
+  assert.equal(await page.locator(".db-topbar").isVisible(), true);
+  assert.equal(await page.locator(".db-sidebar").isVisible(), true);
+  assert.equal(await page.getByRole("heading", { name: "Blocks Library" }).isVisible(), true);
+  pass("Right-side Workspace Preview", "preview expands only within the inspector; Blocks catalogue, page heading, topbar and sidebar remain visible");
   await page.getByRole("button", { name: "Exit Workspace Preview" }).click();
   await page.locator(".db-catalogue").waitFor({ state: "visible" });
 
