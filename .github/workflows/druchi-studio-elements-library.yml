@@ -50,7 +50,7 @@ jobs:
       - name: Install browser QA tools
         run: |
           npm install --prefix "$RUNNER_TEMP/elements-browser-qa" --no-save playwright@1.56.1 axe-core@4.10.3
-          "$RUNNER_TEMP/elements-browser-qa/node_modules/.bin/playwright" install --with-deps chromium
+          "$RUNNER_TEMP/elements-browser-qa/node_modules/.bin/playwright" install chromium
 
       - name: Run Chromium visual and accessibility QA
         env:
