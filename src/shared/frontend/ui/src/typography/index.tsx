@@ -1,4 +1,4 @@
-import React, { createContext, useContext, type CSSProperties, type ElementType, type HTMLAttributes, type ReactNode } from "react";
+import React, { createContext, useContext, useEffect, useState, type CSSProperties, type ElementType, type HTMLAttributes, type ReactNode } from "react";
 import { useUserSettingsOptional } from "../user-settings";
 
 export const TYPOGRAPHY_SETTING_CATEGORY = "appearance";
@@ -8,6 +8,19 @@ export const TYPOGRAPHY_MIN_REM = 0.6;
 export const TYPOGRAPHY_MAX_REM = 3;
 export const TYPOGRAPHY_STEP_REM = 0.05;
 export const TYPOGRAPHY_BASE_SIZE = "1rem";
+export const TYPOGRAPHY_LOCAL_STORAGE_KEY = "eaos.typography.preferences.v1";
+const TYPOGRAPHY_LOCAL_EVENT = "eaos-typography-preferences-changed";
+
+function readLocalTypographyOverrides(storageKey = TYPOGRAPHY_LOCAL_STORAGE_KEY): TypographyRoleOverrides {
+  if (typeof localStorage === "undefined") return {};
+  try { return validateTypographyOverrides(JSON.parse(localStorage.getItem(storageKey) ?? "{}")); } catch { return {}; }
+}
+
+function writeLocalTypographyOverrides(value: TypographyRoleOverrides, storageKey = TYPOGRAPHY_LOCAL_STORAGE_KEY): void {
+  if (typeof localStorage === "undefined") return;
+  localStorage.setItem(storageKey, JSON.stringify(value));
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(TYPOGRAPHY_LOCAL_EVENT));
+}
 
 export const TYPOGRAPHY_ROLE_IDS = [
   "app-title", "app-subtitle", "page-title", "page-description",
@@ -123,7 +136,7 @@ export interface TypographyContextValue {
   readonly applicationDefaults: Readonly<Partial<Record<TypographyRoleId, Partial<TypographyRoleDefinition>>>>;
   readonly baseFontSize: string;
 }
-const TypographyContext = createContext<TypographyContextValue>({ applicationDefaults: {}, baseFontSize: TYPOGRAPHY_BASE_SIZE });
+const TypographyContext = createContext<TypographyContextValue>({ applicationDefaults: {}, baseFontSize: TYPOGRAPHY_BASE_SIZE, storageKey: TYPOGRAPHY_LOCAL_STORAGE_KEY });
 
 export function TypographyProvider({ children, applicationDefaults = {}, baseFontSize = TYPOGRAPHY_BASE_SIZE }: {
   readonly children: ReactNode;
@@ -241,7 +254,7 @@ export function TypographySettings({ roles = TYPOGRAPHY_ROLE_IDS, title = "Typog
         })}
         {visibleRoles.length === 0 && <p role="status">No typography roles match this search.</p>}
       </div>
-      <p className="eaos-typography-settings__status" role="status" aria-live="polite">{saving ? "Saving typography preferences…" : message ?? (settings ? "Changes are saved to your user preferences." : "Preview only: user settings are not connected.")}</p>
+      <p className="eaos-typography-settings__status" role="status" aria-live="polite">{saving ? "Saving typography preferences…" : message ?? (settings ? "Changes are saved to your user preferences." : "Changes are saved locally on this device.")}</p>
     </section>
   );
 }
