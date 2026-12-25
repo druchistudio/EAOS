@@ -132,6 +132,7 @@ try {
   }
   pass("Responsive viewport overflow checks", "1440px, 768px, 390px and 360px");
 
+  await page.goto(`${baseUrl}/admin/components`, { waitUntil: "networkidle" });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.addScriptTag({ path: fileURLToPath(axeUrl) });
   const axeResult = await page.evaluate(async () => {
