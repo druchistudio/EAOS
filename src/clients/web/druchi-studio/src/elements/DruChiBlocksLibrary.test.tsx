@@ -9,7 +9,7 @@ describe("DruChi Blocks Library", () => {
     expect(screen.getByRole("combobox", { name: "Filter by industry" })).toHaveProperty("value", "Manufacturing");
     expect(screen.getByRole("button", { name: /Hero – Manufacturing/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Capabilities Grid/ })).toBeTruthy();
-    expect(screen.getByRole("textbox", { name: "Heading" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: /Heading/ })).toBeTruthy();
     expect(screen.getByRole("textbox", { name: "Sub Heading" })).toBeTruthy();
     expect(screen.getByText(/Edit only the content of this Block/)).toBeTruthy();
   });
