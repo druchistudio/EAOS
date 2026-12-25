@@ -94,7 +94,7 @@ export default function DruChiElementsLibrary() {
           <aside className={"de-inspector " + (darkPreview ? "dark" : "")}>
             <div className="de-inspector-head"><div><span>COMPONENT PREVIEW</span><strong>{selected.name}</strong></div><button type="button" className="de-icon-button" aria-label="Reset preview" onClick={() => setSelectedId("button")}><X size={16}/></button></div>
             <div className="de-preview-toolbar"><span>{selected.previewFidelity}</span><div><button type="button" className={darkPreview ? "" : "active"} onClick={() => setDarkPreview(false)}>Light</button><button type="button" className={darkPreview ? "active" : ""} onClick={() => setDarkPreview(true)}>Dark</button></div></div>
-            <div className="de-preview-stage"><div className="de-preview-component"><Preview item={selected}/></div></div>
+            <div className="de-preview-stage"><div className="de-preview-component"><Preview item={selected} dark={darkPreview}/></div></div>
             <div className="de-inspector-meta"><span className={"de-status " + readinessClass(selected.readiness)}>{selected.readiness}</span><span>{selected.category}</span><span>{selected.previewFidelity}</span></div>
             <p className="de-inspector-description">{selected.description}</p>
             <div className="de-inspector-section"><strong>Catalogue metadata</strong><p>{selected.exportName ? `@eaos/ui export: ${selected.exportName}` : "No matching @eaos/ui root component export."}</p>{selected.familyExports.length > 0 && <p>Family exports: {selected.familyExports.join(", ")}</p>}<p>Content schema: {selected.contentEditor.contentSchemaRef ?? "Not registered"}</p><p>Tenant content editing: {selected.contentEditor.tenantEditable}</p></div>
@@ -114,13 +114,13 @@ function usageSnippet(item: (typeof ELEMENT_CATALOGUE)[number]) {
   return `import { ${item.exportName} } from "@eaos/ui";\n\n<${item.exportName} />`;
 }
 
-function Preview({ item }: { item: (typeof ELEMENT_CATALOGUE)[number] }) {
+function Preview({ item, dark = false }: { item: (typeof ELEMENT_CATALOGUE)[number]; dark?: boolean }) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [tab, setTab] = useState("Overview");
   const [expanded, setExpanded] = useState(true);
   const [checked, setChecked] = useState(true);
   if (["input", "select", "checkbox", "switch", "textarea", "radio-group", "slider", "date-picker", "label", "description", "required-indicator", "error-message", "dialog", "alert-dialog", "tabs", "accordion", "dropdown-menu", "tooltip", "data-table", "lookup", "file-upload", "time-picker", "date-range-picker", "form-field", "form", "field-group", "field-array", "form-section", "form-wizard"].includes(item.id)) {
-    return <PackageBackedPreview itemId={item.id} />;
+    return <PackageBackedPreview itemId={item.id} appearance={dark ? "dark" : "light"} />;
   }
   switch (item.id) {
     case "button": return <div className="de-demo-stack"><Button>Primary action</Button><Button variant="outline">Secondary</Button><Button variant="ghost">Ghost action</Button></div>;
