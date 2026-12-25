@@ -13,11 +13,10 @@ const axeModule = await import(axeUrl);
 const axe = axeModule.default ?? axeModule;
 
 const root = process.cwd();
-const studioDir = new URL("../", import.meta.url);
-const artifactsDir = new URL("../../../../../../artifacts/elements-library-browser-qa/", import.meta.url);
+const artifactsDir = new URL("../../../../../artifacts/elements-library-browser-qa/", import.meta.url);
 await mkdir(artifactsDir, { recursive: true });
 
-const server = spawn("pnpm", ["--filter", "@eaos/druchi-studio", "dev", "--", "--host", "127.0.0.1"], {
+const server = spawn("pnpm", ["--filter", "@eaos/druchi-studio", "dev"], {
   cwd: root,
   env: { ...process.env, VITE_EAOS_HOST_URL: "http://host.test" },
   stdio: ["ignore", "pipe", "pipe"]
@@ -84,14 +83,14 @@ try {
   assert.ok(!(await page.locator(".de-inspector").evaluate(el => el.classList.contains("dark"))));
   pass("Light and dark component preview tokens", `dark preview token: ${darkBackground}`);
 
-  await page.locator(".de-component-card").filter({ has: page.locator("strong", { hasText: "Dialog" }) }).click();
+  await page.locator(".de-component-card").filter({ has: page.locator("strong", { hasText: /^Dialog$/ }) }).click();
   await page.getByRole("button", { name: "Open dialog" }).click();
   await page.getByRole("dialog").waitFor();
   await page.keyboard.press("Escape");
   await page.getByRole("dialog").waitFor({ state: "hidden" });
   pass("Native Dialog open and Escape dismissal");
 
-  await page.locator(".de-component-card").filter({ has: page.locator("strong", { hasText: "Alert Dialog" }) }).click();
+  await page.locator(".de-component-card").filter({ has: page.locator("strong", { hasText: /^Alert Dialog$/ }) }).click();
   await page.getByRole("button", { name: "Open confirmation" }).click();
   await page.getByRole("alertdialog").waitFor();
   await page.getByRole("button", { name: "Confirm" }).click();
