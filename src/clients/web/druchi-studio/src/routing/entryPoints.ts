@@ -17,7 +17,11 @@ const studioSections = new Set([
   "Admin Templates",
   "Admin Themes",
   "Visual Treatments",
-  "Element Catalogue"
+  "Element Catalogue",
+  "Block Catalogue",
+  "Section Catalogue",
+  "Page Template Catalogue",
+  "Website Template Catalogue"
 ]);
 
 const smpSections = new Set([
@@ -40,6 +44,10 @@ const smpSections = new Set([
   "Admin Themes",
   "Visual Treatments",
   "Element Catalogue",
+  "Block Catalogue",
+  "Section Catalogue",
+  "Page Template Catalogue",
+  "Website Template Catalogue",
   "Publication",
   "Application Defaults",
   "Admin Audit"
