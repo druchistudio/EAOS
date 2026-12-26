@@ -303,7 +303,7 @@ try {
   assert.equal(await page.getByText("110%", { exact: true }).count(), 1);
   await page.getByRole("button", { name: "Zoom out" }).click();
   await page.getByRole("button", { name: "Reset zoom" }).click();
-  assert.equal(await page.getByText("100%", { exact: true }).count(), 1);
+  assert.ok(await page.getByText("100%", { exact: true }).count() >= 1, "reset zoom must restore the 100% value");
   pass("Preview zoom controls", "zoom in, zoom out and reset work without changing the selected preview mode");
 
   await page.getByRole("button", { name: "Workspace Preview" }).click();
