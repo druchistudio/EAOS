@@ -29,8 +29,6 @@ import { restoreSmpSession, signOutSmp, SmpSignIn, smpAccessToken, smpUserId } f
 import { studioHostConfig } from "./platform/eaosHostConfig";
 import { WebsitesScreen } from "./website-management/WebsitesScreen";
 import { StudioLandingPage } from "./landing/StudioLandingPage";
-import DruChiElementsLibrary from "./elements/DruChiElementsLibrary";
-import DruChiBlocksLibrary from "./elements/DruChiBlocksLibrary";
 import WebStudioWorkspace from "./elements/WebStudioWorkspace";
 
 type Section = StudioSection;
@@ -203,11 +201,10 @@ export default function App() {
   if (pathname === "/admin/web-studio")
     return <SmpTypographyBoundary><WebStudioWorkspace /></SmpTypographyBoundary>;
 
-  if (pathname === "/admin/components")
-    return <SmpTypographyBoundary><DruChiElementsLibrary /></SmpTypographyBoundary>;
-
-  if (pathname === "/admin/blocks")
-    return <SmpTypographyBoundary><DruChiBlocksLibrary /></SmpTypographyBoundary>;
+  if (pathname === "/admin/components" || pathname === "/admin/blocks") {
+    window.history.replaceState(null, "", "/admin/web-studio");
+    return <SmpTypographyBoundary><WebStudioWorkspace /></SmpTypographyBoundary>;
+  }
 
   if (isStudioAuthoringWorkspacePath(pathname))
     return <SmpTypographyBoundary><StudioAuthoringWorkspaceRoute /></SmpTypographyBoundary>;
