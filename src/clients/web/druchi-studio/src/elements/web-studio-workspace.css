@@ -1,0 +1,19 @@
+.ws-workspace{height:100dvh;min-height:0;display:flex;flex-direction:column;background:#f7f9fc;color:#17263b;overflow:hidden;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+.ws-topbar{height:58px;flex:0 0 58px;display:flex;align-items:center;gap:28px;padding:0 20px;background:#fff;border-bottom:1px solid #e5eaf1;z-index:30}
+.ws-brand{display:flex;align-items:center;gap:10px;min-width:220px}.ws-brand-mark{width:32px;height:32px;display:grid;place-items:center;border-radius:9px;background:#eaf1ff;color:#3568b5}.ws-brand strong{font-size:15px;font-weight:750;letter-spacing:-.2px}
+.ws-breadcrumb{display:flex;align-items:center;gap:8px;color:#718096;font-size:12px}.ws-breadcrumb strong{color:#17263b}.ws-governed{margin-left:auto;color:#718096;font-size:11px}
+.ws-body{display:grid;grid-template-columns:252px minmax(0,1fr);min-height:0;flex:1}
+.ws-sidebar{overflow:auto;padding:18px 12px;background:#fff;border-right:1px solid #e5eaf1}
+.ws-nav-group{margin-bottom:22px}.ws-nav-group h2{margin:0 10px 8px;color:#8290a2;font-size:10px;font-weight:800;letter-spacing:1px}
+.ws-nav-item{width:100%;min-height:38px;display:flex;align-items:center;gap:10px;padding:8px 10px;border:0;border-radius:7px;background:transparent;color:#4c5c70;text-align:left;font:inherit;font-size:13px;cursor:pointer}
+.ws-nav-item:hover:not(:disabled){background:#f2f5fa}.ws-nav-item.active{background:#eaf1fc;color:#245ca2;font-weight:650}.ws-nav-item:disabled{opacity:.52;cursor:not-allowed}.ws-nav-item small{margin-left:auto;font-size:10px;color:#8491a2}
+.ws-content{min-width:0;min-height:0;overflow:auto;position:relative}
+.ws-content>.de-library,.ws-content>.db-library{min-height:calc(100dvh - 58px)!important;height:auto!important}
+.ws-content .de-topbar,.ws-content .db-topbar{display:none!important}
+.ws-content .de-workspace{display:block!important;min-height:calc(100dvh - 58px)!important}
+.ws-content .de-sidebar{display:none!important}
+.ws-content .de-main{min-height:calc(100dvh - 58px)!important}
+.ws-content .db-shell{display:block!important;min-height:calc(100dvh - 58px)!important}
+.ws-content .db-sidebar{display:none!important}
+.ws-content .db-main{min-width:0!important}
+@media(max-width:760px){.ws-topbar{gap:12px;padding:0 12px}.ws-brand{min-width:0}.ws-governed{display:none}.ws-body{grid-template-columns:190px minmax(0,1fr)}.ws-sidebar{padding:12px 7px}.ws-nav-item{font-size:12px;gap:7px;padding:8px 6px}}
