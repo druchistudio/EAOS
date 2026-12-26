@@ -12,6 +12,7 @@ describe("studio routes", () => {
     expect(paths).toContain("/admin/applications");
     expect(paths).toContain("/admin/plugins");
     expect(pathForSection("Blocks")).toBe("/admin/blocks");
+    expect(pathForSection("Web Studio")).toBe("/admin/web-studio");
   });
 
   it("resolves a direct path, including a trailing slash, back to its section", () => {
