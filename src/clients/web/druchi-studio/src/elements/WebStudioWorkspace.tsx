@@ -1,0 +1,47 @@
+import { useState } from "react";
+import { BookOpen, Blocks, ChevronRight, Code2, Component, FileStack, Grid2X2, Layers3, PanelsTopLeft, Type } from "lucide-react";
+import DruChiElementsLibrary from "./DruChiElementsLibrary";
+import DruChiBlocksLibrary from "./DruChiBlocksLibrary";
+import "./web-studio-workspace.css";
+
+type Destination = "components" | "typography" | "foundations" | "patterns" | "guidelines" | "api" | "blocks" | "sections" | "page-templates" | "website-templates";
+
+const destinations: { id: Destination; label: string; icon: typeof Blocks; group: "LIBRARY" | "RESOURCES" | "WEBSITE COMPOSITION"; available: boolean }[] = [
+  { id: "components", label: "Components", icon: Component, group: "LIBRARY", available: true },
+  { id: "typography", label: "Typography", icon: Type, group: "LIBRARY", available: true },
+  { id: "foundations", label: "Foundations", icon: Layers3, group: "LIBRARY", available: true },
+  { id: "patterns", label: "Patterns", icon: Grid2X2, group: "LIBRARY", available: true },
+  { id: "guidelines", label: "Guidelines", icon: BookOpen, group: "RESOURCES", available: true },
+  { id: "api", label: "API Reference", icon: Code2, group: "RESOURCES", available: true },
+  { id: "blocks", label: "Blocks", icon: Blocks, group: "WEBSITE COMPOSITION", available: true },
+  { id: "sections", label: "Sections", icon: Layers3, group: "WEBSITE COMPOSITION", available: false },
+  { id: "page-templates", label: "Page Templates", icon: FileStack, group: "WEBSITE COMPOSITION", available: false },
+  { id: "website-templates", label: "Website Templates", icon: PanelsTopLeft, group: "WEBSITE COMPOSITION", available: false }
+];
+
+export default function WebStudioWorkspace() {
+  const [active, setActive] = useState<Destination>("components");
+  return <main className="ws-workspace">
+    <header className="ws-topbar">
+      <div className="ws-brand"><span className="ws-brand-mark"><Blocks size={19}/></span><strong>Web Studio</strong></div>
+      <div className="ws-breadcrumb"><span>DruChi Studio</span><ChevronRight size={14}/><strong>{destinations.find(item => item.id === active)?.label}</strong></div>
+      <span className="ws-governed">EAOS governed workspace</span>
+    </header>
+    <div className="ws-body">
+      <aside className="ws-sidebar" aria-label="Web Studio navigation">
+        {(["LIBRARY", "RESOURCES", "WEBSITE COMPOSITION"] as const).map(group => <section className="ws-nav-group" key={group}>
+          <h2>{group}</h2>
+          {destinations.filter(item => item.group === group).map(item => {
+            const Icon = item.icon;
+            return <button key={item.id} type="button" className={"ws-nav-item" + (active === item.id ? " active" : "") + (!item.available ? " planned" : "")} aria-current={active === item.id ? "page" : undefined} disabled={!item.available} onClick={() => setActive(item.id)}>
+              <Icon size={17}/><span>{item.label}</span>{!item.available && <small>Planned</small>}
+            </button>;
+          })}
+        </section>)}
+      </aside>
+      <section className="ws-content" aria-label="Web Studio workspace">
+        {active === "blocks" ? <DruChiBlocksLibrary/> : active === "components" || active === "typography" || active === "foundations" || active === "patterns" || active === "guidelines" || active === "api" ? <DruChiElementsLibrary initialArea={active}/> : <div/>}
+      </section>
+    </div>
+  </main>;
+}
