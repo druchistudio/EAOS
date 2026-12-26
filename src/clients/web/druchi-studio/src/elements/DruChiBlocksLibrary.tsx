@@ -263,10 +263,16 @@ export default function DruChiBlocksLibrary() {
                 {showEditor && !workspacePreview && <div className="db-editor">
                   <div className="db-editor-note"><ShieldCheck size={15}/><Typography variant="body-small">Edit only the content values. Layout, design and composition remain platform-managed.</Typography></div>
                   <Form form={form} className="db-content-form">
-                    <FieldGroup legend="Block content" description="Sample content fields rendered with EAOS first-class form controls. A registered Block schema will govern these fields when the platform catalogue is connected.">
-                      <FormField label="Heading" required><Input binding={form.register("heading")} /></FormField>
-                      <FormField label="Sub Heading"><Textarea rows={2} binding={form.register("subHeading")}/></FormField>
-                      <div className="db-form-two"><FormField label="Primary Button Text" required><Input binding={form.register("primaryButtonText")}/></FormField><FormField label="Primary Button Link" required><Input binding={form.register("primaryButtonLink")}/></FormField></div>
+                    <FieldGroup legend="Block content" description="Sample schema fields rendered with EAOS first-class form controls. This schema is illustrative and is not registered in the platform asset catalogue.">
+                      {selected.contentFields.map((field, index) => <div key={field.key}>
+                        {index === 2 && <Typography variant="form-section-title">Action</Typography>}
+                        <FormField label={field.label} required={field.required}>
+                          {field.type === "textarea"
+                            ? <Textarea rows={2} binding={form.register(field.key)} />
+                            : <Input type={field.type === "url" ? "url" : "text"} binding={form.register(field.key)} />}
+                          <Typography variant="form-helper">{field.helpText}</Typography>
+                        </FormField>
+                      </div>)}
                     </FieldGroup>
                     <div className="db-form-actions"><Button type="button" variant="outline" onClick={resetEditor}>Reset</Button><Button type="submit">Save Changes</Button></div>
                     {saveMessage && <Typography variant="body-small" role="status" className="db-save-message">{saveMessage}</Typography>}
@@ -338,7 +344,7 @@ function FullPageSections({ item }: { item: BlockRecord }) {
 }
 
 function InspectorDetails({ item }: { item: BlockRecord }) {
-  return <div className="db-inspector-panel"><Typography variant="section-title" as="h2">{item.name}</Typography><Typography variant="body-small">{item.description}</Typography><dl><dt>Industry profile</dt><dd>{item.industry}</dd><dt>Variant type</dt><dd>Industry-specific sample</dd><dt>Category</dt><dd>{item.category}</dd><dt>Stable key</dt><dd>{item.id}</dd><dt>Content schema</dt><dd>Illustrative only · not registered</dd><dt>Lifecycle</dt><dd>Preview data · not published</dd></dl><div className="db-editor-note"><ShieldCheck size={15}/><Typography variant="body-small">This is a visual-first sample record. Canonical ownership, immutable versions and publication are not connected yet.</Typography></div></div>;
+  return <div className="db-inspector-panel"><Typography variant="section-title" as="h2">{item.name}</Typography><Typography variant="body-small">{item.description}</Typography><dl><dt>Industry profile</dt><dd>{item.industry}</dd><dt>Industry profile ID</dt><dd>{item.industryProfileId}</dd><dt>Variant key</dt><dd>{item.variantKey}</dd><dt>Variant label</dt><dd>{item.variantLabel}</dd><dt>Variant type</dt><dd>{item.variantKind}</dd><dt>Use cases</dt><dd>{item.useCases.join(", ")}</dd><dt>Audience</dt><dd>{item.audience}</dd><dt>Business goal</dt><dd>{item.businessGoal}</dd><dt>Category</dt><dd>{item.category}</dd><dt>Stable sample key</dt><dd>{item.id}</dd><dt>Content schema</dt><dd>{item.contentSchemaStatus}</dd><dt>Composition dependencies</dt><dd>{item.dependencyStatus}</dd><dt>Compatibility</dt><dd>{item.compatibilityStatus}</dd><dt>Responsive contract</dt><dd>{item.responsiveStatus}</dd><dt>Lifecycle</dt><dd>Illustrative sample · not published</dd></dl><div className="db-editor-note"><ShieldCheck size={15}/><Typography variant="body-small">This is a visual-first sample record. Canonical ownership, immutable versions and publication are not connected yet.</Typography></div></div>;
 }
 
 function InspectorPlaceholder({ title, message }: { title: string; message: string }) {
