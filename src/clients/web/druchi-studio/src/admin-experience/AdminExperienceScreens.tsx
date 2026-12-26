@@ -6,6 +6,7 @@ import {
   type AdminApplicationPolicy,
   type AdminAssetDetail,
   type AdminAssetRef,
+  type AdminAssetReference,
   type AdminAssetSegment,
   type AdminAssetSummary,
   type AdminAuditEntry,
@@ -158,7 +159,15 @@ function CreateAsset({ client, kind, onClose, onCreated }: { client: PlatformCat
     }
     setBusy(true);
     try {
-      const created = await client.createAsset({ assetType: kind.type, assetKey, name, description, document: parsed });
+      const collectionName = kind.type === "Section" ? "blocks" : kind.type === "PageTemplate" ? "sections" : kind.type === "WebsiteTemplate" ? "pages" : null;
+      const targetType = kind.type === "Section" ? "Block" : kind.type === "PageTemplate" ? "Section" : kind.type === "WebsiteTemplate" ? "PageTemplate" : null;
+      const entries = collectionName && Array.isArray(parsed[collectionName]) ? parsed[collectionName] as Array<Record<string, unknown>> : [];
+      const references: AdminAssetReference[] = targetType ? entries.map(entry => ({
+        assetType: targetType,
+        assetKey: String(entry.assetKey ?? ""),
+        versionId: String(entry.versionId ?? "")
+      })) : [];
+      const created = await client.createAsset({ assetType: kind.type, assetKey, name, description, document: parsed, references });
       onCreated(created.value.assetKey);
     } catch (reason) {
       setProblem(toProblem(reason));
