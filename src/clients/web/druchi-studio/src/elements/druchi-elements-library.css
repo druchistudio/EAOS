@@ -427,3 +427,40 @@
   .de-inspector.workspace-preview .de-preview-toolbar{padding:10px 12px}
   .de-inspector.workspace-preview .de-preview-stage{padding:16px 10px}
 }
+
+
+/* WP-2.9: dedicated Foundations, Patterns, Guidelines and API Reference destinations. */
+.de-reference-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:24px 28px}
+.de-reference-card{min-width:0;padding:20px;border:1px solid var(--de-line);border-radius:12px;background:var(--color-surface,#fff);color:var(--de-ink)}
+.de-reference-card h2{margin:9px 0 8px;color:var(--de-ink)}
+.de-reference-card p,.de-reference-card li{color:var(--de-muted);font-size:13px;line-height:1.6}
+.de-reference-card ul{padding-left:19px}
+.de-reference-kicker{font-size:10px;font-weight:750;letter-spacing:1px;color:#64748b}
+.de-token-row{display:flex;align-items:center;gap:11px;padding:9px 0;border-bottom:1px solid var(--de-line)}
+.de-token-swatch{width:27px;height:27px;border-radius:7px;flex:0 0 auto}
+.de-token-row strong,.de-token-row small,.de-role-list small{display:block}
+.de-token-row strong{font-size:12px}.de-token-row small,.de-role-list small{margin-top:3px;color:var(--de-muted);font-size:11px}
+.de-reference-note{display:block;margin-top:14px;color:var(--de-muted);font-size:11px;line-height:1.5}
+.de-role-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:15px}
+.de-role-list span{padding:9px;border:1px solid var(--de-line);border-radius:8px}
+.de-role-list code,.de-api-list code,.de-api-summary p code{font-size:11px;color:var(--de-ink)}
+.de-reference-action{display:inline-flex;align-items:center;gap:7px;margin-top:14px;padding:8px 0;border:0;background:transparent;color:var(--color-primary,#356fbd);font:inherit;font-size:12px;font-weight:650;cursor:pointer}
+.de-pattern-parts{margin-top:12px;padding:10px;border-radius:8px;background:var(--de-soft);color:var(--de-ink);font-size:11px;line-height:1.5}
+.de-api-summary{margin:24px 28px}
+.de-api-summary-count{display:flex;align-items:center;gap:12px;padding:16px;border:1px solid var(--de-line);border-radius:10px;background:var(--de-soft)}
+.de-api-summary-count strong{font-size:26px;color:var(--de-ink)}.de-api-summary-count span{color:var(--de-muted);font-size:12px}
+.de-api-summary > p{max-width:850px;color:var(--de-muted);font-size:12px;line-height:1.6}
+.de-api-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+.de-api-list article{min-width:0;padding:15px;border:1px solid var(--de-line);border-radius:10px;background:var(--color-surface,#fff)}
+.de-api-list article > div{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.de-api-list article > div strong{font-size:13px}.de-api-list article > div span{font-size:10px;color:var(--de-muted)}
+.de-api-list article > code{display:block;margin-top:10px;padding:8px;border-radius:6px;background:var(--de-soft);overflow-wrap:anywhere}
+.de-api-list article p{color:var(--de-muted);font-size:11px;line-height:1.5}
+.de-api-list article small{display:block;color:var(--de-muted);font-size:10px}
+.de-api-list article button{display:inline-flex;align-items:center;gap:5px;margin-top:10px;padding:0;border:0;background:none;color:var(--color-primary,#356fbd);font:inherit;font-size:11px;cursor:pointer}
+.de-library.theme-dark .de-reference-card,.de-library.theme-dark .de-api-list article{background:#1b2738;color:#e2e8f0;border-color:#34445a}
+.de-library.theme-dark .de-reference-card h2,.de-library.theme-dark .de-token-row strong,.de-library.theme-dark .de-role-list code,.de-library.theme-dark .de-api-list code,.de-library.theme-dark .de-api-summary-count strong{color:#f1f5f9}
+.de-library.theme-dark .de-pattern-parts,.de-library.theme-dark .de-api-summary-count{background:#263449}
+.de-library.theme-dark .de-api-list article > code{background:#263449}
+@media(max-width:900px){.de-reference-grid,.de-api-list{grid-template-columns:1fr}.de-reference-grid,.de-api-summary{margin:18px 16px}}
+@media(max-width:600px){.de-reference-grid{gap:10px}.de-reference-card{padding:15px}.de-role-list{grid-template-columns:1fr}}
