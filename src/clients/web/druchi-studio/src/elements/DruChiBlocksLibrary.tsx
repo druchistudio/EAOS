@@ -266,13 +266,10 @@ export default function DruChiBlocksLibrary() {
                     <FieldGroup legend="Block content" description="Sample schema fields rendered with EAOS first-class form controls. This schema is illustrative and is not registered in the platform asset catalogue.">
                       {selected.contentFields.map((field, index) => <div key={field.key}>
                         {index === 2 && <Typography variant="form-section-title">Action</Typography>}
-                        <FormField label={field.label} required={field.required}>
-                          <>
-                            {field.type === "textarea"
-                              ? <Textarea rows={2} binding={form.register(field.key)} />
-                              : <Input type={field.type === "url" ? "url" : "text"} binding={form.register(field.key)} />}
-                            <Typography variant="form-helper">{field.helpText}</Typography>
-                          </>
+                        <FormField label={field.label} required={field.required} description={field.helpText}>
+                          {field.type === "textarea"
+                            ? <Textarea rows={2} binding={form.register(field.key)} />
+                            : <Input type={field.type === "url" ? "url" : "text"} binding={form.register(field.key)} />}
                         </FormField>
                       </div>)}
                     </FieldGroup>

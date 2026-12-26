@@ -83,7 +83,6 @@ describe("studio route restoration", () => {
     ["/admin/models", "Models"],
     ["/admin/metadata", "Metadata"],
     ["/admin/preview", "Preview"],
-    ["/admin/components", "Elements Library"],
     ["/admin/payments", "Payment verification"]
   ])("initializes %s on its own page", async (path, heading) => {
     installFetch();
@@ -91,6 +90,20 @@ describe("studio route restoration", () => {
     expect(await screen.findByRole("heading", { name: heading })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Good morning, Admin" })).toBeNull();
     expect(window.location.pathname).toBe(path);
+  });
+
+  it("redirects the legacy Components URL into the Web Studio workspace", async () => {
+    installFetch();
+    openAt("/admin/components");
+    expect(await screen.findByRole("heading", { name: "Elements Library" })).toBeTruthy();
+    expect(window.location.pathname).toBe("/admin/web-studio");
+  });
+
+  it("redirects the legacy Blocks URL into the Blocks preview workspace", async () => {
+    installFetch();
+    openAt("/admin/blocks");
+    expect(await screen.findByRole("heading", { name: "Blocks Library" })).toBeTruthy();
+    expect(window.location.pathname).toBe("/admin/web-studio");
   });
 
   it("keeps the current page when the application loads on that URL", async () => {

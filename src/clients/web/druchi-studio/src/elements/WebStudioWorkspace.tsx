@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { BookOpen, Blocks, ChevronRight, Code2, Component, FileStack, Grid2X2, Home, Layers3, PanelsTopLeft, Type } from "lucide-react";
+import { BookOpen, Blocks, Box, ChevronRight, Code2, Component, FileStack, Grid2X2, Home, Layers3, PanelsTopLeft, Type } from "lucide-react";
 import DruChiElementsLibrary from "./DruChiElementsLibrary";
 import DruChiBlocksLibrary from "./DruChiBlocksLibrary";
+import { AdminExperienceScreen } from "../admin-experience/AdminExperienceScreens";
 import "./web-studio-workspace.css";
 
-type Destination = "components" | "typography" | "foundations" | "patterns" | "guidelines" | "api" | "blocks" | "sections" | "page-templates" | "website-templates";
+type Destination = "components" | "typography" | "foundations" | "patterns" | "guidelines" | "api" | "blocks" | "block-catalogue" | "sections" | "page-templates" | "website-templates";
 
 const destinations: { id: Destination; label: string; icon: typeof Blocks; group: "LIBRARY" | "RESOURCES" | "WEBSITE COMPOSITION"; available: boolean }[] = [
   { id: "components", label: "Components", icon: Component, group: "LIBRARY", available: true },
@@ -13,14 +14,15 @@ const destinations: { id: Destination; label: string; icon: typeof Blocks; group
   { id: "patterns", label: "Patterns", icon: Grid2X2, group: "LIBRARY", available: true },
   { id: "guidelines", label: "Guidelines", icon: BookOpen, group: "RESOURCES", available: true },
   { id: "api", label: "API Reference", icon: Code2, group: "RESOURCES", available: true },
-  { id: "blocks", label: "Blocks", icon: Blocks, group: "WEBSITE COMPOSITION", available: true },
+  { id: "blocks", label: "Blocks Preview", icon: Blocks, group: "WEBSITE COMPOSITION", available: true },
+  { id: "block-catalogue", label: "Block Catalogue", icon: Box, group: "WEBSITE COMPOSITION", available: true },
   { id: "sections", label: "Sections", icon: Layers3, group: "WEBSITE COMPOSITION", available: false },
   { id: "page-templates", label: "Page Templates", icon: FileStack, group: "WEBSITE COMPOSITION", available: false },
   { id: "website-templates", label: "Website Templates", icon: PanelsTopLeft, group: "WEBSITE COMPOSITION", available: false }
 ];
 
-export default function WebStudioWorkspace() {
-  const [active, setActive] = useState<Destination>("components");
+export default function WebStudioWorkspace({ initialArea = "components" }: { initialArea?: Destination }) {
+  const [active, setActive] = useState<Destination>(initialArea);
   return <main className="ws-workspace">
     <header className="ws-topbar">
       <div className="ws-brand"><span className="ws-brand-mark"><Blocks size={19}/></span><strong>Web Studio</strong></div>
@@ -41,7 +43,7 @@ export default function WebStudioWorkspace() {
         </section>)}
       </aside>
       <section className="ws-content" aria-label="Web Studio workspace">
-        {active === "blocks" ? <DruChiBlocksLibrary/> : active === "components" || active === "typography" || active === "foundations" || active === "patterns" || active === "guidelines" || active === "api" ? <DruChiElementsLibrary initialArea={active}/> : <div/>}
+        {active === "blocks" ? <DruChiBlocksLibrary/> : active === "block-catalogue" ? <AdminExperienceScreen section="Block Catalogue"/> : active === "components" || active === "typography" || active === "foundations" || active === "patterns" || active === "guidelines" || active === "api" ? <DruChiElementsLibrary initialArea={active}/> : <div/>}
       </section>
     </div>
   </main>;

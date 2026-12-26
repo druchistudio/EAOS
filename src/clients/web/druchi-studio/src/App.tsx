@@ -201,9 +201,13 @@ export default function App() {
   if (pathname === "/admin/web-studio")
     return <SmpTypographyBoundary><WebStudioWorkspace /></SmpTypographyBoundary>;
 
-  if (pathname === "/admin/components" || pathname === "/admin/blocks") {
+  if (pathname === "/admin/components") {
     window.history.replaceState(null, "", "/admin/web-studio");
-    return <SmpTypographyBoundary><WebStudioWorkspace /></SmpTypographyBoundary>;
+    return <SmpTypographyBoundary><WebStudioWorkspace initialArea="components" /></SmpTypographyBoundary>;
+  }
+  if (pathname === "/admin/blocks") {
+    window.history.replaceState(null, "", "/admin/web-studio");
+    return <SmpTypographyBoundary><WebStudioWorkspace initialArea="blocks" /></SmpTypographyBoundary>;
   }
 
   if (isStudioAuthoringWorkspacePath(pathname))

@@ -17,13 +17,14 @@ import {
 } from "@eaos/ui/admin-experience";
 import { smpAccessToken } from "../auth/SmpSignIn";
 
-export type AdminExperienceSection = "Admin Templates" | "Admin Themes" | "Visual Treatments" | "Element Catalogue" | "Publication" | "Application Defaults" | "Admin Audit";
+export type AdminExperienceSection = "Admin Templates" | "Admin Themes" | "Visual Treatments" | "Element Catalogue" | "Block Catalogue" | "Publication" | "Application Defaults" | "Admin Audit";
 
-const segmentOf: Record<"Admin Templates" | "Admin Themes" | "Visual Treatments" | "Element Catalogue", { segment: AdminAssetSegment; type: "Template" | "Theme" | "VisualTreatment" | "Element"; singular: string; starter: string }> = {
+const segmentOf: Record<"Admin Templates" | "Admin Themes" | "Visual Treatments" | "Element Catalogue" | "Block Catalogue", { segment: AdminAssetSegment; type: "Template" | "Theme" | "VisualTreatment" | "Element" | "Block"; singular: string; starter: string }> = {
   "Admin Templates": { segment: "templates", type: "Template", singular: "template", starter: JSON.stringify({ schemaVersion: 1, layoutTemplateId: "classic-sidebar" }, null, 2) },
   "Admin Themes": { segment: "themes", type: "Theme", singular: "theme", starter: "{\n  \n}" },
   "Visual Treatments": { segment: "treatments", type: "VisualTreatment", singular: "visual treatment", starter: "{\n  \n}" },
-  "Element Catalogue": { segment: "elements", type: "Element", singular: "element", starter: JSON.stringify({ schemaVersion: 1, exportId: "eaos.ui.Button", display: { name: "Button", category: "Actions", description: "Triggers an approved user action." }, compatibility: { uiPackage: "@eaos/ui", runtimeMin: "1.0.0", runtimeMaxMajor: 1 }, properties: { type: "object", additionalProperties: false, properties: { content: { type: "string", minLength: 1, maxLength: 120 }, variant: { type: "string", enum: ["default", "secondary", "outline", "ghost", "success", "danger", "info"] }, size: { type: "string", enum: ["sm", "md", "lg"] }, disabled: { type: "boolean" }, type: { type: "string", enum: ["button", "submit", "reset"] } }, required: ["content"] }, slots: [] }, null, 2) }
+  "Element Catalogue": { segment: "elements", type: "Element", singular: "element", starter: JSON.stringify({ schemaVersion: 1, exportId: "eaos.ui.Button", display: { name: "Button", category: "Actions", description: "Triggers an approved user action." }, compatibility: { uiPackage: "@eaos/ui", runtimeMin: "1.0.0", runtimeMaxMajor: 1 }, properties: { type: "object", additionalProperties: false, properties: { content: { type: "string", minLength: 1, maxLength: 120 }, variant: { type: "string", enum: ["default", "secondary", "outline", "ghost", "success", "danger", "info"] }, size: { type: "string", enum: ["sm", "md", "lg"] }, disabled: { type: "boolean" }, type: { type: "string", enum: ["button", "submit", "reset"] } }, required: ["content"] }, slots: [] }, null, 2) },
+  "Block Catalogue": { segment: "blocks", type: "Block", singular: "block", starter: JSON.stringify({ schemaVersion: 1, display: { name: "New Block", category: "Content", description: "Reusable governed content composition." }, layout: { kind: "stack", gapToken: "space-3", responsive: { small: "stack", medium: "stack", large: "stack" } }, slots: [{ id: "content", allowedChildTypes: ["Element", "Block"], minItems: 0, maxItems: 64 }], children: [] }, null, 2) }
 };
 
 const segmentForType = (type: string): AdminAssetSegment => type === "Template" ? "templates" : type === "Theme" ? "themes" : type === "VisualTreatment" ? "treatments" : type === "Element" ? "elements" : "blocks";
@@ -79,7 +80,7 @@ export function AdminExperienceScreen({ section }: { section: AdminExperienceSec
 
 // -- Catalogue and version history ------------------------------------------------------------------------------------
 
-function AssetCatalogue({ client, section }: { client: PlatformCatalogueClient; section: "Admin Templates" | "Admin Themes" | "Visual Treatments" | "Element Catalogue" }) {
+function AssetCatalogue({ client, section }: { client: PlatformCatalogueClient; section: "Admin Templates" | "Admin Themes" | "Visual Treatments" | "Element Catalogue" | "Block Catalogue" }) {
   const kind = segmentOf[section];
   const [items, setItems] = useState<AdminAssetSummary[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -168,7 +169,7 @@ function CreateAsset({ client, kind, onClose, onCreated }: { client: PlatformCat
       <section className="studio-asset-modal" role="dialog" aria-modal="true" aria-labelledby="studio-asset-modal-title">
         <header className="studio-asset-modal__header">
           <div>
-            <div className="eyebrow">ELEMENT CATALOGUE / DRAFT AUTHORING</div>
+            <div className="eyebrow">{kind.type.toUpperCase()} CATALOGUE / DRAFT AUTHORING</div>
             <h2 id="studio-asset-modal-title">Create {kind.singular}</h2>
             <p>Define the catalogue identity and runtime contract. The draft remains private until it passes validation and is published.</p>
           </div>
