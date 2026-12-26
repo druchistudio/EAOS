@@ -274,7 +274,7 @@ function SmpTypographyBoundary({ children }: { children: ReactNode }) {
 
 
 function isAdminExperienceSection(section: Section | null): section is AdminExperienceSection {
-  return section === "Admin Templates" || section === "Admin Themes" || section === "Visual Treatments" || section === "Element Catalogue" || section === "Publication" || section === "Application Defaults" || section === "Admin Audit";
+  return section === "Admin Templates" || section === "Admin Themes" || section === "Visual Treatments" || section === "Element Catalogue" || section === "Block Catalogue" || section === "Publication" || section === "Application Defaults" || section === "Admin Audit";
 }
 
 function isManagementSection(section: Section | null): section is ManagementSection {
