@@ -57,7 +57,6 @@ const navigation: readonly AdminNavGroup[] = [
       { id: "Plugin Installation", label: "Plugin Installation", icon: <PackageCheck size={18} /> },
       { id: "Models", label: "Models", icon: <Database size={18} /> },
       { id: "Preview", label: "Preview", icon: <Eye size={18} /> },
-      { id: "Components", label: "Components", icon: <Blocks size={18} /> },
       { id: "Payments", label: "Payments", icon: <Receipt size={18} /> }
     ]
   },
