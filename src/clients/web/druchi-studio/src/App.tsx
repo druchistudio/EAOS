@@ -68,6 +68,10 @@ const navigation: readonly AdminNavGroup[] = [
       { id: "Admin Themes", label: "Admin Themes", icon: <Palette size={18} /> },
       { id: "Visual Treatments", label: "Visual Treatments", icon: <Brush size={18} /> },
       { id: "Element Catalogue", label: "Element Catalogue", icon: <Blocks size={18} /> },
+      { id: "Block Catalogue", label: "Blocks Library", icon: <Blocks size={18} /> },
+      { id: "Section Catalogue", label: "Sections Library", icon: <LayoutGrid size={18} /> },
+      { id: "Page Template Catalogue", label: "Page Templates", icon: <LayoutGrid size={18} /> },
+      { id: "Website Template Catalogue", label: "Website Templates", icon: <LayoutGrid size={18} /> },
       { id: "Publication", label: "Publication", icon: <Activity size={18} /> },
       { id: "Application Defaults", label: "Application Defaults", icon: <SlidersHorizontal size={18} /> },
       { id: "Admin Audit", label: "Audit History", icon: <FileCog size={18} /> }
@@ -274,7 +278,7 @@ function SmpTypographyBoundary({ children }: { children: ReactNode }) {
 
 
 function isAdminExperienceSection(section: Section | null): section is AdminExperienceSection {
-  return section === "Admin Templates" || section === "Admin Themes" || section === "Visual Treatments" || section === "Element Catalogue" || section === "Block Catalogue" || section === "Publication" || section === "Application Defaults" || section === "Admin Audit";
+  return section === "Admin Templates" || section === "Admin Themes" || section === "Visual Treatments" || section === "Element Catalogue" || section === "Block Catalogue" || section === "Section Catalogue" || section === "Page Template Catalogue" || section === "Website Template Catalogue" || section === "Publication" || section === "Application Defaults" || section === "Admin Audit";
 }
 
 function isManagementSection(section: Section | null): section is ManagementSection {
