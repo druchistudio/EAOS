@@ -3,7 +3,7 @@ import { isStudioAuthoringWorkspacePath, pathForSection, sectionForPath, type St
 import { normalizeEntry, sectionVisible } from "./routing/entryPoints";
 import { isRequestCancelled } from "@eaos/api-client";
 import {
-  Activity, Blocks, Box, Brush, Database, Eye, FileCog, LayoutDashboard, LayoutGrid,
+  Activity, Blocks, Brush, Database, Eye, FileCog, LayoutDashboard, LayoutGrid,
   Palette, Puzzle, Receipt, Settings2, SlidersHorizontal, WandSparkles, PackageCheck
 } from "lucide-react";
 import { AppConfigurationScreen } from "./app-configuration/AppConfigurationScreen";
