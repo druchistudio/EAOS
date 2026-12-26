@@ -26,9 +26,9 @@ const segmentOf: Record<"Admin Templates" | "Admin Themes" | "Visual Treatments"
   "Visual Treatments": { segment: "treatments", type: "VisualTreatment", singular: "visual treatment", starter: "{\n  \n}" },
   "Element Catalogue": { segment: "elements", type: "Element", singular: "element", starter: JSON.stringify({ schemaVersion: 1, exportId: "eaos.ui.Button", display: { name: "Button", category: "Actions", description: "Triggers an approved user action." }, compatibility: { uiPackage: "@eaos/ui", runtimeMin: "1.0.0", runtimeMaxMajor: 1 }, properties: { type: "object", additionalProperties: false, properties: { content: { type: "string", minLength: 1, maxLength: 120 }, variant: { type: "string", enum: ["default", "secondary", "outline", "ghost", "success", "danger", "info"] }, size: { type: "string", enum: ["sm", "md", "lg"] }, disabled: { type: "boolean" }, type: { type: "string", enum: ["button", "submit", "reset"] } }, required: ["content"] }, slots: [] }, null, 2) },
   "Block Catalogue": { segment: "blocks", type: "Block", singular: "block", starter: JSON.stringify({ schemaVersion: 1, display: { name: "New Block", category: "Content", description: "Reusable governed content composition." }, layout: { kind: "stack", gapToken: "space-3", responsive: { small: "stack", medium: "stack", large: "stack" } }, slots: [{ id: "content", allowedChildTypes: ["Element", "Block"], minItems: 0, maxItems: 64 }], children: [] }, null, 2) },
-  "Section Catalogue": { segment: "sections" as AdminAssetSegment, type: "Section", singular: "section", starter: JSON.stringify({ schemaVersion: 1, display: { name: "New Section", category: "Content", description: "Reusable website section." }, blocks: [{ assetKey: "hero-standard", versionId: "00000000-0000-0000-0000-000000000000", order: 0 }] }, null, 2) },
-  "Page Template Catalogue": { segment: "page-templates" as AdminAssetSegment, type: "PageTemplate", singular: "page template", starter: JSON.stringify({ schemaVersion: 1, display: { name: "New Page Template", category: "Pages", description: "Reusable page composition." }, sections: [{ assetKey: "hero-standard", versionId: "00000000-0000-0000-0000-000000000000", order: 0 }] }, null, 2) },
-  "Website Template Catalogue": { segment: "website-templates" as AdminAssetSegment, type: "WebsiteTemplate", singular: "website template", starter: JSON.stringify({ schemaVersion: 1, display: { name: "New Website Template", category: "Industry", description: "Reusable multi-page website composition." }, pages: [{ assetKey: "home-standard", versionId: "00000000-0000-0000-0000-000000000000", order: 0 }] }, null, 2) }
+  "Section Catalogue": { segment: "sections" as AdminAssetSegment, type: "Section", singular: "section", starter: JSON.stringify({ schemaVersion: 1, display: { name: "New Section", category: "Content", description: "Reusable website section." }, blocks: [] }, null, 2) },
+  "Page Template Catalogue": { segment: "page-templates" as AdminAssetSegment, type: "PageTemplate", singular: "page template", starter: JSON.stringify({ schemaVersion: 1, display: { name: "New Page Template", category: "Pages", description: "Reusable page composition." }, sections: [] }, null, 2) },
+  "Website Template Catalogue": { segment: "website-templates" as AdminAssetSegment, type: "WebsiteTemplate", singular: "website template", starter: JSON.stringify({ schemaVersion: 1, display: { name: "New Website Template", category: "Industry", description: "Reusable multi-page website composition." }, pages: [] }, null, 2) }
 };
 
 const segmentForType = (type: string): AdminAssetSegment => type === "Template" ? "templates" : type === "Theme" ? "themes" : type === "VisualTreatment" ? "treatments" : type === "Element" ? "elements" : type === "Section" ? "sections" as AdminAssetSegment : type === "PageTemplate" ? "page-templates" as AdminAssetSegment : type === "WebsiteTemplate" ? "website-templates" as AdminAssetSegment : "blocks";
@@ -82,24 +82,66 @@ export function AdminExperienceScreen({ section }: { section: AdminExperienceSec
   return <AssetCatalogue client={client} section={section} />;
 }
 
-function VisualAssetGallery({ type, items, loading, onManage, onCreate }: { type: "Element" | "Block" | "Section" | "PageTemplate" | "WebsiteTemplate"; items: AdminAssetSummary[]; loading: boolean; onManage: (key: string) => void; onCreate: () => void }) {
+type VisualAssetType = "Element" | "Block" | "Section" | "PageTemplate" | "WebsiteTemplate";
+type VisualDocument = Record<string, unknown>;
+
+function recordOf(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+}
+
+function stringsOf(value: unknown): string[] {
+  if (typeof value === "string" && value.trim()) return [value.trim()];
+  if (Array.isArray(value)) return value.filter((item): item is string => typeof item === "string" && Boolean(item.trim())).map(item => item.trim());
+  return [];
+}
+
+function documentOf(item: AdminAssetSummary): VisualDocument | null {
+  return item.latestPublished?.document ?? item.openDraft?.document ?? null;
+}
+
+function industryLabels(document: VisualDocument | null): string[] {
+  if (!document) return [];
+  const display = recordOf(document.display);
+  const metadata = recordOf(document.metadata);
+  return [...new Set([
+    ...stringsOf(display.industry), ...stringsOf(display.industries),
+    ...stringsOf(metadata.industry), ...stringsOf(metadata.industries),
+    ...stringsOf(document.industry), ...stringsOf(document.industries)
+  ])];
+}
+
+function compositionEntries(type: VisualAssetType, document: VisualDocument | null): Array<{ key: string; label: string }> {
+  if (!document) return [];
+  const collection = type === "Section" ? document.blocks : type === "PageTemplate" ? document.sections : type === "WebsiteTemplate" ? document.pages : type === "Block" ? document.children : [];
+  if (!Array.isArray(collection)) return [];
+  return collection.map((entry, index) => {
+    const value = recordOf(entry);
+    const key = typeof value.assetKey === "string" ? value.assetKey : typeof value.key === "string" ? value.key : `item-${index + 1}`;
+    const label = typeof value.name === "string" ? value.name : key.replace(/[-_]/g, " ");
+    return { key, label };
+  });
+}
+
+function VisualAssetGallery({ type, items, loading, onManage, onCreate }: { type: VisualAssetType; items: AdminAssetSummary[]; loading: boolean; onManage: (key: string) => void; onCreate: () => void }) {
   const [query, setQuery] = useState("");
   const [industry, setIndustry] = useState("All industries");
   const [expanded, setExpanded] = useState<string | null>(null);
   const industries = ["All industries", "Retail", "Healthcare", "Education", "Hospitality", "Professional Services", "Manufacturing", "Real Estate"];
-  const filtered = useMemo(() => items.filter(item => {
+  const enriched = useMemo(() => items.map(item => ({ item, document: documentOf(item), industries: industryLabels(documentOf(item)) })), [items]);
+  const filtered = useMemo(() => enriched.filter(({ item, industries: tags }) => {
     const haystack = (item.name + " " + item.assetKey + " " + (item.description ?? "")).toLowerCase();
     return (!query.trim() || haystack.includes(query.trim().toLowerCase())) &&
-      (industry === "All industries" || haystack.includes(industry.toLowerCase()));
-  }), [items, query, industry]);
+      (industry === "All industries" || tags.some(tag => tag.toLowerCase() === industry.toLowerCase()));
+  }), [enriched, query, industry]);
   const labels = { Element: "UI elements", Block: "Reusable blocks", Section: "Website sections", PageTemplate: "Page layouts", WebsiteTemplate: "Complete websites" };
   const descriptions = {
     Element: "Browse interface elements with a live component treatment preview.",
     Block: "Explore reusable content compositions such as hero banners, feature grids, testimonials and calls to action.",
-    Section: "Preview complete website sections assembled from reusable blocks.",
-    PageTemplate: "Explore full-page layouts and the section hierarchy that makes each page.",
-    WebsiteTemplate: "Preview complete multi-page website systems with a consistent visual identity."
+    Section: "Browse complete website sections, inspect their ordered Block composition and identify industry-specific variants.",
+    PageTemplate: "Explore complete page layouts and inspect the Sections that define each page.",
+    WebsiteTemplate: "Explore multi-page website foundations, their page structure and supported industry variants."
   };
+  const createLabel = type === "PageTemplate" ? "page template" : type === "WebsiteTemplate" ? "website template" : type.toLowerCase();
   return <div className="studio-visual-library">
     <div className="studio-visual-library__intro">
       <div><span className="studio-visual-library__kicker">DRUCHI STUDIO · VISUAL LIBRARY</span><h2>{labels[type]}</h2><p>{descriptions[type]}</p></div>
@@ -108,36 +150,48 @@ function VisualAssetGallery({ type, items, loading, onManage, onCreate }: { type
     <div className="studio-visual-library__toolbar">
       <label className="studio-visual-library__search"><span>Search library</span><Input value={query} onValueChange={setQuery} placeholder={type === "WebsiteTemplate" ? "Search website templates…" : "Search by name or description…"}/></label>
       <label className="studio-visual-library__industry"><span>Industry</span><select value={industry} onChange={event => setIndustry(event.target.value)}>{industries.map(value => <option key={value}>{value}</option>)}</select></label>
-      <Button type="button" action="add" onClick={onCreate}>Create {type === "PageTemplate" ? "page template" : type === "WebsiteTemplate" ? "website template" : type.toLowerCase()}</Button>
+      <Button type="button" action="add" onClick={onCreate}>Create {createLabel}</Button>
     </div>
-    {loading ? <p className="empty" role="status">Loading visual library…</p> : filtered.length === 0 ? <div className="studio-visual-library__empty"><strong>{items.length ? "No matching assets" : "Your visual library is ready to populate"}</strong><p>{items.length ? "Try a different search term or industry." : "Create catalogue assets to see their visual previews here. Each asset will appear as a browsable visual card."}</p></div> : <div className={"studio-visual-library__grid studio-visual-library__grid--" + type.toLowerCase()}>
-      {filtered.map((item, index) => <article className={"studio-visual-card" + (expanded === item.assetKey ? " is-expanded" : "")} key={item.assetKey}>
-        <button className="studio-visual-card__preview-button" type="button" aria-expanded={expanded === item.assetKey} aria-label={"Preview " + item.name} onClick={() => setExpanded(expanded === item.assetKey ? null : item.assetKey)}>
-          <VisualAssetPreview type={type} index={index} name={item.name}/>
-          <span className="studio-visual-card__preview-hint">{expanded === item.assetKey ? "Close preview details" : "Open visual preview"}</span>
-        </button>
-        <div className="studio-visual-card__content">
-          <div className="studio-visual-card__eyebrow">{type.replace("Template", " template")} <span>·</span> {item.assetKey}</div>
-          <h3>{item.name}</h3><p>{item.description || "Reusable, governed Studio asset."}</p>
-          <div className="studio-visual-card__status"><span className={item.latestPublished ? "is-published" : "is-draft"}>{item.latestPublished ? "Published" : "Draft only"}</span><span>{item.versionCount} versions</span></div>
-          {expanded === item.assetKey ? <div className="studio-visual-card__details"><strong>Asset overview</strong><p>{type === "WebsiteTemplate" ? "Multi-page website foundation" : type === "PageTemplate" ? "Page structure and section layout" : type === "Section" ? "Ordered block composition" : type === "Block" ? "Reusable content composition" : "Reusable interface element"}</p><span>Responsive preview · Governed versioning</span></div> : null}
-          <div className="studio-visual-card__actions"><Button type="button" size="sm" variant="outline" onClick={() => setExpanded(expanded === item.assetKey ? null : item.assetKey)}>{expanded === item.assetKey ? "Hide details" : "Preview details"}</Button><Button type="button" size="sm" onClick={() => onManage(item.assetKey)}>Manage versions</Button></div>
-        </div>
-      </article>)}
+    {loading ? <p className="empty" role="status">Loading visual library…</p> : filtered.length === 0 ? <div className="studio-visual-library__empty"><strong>{items.length ? "No matching assets" : "Your visual library is ready to populate"}</strong><p>{items.length ? industry !== "All industries" ? `No assets are explicitly tagged for ${industry}. Add industry metadata to the asset definition or choose another filter.` : "Try a different search term." : "Create catalogue assets to see their visual previews here. Each asset will appear as a browsable visual card."}</p></div> : <div className={"studio-visual-library__grid studio-visual-library__grid--" + type.toLowerCase()}>
+      {filtered.map(({ item, document, industries: tags }, index) => {
+        const entries = compositionEntries(type, document);
+        const isExpanded = expanded === item.assetKey;
+        return <article className={"studio-visual-card" + (isExpanded ? " is-expanded" : "")} key={item.assetKey}>
+          <button className="studio-visual-card__preview-button" type="button" aria-expanded={isExpanded} aria-label={"Preview " + item.name} onClick={() => setExpanded(isExpanded ? null : item.assetKey)}>
+            <VisualAssetPreview type={type} index={index} name={item.name} entries={entries}/>
+            <span className="studio-visual-card__preview-hint">{isExpanded ? "Close preview details" : "Open visual preview"}</span>
+          </button>
+          <div className="studio-visual-card__content">
+            <div className="studio-visual-card__eyebrow">{type.replace("Template", " template")} <span>·</span> {item.assetKey}</div>
+            <h3>{item.name}</h3><p>{item.description || "Reusable, governed Studio asset."}</p>
+            {tags.length > 0 ? <div className="studio-visual-card__tags">{tags.map(tag => <span key={tag}>{tag}</span>)}</div> : <div className="studio-visual-card__tags studio-visual-card__tags--muted"><span>Industry not tagged</span></div>}
+            <div className="studio-visual-card__status"><span className={item.latestPublished ? "is-published" : "is-draft"}>{item.latestPublished ? "Published" : "Draft only"}</span><span>{item.versionCount} versions</span><span>{entries.length} {type === "Section" ? "blocks" : type === "PageTemplate" ? "sections" : type === "WebsiteTemplate" ? "pages" : "composition items"}</span></div>
+            {isExpanded ? <div className="studio-visual-card__details">
+              <strong>{type === "WebsiteTemplate" ? "Website page structure" : type === "PageTemplate" ? "Page section structure" : type === "Section" ? "Section block structure" : "Asset structure"}</strong>
+              {entries.length > 0 ? <ol>{entries.map((entry, entryIndex) => <li key={entry.key}><span>{String(entryIndex + 1).padStart(2, "0")}</span>{entry.label}</li>)}</ol> : <p>{document ? "No composition items are defined in this version yet." : "The catalogue summary does not include a document preview. Open version management to inspect the governed version."}</p>}
+              <span>{document ? "Structure read from the selected catalogue version" : "Preview metadata unavailable"} · Immutable version history</span>
+            </div> : null}
+            <div className="studio-visual-card__actions"><Button type="button" size="sm" variant="outline" onClick={() => setExpanded(isExpanded ? null : item.assetKey)}>{isExpanded ? "Hide details" : "Preview details"}</Button><Button type="button" size="sm" onClick={() => onManage(item.assetKey)}>Manage versions</Button></div>
+          </div>
+        </article>;
+      })}
     </div>}
   </div>;
 }
 
-function VisualAssetPreview({ type, index, name }: { type: "Element" | "Block" | "Section" | "PageTemplate" | "WebsiteTemplate"; index: number; name: string }) {
+function VisualAssetPreview({ type, index, name, entries }: { type: VisualAssetType; index: number; name: string; entries: Array<{ key: string; label: string }> }) {
   const accent = index % 3;
-  return <div className={"studio-preview studio-preview--" + type.toLowerCase() + " studio-preview--tone-" + accent} aria-label={"Illustrative " + type + " preview for " + name}>
+  const composition = entries.slice(0, type === "WebsiteTemplate" ? 4 : 3);
+  return <div className={"studio-preview studio-preview--" + type.toLowerCase() + " studio-preview--tone-" + accent} aria-label={`Structure preview for ${name}`}>
     {type === "Element" ? <div className="studio-preview__element"><span className="studio-preview__element-label">BUTTON</span><strong>{name || "Explore more"}</strong><span className="studio-preview__element-secondary">Secondary action</span><div className="studio-preview__element-input"><i/> Enter your email</div></div> : null}
     {type === "Block" ? <div className="studio-preview__block"><div className="studio-preview__block-copy"><i/><b>{name || "Build something great"}</b><span>Thoughtful content, clear message and a focused action.</span><em>Explore more →</em></div><div className="studio-preview__block-art"><i/><i/><i/></div></div> : null}
-    {type === "Section" ? <div className="studio-preview__section"><div className="studio-preview__mini-nav"><b>Brand</b><span>About　 Services　 Contact</span></div><div className="studio-preview__section-hero"><b>{name || "A better way forward"}</b><span>Designed around your customers.</span></div><div className="studio-preview__section-cards"><i/><i/><i/></div></div> : null}
-    {type === "PageTemplate" ? <div className="studio-preview__page"><div className="studio-preview__mini-nav"><b>Brand</b><span>Menu　 Menu　 Menu</span></div><div className="studio-preview__page-hero"><b>{name || "Page title"}</b><span>Page introduction and primary action</span></div><div className="studio-preview__page-row"><i/><i/></div><div className="studio-preview__page-row studio-preview__page-row--short"><i/><i/></div><div className="studio-preview__page-footer"/></div> : null}
-    {type === "WebsiteTemplate" ? <div className="studio-preview__website"><div className="studio-preview__website-browser"><i/><i/><i/><span>yourwebsite.com</span></div><div className="studio-preview__website-home"><b>{name || "Your business online"}</b><span>Complete website experience</span><i/></div><div className="studio-preview__website-pages"><div><b>Home</b><i/></div><div><b>About</b><i/></div><div><b>Services</b><i/></div></div></div> : null}
+    {type === "Section" ? <div className="studio-preview__section"><div className="studio-preview__mini-nav"><b>SECTION</b><span>{entries.length} blocks</span></div><div className="studio-preview__section-hero"><b>{name || "Website section"}</b><span>Section composition preview</span></div><div className="studio-preview__composition-list">{composition.length ? composition.map((entry, entryIndex) => <span key={entry.key}><i>{String(entryIndex + 1).padStart(2, "0")}</i>{entry.label}</span>) : <span className="is-empty">No Blocks added yet</span>}</div></div> : null}
+    {type === "PageTemplate" ? <div className="studio-preview__page"><div className="studio-preview__mini-nav"><b>PAGE TEMPLATE</b><span>{entries.length} sections</span></div><div className="studio-preview__page-hero"><b>{name || "Page template"}</b><span>Page layout and section order</span></div><div className="studio-preview__composition-list">{composition.length ? composition.map((entry, entryIndex) => <span key={entry.key}><i>{String(entryIndex + 1).padStart(2, "0")}</i>{entry.label}</span>) : <span className="is-empty">No Sections added yet</span>}</div><div className="studio-preview__page-footer"/></div> : null}
+    {type === "WebsiteTemplate" ? <div className="studio-preview__website"><div className="studio-preview__website-browser"><i/><i/><i/><span>WEBSITE TEMPLATE</span></div><div className="studio-preview__website-home"><b>{name || "Website template"}</b><span>Multi-page website structure</span><i/></div><div className="studio-preview__website-pages">{composition.length ? composition.map((entry, entryIndex) => <div key={entry.key}><b>{entry.label}</b><i/><small>Page {entryIndex + 1}</small></div>) : <div className="studio-preview__website-empty">No pages added yet</div>}</div></div> : null}
   </div>;
 }
+
+// -- Catalogue and version history ------------------------------------------------------------------------------------
 
 // -- Catalogue and version history ------------------------------------------------------------------------------------
 
