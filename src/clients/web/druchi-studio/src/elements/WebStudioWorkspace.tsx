@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Blocks, ChevronRight, Component, Grid2X2, Home, Layers3, Type, WandSparkles } from "lucide-react";
+import { Blocks, ChevronRight, Component, FileStack, Grid2X2, Home, Layers3, PanelsTopLeft, Type, WandSparkles } from "lucide-react";
 import DruChiElementsLibrary from "./DruChiElementsLibrary";
 import DruChiBlocksLibrary from "./DruChiBlocksLibrary";
 import { AdminExperienceScreen } from "../admin-experience/AdminExperienceScreens";
@@ -12,7 +12,10 @@ const destinations: { id: Destination; label: string; icon: typeof Blocks; group
   { id: "typography", label: "Typography", icon: Type, group: "VISUAL LIBRARIES", available: true },
   { id: "foundations", label: "Foundations", icon: Layers3, group: "VISUAL LIBRARIES", available: true },
   { id: "patterns", label: "Patterns", icon: Grid2X2, group: "VISUAL LIBRARIES", available: true },
-   { id: "blocks", label: "Blocks Preview", icon: Blocks, group: "VISUAL LIBRARIES", available: true },
+  { id: "blocks", label: "Blocks", icon: Blocks, group: "VISUAL LIBRARIES", available: true },
+  { id: "sections", label: "Sections", icon: Layers3, group: "VISUAL LIBRARIES", available: true },
+  { id: "page-templates", label: "Page Templates", icon: FileStack, group: "VISUAL LIBRARIES", available: true },
+  { id: "website-templates", label: "Website Templates", icon: PanelsTopLeft, group: "VISUAL LIBRARIES", available: true },
   { id: "block-builder", label: "Block Builder", icon: WandSparkles, group: "VISUAL BUILDERS", available: false },
   { id: "section-builder", label: "Section Builder", icon: WandSparkles, group: "VISUAL BUILDERS", available: false },
   { id: "page-template-builder", label: "Page Template Builder", icon: WandSparkles, group: "VISUAL BUILDERS", available: false },
