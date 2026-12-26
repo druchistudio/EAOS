@@ -1,25 +1,27 @@
 import { useState } from "react";
-import { BookOpen, Blocks, Box, ChevronRight, Code2, Component, FileStack, Grid2X2, Home, Layers3, PanelsTopLeft, Type } from "lucide-react";
+import { Blocks, Box, ChevronRight, Component, FileStack, Grid2X2, Home, Layers3, PanelsTopLeft, Type, WandSparkles } from "lucide-react";
 import DruChiElementsLibrary from "./DruChiElementsLibrary";
 import DruChiBlocksLibrary from "./DruChiBlocksLibrary";
 import { AdminExperienceScreen } from "../admin-experience/AdminExperienceScreens";
 import "./web-studio-workspace.css";
 
-type Destination = "components" | "element-catalogue" | "typography" | "foundations" | "patterns" | "guidelines" | "api" | "blocks" | "block-catalogue" | "sections" | "page-templates" | "website-templates";
+type Destination = "components" | "element-catalogue" | "typography" | "foundations" | "patterns" | "blocks" | "block-catalogue" | "sections" | "page-templates" | "website-templates" | "block-builder" | "section-builder" | "page-template-builder" | "website-template-builder";
 
-const destinations: { id: Destination; label: string; icon: typeof Blocks; group: "LIBRARY" | "RESOURCES" | "WEBSITE COMPOSITION"; available: boolean }[] = [
-  { id: "components", label: "Components", icon: Component, group: "LIBRARY", available: true },
-  { id: "element-catalogue", label: "Element Catalogue", icon: Box, group: "LIBRARY", available: true },
-  { id: "typography", label: "Typography", icon: Type, group: "LIBRARY", available: true },
-  { id: "foundations", label: "Foundations", icon: Layers3, group: "LIBRARY", available: true },
-  { id: "patterns", label: "Patterns", icon: Grid2X2, group: "LIBRARY", available: true },
-  { id: "guidelines", label: "Guidelines", icon: BookOpen, group: "RESOURCES", available: true },
-  { id: "api", label: "API Reference", icon: Code2, group: "RESOURCES", available: true },
-  { id: "blocks", label: "Blocks Preview", icon: Blocks, group: "WEBSITE COMPOSITION", available: true },
-  { id: "block-catalogue", label: "Block Catalogue", icon: Box, group: "WEBSITE COMPOSITION", available: true },
-  { id: "sections", label: "Sections", icon: Layers3, group: "WEBSITE COMPOSITION", available: true },
-  { id: "page-templates", label: "Page Templates", icon: FileStack, group: "WEBSITE COMPOSITION", available: true },
-  { id: "website-templates", label: "Website Templates", icon: PanelsTopLeft, group: "WEBSITE COMPOSITION", available: true }
+const destinations: { id: Destination; label: string; icon: typeof Blocks; group: "VISUAL LIBRARIES" | "VISUAL BUILDERS"; available: boolean }[] = [
+  { id: "components", label: "Components", icon: Component, group: "VISUAL LIBRARIES", available: true },
+  { id: "element-catalogue", label: "Element Catalogue", icon: Box, group: "VISUAL LIBRARIES", available: true },
+  { id: "typography", label: "Typography", icon: Type, group: "VISUAL LIBRARIES", available: true },
+  { id: "foundations", label: "Foundations", icon: Layers3, group: "VISUAL LIBRARIES", available: true },
+  { id: "patterns", label: "Patterns", icon: Grid2X2, group: "VISUAL LIBRARIES", available: true },
+   { id: "blocks", label: "Blocks Preview", icon: Blocks, group: "VISUAL LIBRARIES", available: true },
+  { id: "block-catalogue", label: "Block Catalogue", icon: Box, group: "VISUAL LIBRARIES", available: true },
+  { id: "sections", label: "Sections", icon: Layers3, group: "VISUAL LIBRARIES", available: true },
+  { id: "page-templates", label: "Page Templates", icon: FileStack, group: "VISUAL LIBRARIES", available: true },
+  { id: "website-templates", label: "Website Templates", icon: PanelsTopLeft, group: "VISUAL LIBRARIES", available: true },
+  { id: "block-builder", label: "Block Builder", icon: WandSparkles, group: "VISUAL BUILDERS", available: false },
+  { id: "section-builder", label: "Section Builder", icon: WandSparkles, group: "VISUAL BUILDERS", available: false },
+  { id: "page-template-builder", label: "Page Template Builder", icon: WandSparkles, group: "VISUAL BUILDERS", available: false },
+  { id: "website-template-builder", label: "Website Template Builder", icon: WandSparkles, group: "VISUAL BUILDERS", available: false }
 ];
 
 export default function WebStudioWorkspace({ initialArea = "components" }: { initialArea?: Destination }) {
@@ -33,7 +35,7 @@ export default function WebStudioWorkspace({ initialArea = "components" }: { ini
     </header>
     <div className="ws-body">
       <aside className="ws-sidebar" aria-label="Web Studio navigation">
-        {(["LIBRARY", "RESOURCES", "WEBSITE COMPOSITION"] as const).map(group => <section className="ws-nav-group" key={group}>
+        {(["VISUAL LIBRARIES", "VISUAL BUILDERS"] as const).map(group => <section className="ws-nav-group" key={group}>
           <h2>{group}</h2>
           {destinations.filter(item => item.group === group).map(item => {
             const Icon = item.icon;
@@ -44,7 +46,7 @@ export default function WebStudioWorkspace({ initialArea = "components" }: { ini
         </section>)}
       </aside>
       <section className="ws-content" aria-label="Web Studio workspace">
-        {active === "blocks" ? <DruChiBlocksLibrary onManageCatalogue={() => setActive("block-catalogue")}/> : active === "element-catalogue" ? <AdminExperienceScreen section="Element Catalogue" surface="studio-library"/> : active === "block-catalogue" ? <AdminExperienceScreen section="Block Catalogue" surface="studio-library"/> : active === "sections" ? <AdminExperienceScreen section="Section Catalogue" surface="studio-library"/> : active === "page-templates" ? <AdminExperienceScreen section="Page Template Catalogue" surface="studio-library"/> : active === "website-templates" ? <AdminExperienceScreen section="Website Template Catalogue" surface="studio-library"/> : active === "components" || active === "typography" || active === "foundations" || active === "patterns" || active === "guidelines" || active === "api" ? <DruChiElementsLibrary initialArea={active}/> : <div/>}
+        {active === "blocks" ? <DruChiBlocksLibrary onManageCatalogue={() => setActive("block-catalogue")}/> : active === "element-catalogue" ? <AdminExperienceScreen section="Element Catalogue" surface="studio-library"/> : active === "block-catalogue" ? <AdminExperienceScreen section="Block Catalogue" surface="studio-library"/> : active === "sections" ? <AdminExperienceScreen section="Section Catalogue" surface="studio-library"/> : active === "page-templates" ? <AdminExperienceScreen section="Page Template Catalogue" surface="studio-library"/> : active === "website-templates" ? <AdminExperienceScreen section="Website Template Catalogue" surface="studio-library"/> : active === "components" || active === "typography" || active === "foundations" || active === "patterns" ? <DruChiElementsLibrary initialArea={active}/> : <div/>}
       </section>
     </div>
   </main>;
