@@ -30,8 +30,8 @@ function readinessClass(readiness: CatalogueReadiness) {
     readiness === "Pattern candidate" ? "pattern-candidate" : "planned-concept";
 }
 
-export default function DruChiElementsLibrary() {
-  const [activeArea, setActiveArea] = useState<"components" | "typography" | "foundations" | "patterns" | "guidelines" | "api">("components");
+export default function DruChiElementsLibrary({ initialArea = "components" }: { initialArea?: "components" | "typography" | "foundations" | "patterns" | "guidelines" | "api" } = {}) {
+  const [activeArea, setActiveArea] = useState<"components" | "typography" | "foundations" | "patterns" | "guidelines" | "api">(initialArea);
   const [category, setCategory] = useState<Category>("All components");
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState("button");
