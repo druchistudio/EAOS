@@ -19,6 +19,45 @@ export interface StudioPage {
 }
 export interface StudioWebsiteScope { instanceId: string; applicationCode: string; }
 export interface StudioPageInput { title: string; slug: string; parentPageId: string | null; sortOrder: number; }
+export interface StudioSection {
+  id: string;
+  pageId: string;
+  sectionType: string;
+  schemaId: string;
+  schemaVersion: number;
+  sortOrder: number;
+  contentJson: string;
+}
+export interface StudioSectionInput {
+  sectionType: string;
+  schemaId: string;
+  schemaVersion: number;
+  sortOrder: number;
+  contentJson: string;
+  visualTreatmentId?: string | null;
+  visualTreatmentVersion?: number;
+  interactionPresetId?: string | null;
+  interactionPresetVersion?: number;
+}
+export interface StudioContentRevision {
+  id: string;
+  websiteId: string;
+  pageId: string;
+  revisionNumber: number;
+  contentSnapshotJson: string;
+  state: "Draft" | "InReview" | "Approved" | "Published" | "Rejected" | "Superseded";
+  createdAtUtc: string;
+  createdBy: string;
+}
+export interface StudioPublishedSnapshot {
+  id: string;
+  websiteId: string;
+  pageId: string;
+  revisionId: string;
+  revisionNumber: number;
+  publishedAtUtc: string;
+  publishedBy: string;
+}
 export class StudioWebsiteApiError extends Error {
   constructor(message: string, readonly status: number) { super(message); }
 }
@@ -45,6 +84,9 @@ export function createStudioWebsiteApi(baseUrl: string, fetchImpl: typeof fetch 
   const pages = (scope: StudioWebsiteScope, websiteId: string) => `${base(scope)}/websites/${encodeURIComponent(websiteId)}/pages`;
   const pagePath = (scope: StudioWebsiteScope, websiteId: string, pageId: string) => `${pages(scope, websiteId)}/${encodeURIComponent(pageId)}`;
   const page = (scope: StudioWebsiteScope, websiteId: string, pageId: string) => `${pagePath(scope, websiteId, pageId)}${query(scope)}`;
+  const sections = (scope: StudioWebsiteScope, websiteId: string, pageId: string) => `${pagePath(scope, websiteId, pageId)}/sections`;
+  const revisions = (scope: StudioWebsiteScope, websiteId: string, pageId: string) => `${pagePath(scope, websiteId, pageId)}/revisions`;
+  const revisionPath = (scope: StudioWebsiteScope, websiteId: string, pageId: string, revisionId: string) => `${revisions(scope, websiteId, pageId)}/${encodeURIComponent(revisionId)}`;
   return {
     createWebsite: (scope: StudioWebsiteScope, input: { name: string; primaryHost: string }) =>
       send<StudioWebsite>(`${base(scope)}/websites${query(scope)}`, "POST", { name: input.name, primaryHost: input.primaryHost }),
@@ -59,6 +101,20 @@ export function createStudioWebsiteApi(baseUrl: string, fetchImpl: typeof fetch 
     updatePage: (scope: StudioWebsiteScope, websiteId: string, pageId: string, input: StudioPageInput) =>
       send<StudioPage>(page(scope, websiteId, pageId), "PUT", input),
     archivePage: (scope: StudioWebsiteScope, websiteId: string, pageId: string) =>
-      send<void>(`${pagePath(scope, websiteId, pageId)}/archive${query(scope)}`, "POST")
+      send<void>(`${pagePath(scope, websiteId, pageId)}/archive${query(scope)}`, "POST"),
+    listSections: (scope: StudioWebsiteScope, websiteId: string, pageId: string) =>
+      send<{ items: StudioSection[] }>(`${sections(scope, websiteId, pageId)}${query(scope)}`, "GET"),
+    saveSection: (scope: StudioWebsiteScope, websiteId: string, pageId: string, sectionId: string, input: StudioSectionInput) =>
+      send<StudioSection>(`${sections(scope, websiteId, pageId)}/${encodeURIComponent(sectionId)}${query(scope)}`, "PUT", input),
+    listRevisions: (scope: StudioWebsiteScope, websiteId: string, pageId: string) =>
+      send<{ items: StudioContentRevision[] }>(`${revisions(scope, websiteId, pageId)}${query(scope)}`, "GET"),
+    createPreparedRevision: (scope: StudioWebsiteScope, websiteId: string, pageId: string) =>
+      send<StudioContentRevision>(`${revisions(scope, websiteId, pageId)}${query(scope)}`, "POST"),
+    getRevision: (scope: StudioWebsiteScope, websiteId: string, pageId: string, revisionId: string) =>
+      send<StudioContentRevision>(`${revisionPath(scope, websiteId, pageId, revisionId)}${query(scope)}`, "GET"),
+    transitionRevision: (scope: StudioWebsiteScope, websiteId: string, pageId: string, revisionId: string, expectedState: StudioContentRevision["state"], nextState: StudioContentRevision["state"]) =>
+      send<StudioContentRevision>(`${revisionPath(scope, websiteId, pageId, revisionId)}/transition${query(scope)}`, "POST", { expectedState, nextState }),
+    publishRevision: (scope: StudioWebsiteScope, websiteId: string, pageId: string, revisionId: string) =>
+      send<StudioPublishedSnapshot>(`${revisionPath(scope, websiteId, pageId, revisionId)}/publish${query(scope)}`, "POST")
   };
 }
