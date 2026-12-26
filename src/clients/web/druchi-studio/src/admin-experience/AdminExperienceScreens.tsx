@@ -6,7 +6,6 @@ import {
   type AdminApplicationPolicy,
   type AdminAssetDetail,
   type AdminAssetRef,
-  type AdminAssetReference,
   type AdminAssetSegment,
   type AdminAssetSummary,
   type AdminAuditEntry,
@@ -30,6 +29,8 @@ const segmentOf: Record<"Admin Templates" | "Admin Themes" | "Visual Treatments"
   "Page Template Catalogue": { segment: "page-templates" as AdminAssetSegment, type: "PageTemplate", singular: "page template", starter: JSON.stringify({ schemaVersion: 1, display: { name: "New Page Template", category: "Pages", description: "Reusable page composition." }, sections: [] }, null, 2) },
   "Website Template Catalogue": { segment: "website-templates" as AdminAssetSegment, type: "WebsiteTemplate", singular: "website template", starter: JSON.stringify({ schemaVersion: 1, display: { name: "New Website Template", category: "Industry", description: "Reusable multi-page website composition." }, pages: [] }, null, 2) }
 };
+
+type CatalogueAssetReference = { readonly assetType: string; readonly assetKey: string; readonly versionId: string };
 
 const segmentForType = (type: string): AdminAssetSegment => type === "Template" ? "templates" : type === "Theme" ? "themes" : type === "VisualTreatment" ? "treatments" : type === "Element" ? "elements" : type === "Section" ? "sections" as AdminAssetSegment : type === "PageTemplate" ? "page-templates" as AdminAssetSegment : type === "WebsiteTemplate" ? "website-templates" as AdminAssetSegment : "blocks";
 
@@ -283,12 +284,12 @@ function CreateAsset({ client, kind, onClose, onCreated }: { client: PlatformCat
       const collectionName = kind.type === "Section" ? "blocks" : kind.type === "PageTemplate" ? "sections" : kind.type === "WebsiteTemplate" ? "pages" : null;
       const targetType = kind.type === "Section" ? "Block" : kind.type === "PageTemplate" ? "Section" : kind.type === "WebsiteTemplate" ? "PageTemplate" : null;
       const entries = collectionName && Array.isArray(parsed[collectionName]) ? parsed[collectionName] as Array<Record<string, unknown>> : [];
-      const references: AdminAssetReference[] = targetType ? entries.map(entry => ({
+      const references: CatalogueAssetReference[] = targetType ? entries.map(entry => ({
         assetType: targetType,
         assetKey: String(entry.assetKey ?? ""),
         versionId: String(entry.versionId ?? "")
       })) : [];
-      const created = await client.createAsset({ assetType: kind.type, assetKey, name, description, document: parsed, references });
+      const created = await client.createAsset({ assetType: kind.type as Parameters<PlatformCatalogueClient["createAsset"]>[0]["assetType"], assetKey, name, description, document: parsed, references });
       onCreated(created.value.assetKey);
     } catch (reason) {
       setProblem(toProblem(reason));
