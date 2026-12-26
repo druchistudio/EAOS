@@ -15,6 +15,9 @@ public sealed class AdminExperienceHostOptions
     /// </summary>
     public bool SeedSystemTemplates { get; set; }
 
+    /// <summary>Development only. Adds real, published Block assets to the SMP catalogue for the Studio visual library.</summary>
+    public bool SeedStudioBlocks { get; set; }
+
     /// <summary>
     /// The person who submits a version cannot publish it. When this is not set, separation of duties is on everywhere except Development.
     /// Outside Development it cannot be turned off.
@@ -40,13 +43,21 @@ public sealed class AdminExperienceSeeder(IServiceScopeFactory scopes, AdminExpe
 {
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        if (!options.SeedSystemTemplates || !databaseConfigured || string.IsNullOrWhiteSpace(options.OwnerId)) return;
+        if ((!options.SeedSystemTemplates && !options.SeedStudioBlocks) || !databaseConfigured || string.IsNullOrWhiteSpace(options.OwnerId)) return;
         try
         {
             await using var scope = scopes.CreateAsyncScope();
             var service = scope.ServiceProvider.GetRequiredService<AdminExperienceCatalogueService>();
-            var added = await service.SeedSystemTemplatesAsync(options.OwnerId, cancellationToken);
-            logger.LogInformation("Admin Experience catalogue: {Added} registered layout template(s) added for owner {OwnerId}.", added, options.OwnerId);
+            if (options.SeedSystemTemplates)
+            {
+                var templates = await service.SeedSystemTemplatesAsync(options.OwnerId, cancellationToken);
+                logger.LogInformation("Admin Experience catalogue: {Added} registered layout template(s) added for owner {OwnerId}.", templates, options.OwnerId);
+            }
+            if (options.SeedStudioBlocks)
+            {
+                var blocks = await service.SeedStudioBlocksAsync(options.OwnerId, cancellationToken);
+                logger.LogInformation("Admin Experience catalogue: {Added} published Studio Block asset(s) added for owner {OwnerId}.", blocks, options.OwnerId);
+            }
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
