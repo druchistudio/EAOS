@@ -10,7 +10,7 @@ describe("DruChi Blocks Library", () => {
     expect(screen.getByRole("button", { name: /Hero – Manufacturing/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Capabilities Grid/ })).toBeTruthy();
     expect(screen.getByRole("textbox", { name: "Heading required" })).toBeTruthy();
-    expect(screen.getByRole("textbox", { name: "Sub Heading" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Supporting text" })).toBeTruthy();
     expect(screen.getByText(/Edit only the content values/)).toBeTruthy();
   });
 
