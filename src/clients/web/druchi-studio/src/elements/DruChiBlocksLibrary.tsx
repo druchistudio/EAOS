@@ -21,7 +21,7 @@ type Industry =
 
 type BlockCategory = "Hero" | "Features" | "Product" | "Industries" | "Trust" | "Lead";
 
-type BlockContentField = { key: keyof BlockContent; label: string; type: "text" | "textarea" | "url"; required: boolean; helpText: string; group: string };
+type BlockContentField = { key: Extract<keyof BlockContent, string>; label: string; type: "text" | "textarea" | "url"; required: boolean; helpText: string; group: string };
 
 interface BlockRecord {
   id: string;
@@ -62,7 +62,7 @@ const industries: Industry[] = [
   "Manufacturing", "Corporate / Professional", "SaaS / Technology", "Non-profit / Community"
 ];
 
-const records: BlockRecord[] = [
+const records: BlockRecord[] = ([
   { id: "mfg-hero", name: "Hero – Manufacturing", description: "Industrial hero with value, capabilities and enquiry action.", industry: "Manufacturing", category: "Hero", title: "Precision Manufacturing for a Better Tomorrow", subtitle: "Advanced manufacturing solutions with quality, precision and reliability.", action: "Get a Quote", actionLink: "/enquiry", version: "Sample", accent: "industrial", icon: Factory },
   { id: "mfg-capabilities", name: "Capabilities Grid", description: "Showcase key manufacturing capabilities with icons.", industry: "Manufacturing", category: "Features", title: "Our Manufacturing Capabilities", subtitle: "CNC machining, fabrication and assembly.", action: "Explore Capabilities", actionLink: "/capabilities", version: "Sample", accent: "capabilities", icon: Layers3 },
   { id: "mfg-product", name: "Product Highlight", description: "Feature a key product with image, benefits and link.", industry: "Manufacturing", category: "Product", title: "Precision Components", subtitle: "High-quality, custom-engineered components for diverse industries.", action: "View Products", actionLink: "/products", version: "Sample", accent: "product", icon: Box },
@@ -89,7 +89,7 @@ const records: BlockRecord[] = [
   { id: "ngo-programme", name: "Programme Card", description: "Explain a community programme and participation path.", industry: "Non-profit / Community", category: "Features", title: "Community Programmes", subtitle: "Discover initiatives creating measurable local impact.", action: "Explore Programmes", actionLink: "/programmes", version: "Sample", accent: "generic", icon: Blocks },
   { id: "ngo-donation", name: "Donation CTA", description: "Invite supporters to contribute to a defined mission.", industry: "Non-profit / Community", category: "Lead", title: "Help Make a Difference", subtitle: "Support programmes that strengthen our community.", action: "Support the Mission", actionLink: "/donate", version: "Sample", accent: "generic", icon: FileText },
   { id: "ngo-impact", name: "Impact Metric", description: "Communicate programme outcomes and community impact.", industry: "Non-profit / Community", category: "Trust", title: "Our Impact Together", subtitle: "See how community support turns into meaningful outcomes.", action: "Read Impact Report", actionLink: "/impact", version: "Sample", accent: "generic", icon: Blocks }
-].map(item => ({
+] as Array<Pick<BlockRecord, "id" | "name" | "description" | "industry" | "category" | "title" | "subtitle" | "action" | "actionLink" | "version" | "accent" | "icon">>).map(item => ({
   ...item,
   industryProfileId: item.industry === "Retail / Grocery" ? "retail-grocery" : item.industry === "Education" ? "education" : item.industry === "Hospitality" ? "hospitality" : item.industry === "Distributor / Stockist" ? "distributor-stockist" : item.industry === "Manufacturing" ? "manufacturing" : item.industry === "Corporate / Professional" ? "corporate-professional-services" : item.industry === "SaaS / Technology" ? "saas-technology" : "nonprofit-community",
   variantKey: item.id,
@@ -267,10 +267,12 @@ export default function DruChiBlocksLibrary() {
                       {selected.contentFields.map((field, index) => <div key={field.key}>
                         {index === 2 && <Typography variant="form-section-title">Action</Typography>}
                         <FormField label={field.label} required={field.required}>
-                          {field.type === "textarea"
-                            ? <Textarea rows={2} binding={form.register(field.key)} />
-                            : <Input type={field.type === "url" ? "url" : "text"} binding={form.register(field.key)} />}
-                          <Typography variant="form-helper">{field.helpText}</Typography>
+                          <>
+                            {field.type === "textarea"
+                              ? <Textarea rows={2} binding={form.register(field.key)} />
+                              : <Input type={field.type === "url" ? "url" : "text"} binding={form.register(field.key)} />}
+                            <Typography variant="form-helper">{field.helpText}</Typography>
+                          </>
                         </FormField>
                       </div>)}
                     </FieldGroup>

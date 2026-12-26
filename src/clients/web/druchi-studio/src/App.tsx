@@ -30,6 +30,7 @@ import { studioHostConfig } from "./platform/eaosHostConfig";
 import { WebsitesScreen } from "./website-management/WebsitesScreen";
 import { StudioLandingPage } from "./landing/StudioLandingPage";
 import WebStudioWorkspace from "./elements/WebStudioWorkspace";
+import DruChiBlocksLibrary from "./elements/DruChiBlocksLibrary";
 
 type Section = StudioSection;
 
@@ -225,7 +226,8 @@ export default function App() {
       {section === "Theme Designer" && <ThemeDesigner />}
       {section === "Visual Studio" && <StudioTreatmentScreen />}
       {section === "Websites" && <WebsitesScreen />}
-      {section === "Components" && <><ButtonPreview /><DataTablePreview /><FormsPreview /></>}\n      {section === "Blocks" && <DruChiBlocksLibrary />}
+      {section === "Components" && <><ButtonPreview /><DataTablePreview /><FormsPreview /></>}
+      {section === "Blocks" && <DruChiBlocksLibrary />}
       {(section === "Applications" || section === "Plugins") && <RegisteredCatalogue kind={section === "Plugins" ? "plugins" : "applications"} />}
       {(section === "Applications" || section === "Plugins" || section === "Models" || section === "Metadata" || section === "Preview") && <PlatformWorkbench section={section} onOpenModels={() => openSection("Models")} />}
       {section === "Payments" && <PaymentVerificationScreen />}
