@@ -79,6 +79,11 @@ export default function DruChiElementsLibrary() {
             <div className="de-sidebar-label">LIBRARY</div>
             <button className="de-sidebar-link" type="button" onClick={() => setActiveArea("components")}><Grid2X2 size={16}/> Components <span>{items.length}</span></button>
             <button className="de-sidebar-link active" type="button" aria-current="page"><Type size={16}/> Typography</button>
+            <button className="de-sidebar-link" type="button" onClick={() => setActiveArea("foundations")}><Layers3 size={16}/> Foundations</button>
+            <button className="de-sidebar-link" type="button" onClick={() => setActiveArea("patterns")}><PanelTop size={16}/> Patterns</button>
+            <div className="de-sidebar-divider"/><div className="de-sidebar-label">RESOURCES</div>
+            <button className="de-sidebar-link" type="button" onClick={() => setActiveArea("guidelines")}><BookOpen size={16}/> Guidelines</button>
+            <button className="de-sidebar-link" type="button" onClick={() => setActiveArea("api")}><Code2 size={16}/> API Reference</button>
             <div className="de-sidebar-bottom"><ShieldCheck size={15}/><span>Platform governed library</span></div>
           </aside>
           <section className="de-main">
