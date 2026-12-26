@@ -17,3 +17,8 @@
 .ws-content .db-sidebar{display:none!important}
 .ws-content .db-main{min-width:0!important}
 @media(max-width:760px){.ws-topbar{gap:12px;padding:0 12px}.ws-brand{min-width:0}.ws-governed{display:none}.ws-body{grid-template-columns:190px minmax(0,1fr)}.ws-sidebar{padding:12px 7px}.ws-nav-item{font-size:12px;gap:7px;padding:8px 6px}}
+
+
+.ws-home-link{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border:1px solid #dce4ef;border-radius:7px;background:#fff;color:#40536b;text-decoration:none;font-size:12px;font-weight:650;white-space:nowrap}
+.ws-home-link:hover{background:#f1f5fb;color:#245ca2;border-color:#c8d7ec}
+.ws-home-link:focus-visible{outline:2px solid #3568b5;outline-offset:2px}
