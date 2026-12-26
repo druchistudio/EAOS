@@ -311,7 +311,12 @@ try {
   await page.getByRole("heading", { name: "Blocks Library" }).waitFor();
   await page.getByRole("link", { name: "Blocks" }).waitFor();
   pass("Admin Layout Blocks navigation", "Blocks Library is available in the shared Studio sidebar");
-  assert.equal(await page.locator(".db-block-card").count(), 6);
+  assert.ok(await page.locator(".db-block-card").count() >= 8, "Manufacturing should expose multiple distinct sample Block variants");
+  for (const profile of ["Retail / Grocery", "Education", "Hospitality", "Distributor / Stockist", "Manufacturing", "Corporate / Professional", "SaaS / Technology", "Non-profit / Community"]) {
+    await page.getByRole("combobox", { name: "Filter by industry" }).selectOption(profile);
+    assert.ok(await page.locator(".db-block-card").count() >= 2, `${profile} should expose at least two sample Block variants`);
+  }
+  await page.getByRole("combobox", { name: "Filter by industry" }).selectOption("Manufacturing");
   pass("Blocks Library route and sample catalogue", "industry-aware sample records are clearly marked as illustrative");
 
   await page.getByRole("button", { name: "Full Page Preview" }).click();
