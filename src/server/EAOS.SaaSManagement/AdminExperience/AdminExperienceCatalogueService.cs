@@ -36,7 +36,7 @@ public sealed record PolicyRequest(
 }
 
 /// <summary>
-/// Platform catalogue of Admin Templates, Themes, Visual Treatments, Elements, and Blocks. All rules live here. Controllers and endpoints only map HTTP.
+/// Platform catalogue of Admin Experience assets and reusable website composition assets. All rules live here. Controllers and endpoints only map HTTP.
 /// Lifecycle: Draft, Submitted, Validated, Published, Deprecated, Retired. Published versions are immutable.
 /// </summary>
 public sealed class AdminExperienceCatalogueService(IAdminExperienceStore store, TimeProvider clock, AdminExperienceOptions? options = null)
@@ -53,7 +53,7 @@ public sealed class AdminExperienceCatalogueService(IAdminExperienceStore store,
     public async Task<AdminExperienceResult> ListAssetsAsync(AdminExperienceActor actor, string? assetType, CancellationToken ct)
     {
         if (!actor.Has(AdminExperiencePermissions.CatalogueRead)) return await DenyAsync(actor, AdminExperiencePermissions.CatalogueRead, "catalogue.list", null, null, ct);
-        if (assetType is not null && !AdminExperienceAssetTypes.IsValid(assetType)) return Fail(400, "ASSET_TYPE", "Unknown asset type", "Asset type must be Template, Theme, VisualTreatment, Element, or Block.");
+        if (assetType is not null && !AdminExperienceAssetTypes.IsValid(assetType)) return Fail(400, "ASSET_TYPE", "Unknown asset type", "Asset type must be Template, Theme, VisualTreatment, Element, Block, Section, PageTemplate, or WebsiteTemplate.");
         var assets = await store.ListAssetsAsync(actor.OwnerId, assetType, ct);
         var versions = await store.ListVersionsAsync(actor.OwnerId, assets.Select(item => item.Id).ToArray(), ct);
         var items = assets.OrderBy(item => item.AssetType).ThenBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
@@ -431,9 +431,9 @@ public sealed class AdminExperienceCatalogueService(IAdminExperienceStore store,
         var (result, _, row, asset) = await LoadVersionAsync(actor, assetType, assetKey, versionId, null, null, ct);
         if (result is not null) return result;
         if (!row!.Token.SequenceEqual(expected)) return PreconditionFailed();
-        if (retire && (assetType is AdminExperienceAssetTypes.Element or AdminExperienceAssetTypes.Block))
+        if (retire && (assetType is AdminExperienceAssetTypes.Element or AdminExperienceAssetTypes.Block or AdminExperienceAssetTypes.Section or AdminExperienceAssetTypes.PageTemplate or AdminExperienceAssetTypes.WebsiteTemplate))
             return Fail(409, "REFERENCE_SAFETY_NOT_READY", "Retirement is blocked",
-                "Element and Block retirement remains disabled until the platform reference registry, publication reservations and authoritative tenant reconciliation are active. This is a fail-closed safety gate.");
+                "Element, Block, Section, Page Template and Website Template retirement remains disabled until the platform reference registry, publication reservations and authoritative tenant reconciliation are active. This is a fail-closed safety gate.");
         var allowed = retire
             ? row.Status is AdminExperienceStatuses.Published or AdminExperienceStatuses.Deprecated
             : row.Status == AdminExperienceStatuses.Published;
@@ -718,6 +718,9 @@ public sealed class AdminExperienceCatalogueService(IAdminExperienceStore store,
             {
                 AdminExperienceAssetTypes.Theme => AdminExperienceAssetTypes.VisualTreatment,
                 AdminExperienceAssetTypes.Template => AdminExperienceAssetTypes.Theme,
+                AdminExperienceAssetTypes.Section => AdminExperienceAssetTypes.Block,
+                AdminExperienceAssetTypes.PageTemplate => AdminExperienceAssetTypes.Section,
+                AdminExperienceAssetTypes.WebsiteTemplate => AdminExperienceAssetTypes.PageTemplate,
                 _ => null
             };
             if (allowedTarget is null || reference.AssetType != allowedTarget)
