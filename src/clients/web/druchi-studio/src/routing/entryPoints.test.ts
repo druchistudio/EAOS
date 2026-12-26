@@ -13,6 +13,12 @@ describe("SMP and Studio entry points", () => {
     expect(sectionVisible("smp", "Plugins")).toBe(true);
     expect(sectionVisible("studio", "Models")).toBe(true);
     expect(sectionVisible("studio", "Blocks")).toBe(true);
+    expect(sectionVisible("studio", "Section Catalogue")).toBe(true);
+    expect(sectionVisible("studio", "Page Template Catalogue")).toBe(true);
+    expect(sectionVisible("studio", "Website Template Catalogue")).toBe(true);
     expect(sectionVisible("smp", "Blocks")).toBe(false);
+    expect(sectionVisible("smp", "Section Catalogue")).toBe(true);
+    expect(sectionVisible("smp", "Page Template Catalogue")).toBe(true);
+    expect(sectionVisible("smp", "Website Template Catalogue")).toBe(true);
   });
 });
