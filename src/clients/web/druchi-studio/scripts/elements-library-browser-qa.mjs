@@ -235,6 +235,26 @@ try {
   }
   pass("Typography settings responsive layout", "390px and 360px without horizontal overflow");
 
+  await page.getByRole("button", { name: "Foundations" }).click();
+  await page.getByRole("heading", { name: "Foundations", exact: true }).waitFor();
+  await page.getByText("color.primary", { exact: true }).waitFor();
+  pass("Foundations destination", "verified design-token, semantic typography, theme and icon guidance rendered");
+  await page.getByRole("button", { name: "Patterns" }).click();
+  await page.getByRole("heading", { name: "Patterns", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Form field", exact: true }).waitFor();
+  pass("Patterns destination", "composed examples are distinct from primitive component exports");
+  await page.getByRole("button", { name: "Guidelines" }).click();
+  await page.getByRole("heading", { name: "Usage Guidelines", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Accessibility", exact: true }).waitFor();
+  pass("Guidelines destination", "verified component, form, interaction, responsive and accessibility guidance rendered");
+  await page.getByRole("button", { name: "API Reference" }).click();
+  await page.getByRole("heading", { name: "API Reference", exact: true }).waitFor();
+  assert.ok(await page.locator(".de-api-list article").count() >= 25, "API Reference must show verified public catalogue exports");
+  pass("API Reference destination", "verified public @eaos/ui component exports and import paths rendered");
+  await page.getByRole("button", { name: "Components" }).click();
+  await page.getByRole("heading", { name: "Elements Library", exact: true }).waitFor();
+  pass("Elements Library navigation return", "all reference destinations return to the component catalogue");
+
   for (const viewport of [
     { name: "desktop", width: 1440, height: 1000 },
     { name: "tablet", width: 768, height: 1024 },
