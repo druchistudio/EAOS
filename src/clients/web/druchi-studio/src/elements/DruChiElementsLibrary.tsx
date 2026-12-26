@@ -31,7 +31,7 @@ function readinessClass(readiness: CatalogueReadiness) {
 }
 
 export default function DruChiElementsLibrary() {
-  const [activeArea, setActiveArea] = useState<"components" | "typography">("components");
+  const [activeArea, setActiveArea] = useState<"components" | "typography" | "foundations" | "patterns" | "guidelines" | "api">("components");
   const [category, setCategory] = useState<Category>("All components");
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState("button");
@@ -62,6 +62,10 @@ export default function DruChiElementsLibrary() {
     return items.filter(item => (category === "All components" || item.category === category) &&
       (!term || [item.name, item.description, item.category, item.readiness, item.exportName ?? "", item.previewFidelity, ...item.tags].join(" ").toLowerCase().includes(term)));
   }, [category, query]);
+
+  if (activeArea === "foundations" || activeArea === "patterns" || activeArea === "guidelines" || activeArea === "api") {
+    return <LibraryReferenceArea area={activeArea} appearance={adminAppearance} onNavigate={setActiveArea}/>;
+  }
 
   if (activeArea === "typography") {
     return <main className={"de-library" + (adminAppearance === "dark" ? " theme-dark" : "")}>
@@ -130,6 +134,57 @@ export default function DruChiElementsLibrary() {
           </aside>
         </div>
         <footer className="de-page-footer"><span>© DruChi Elements · Governed by EAOS Platform</span><span><i/> All systems operational</span></footer>
+      </section>
+    </div>
+  </main>;
+}
+
+type LibraryReferenceAreaKey = "foundations" | "patterns" | "guidelines" | "api";
+
+const referenceAreaContent: Record<LibraryReferenceAreaKey, { title: string; eyebrow: string; description: string }> = {
+  foundations: { title: "Foundations", eyebrow: "DESIGN SYSTEM / FOUNDATIONS", description: "The verified visual foundations and semantic contracts used across EAOS interface experiences." },
+  patterns: { title: "Patterns", eyebrow: "DESIGN SYSTEM / COMPOSITION PATTERNS", description: "Illustrative compositions built from existing public @eaos/ui components. Patterns are examples, not additional component exports." },
+  guidelines: { title: "Usage Guidelines", eyebrow: "RESOURCES / GUIDELINES", description: "Practical guidance for composing accessible, responsive and consistent application interfaces." },
+  api: { title: "API Reference", eyebrow: "RESOURCES / PUBLIC PACKAGE API", description: "Root exports verified against the current @eaos/ui public entry point and catalogue metadata." }
+};
+
+function LibraryReferenceArea({ area, appearance, onNavigate }: { area: LibraryReferenceAreaKey; appearance: "light" | "dark"; onNavigate: (area: "components" | "typography" | LibraryReferenceAreaKey) => void }) {
+  const content = referenceAreaContent[area];
+  const publicEntries = ELEMENT_CATALOGUE.filter(item => item.readiness === "Public export" && item.exportName);
+  return <main className={"de-library" + (appearance === "dark" ? " theme-dark" : "")}>
+    <header className="de-topbar">
+      <div className="de-brand"><div className="de-brand-mark"><Blocks size={19}/></div><div><strong>DruChi <span>Elements</span></strong><small>DESIGN SYSTEM</small></div></div>
+      <div className="de-topbar-center"><span>Studio</span><ChevronRight size={14}/><strong>{content.title}</strong></div>
+      <div className="de-topbar-actions"><span className="de-version"><i/> Governed library</span><div className="de-avatar" aria-label="Studio workspace">S</div></div>
+    </header>
+    <div className="de-workspace">
+      <aside className="de-sidebar">
+        <div className="de-sidebar-label">LIBRARY</div>
+        <button className="de-sidebar-link" type="button" onClick={() => onNavigate("components")}><Grid2X2 size={16}/> Components <span>{ELEMENT_CATALOGUE.length}</span></button>
+        <button className="de-sidebar-link" type="button" onClick={() => onNavigate("typography")}><Type size={16}/> Typography</button>
+        <button className={"de-sidebar-link" + (area === "foundations" ? " active" : "")} type="button" onClick={() => onNavigate("foundations")}><Layers3 size={16}/> Foundations</button>
+        <button className={"de-sidebar-link" + (area === "patterns" ? " active" : "")} type="button" onClick={() => onNavigate("patterns")}><PanelTop size={16}/> Patterns</button>
+        <div className="de-sidebar-divider"/><div className="de-sidebar-label">RESOURCES</div>
+        <button className={"de-sidebar-link" + (area === "guidelines" ? " active" : "")} type="button" onClick={() => onNavigate("guidelines")}><BookOpen size={16}/> Guidelines</button>
+        <button className={"de-sidebar-link" + (area === "api" ? " active" : "")} type="button" onClick={() => onNavigate("api")}><Code2 size={16}/> API Reference</button>
+        <div className="de-sidebar-bottom"><ShieldCheck size={15}/><span>Platform governed library</span></div>
+      </aside>
+      <section className="de-main">
+        <div className="de-page-heading"><div><div className="de-eyebrow"><i/> {content.eyebrow}</div><h1 data-typography-role="page-title">{content.title}</h1><p data-typography-role="page-description">{content.description}</p></div></div>
+        {area === "foundations" && <div className="de-reference-grid">
+          <article className="de-reference-card"><span className="de-reference-kicker">TOKENS · VERIFIED</span><h2 data-typography-role="section-title">Base design tokens</h2><p>Current package defaults exported by @eaos/design-tokens.</p><div className="de-token-row"><span className="de-token-swatch" style={{background:"#2563eb"}}/><span><strong>color.primary</strong><small>#2563eb</small></span></div><div className="de-token-row"><span className="de-token-swatch" style={{background:"#14b8a6"}}/><span><strong>color.accent</strong><small>#14b8a6</small></span></div><div className="de-token-row"><span className="de-token-swatch" style={{background:"#ffffff",border:"1px solid #cbd5e1"}}/><span><strong>color.surface</strong><small>#ffffff</small></span></div><div className="de-token-row"><span className="de-token-swatch" style={{background:"#f5f7fb",border:"1px solid #cbd5e1"}}/><span><strong>color.background</strong><small>#f5f7fb</small></span></div><p className="de-reference-note">Radius defaults: sm 6px · md 12px · lg 16px. These are package defaults, not tenant overrides.</p></article>
+          <article className="de-reference-card"><span className="de-reference-kicker">TYPOGRAPHY · VERIFIED</span><h2 data-typography-role="section-title">Semantic typography</h2><p>Use registered semantic roles instead of arbitrary font-size declarations. Application defaults and user overrides are resolved by the shared Typography system.</p><div className="de-role-list">{["app-title","page-title","section-title","body","sidebar-label","form-label","data-table-cell","helper-text"].map(role => <span key={role}><code>{role}</code><small>Registered role</small></span>)}</div><button className="de-reference-action" type="button" onClick={() => onNavigate("typography")}>Open typography preferences <ArrowRight size={14}/></button></article>
+          <article className="de-reference-card"><span className="de-reference-kicker">THEMING · VERIFIED</span><h2 data-typography-role="section-title">Theme usage</h2><p>Shared UI exposes ThemeProvider and useTheme. Components should consume semantic theme tokens rather than hard-code application colors.</p><ul><li>Keep light and dark appearance states legible.</li><li>Use semantic color roles for foreground, background, borders and focus.</li><li>Do not treat a visual treatment as a replacement for component semantics.</li></ul></article>
+          <article className="de-reference-card"><span className="de-reference-kicker">ICONOGRAPHY · GUIDANCE</span><h2 data-typography-role="section-title">Icon conventions</h2><p>Use consistent Lucide icons with clear meaning and a stable visual size. Decorative icons should not duplicate adjacent accessible names; icon-only controls require an accessible label.</p><span className="de-reference-note">Icon guidance; no independent platform icon-token registry is asserted here.</span></article>
+        </div>}
+        {area === "patterns" && <div className="de-reference-grid">
+          {[{name:"Form field",parts:"FormField · Label · Input · Description · ErrorMessage",desc:"Associate a visible label, control, supporting description and validation feedback."},{name:"Confirmation dialog",parts:"AlertDialog · AlertDialog actions",desc:"Use a confirmation surface for consequential actions and provide a clear cancel path."},{name:"Data review",parts:"DataTable · sorting · filtering · selection",desc:"Present structured records with consistent column semantics and explicit empty/error states."},{name:"Tabbed workspace",parts:"Tabs · TabsList · TabsTrigger · TabsContent",desc:"Group related views while preserving keyboard navigation and clear selected state."}].map(item => <article className="de-reference-card" key={item.name}><span className="de-reference-kicker">COMPOSITION EXAMPLE · ILLUSTRATIVE</span><h2 data-typography-role="section-title">{item.name}</h2><p>{item.desc}</p><div className="de-pattern-parts">{item.parts}</div><span className="de-reference-note">Uses existing exports; not a separately registered public pattern component.</span></article>)}
+        </div>}
+        {area === "guidelines" && <div className="de-reference-grid">
+          {[{title:"Component selection",body:"Prefer an existing public @eaos/ui export. Confirm its documented props and supported behavior before use. Do not infer API support from a visual catalogue concept."},{title:"Forms and validation",body:"Every control needs an accessible name. Keep labels visible, associate descriptions and errors with the field, and do not rely on placeholder text as the label."},{title:"Interaction and keyboard",body:"Use semantic buttons and links, preserve keyboard focus, support Escape where appropriate, and communicate disabled, selected and expanded states."},{title:"Responsive composition",body:"Design for narrow and wide viewports. Avoid fixed widths that force horizontal scrolling; verify layouts at mobile, tablet and desktop sizes."},{title:"Theme and typography",body:"Use semantic theme tokens and registered EAOS typography roles. Do not add arbitrary font-size declarations or bypass the Typography provider."},{title:"Accessibility",body:"Use correct landmarks and heading order, meaningful accessible names, sufficient contrast and visible focus. Automated scans complement—not replace—manual assistive-technology review."}].map(item => <article className="de-reference-card" key={item.title}><span className="de-reference-kicker">PRACTICE</span><h2 data-typography-role="section-title">{item.title}</h2><p>{item.body}</p></article>)}
+        </div>}
+        {area === "api" && <div className="de-api-summary"><div className="de-api-summary-count"><strong>{publicEntries.length}</strong><span>Verified component exports in catalogue</span></div><p>Names below are drawn from the Elements catalogue, whose root export names are checked against <code>src/shared/frontend/ui/src/index.ts</code>. This view documents component exports only; it does not claim to be a generated TypeScript declaration browser.</p><div className="de-api-list">{publicEntries.map(item => <article key={item.id}><div><strong>{item.exportName}</strong><span>{item.category}</span></div><code>import {"{"} {item.exportName} {"}"} from "@eaos/ui";</code><p>{item.description}</p>{item.familyExports.length > 0 && <small>Family exports: {item.familyExports.join(", ")}</small>}<button type="button" onClick={() => onNavigate("components")}>View catalogue <ArrowRight size={13}/></button></article>)}</div></div>}
+        <footer className="de-page-footer"><span>© DruChi Elements · Governed by EAOS Platform</span><span><i/> {content.title}</span></footer>
       </section>
     </div>
   </main>;
