@@ -242,13 +242,13 @@ function AssetCatalogue({ client, section, surface = "smp" }: { client: Platform
 
   return (
     <>
-      <Heading eyebrow="ADMIN EXPERIENCE" title={section} description={`Governed ${kind.singular} versions. Published versions are immutable. Publishing never changes an application default or an existing tenant.`} />
+      {surface !== "studio-library" ? <Heading eyebrow="ADMIN EXPERIENCE" title={section} description={`Governed ${kind.singular} versions. Published versions are immutable. Publishing never changes an application default or an existing tenant.`} /> : null}
       <ProblemNotice problem={problem} />
       <section className="panel">
-        <div className="panel-head">
+        {surface !== "studio-library" ? <div className="panel-head">
           <div><h3>{section}</h3><p>{items.length} in the catalogue</p></div>
-          {surface !== "studio-library" && permissions.includes("admin-experience.draft.write") ? <Button type="button" action="add" onClick={() => setCreating(true)}>New {kind.singular}</Button> : null}
-        </div>
+          {permissions.includes("admin-experience.draft.write") ? <Button type="button" action="add" onClick={() => setCreating(true)}>New {kind.singular}</Button> : null}
+        </div> : null}
         {kind.type === "Element" || kind.type === "Block" || kind.type === "Section" || kind.type === "PageTemplate" || kind.type === "WebsiteTemplate" ? (
           <VisualAssetGallery
             type={kind.type}
