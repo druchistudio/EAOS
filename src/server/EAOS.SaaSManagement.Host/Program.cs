@@ -54,7 +54,9 @@ if (string.IsNullOrWhiteSpace(adminExperience.OwnerId) && isDevelopment && ident
     adminExperience.OwnerId = identityOptions.PlatformOwnerId;
 var separationOfDuties = AdminExperienceHostOptions.ResolveSeparationOfDuties(isDevelopment, adminExperience.RequireSeparationOfDuties);
 var seedTemplates = AdminExperienceHostOptions.ResolveSeeding(isDevelopment, adminExperience.SeedSystemTemplates);
+var seedStudioBlocks = AdminExperienceHostOptions.ResolveSeeding(isDevelopment, adminExperience.SeedStudioBlocks);
 adminExperience.SeedSystemTemplates = seedTemplates;
+adminExperience.SeedStudioBlocks = seedStudioBlocks;
 builder.Services.AddSingleton(adminExperience);
 builder.Services.AddSingleton(new AdminExperienceOptions(separationOfDuties));
 builder.Services.AddSingleton<IAdminExperienceAuthorizer>(new ConfiguredAdminExperienceAuthorizer(adminExperience.Actors));
