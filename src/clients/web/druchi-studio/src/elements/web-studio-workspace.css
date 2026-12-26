@@ -22,3 +22,75 @@
 .ws-home-link{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border:1px solid #dce4ef;border-radius:7px;background:#fff;color:#40536b;text-decoration:none;font-size:var(--eaos-typography-body-user-size,var(--eaos-typography-body-default-size,1rem));font-weight:650;white-space:nowrap}
 .ws-home-link:hover{background:#f1f5fb;color:#245ca2;border-color:#c8d7ec}
 .ws-home-link:focus-visible{outline:2px solid #3568b5;outline-offset:2px}
+
+
+/* Governed reusable asset galleries */
+.studio-composition-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+.studio-composition-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--eaos-border, #d8dee8);
+  border-radius: 12px;
+  background: var(--eaos-surface, #fff);
+}
+.studio-composition-card__preview {
+  display: grid;
+  min-height: 112px;
+  place-items: center;
+  background: var(--eaos-surface-muted, #f1f4f8);
+  border-bottom: 1px solid var(--eaos-border, #d8dee8);
+}
+.studio-composition-card__preview span {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border: 1px solid var(--eaos-border, #cbd5e1);
+  border-radius: 12px;
+  color: var(--eaos-text, #172033);
+  background: var(--eaos-surface, #fff);
+  font-weight: 700;
+}
+.studio-composition-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px;
+}
+.studio-composition-card__eyebrow,
+.studio-composition-card__meta,
+.studio-composition-card__draft {
+  color: var(--eaos-text-muted, #526071);
+  font-size: var(--eaos-typography-sidebar-description-user-size, var(--eaos-typography-sidebar-description-default-size, 0.8125rem));
+}
+.studio-composition-card__body h4 {
+  margin: 0;
+  color: var(--eaos-text, #172033);
+  font-size: var(--eaos-typography-section-title-user-size, var(--eaos-typography-section-title-default-size, 1rem));
+}
+.studio-composition-card__body p {
+  flex: 1;
+  margin: 0;
+  color: var(--eaos-text, #273244);
+}
+.studio-composition-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  width: 100%;
+}
+.studio-composition-card__draft {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--eaos-surface-muted, #f1f4f8);
+}
