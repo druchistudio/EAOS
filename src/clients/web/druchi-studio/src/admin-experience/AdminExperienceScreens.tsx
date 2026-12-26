@@ -82,6 +82,63 @@ export function AdminExperienceScreen({ section }: { section: AdminExperienceSec
   return <AssetCatalogue client={client} section={section} />;
 }
 
+function VisualAssetGallery({ type, items, loading, onManage, onCreate }: { type: "Element" | "Block" | "Section" | "PageTemplate" | "WebsiteTemplate"; items: AdminAssetSummary[]; loading: boolean; onManage: (key: string) => void; onCreate: () => void }) {
+  const [query, setQuery] = useState("");
+  const [industry, setIndustry] = useState("All industries");
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const industries = ["All industries", "Retail", "Healthcare", "Education", "Hospitality", "Professional Services", "Manufacturing", "Real Estate"];
+  const filtered = useMemo(() => items.filter(item => {
+    const haystack = (item.name + " " + item.assetKey + " " + (item.description ?? "")).toLowerCase();
+    return (!query.trim() || haystack.includes(query.trim().toLowerCase())) &&
+      (industry === "All industries" || haystack.includes(industry.toLowerCase()));
+  }), [items, query, industry]);
+  const labels = { Element: "UI elements", Block: "Reusable blocks", Section: "Website sections", PageTemplate: "Page layouts", WebsiteTemplate: "Complete websites" };
+  const descriptions = {
+    Element: "Browse interface elements with a live component treatment preview.",
+    Block: "Explore reusable content compositions such as hero banners, feature grids, testimonials and calls to action.",
+    Section: "Preview complete website sections assembled from reusable blocks.",
+    PageTemplate: "Explore full-page layouts and the section hierarchy that makes each page.",
+    WebsiteTemplate: "Preview complete multi-page website systems with a consistent visual identity."
+  };
+  return <div className="studio-visual-library">
+    <div className="studio-visual-library__intro">
+      <div><span className="studio-visual-library__kicker">DRUCHI STUDIO · VISUAL LIBRARY</span><h2>{labels[type]}</h2><p>{descriptions[type]}</p></div>
+      <div className="studio-visual-library__count"><strong>{filtered.length}</strong><span>assets shown</span></div>
+    </div>
+    <div className="studio-visual-library__toolbar">
+      <label className="studio-visual-library__search"><span>Search library</span><Input value={query} onValueChange={setQuery} placeholder={type === "WebsiteTemplate" ? "Search website templates…" : "Search by name or description…"}/></label>
+      <label className="studio-visual-library__industry"><span>Industry</span><select value={industry} onChange={event => setIndustry(event.target.value)}>{industries.map(value => <option key={value}>{value}</option>)}</select></label>
+      <Button type="button" action="add" onClick={onCreate}>Create {type === "PageTemplate" ? "page template" : type === "WebsiteTemplate" ? "website template" : type.toLowerCase()}</Button>
+    </div>
+    {loading ? <p className="empty" role="status">Loading visual library…</p> : filtered.length === 0 ? <div className="studio-visual-library__empty"><strong>{items.length ? "No matching assets" : "Your visual library is ready to populate"}</strong><p>{items.length ? "Try a different search term or industry." : "Create catalogue assets to see their visual previews here. Each asset will appear as a browsable visual card."}</p></div> : <div className={"studio-visual-library__grid studio-visual-library__grid--" + type.toLowerCase()}>
+      {filtered.map((item, index) => <article className={"studio-visual-card" + (expanded === item.assetKey ? " is-expanded" : "")} key={item.assetKey}>
+        <button className="studio-visual-card__preview-button" type="button" aria-expanded={expanded === item.assetKey} aria-label={"Preview " + item.name} onClick={() => setExpanded(expanded === item.assetKey ? null : item.assetKey)}>
+          <VisualAssetPreview type={type} index={index} name={item.name}/>
+          <span className="studio-visual-card__preview-hint">{expanded === item.assetKey ? "Close preview details" : "Open visual preview"}</span>
+        </button>
+        <div className="studio-visual-card__content">
+          <div className="studio-visual-card__eyebrow">{type.replace("Template", " template")} <span>·</span> {item.assetKey}</div>
+          <h3>{item.name}</h3><p>{item.description || "Reusable, governed Studio asset."}</p>
+          <div className="studio-visual-card__status"><span className={item.latestPublished ? "is-published" : "is-draft"}>{item.latestPublished ? "Published" : "Draft only"}</span><span>{item.versionCount} versions</span></div>
+          {expanded === item.assetKey ? <div className="studio-visual-card__details"><strong>Asset overview</strong><p>{type === "WebsiteTemplate" ? "Multi-page website foundation" : type === "PageTemplate" ? "Page structure and section layout" : type === "Section" ? "Ordered block composition" : type === "Block" ? "Reusable content composition" : "Reusable interface element"}</p><span>Responsive preview · Governed versioning</span></div> : null}
+          <div className="studio-visual-card__actions"><Button type="button" size="sm" variant="outline" onClick={() => setExpanded(expanded === item.assetKey ? null : item.assetKey)}>{expanded === item.assetKey ? "Hide details" : "Preview details"}</Button><Button type="button" size="sm" onClick={() => onManage(item.assetKey)}>Manage versions</Button></div>
+        </div>
+      </article>)}
+    </div>}
+  </div>;
+}
+
+function VisualAssetPreview({ type, index, name }: { type: "Element" | "Block" | "Section" | "PageTemplate" | "WebsiteTemplate"; index: number; name: string }) {
+  const accent = index % 3;
+  return <div className={"studio-preview studio-preview--" + type.toLowerCase() + " studio-preview--tone-" + accent} aria-label={"Illustrative " + type + " preview for " + name}>
+    {type === "Element" ? <div className="studio-preview__element"><span className="studio-preview__element-label">BUTTON</span><strong>{name || "Explore more"}</strong><span className="studio-preview__element-secondary">Secondary action</span><div className="studio-preview__element-input"><i/> Enter your email</div></div> : null}
+    {type === "Block" ? <div className="studio-preview__block"><div className="studio-preview__block-copy"><i/><b>{name || "Build something great"}</b><span>Thoughtful content, clear message and a focused action.</span><em>Explore more →</em></div><div className="studio-preview__block-art"><i/><i/><i/></div></div> : null}
+    {type === "Section" ? <div className="studio-preview__section"><div className="studio-preview__mini-nav"><b>Brand</b><span>About　 Services　 Contact</span></div><div className="studio-preview__section-hero"><b>{name || "A better way forward"}</b><span>Designed around your customers.</span></div><div className="studio-preview__section-cards"><i/><i/><i/></div></div> : null}
+    {type === "PageTemplate" ? <div className="studio-preview__page"><div className="studio-preview__mini-nav"><b>Brand</b><span>Menu　 Menu　 Menu</span></div><div className="studio-preview__page-hero"><b>{name || "Page title"}</b><span>Page introduction and primary action</span></div><div className="studio-preview__page-row"><i/><i/></div><div className="studio-preview__page-row studio-preview__page-row--short"><i/><i/></div><div className="studio-preview__page-footer"/></div> : null}
+    {type === "WebsiteTemplate" ? <div className="studio-preview__website"><div className="studio-preview__website-browser"><i/><i/><i/><span>yourwebsite.com</span></div><div className="studio-preview__website-home"><b>{name || "Your business online"}</b><span>Complete website experience</span><i/></div><div className="studio-preview__website-pages"><div><b>Home</b><i/></div><div><b>About</b><i/></div><div><b>Services</b><i/></div></div></div> : null}
+  </div>;
+}
+
 // -- Catalogue and version history ------------------------------------------------------------------------------------
 
 function AssetCatalogue({ client, section }: { client: PlatformCatalogueClient; section: "Admin Templates" | "Admin Themes" | "Visual Treatments" | "Element Catalogue" | "Block Catalogue" | "Section Catalogue" | "Page Template Catalogue" | "Website Template Catalogue" }) {
@@ -119,24 +176,13 @@ function AssetCatalogue({ client, section }: { client: PlatformCatalogueClient; 
           {permissions.includes("admin-experience.draft.write") ? <Button type="button" action="add" onClick={() => setCreating(true)}>New {kind.singular}</Button> : null}
         </div>
         {kind.type === "Element" || kind.type === "Block" || kind.type === "Section" || kind.type === "PageTemplate" || kind.type === "WebsiteTemplate" ? (
-          <div className="studio-composition-gallery" aria-label={section + " gallery"}>
-            {loading ? <p className="empty" role="status">Loading catalogue…</p> : items.length === 0 ? <p className="empty">No assets yet. Create the first {kind.singular} to start the gallery.</p> : items.map(item => (
-              <article className="studio-composition-card" key={item.assetKey}>
-                <div className="studio-composition-card__preview" aria-hidden="true"><span>{kind.type === "Element" ? "E" : kind.type === "Block" ? "B" : kind.type === "Section" ? "S" : kind.type === "PageTemplate" ? "P" : "W"}</span></div>
-                <div className="studio-composition-card__body">
-                  <div className="studio-composition-card__eyebrow">{kind.type} · {item.assetKey}</div>
-                  <h4>{item.name}</h4>
-                  <p>{item.description || "Governed reusable asset."}</p>
-                  <div className="studio-composition-card__meta">
-                    <span>{item.latestPublished ? "Published " + item.latestPublished.version : "Not published"}</span>
-                    <span>{item.versionCount} version(s)</span>
-                  </div>
-                  {item.openDraft ? <div className="studio-composition-card__draft">Draft {item.openDraft.version} · {item.openDraft.status}</div> : null}
-                  <Button type="button" size="sm" variant="outline" onClick={() => setSelected(item.assetKey)}>Manage versions</Button>
-                </div>
-              </article>
-            ))}
-          </div>
+          <VisualAssetGallery
+            type={kind.type}
+            items={items}
+            loading={loading}
+            onManage={setSelected}
+            onCreate={() => setCreating(true)}
+          />
         ) : (
           <DataTable<AdminAssetSummary>
             label={section + " catalogue"}
