@@ -5,11 +5,10 @@ import DruChiBlocksLibrary from "./DruChiBlocksLibrary";
 import { AdminExperienceScreen } from "../admin-experience/AdminExperienceScreens";
 import "./web-studio-workspace.css";
 
-type Destination = "components" | "element-catalogue" | "typography" | "foundations" | "patterns" | "blocks" | "block-catalogue" | "sections" | "page-templates" | "website-templates" | "block-builder" | "section-builder" | "page-template-builder" | "website-template-builder";
+type Destination = "components" | "typography" | "foundations" | "patterns" | "blocks" | "block-catalogue" | "sections" | "page-templates" | "website-templates" | "block-builder" | "section-builder" | "page-template-builder" | "website-template-builder";
 
 const destinations: { id: Destination; label: string; icon: typeof Blocks; group: "VISUAL LIBRARIES" | "VISUAL BUILDERS"; available: boolean }[] = [
   { id: "components", label: "Components", icon: Component, group: "VISUAL LIBRARIES", available: true },
-  { id: "element-catalogue", label: "Element Catalogue", icon: Box, group: "VISUAL LIBRARIES", available: true },
   { id: "typography", label: "Typography", icon: Type, group: "VISUAL LIBRARIES", available: true },
   { id: "foundations", label: "Foundations", icon: Layers3, group: "VISUAL LIBRARIES", available: true },
   { id: "patterns", label: "Patterns", icon: Grid2X2, group: "VISUAL LIBRARIES", available: true },
@@ -42,7 +41,7 @@ export default function WebStudioWorkspace({ initialArea = "components" }: { ini
         </section>)}
       </aside>
       <section className="ws-content" aria-label="Web Studio workspace">
-        {active === "blocks" ? <DruChiBlocksLibrary onManageCatalogue={() => setActive("block-catalogue")}/> : active === "element-catalogue" ? <AdminExperienceScreen section="Element Catalogue" surface="studio-library"/> : active === "block-catalogue" ? <AdminExperienceScreen section="Block Catalogue" surface="studio-library"/> : active === "sections" ? <AdminExperienceScreen section="Section Catalogue" surface="studio-library"/> : active === "page-templates" ? <AdminExperienceScreen section="Page Template Catalogue" surface="studio-library"/> : active === "website-templates" ? <AdminExperienceScreen section="Website Template Catalogue" surface="studio-library"/> : active === "components" || active === "typography" || active === "foundations" || active === "patterns" ? <DruChiElementsLibrary initialArea={active}/> : <div/>}
+        {active === "blocks" ? <DruChiBlocksLibrary onManageCatalogue={() => setActive("block-catalogue")}/> : active === "block-catalogue" ? <AdminExperienceScreen section="Block Catalogue" surface="studio-library"/> : active === "sections" ? <AdminExperienceScreen section="Section Catalogue" surface="studio-library"/> : active === "page-templates" ? <AdminExperienceScreen section="Page Template Catalogue" surface="studio-library"/> : active === "website-templates" ? <AdminExperienceScreen section="Website Template Catalogue" surface="studio-library"/> : active === "components" || active === "typography" || active === "foundations" || active === "patterns" ? <DruChiElementsLibrary initialArea={active}/> : <div/>}
       </section>
     </div>
   </main>;
