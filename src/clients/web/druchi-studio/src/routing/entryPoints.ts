@@ -3,6 +3,7 @@ export type RuntimeEntry = "studio" | "smp" | "combined";
 const studioSections = new Set([
   "Overview",
   "App Configuration",
+  "Web Studio",
   "Theme Designer",
   "Visual Studio",
   "Websites",
@@ -20,6 +21,7 @@ const studioSections = new Set([
 ]);
 
 const smpSections = new Set([
+  "Web Studio",
   "Plugin Registry",
   "Plugin Installation",
   "Applications",
