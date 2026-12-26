@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import DruChiBlocksLibrary from "./DruChiBlocksLibrary";
 
 describe("DruChi Blocks Library", () => {
@@ -12,6 +12,13 @@ describe("DruChi Blocks Library", () => {
     expect(screen.getByRole("textbox", { name: "Heading required" })).toBeTruthy();
     expect(screen.getByRole("textbox", { name: "Supporting text" })).toBeTruthy();
     expect(screen.getByText(/Edit only the content values/)).toBeTruthy();
+  });
+
+  it("opens the governed Block catalogue from Create Block", () => {
+    const onManageCatalogue = vi.fn();
+    render(<DruChiBlocksLibrary onManageCatalogue={onManageCatalogue} />);
+    fireEvent.click(screen.getByRole("button", { name: /Create Block/ }));
+    expect(onManageCatalogue).toHaveBeenCalledOnce();
   });
 
   it("switches between Block Preview and Full Page Preview", () => {

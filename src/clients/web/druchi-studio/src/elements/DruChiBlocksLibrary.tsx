@@ -122,7 +122,7 @@ const initialContent: BlockContent = {
   primaryButtonLink: records[0]!.actionLink
 };
 
-export default function DruChiBlocksLibrary() {
+export default function DruChiBlocksLibrary({ onManageCatalogue }: { onManageCatalogue?: () => void } = {}) {
   const [industry, setIndustry] = useState<Industry | "All Industries">("Manufacturing");
   const [category, setCategory] = useState<(typeof categories)[number]>("All Categories");
   const [query, setQuery] = useState("");
@@ -217,7 +217,7 @@ export default function DruChiBlocksLibrary() {
               <div className="db-eyebrow"><i/> STUDIO LIBRARY / COMPOSITION</div>
               <div className="db-title-line"><span className="db-title-icon"><Box size={30}/></span><div><Typography variant="page-title" as="h1">Blocks Library</Typography><Typography variant="page-description" as="p">Reusable content compositions built with Elements. Available in industry-specific variants.</Typography></div></div>
             </div>
-            <Button type="button" disabled title="Platform authoring workflow is not connected"><span>＋ Create Block</span><ChevronDown size={15}/></Button>
+            <Button type="button" disabled={!onManageCatalogue} title={onManageCatalogue ? "Open the governed platform Block catalogue" : "Open this workspace from Web Studio to manage canonical Blocks"} onClick={onManageCatalogue}><span>＋ Create Block</span><ChevronDown size={15}/></Button>
           </div>
 
           <div className="db-tabs" data-typography-role="tab-label" role="tablist" aria-label="Block lifecycle filters">

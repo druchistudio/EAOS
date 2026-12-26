@@ -43,7 +43,7 @@ export default function WebStudioWorkspace({ initialArea = "components" }: { ini
         </section>)}
       </aside>
       <section className="ws-content" aria-label="Web Studio workspace">
-        {active === "blocks" ? <DruChiBlocksLibrary/> : active === "block-catalogue" ? <AdminExperienceScreen section="Block Catalogue"/> : active === "components" || active === "typography" || active === "foundations" || active === "patterns" || active === "guidelines" || active === "api" ? <DruChiElementsLibrary initialArea={active}/> : <div/>}
+        {active === "blocks" ? <DruChiBlocksLibrary onManageCatalogue={() => setActive("block-catalogue")}/> : active === "block-catalogue" ? <AdminExperienceScreen section="Block Catalogue"/> : active === "components" || active === "typography" || active === "foundations" || active === "patterns" || active === "guidelines" || active === "api" ? <DruChiElementsLibrary initialArea={active}/> : <div/>}
       </section>
     </div>
   </main>;
