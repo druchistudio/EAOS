@@ -247,7 +247,7 @@ function AssetCatalogue({ client, section, surface = "smp" }: { client: Platform
       <section className="panel">
         <div className="panel-head">
           <div><h3>{section}</h3><p>{items.length} in the catalogue</p></div>
-          {permissions.includes("admin-experience.draft.write") ? <Button type="button" action="add" onClick={() => setCreating(true)}>New {kind.singular}</Button> : null}
+          {surface !== "studio-library" && permissions.includes("admin-experience.draft.write") ? <Button type="button" action="add" onClick={() => setCreating(true)}>New {kind.singular}</Button> : null}
         </div>
         {kind.type === "Element" || kind.type === "Block" || kind.type === "Section" || kind.type === "PageTemplate" || kind.type === "WebsiteTemplate" ? (
           <VisualAssetGallery
