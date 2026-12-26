@@ -14,14 +14,6 @@ const studioSections = new Set([
   "Preview",
   "Components",
   "Blocks",
-  "Admin Templates",
-  "Admin Themes",
-  "Visual Treatments",
-  "Element Catalogue",
-  "Block Catalogue",
-  "Section Catalogue",
-  "Page Template Catalogue",
-  "Website Template Catalogue"
 ]);
 
 const smpSections = new Set([
