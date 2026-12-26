@@ -32,6 +32,7 @@ function readinessClass(readiness: CatalogueReadiness) {
 
 export default function DruChiElementsLibrary({ initialArea = "components" }: { initialArea?: "components" | "typography" | "foundations" | "patterns" | "guidelines" | "api" } = {}) {
   const [activeArea, setActiveArea] = useState<"components" | "typography" | "foundations" | "patterns" | "guidelines" | "api">(initialArea);
+  useEffect(() => { setActiveArea(initialArea); }, [initialArea]);
   const [category, setCategory] = useState<Category>("All components");
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState("button");
