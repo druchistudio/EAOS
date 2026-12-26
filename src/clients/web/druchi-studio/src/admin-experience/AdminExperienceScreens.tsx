@@ -118,22 +118,43 @@ function AssetCatalogue({ client, section }: { client: PlatformCatalogueClient; 
           <div><h3>{section}</h3><p>{items.length} in the catalogue</p></div>
           {permissions.includes("admin-experience.draft.write") ? <Button type="button" action="add" onClick={() => setCreating(true)}>New {kind.singular}</Button> : null}
         </div>
-        <DataTable<AdminAssetSummary>
-          label={`${section} catalogue`}
-          data={items}
-          loading={loading}
-          getRowId={(row) => row.assetKey}
-          empty={<p className="empty">Nothing here yet.</p>}
-          columns={[
-            { id: "name", header: "Name", accessor: (row) => row.name },
-            { id: "key", header: "Key", accessor: (row) => row.assetKey },
-            { id: "latest", header: "Latest published", accessor: (row) => row.latestPublished?.version ?? "None" },
-            { id: "draft", header: "Open draft", accessor: (row) => (row.openDraft ? `${row.openDraft.version} (${row.openDraft.status})` : "") },
-            { id: "versions", header: "Versions", accessor: (row) => row.versionCount },
-            { id: "updated", header: "Updated", accessor: (row) => formatTime(row.updatedAtUtc) },
-            { id: "open", header: "", enableSorting: false, enableFiltering: false, cell: ({ row }) => <Button type="button" size="sm" variant="outline" onClick={() => setSelected(row.assetKey)}>Version history</Button> }
-          ]}
-        />
+        {kind.type === "Element" || kind.type === "Block" || kind.type === "Section" || kind.type === "PageTemplate" || kind.type === "WebsiteTemplate" ? (
+          <div className="studio-composition-gallery" aria-label={section + " gallery"}>
+            {loading ? <p className="empty" role="status">Loading catalogue…</p> : items.length === 0 ? <p className="empty">No assets yet. Create the first {kind.singular} to start the gallery.</p> : items.map(item => (
+              <article className="studio-composition-card" key={item.assetKey}>
+                <div className="studio-composition-card__preview" aria-hidden="true"><span>{kind.type === "Element" ? "E" : kind.type === "Block" ? "B" : kind.type === "Section" ? "S" : kind.type === "PageTemplate" ? "P" : "W"}</span></div>
+                <div className="studio-composition-card__body">
+                  <div className="studio-composition-card__eyebrow">{kind.type} · {item.assetKey}</div>
+                  <h4>{item.name}</h4>
+                  <p>{item.description || "Governed reusable asset."}</p>
+                  <div className="studio-composition-card__meta">
+                    <span>{item.latestPublished ? "Published " + item.latestPublished.version : "Not published"}</span>
+                    <span>{item.versionCount} version(s)</span>
+                  </div>
+                  {item.openDraft ? <div className="studio-composition-card__draft">Draft {item.openDraft.version} · {item.openDraft.status}</div> : null}
+                  <Button type="button" size="sm" variant="outline" onClick={() => setSelected(item.assetKey)}>Manage versions</Button>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <DataTable<AdminAssetSummary>
+            label={section + " catalogue"}
+            data={items}
+            loading={loading}
+            getRowId={(row) => row.assetKey}
+            empty={<p className="empty">Nothing here yet.</p>}
+            columns={[
+              { id: "name", header: "Name", accessor: (row) => row.name },
+              { id: "key", header: "Key", accessor: (row) => row.assetKey },
+              { id: "latest", header: "Latest published", accessor: (row) => row.latestPublished?.version ?? "None" },
+              { id: "draft", header: "Open draft", accessor: (row) => (row.openDraft ? row.openDraft.version + " (" + row.openDraft.status + ")" : "") },
+              { id: "versions", header: "Versions", accessor: (row) => row.versionCount },
+              { id: "updated", header: "Updated", accessor: (row) => formatTime(row.updatedAtUtc) },
+              { id: "open", header: "", enableSorting: false, enableFiltering: false, cell: ({ row }) => <Button type="button" size="sm" variant="outline" onClick={() => setSelected(row.assetKey)}>Version history</Button> }
+            ]}
+          />
+        )}
       </section>
       {creating ? <CreateAsset client={client} kind={kind} onClose={() => setCreating(false)} onCreated={(key) => { setCreating(false); setSelected(key); void load(); }} /> : null}
       {selected ? <VersionHistory client={client} segment={kind.segment} assetKey={selected} permissions={permissions} onChanged={load} /> : null}
