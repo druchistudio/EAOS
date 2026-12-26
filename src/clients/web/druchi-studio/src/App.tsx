@@ -31,6 +31,7 @@ import { WebsitesScreen } from "./website-management/WebsitesScreen";
 import { StudioLandingPage } from "./landing/StudioLandingPage";
 import DruChiElementsLibrary from "./elements/DruChiElementsLibrary";
 import DruChiBlocksLibrary from "./elements/DruChiBlocksLibrary";
+import WebStudioWorkspace from "./elements/WebStudioWorkspace";
 
 type Section = StudioSection;
 
@@ -43,6 +44,7 @@ const navigation: readonly AdminNavGroup[] = [
     items: [
       { id: "Overview", label: "Overview", icon: <LayoutDashboard size={18} /> },
       { id: "App Configuration", label: "App Configuration", icon: <SlidersHorizontal size={18} /> },
+      { id: "Web Studio", label: "Web Studio", icon: <Blocks size={18} /> },
       { id: "Theme Designer", label: "Theme Designer", icon: <Palette size={18} /> },
       { id: "Visual Studio", label: "Visual Studio", icon: <Brush size={18} /> },
       { id: "Websites", label: "Website Platform", icon: <LayoutGrid size={18} /> },
@@ -199,6 +201,9 @@ export default function App() {
 
   // The Elements Library is a dedicated Studio workspace, intentionally rendered
   // outside AdminLayout so the existing Admin Shell remains unchanged.
+  if (pathname === "/admin/web-studio")
+    return <SmpTypographyBoundary><WebStudioWorkspace /></SmpTypographyBoundary>;
+
   if (pathname === "/admin/components")
     return <SmpTypographyBoundary><DruChiElementsLibrary /></SmpTypographyBoundary>;
 
