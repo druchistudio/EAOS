@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BookOpen, Blocks, ChevronRight, Code2, Component, FileStack, Grid2X2, Layers3, PanelsTopLeft, Type } from "lucide-react";
+import { BookOpen, Blocks, ChevronRight, Code2, Component, FileStack, Grid2X2, Home, Layers3, PanelsTopLeft, Type } from "lucide-react";
 import DruChiElementsLibrary from "./DruChiElementsLibrary";
 import DruChiBlocksLibrary from "./DruChiBlocksLibrary";
 import "./web-studio-workspace.css";
@@ -24,6 +24,7 @@ export default function WebStudioWorkspace() {
   return <main className="ws-workspace">
     <header className="ws-topbar">
       <div className="ws-brand"><span className="ws-brand-mark"><Blocks size={19}/></span><strong>Web Studio</strong></div>
+      <a className="ws-home-link" href="/admin" aria-label="Return to Main Admin" title="Return to Main Admin"><Home size={16}/><span>Home</span></a>
       <div className="ws-breadcrumb"><span>DruChi Studio</span><ChevronRight size={14}/><strong>{destinations.find(item => item.id === active)?.label}</strong></div>
       <span className="ws-governed">EAOS governed workspace</span>
     </header>
