@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Blocks, Box, ChevronRight, Component, FileStack, Grid2X2, Home, Layers3, PanelsTopLeft, Type, WandSparkles } from "lucide-react";
+import { Blocks, ChevronRight, Component, Grid2X2, Home, Layers3, Type, WandSparkles } from "lucide-react";
 import DruChiElementsLibrary from "./DruChiElementsLibrary";
 import DruChiBlocksLibrary from "./DruChiBlocksLibrary";
 import { AdminExperienceScreen } from "../admin-experience/AdminExperienceScreens";
