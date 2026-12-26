@@ -182,7 +182,7 @@ public static class AdminExperienceDocumentValidator
     {
         var issues = new List<AdminExperienceIssue>();
         if (!AdminExperienceAssetTypes.IsValid(assetType))
-            issues.Add(Error("assetType", "ASSET_TYPE", "Asset type must be Template, Theme, VisualTreatment, Element, or Block."));
+            issues.Add(Error("assetType", "ASSET_TYPE", "Asset type must be Template, Theme, VisualTreatment, Element, Block, Section, PageTemplate, or WebsiteTemplate."));
         if (!IsValidAssetKey(assetKey))
             issues.Add(Error("assetKey", "ASSET_KEY", "Asset key must be 3 to 64 lowercase letters, digits, or hyphens."));
         if (string.IsNullOrWhiteSpace(displayName) || displayName.Trim().Length > 80)
@@ -213,6 +213,15 @@ public static class AdminExperienceDocumentValidator
                 break;
             case AdminExperienceAssetTypes.Block:
                 ValidateBlock(document, issues);
+                break;
+            case AdminExperienceAssetTypes.Section:
+                ValidateCompositionAsset(document, "Section", "blocks", issues);
+                break;
+            case AdminExperienceAssetTypes.PageTemplate:
+                ValidateCompositionAsset(document, "PageTemplate", "sections", issues);
+                break;
+            case AdminExperienceAssetTypes.WebsiteTemplate:
+                ValidateCompositionAsset(document, "WebsiteTemplate", "pages", issues);
                 break;
         }
         return Finish(issues);
@@ -547,6 +556,67 @@ public static class AdminExperienceDocumentValidator
                     if (!value.TryGetProperty(item.GetString()!, out _))
                         issues.Add(Error(path, "ELEMENT_DEFAULT_REQUIRED", $"Default object is missing required property '{item.GetString()}'."));
         }
+    }
+
+    /// <summary>
+    /// Validates a versioned website-composition definition. Dependencies are pinned separately
+    /// through the catalogue References contract and are checked against published immutable versions.
+    /// </summary>
+    private static void ValidateCompositionAsset(JsonElement document, string assetType, string collectionName, List<AdminExperienceIssue> issues)
+    {
+        var allowed = new HashSet<string>(["schemaVersion", "display", collectionName, "contentSchemaId", "contentSchemaVersion"], StringComparer.Ordinal);
+        foreach (var property in document.EnumerateObject())
+            if (!allowed.Contains(property.Name))
+                issues.Add(Error(property.Name, "UNSUPPORTED_PROPERTY", $"{assetType} contains a property outside the version 1 contract."));
+        if (!IsSchemaVersionOne(document, assetType, issues)) return;
+
+        if (!document.TryGetProperty("display", out var display) || display.ValueKind != JsonValueKind.Object)
+            issues.Add(Error("display", $"{assetType.toUpperCase()}_DISPLAY_REQUIRED", $"{assetType} display metadata is required."));
+        else
+        {
+            foreach (var property in display.EnumerateObject())
+                if (property.Name is not ("name" or "category" or "description" or "thumbnail"))
+                    issues.Add(Error($"display.{property.Name}", "UNSUPPORTED_PROPERTY", "Display metadata allows name, category, description and thumbnail only."));
+            RequireText(display, "name", 80, "display.name", issues);
+            RequireText(display, "category", 64, "display.category", issues);
+        }
+
+        if (!document.TryGetProperty(collectionName, out var entries) || entries.ValueKind != JsonValueKind.Array || entries.GetArrayLength() is 0 or > 128)
+        {
+            issues.Add(Error(collectionName, "COMPOSITION_ENTRIES_REQUIRED", $"{assetType} must contain between 1 and 128 ordered {collectionName} references."));
+            return;
+        }
+
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        var orders = new HashSet<int>();
+        var index = 0;
+        foreach (var entry in entries.EnumerateArray())
+        {
+            var path = $"{collectionName}[{index++}]";
+            if (entry.ValueKind != JsonValueKind.Object)
+            {
+                issues.Add(Error(path, "COMPOSITION_ENTRY_INVALID", "Each composition entry must be an object."));
+                continue;
+            }
+            foreach (var property in entry.EnumerateObject())
+                if (property.Name is not ("assetKey" or "versionId" or "order" or "label"))
+                    issues.Add(Error($"{path}.{property.Name}", "UNSUPPORTED_PROPERTY", "Composition entries allow assetKey, versionId, order and label only."));
+            RequireText(entry, "assetKey", 64, $"{path}.assetKey", issues);
+            var key = AdminExperienceJson.String(entry, "assetKey");
+            if (key is not null && !keys.Add(key))
+                issues.Add(Error($"{path}.assetKey", "COMPOSITION_DUPLICATE", "A composition cannot contain the same asset key more than once."));
+            if (!entry.TryGetProperty("versionId", out var versionId) || versionId.ValueKind != JsonValueKind.String || !Guid.TryParse(versionId.GetString(), out _))
+                issues.Add(Error($"{path}.versionId", "COMPOSITION_VERSION_REQUIRED", "Each composition entry must pin an immutable version id."));
+            if (!entry.TryGetProperty("order", out var order) || order.ValueKind != JsonValueKind.Number || !order.TryGetInt32(out var orderValue) || orderValue < 0 || !orders.Add(orderValue))
+                issues.Add(Error($"{path}.order", "COMPOSITION_ORDER_INVALID", "Each composition entry must have a unique non-negative integer order."));
+            if (entry.TryGetProperty("label", out var label) && (label.ValueKind != JsonValueKind.String || (label.GetString()?.Length ?? 0) > 120))
+                issues.Add(Error($"{path}.label", "COMPOSITION_LABEL_INVALID", "An optional label must be a string of at most 120 characters."));
+        }
+
+        if (document.TryGetProperty("contentSchemaId", out var schemaId) && (schemaId.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(schemaId.GetString())))
+            issues.Add(Error("contentSchemaId", "CONTENT_SCHEMA_INVALID", "contentSchemaId must be a non-empty governed schema identifier."));
+        if (document.TryGetProperty("contentSchemaVersion", out var schemaVersion) && (schemaVersion.ValueKind != JsonValueKind.Number || !schemaVersion.TryGetInt32(out var version) || version < 1))
+            issues.Add(Error("contentSchemaVersion", "CONTENT_SCHEMA_INVALID", "contentSchemaVersion must be a positive integer."));
     }
 
     private static void ValidateBlock(JsonElement document, List<AdminExperienceIssue> issues)
