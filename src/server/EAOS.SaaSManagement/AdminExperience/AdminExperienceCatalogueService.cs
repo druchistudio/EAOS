@@ -662,6 +662,158 @@ public sealed class AdminExperienceCatalogueService(IAdminExperienceStore store,
         return added;
     }
 
+    /// <summary>
+    /// Seeds source-controlled, published Block assets for the Studio visual library.
+    /// The seed is additive and idempotent; it never changes an existing asset or version.
+    /// A registered Button Element is the only current Element adapter, so each sample Block
+    /// composes that real Element through an immutable version pin.
+    /// </summary>
+    public async Task<int> SeedStudioBlocksAsync(string ownerId, CancellationToken ct)
+    {
+        const string elementKey = "studio-button";
+        var element = await store.FindAssetAsync(ownerId, AdminExperienceAssetTypes.Element, elementKey, ct);
+        AdminAssetVersionRow? elementVersion = null;
+
+        if (element is null)
+        {
+            var now = clock.GetUtcNow();
+            var elementDocument = JsonSerializer.SerializeToElement(new
+            {
+                schemaVersion = 1,
+                exportId = "eaos.ui.Button",
+                display = new { name = "Button", category = "Actions", description = "Source-controlled EAOS button adapter used by Studio composition samples." },
+                compatibility = new { uiPackage = "@eaos/ui", runtimeMin = AdminRuntimeContract.ShellRuntimeVersion, runtimeMaxMajor = AdminRuntimeContract.ShellRuntimeMajor },
+                properties = new
+                {
+                    type = "object",
+                    properties = new
+                    {
+                        content = new { type = "string", minLength = 1, maxLength = 120 },
+                        variant = new { type = "string", @enum = new[] { "default", "secondary", "outline", "ghost", "success", "danger", "info" } },
+                        size = new { type = "string", @enum = new[] { "sm", "md", "lg" } },
+                        disabled = new { type = "boolean" },
+                        type = new { type = "string", @enum = new[] { "button", "submit", "reset" } }
+                    },
+                    required = new[] { "content" },
+                    additionalProperties = false
+                },
+                slots = Array.Empty<object>()
+            }, Json);
+            element = await CreateSeededPublishedAssetAsync(ownerId, AdminExperienceAssetTypes.Element, elementKey,
+                "EAOS Button", "The registered @eaos/ui Button adapter used by reusable Studio Blocks.", elementDocument, [], ct);
+            elementVersion = (await store.ListVersionsAsync(ownerId, [element.Id], ct)).SingleOrDefault(item => item.Status == AdminExperienceStatuses.Published);
+        }
+        else
+        {
+            var versions = await store.ListVersionsAsync(ownerId, [element.Id], ct);
+            elementVersion = versions.Where(item => item.Status == AdminExperienceStatuses.Published)
+                .OrderByDescending(item => new AdminSemVer(item.Major, item.Minor, item.Patch)).FirstOrDefault();
+        }
+
+        if (element is null || elementVersion is null)
+            throw new InvalidOperationException("Studio Block samples require a published studio-button Element version.");
+
+        var samples = new[]
+        {
+            ("manufacturing-hero-cta", "Manufacturing Hero CTA", "Manufacturing", "Primary call to action for a manufacturing capability hero.", "Explore Capabilities", "default"),
+            ("manufacturing-rfq-action", "Manufacturing RFQ Action", "Manufacturing", "Request-for-quote action for engineered products and services.", "Request a Quote", "secondary"),
+            ("retail-offer-action", "Retail Offer Action", "Retail & Grocery", "Call to action for a featured retail offer.", "Shop This Offer", "success"),
+            ("retail-product-action", "Retail Product Action", "Retail & Grocery", "Product detail and purchase action for a retail catalogue card.", "View Product", "default"),
+            ("healthcare-appointment-action", "Healthcare Appointment Action", "Healthcare", "Appointment booking action for a clinic or specialist service.", "Book Appointment", "default"),
+            ("hospitality-booking-action", "Hospitality Booking Action", "Hospitality", "Room and experience reservation action for a hospitality website.", "Check Availability", "default"),
+            ("education-enrolment-action", "Education Enrolment Action", "Education", "Enrolment action for a course or learning programme.", "Enrol Now", "default"),
+            ("real-estate-enquiry-action", "Real Estate Enquiry Action", "Real Estate", "Lead-generation action for a property listing or project.", "Enquire Now", "outline")
+        };
+
+        var added = 0;
+        foreach (var sample in samples)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (await store.FindAssetAsync(ownerId, AdminExperienceAssetTypes.Block, sample.Item1, ct) is not null) continue;
+            var document = JsonSerializer.SerializeToElement(new
+            {
+                schemaVersion = 1,
+                display = new { name = sample.Item2, category = sample.Item3, description = sample.Item4 },
+                layout = new { kind = "stack", gapToken = "space-2", responsive = new { small = "stack", medium = "stack", large = "stack" } },
+                slots = new[] { new { id = "action", allowedChildTypes = new[] { "Element" }, minItems = 1, maxItems = 1 } },
+                children = new[]
+                {
+                    new
+                    {
+                        slotId = "action",
+                        order = 0,
+                        element = new { assetId = element.Id, versionId = elementVersion.Id },
+                        propertyDefaults = new { content = sample.Item5, variant = sample.Item6, size = "md", disabled = false, type = "button" }
+                    }
+                }
+            }, Json);
+            var references = new[] { new AdminAssetReference(AdminExperienceAssetTypes.Element, element.AssetKey, elementVersion.Id) };
+            await CreateSeededPublishedAssetAsync(ownerId, AdminExperienceAssetTypes.Block, sample.Item1,
+                sample.Item2, sample.Item4, document, references, ct);
+            added++;
+        }
+        return added;
+    }
+
+    private async Task<AdminAssetRow> CreateSeededPublishedAssetAsync(
+        string ownerId,
+        string assetType,
+        string assetKey,
+        string name,
+        string description,
+        JsonElement document,
+        IReadOnlyList<AdminAssetReference> references,
+        CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        var asset = new AdminAssetRow
+        {
+            Id = Guid.NewGuid(), OwnerId = ownerId, AssetType = assetType, AssetKey = assetKey,
+            Name = name, Description = description, CreatedBy = SystemActor, CreatedAtUtc = now,
+            UpdatedBy = SystemActor, UpdatedAtUtc = now
+        };
+        var version = new AdminAssetVersionRow
+        {
+            Id = Guid.NewGuid(), AssetId = asset.Id, Major = 1, Minor = 0, Patch = 0,
+            Name = name, Description = description, ReferencesJson = JsonSerializer.Serialize(references, Json),
+            CreatedBy = SystemActor, CreatedAtUtc = now, UpdatedAtUtc = now
+        };
+        if (!Normalize(assetType, assetKey, version, ownerId, document, out var normalizeError))
+            throw new InvalidOperationException($"System {assetType} {assetKey} could not be normalized: {normalizeError}");
+        using var parsed = JsonDocument.Parse(version.Document);
+        var report = AdminExperienceDocumentValidator.Validate(assetType, assetKey, parsed.RootElement, name, description);
+        if (!report.Ok)
+            throw new InvalidOperationException($"System {assetType} {assetKey} failed validation: {SummaryOf(report)}");
+        if (assetType == AdminExperienceAssetTypes.Block)
+        {
+            var graphIssues = await AdminExperienceBlockGraphValidator.ValidateAsync(ownerId, version.Id, parsed.RootElement, store, ct);
+            if (graphIssues.Any(issue => issue.IsError))
+                throw new InvalidOperationException($"System Block {assetKey} has unresolved dependencies: {string.Join("; ", graphIssues.Where(issue => issue.IsError).Select(issue => issue.Code))}");
+        }
+        version.Status = AdminExperienceStatuses.Published;
+        version.PublishedBy = SystemActor;
+        version.PublishedAtUtc = now;
+        version.SubmittedBy = SystemActor;
+        version.SubmittedAtUtc = now;
+        version.ValidatedChecksum = version.Checksum;
+        version.ValidationSummary = "System-seeded Studio catalogue asset; validated against the Admin Experience contract.";
+        version.ScopeKind = AdminExperienceScopeKinds.Platform;
+        version.ScopeValuesJson = "[]";
+        var change = new AdminExperienceChange();
+        change.AssetsAdded.Add(asset);
+        change.VersionsAdded.Add(version);
+        change.Audits.Add(new AdminExperienceAuditRow
+        {
+            OccurredAtUtc = now, OwnerId = ownerId, ActorId = SystemActor, Action = "system.seeded",
+            AssetType = assetType, AssetKey = assetKey, VersionId = version.Id,
+            Scope = AdminExperienceScopeKinds.Platform,
+            Detail = $"Registered published {assetType} {assetKey} for the Studio visual catalogue."
+        });
+        if (!await store.CommitAsync(ownerId, change, ct))
+            throw new InvalidOperationException($"System {assetType} {assetKey} could not be committed to the catalogue.");
+        return asset;
+    }
+
     // -- Internals ----------------------------------------------------------------------------------------------------
 
     private async Task<(AdminExperienceResult? Failure, AdminAssetRow? Asset, AdminAssetVersionRow? Row)> LoadOwnDraftAsync(AdminExperienceActor actor, string assetType, string assetKey, Guid versionId, CancellationToken ct)
