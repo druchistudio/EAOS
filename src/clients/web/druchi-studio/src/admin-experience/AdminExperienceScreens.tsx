@@ -17,17 +17,20 @@ import {
 } from "@eaos/ui/admin-experience";
 import { smpAccessToken } from "../auth/SmpSignIn";
 
-export type AdminExperienceSection = "Admin Templates" | "Admin Themes" | "Visual Treatments" | "Element Catalogue" | "Block Catalogue" | "Publication" | "Application Defaults" | "Admin Audit";
+export type AdminExperienceSection = "Admin Templates" | "Admin Themes" | "Visual Treatments" | "Element Catalogue" | "Block Catalogue" | "Section Catalogue" | "Page Template Catalogue" | "Website Template Catalogue" | "Publication" | "Application Defaults" | "Admin Audit";
 
-const segmentOf: Record<"Admin Templates" | "Admin Themes" | "Visual Treatments" | "Element Catalogue" | "Block Catalogue", { segment: AdminAssetSegment; type: "Template" | "Theme" | "VisualTreatment" | "Element" | "Block"; singular: string; starter: string }> = {
+const segmentOf: Record<"Admin Templates" | "Admin Themes" | "Visual Treatments" | "Element Catalogue" | "Block Catalogue" | "Section Catalogue" | "Page Template Catalogue" | "Website Template Catalogue", { segment: AdminAssetSegment; type: "Template" | "Theme" | "VisualTreatment" | "Element" | "Block" | "Section" | "PageTemplate" | "WebsiteTemplate"; singular: string; starter: string }> = {
   "Admin Templates": { segment: "templates", type: "Template", singular: "template", starter: JSON.stringify({ schemaVersion: 1, layoutTemplateId: "classic-sidebar" }, null, 2) },
   "Admin Themes": { segment: "themes", type: "Theme", singular: "theme", starter: "{\n  \n}" },
   "Visual Treatments": { segment: "treatments", type: "VisualTreatment", singular: "visual treatment", starter: "{\n  \n}" },
   "Element Catalogue": { segment: "elements", type: "Element", singular: "element", starter: JSON.stringify({ schemaVersion: 1, exportId: "eaos.ui.Button", display: { name: "Button", category: "Actions", description: "Triggers an approved user action." }, compatibility: { uiPackage: "@eaos/ui", runtimeMin: "1.0.0", runtimeMaxMajor: 1 }, properties: { type: "object", additionalProperties: false, properties: { content: { type: "string", minLength: 1, maxLength: 120 }, variant: { type: "string", enum: ["default", "secondary", "outline", "ghost", "success", "danger", "info"] }, size: { type: "string", enum: ["sm", "md", "lg"] }, disabled: { type: "boolean" }, type: { type: "string", enum: ["button", "submit", "reset"] } }, required: ["content"] }, slots: [] }, null, 2) },
-  "Block Catalogue": { segment: "blocks", type: "Block", singular: "block", starter: JSON.stringify({ schemaVersion: 1, display: { name: "New Block", category: "Content", description: "Reusable governed content composition." }, layout: { kind: "stack", gapToken: "space-3", responsive: { small: "stack", medium: "stack", large: "stack" } }, slots: [{ id: "content", allowedChildTypes: ["Element", "Block"], minItems: 0, maxItems: 64 }], children: [] }, null, 2) }
+  "Block Catalogue": { segment: "blocks", type: "Block", singular: "block", starter: JSON.stringify({ schemaVersion: 1, display: { name: "New Block", category: "Content", description: "Reusable governed content composition." }, layout: { kind: "stack", gapToken: "space-3", responsive: { small: "stack", medium: "stack", large: "stack" } }, slots: [{ id: "content", allowedChildTypes: ["Element", "Block"], minItems: 0, maxItems: 64 }], children: [] }, null, 2) },
+  "Section Catalogue": { segment: "sections" as AdminAssetSegment, type: "Section", singular: "section", starter: JSON.stringify({ schemaVersion: 1, display: { name: "New Section", category: "Content", description: "Reusable website section." }, blocks: [{ assetKey: "hero-standard", versionId: "00000000-0000-0000-0000-000000000000", order: 0 }] }, null, 2) },
+  "Page Template Catalogue": { segment: "page-templates" as AdminAssetSegment, type: "PageTemplate", singular: "page template", starter: JSON.stringify({ schemaVersion: 1, display: { name: "New Page Template", category: "Pages", description: "Reusable page composition." }, sections: [{ assetKey: "hero-standard", versionId: "00000000-0000-0000-0000-000000000000", order: 0 }] }, null, 2) },
+  "Website Template Catalogue": { segment: "website-templates" as AdminAssetSegment, type: "WebsiteTemplate", singular: "website template", starter: JSON.stringify({ schemaVersion: 1, display: { name: "New Website Template", category: "Industry", description: "Reusable multi-page website composition." }, pages: [{ assetKey: "home-standard", versionId: "00000000-0000-0000-0000-000000000000", order: 0 }] }, null, 2) }
 };
 
-const segmentForType = (type: string): AdminAssetSegment => type === "Template" ? "templates" : type === "Theme" ? "themes" : type === "VisualTreatment" ? "treatments" : type === "Element" ? "elements" : "blocks";
+const segmentForType = (type: string): AdminAssetSegment => type === "Template" ? "templates" : type === "Theme" ? "themes" : type === "VisualTreatment" ? "treatments" : type === "Element" ? "elements" : type === "Section" ? "sections" as AdminAssetSegment : type === "PageTemplate" ? "page-templates" as AdminAssetSegment : type === "WebsiteTemplate" ? "website-templates" as AdminAssetSegment : "blocks";
 
 /** The platform catalogue lives on the SaaS Management API. Identity is decided by the server. */
 function useCatalogueClient(): PlatformCatalogueClient | null {
@@ -80,7 +83,7 @@ export function AdminExperienceScreen({ section }: { section: AdminExperienceSec
 
 // -- Catalogue and version history ------------------------------------------------------------------------------------
 
-function AssetCatalogue({ client, section }: { client: PlatformCatalogueClient; section: "Admin Templates" | "Admin Themes" | "Visual Treatments" | "Element Catalogue" | "Block Catalogue" }) {
+function AssetCatalogue({ client, section }: { client: PlatformCatalogueClient; section: "Admin Templates" | "Admin Themes" | "Visual Treatments" | "Element Catalogue" | "Block Catalogue" | "Section Catalogue" | "Page Template Catalogue" | "Website Template Catalogue" }) {
   const kind = segmentOf[section];
   const [items, setItems] = useState<AdminAssetSummary[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
