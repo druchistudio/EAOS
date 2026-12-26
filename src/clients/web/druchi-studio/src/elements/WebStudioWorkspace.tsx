@@ -16,9 +16,9 @@ const destinations: { id: Destination; label: string; icon: typeof Blocks; group
   { id: "api", label: "API Reference", icon: Code2, group: "RESOURCES", available: true },
   { id: "blocks", label: "Blocks Preview", icon: Blocks, group: "WEBSITE COMPOSITION", available: true },
   { id: "block-catalogue", label: "Block Catalogue", icon: Box, group: "WEBSITE COMPOSITION", available: true },
-  { id: "sections", label: "Sections", icon: Layers3, group: "WEBSITE COMPOSITION", available: false },
-  { id: "page-templates", label: "Page Templates", icon: FileStack, group: "WEBSITE COMPOSITION", available: false },
-  { id: "website-templates", label: "Website Templates", icon: PanelsTopLeft, group: "WEBSITE COMPOSITION", available: false }
+  { id: "sections", label: "Sections", icon: Layers3, group: "WEBSITE COMPOSITION", available: true },
+  { id: "page-templates", label: "Page Templates", icon: FileStack, group: "WEBSITE COMPOSITION", available: true },
+  { id: "website-templates", label: "Website Templates", icon: PanelsTopLeft, group: "WEBSITE COMPOSITION", available: true }
 ];
 
 export default function WebStudioWorkspace({ initialArea = "components" }: { initialArea?: Destination }) {
@@ -43,7 +43,7 @@ export default function WebStudioWorkspace({ initialArea = "components" }: { ini
         </section>)}
       </aside>
       <section className="ws-content" aria-label="Web Studio workspace">
-        {active === "blocks" ? <DruChiBlocksLibrary onManageCatalogue={() => setActive("block-catalogue")}/> : active === "block-catalogue" ? <AdminExperienceScreen section="Block Catalogue"/> : active === "components" || active === "typography" || active === "foundations" || active === "patterns" || active === "guidelines" || active === "api" ? <DruChiElementsLibrary initialArea={active}/> : <div/>}
+        {active === "blocks" ? <DruChiBlocksLibrary onManageCatalogue={() => setActive("block-catalogue")}/> : active === "block-catalogue" ? <AdminExperienceScreen section="Block Catalogue"/> : active === "sections" ? <AdminExperienceScreen section="Section Catalogue"/> : active === "page-templates" ? <AdminExperienceScreen section="Page Template Catalogue"/> : active === "website-templates" ? <AdminExperienceScreen section="Website Template Catalogue"/> : active === "components" || active === "typography" || active === "foundations" || active === "patterns" || active === "guidelines" || active === "api" ? <DruChiElementsLibrary initialArea={active}/> : <div/>}
       </section>
     </div>
   </main>;
