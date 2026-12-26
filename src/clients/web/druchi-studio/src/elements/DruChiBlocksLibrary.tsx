@@ -21,6 +21,8 @@ type Industry =
 
 type BlockCategory = "Hero" | "Features" | "Product" | "Industries" | "Trust" | "Lead";
 
+type BlockContentField = { key: keyof BlockContent; label: string; type: "text" | "textarea" | "url"; required: boolean; helpText: string; group: string };
+
 interface BlockRecord {
   id: string;
   name: string;
@@ -34,6 +36,18 @@ interface BlockRecord {
   version: string;
   accent: string;
   icon: typeof Blocks;
+  industryProfileId: string;
+  variantKey: string;
+  variantLabel: string;
+  variantKind: "industry-specific" | "cross-industry" | "general-purpose";
+  useCases: string[];
+  audience: string;
+  businessGoal: string;
+  contentSchemaStatus: "illustrative-unregistered";
+  contentFields: readonly BlockContentField[];
+  dependencyStatus: "not-connected";
+  compatibilityStatus: "not-verified";
+  responsiveStatus: "preview-only";
 }
 
 interface BlockContent extends Record<string, unknown> {
@@ -58,7 +72,26 @@ const records: BlockRecord[] = [
   { id: "retail-hero", name: "Hero – Retail Store", description: "Storefront hero focused on discovery and shopping.", industry: "Retail / Grocery", category: "Hero", title: "Everyday Essentials, Delivered Fresh", subtitle: "Discover trusted products and great value for your family.", action: "Shop Now", actionLink: "/shop", version: "Sample", accent: "retail", icon: Box },
   { id: "edu-courses", name: "Course Discovery", description: "Present learning pathways and course enquiries.", industry: "Education", category: "Features", title: "Find Your Learning Path", subtitle: "Explore programmes designed for your next step.", action: "Explore Courses", actionLink: "/courses", version: "Sample", accent: "education", icon: FileText },
   { id: "hotel-rooms", name: "Room Showcase", description: "Highlight rooms, facilities and booking actions.", industry: "Hospitality", category: "Product", title: "Stay Somewhere Special", subtitle: "Thoughtful spaces and memorable experiences.", action: "Explore Rooms", actionLink: "/rooms", version: "Sample", accent: "hospitality", icon: Box }
-];
+].map(item => ({
+  ...item,
+  industryProfileId: item.industry === "Retail / Grocery" ? "retail-grocery" : item.industry === "Education" ? "education" : item.industry === "Hospitality" ? "hospitality" : item.industry === "Distributor / Stockist" ? "distributor-stockist" : item.industry === "Manufacturing" ? "manufacturing" : item.industry === "Corporate / Professional" ? "corporate-professional-services" : item.industry === "SaaS / Technology" ? "saas-technology" : "nonprofit-community",
+  variantKey: item.id,
+  variantLabel: item.name,
+  variantKind: "industry-specific" as const,
+  useCases: [item.category.toLowerCase().replaceAll(" ", "-")],
+  audience: item.industry === "Education" ? "Students and families" : item.industry === "Hospitality" ? "Guests and travellers" : item.industry === "Retail / Grocery" ? "Shoppers and households" : "Prospective customers and business buyers",
+  businessGoal: item.category === "Lead" ? "Capture qualified enquiries" : item.category === "Trust" ? "Establish credibility" : "Explain value and guide discovery",
+  contentSchemaStatus: "illustrative-unregistered" as const,
+  contentFields: [
+    { key: "heading", label: "Heading", type: "text", required: true, helpText: "Primary visible heading.", group: "Content" },
+    { key: "subHeading", label: "Supporting text", type: "textarea", required: false, helpText: "Short supporting description.", group: "Content" },
+    { key: "primaryButtonText", label: "Primary action label", type: "text", required: true, helpText: "Visible call-to-action label.", group: "Action" },
+    { key: "primaryButtonLink", label: "Primary action link", type: "url", required: true, helpText: "Relative or absolute destination URL.", group: "Action" }
+  ] satisfies readonly BlockContentField[],
+  dependencyStatus: "not-connected" as const,
+  compatibilityStatus: "not-verified" as const,
+  responsiveStatus: "preview-only" as const
+}));
 
 const categories = ["All Categories", "Hero", "Features", "Product", "Industries", "Trust", "Lead"] as const;
 type PreviewMode = "block" | "page";
