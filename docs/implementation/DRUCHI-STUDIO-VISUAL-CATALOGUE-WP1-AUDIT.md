@@ -101,7 +101,24 @@ No changes are authorized to:
 
 Implementation should remain in DruChi Studio product-specific code and consume existing SMP contracts. If a requirement cannot be met without changing a protected surface, pause and request owner approval.
 
-## 4. Audit result
+## 4. Implementation started
+
+Initial Studio-side separation work has been committed:
+
+- Added an explicit `studio-library` surface to the existing Studio product screen. SMP governance screens retain the default `smp` surface.
+- Hid create-draft and manage-version actions when the screen is embedded as a Studio Visual Library. Those operations remain available on the SMP surface.
+- Changed Studio visual-card preview expansion to fetch the exact selected version document through the existing SMP `getVersion` API. This corrects the previous assumption that list summaries contain documents.
+- Updated Studio workspace calls to request the read-only library surface.
+- Removed SMP catalogue-management sections from the Studio main Admin navigation allowlist while retaining them in the SMP entry allowlist.
+- Updated entry-point tests to assert that SMP catalogue-management sections are not visible in the Studio entry and remain visible in SMP.
+
+The shared `@eaos/ui` package, backend contracts, shared engines, Admin Shell, and tenant runtime were not modified.
+
+**CI:** GitHub Actions run [#286](https://github.com/druchistudio/EAOS/actions/runs/51990609856) is running for commit `92a9fce52d750ca2074a5177feb3b9a748824a16`. No passing result is claimed yet.
+
+**Remaining in WP-2/WP-3:** Finish the Studio-only library presentation, add the separate visual-builder workspaces, and cover the complete read/reuse and draft-save flows with tests.
+
+## 5. Audit result
 
 **Backend capability:** Sufficient for the initial Studio integration; no parallel catalogue/API is needed.  
 **Frontend shared contract types:** Incomplete for the three composition asset types; solve locally in Studio.  
