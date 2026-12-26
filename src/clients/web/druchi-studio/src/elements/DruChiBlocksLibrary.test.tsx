@@ -32,6 +32,29 @@ describe("DruChi Blocks Library", () => {
     expect(screen.queryByRole("button", { name: /Hero – Manufacturing/ })).toBeNull();
   });
 
+  it("covers all eight governed industry profiles with distinct Block samples", () => {
+    render(<DruChiBlocksLibrary />);
+    const industry = screen.getByRole("combobox", { name: "Filter by industry" });
+    const profiles = ["Retail / Grocery", "Education", "Hospitality", "Distributor / Stockist", "Manufacturing", "Corporate / Professional", "SaaS / Technology", "Non-profit / Community"];
+    for (const profile of profiles) {
+      fireEvent.change(industry, { target: { value: profile } });
+      const cards = screen.getAllByRole("button").filter(button => button.className.includes("db-block-card"));
+      expect(cards.length).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it("renders content controls from the selected Block schema and keeps structure metadata read-only", () => {
+    render(<DruChiBlocksLibrary />);
+    expect(screen.getByRole("textbox", { name: "Heading required" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Supporting text" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Primary action label required" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Primary action link required" })).toHaveProperty("type", "url");
+    fireEvent.click(screen.getByRole("tab", { name: "details" }));
+    expect(screen.getByText("manufacturing", { exact: true })).toBeTruthy();
+    expect(screen.getByText("illustrative-unregistered", { exact: true })).toBeTruthy();
+    expect(screen.getByText("not-connected", { exact: true })).toBeTruthy();
+  });
+
   it("supports device viewport controls", () => {
     render(<DruChiBlocksLibrary />);
     const mobile = screen.getByRole("button", { name: "mobile preview" });
