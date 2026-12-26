@@ -47,8 +47,7 @@ const navigation: readonly AdminNavGroup[] = [
       { id: "Web Studio", label: "Web Studio", icon: <Blocks size={18} /> },
       { id: "Theme Designer", label: "Theme Designer", icon: <Palette size={18} /> },
       { id: "Visual Studio", label: "Visual Studio", icon: <Brush size={18} /> },
-      { id: "Websites", label: "Website Platform", icon: <LayoutGrid size={18} /> },
-      { id: "Blocks", label: "Blocks Library", icon: <Box size={18} /> }
+      { id: "Websites", label: "Website Platform", icon: <LayoutGrid size={18} /> }
     ]
   },
   {
