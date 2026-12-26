@@ -5,10 +5,11 @@ import DruChiBlocksLibrary from "./DruChiBlocksLibrary";
 import { AdminExperienceScreen } from "../admin-experience/AdminExperienceScreens";
 import "./web-studio-workspace.css";
 
-type Destination = "components" | "typography" | "foundations" | "patterns" | "guidelines" | "api" | "blocks" | "block-catalogue" | "sections" | "page-templates" | "website-templates";
+type Destination = "components" | "element-catalogue" | "typography" | "foundations" | "patterns" | "guidelines" | "api" | "blocks" | "block-catalogue" | "sections" | "page-templates" | "website-templates";
 
 const destinations: { id: Destination; label: string; icon: typeof Blocks; group: "LIBRARY" | "RESOURCES" | "WEBSITE COMPOSITION"; available: boolean }[] = [
   { id: "components", label: "Components", icon: Component, group: "LIBRARY", available: true },
+  { id: "element-catalogue", label: "Element Catalogue", icon: Box, group: "LIBRARY", available: true },
   { id: "typography", label: "Typography", icon: Type, group: "LIBRARY", available: true },
   { id: "foundations", label: "Foundations", icon: Layers3, group: "LIBRARY", available: true },
   { id: "patterns", label: "Patterns", icon: Grid2X2, group: "LIBRARY", available: true },
@@ -43,7 +44,7 @@ export default function WebStudioWorkspace({ initialArea = "components" }: { ini
         </section>)}
       </aside>
       <section className="ws-content" aria-label="Web Studio workspace">
-        {active === "blocks" ? <DruChiBlocksLibrary onManageCatalogue={() => setActive("block-catalogue")}/> : active === "block-catalogue" ? <AdminExperienceScreen section="Block Catalogue"/> : active === "sections" ? <AdminExperienceScreen section="Section Catalogue"/> : active === "page-templates" ? <AdminExperienceScreen section="Page Template Catalogue"/> : active === "website-templates" ? <AdminExperienceScreen section="Website Template Catalogue"/> : active === "components" || active === "typography" || active === "foundations" || active === "patterns" || active === "guidelines" || active === "api" ? <DruChiElementsLibrary initialArea={active}/> : <div/>}
+        {active === "blocks" ? <DruChiBlocksLibrary onManageCatalogue={() => setActive("block-catalogue")}/> : active === "element-catalogue" ? <AdminExperienceScreen section="Element Catalogue"/> : active === "block-catalogue" ? <AdminExperienceScreen section="Block Catalogue"/> : active === "sections" ? <AdminExperienceScreen section="Section Catalogue"/> : active === "page-templates" ? <AdminExperienceScreen section="Page Template Catalogue"/> : active === "website-templates" ? <AdminExperienceScreen section="Website Template Catalogue"/> : active === "components" || active === "typography" || active === "foundations" || active === "patterns" || active === "guidelines" || active === "api" ? <DruChiElementsLibrary initialArea={active}/> : <div/>}
       </section>
     </div>
   </main>;
