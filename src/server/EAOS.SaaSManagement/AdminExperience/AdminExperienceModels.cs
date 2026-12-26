@@ -9,8 +9,11 @@ public static class AdminExperienceAssetTypes
     public const string VisualTreatment = "VisualTreatment";
     public const string Element = "Element";
     public const string Block = "Block";
+    public const string Section = "Section";
+    public const string PageTemplate = "PageTemplate";
+    public const string WebsiteTemplate = "WebsiteTemplate";
 
-    public static readonly string[] All = [Template, Theme, VisualTreatment, Element, Block];
+    public static readonly string[] All = [Template, Theme, VisualTreatment, Element, Block, Section, PageTemplate, WebsiteTemplate];
 
     public static bool IsValid(string? value) => value is not null && All.Contains(value, StringComparer.Ordinal);
 
@@ -22,6 +25,9 @@ public static class AdminExperienceAssetTypes
         "treatments" or "treatment" or "visualtreatments" or "visualtreatment" => VisualTreatment,
         "elements" or "element" => Element,
         "blocks" or "block" => Block,
+        "sections" or "section" => Section,
+        "page-templates" or "pagetemplates" or "pagetemplate" => PageTemplate,
+        "website-templates" or "websitetemplates" or "websitetemplate" => WebsiteTemplate,
         _ => null
     };
 
@@ -32,6 +38,9 @@ public static class AdminExperienceAssetTypes
         VisualTreatment => "treatments",
         Element => "elements",
         Block => "blocks",
+        Section => "sections",
+        PageTemplate => "page-templates",
+        WebsiteTemplate => "website-templates",
         _ => throw new ArgumentOutOfRangeException(nameof(assetType), assetType, "Unknown Admin Experience asset type.")
     };
 }
