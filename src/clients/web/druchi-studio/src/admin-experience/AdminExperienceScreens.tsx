@@ -73,14 +73,14 @@ function formatTime(value?: string | null): string {
   return value ? new Date(value).toLocaleString() : "";
 }
 
-export function AdminExperienceScreen({ section }: { section: AdminExperienceSection }) {
+export function AdminExperienceScreen({ section, surface = "smp" }: { section: AdminExperienceSection; surface?: "smp" | "studio-library" }) {
   const client = useCatalogueClient();
   if (!client)
     return <Heading eyebrow="ADMIN EXPERIENCE" title={section} description="Set VITE_SAAS_MANAGEMENT_API_URL to the SaaS Management API address to manage the Admin Experience catalogue." />;
   if (section === "Publication") return <PublicationQueue client={client} />;
   if (section === "Application Defaults") return <ApplicationDefaults client={client} />;
   if (section === "Admin Audit") return <AuditHistory client={client} />;
-  return <AssetCatalogue client={client} section={section} />;
+  return <AssetCatalogue client={client} section={section} surface={surface} />;
 }
 
 type VisualAssetType = "Element" | "Block" | "Section" | "PageTemplate" | "WebsiteTemplate";
@@ -123,12 +123,31 @@ function compositionEntries(type: VisualAssetType, document: VisualDocument | nu
   });
 }
 
-function VisualAssetGallery({ type, items, loading, onManage, onCreate }: { type: VisualAssetType; items: AdminAssetSummary[]; loading: boolean; onManage: (key: string) => void; onCreate: () => void }) {
+function VisualAssetGallery({ type, items, loading, onManage, onCreate, client, segment, readOnly = false }: { type: VisualAssetType; items: AdminAssetSummary[]; loading: boolean; onManage: (key: string) => void; onCreate: () => void; client: PlatformCatalogueClient; segment: AdminAssetSegment; readOnly?: boolean }) {
   const [query, setQuery] = useState("");
   const [industry, setIndustry] = useState("All industries");
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [documents, setDocuments] = useState<Record<string, VisualDocument>>({});
+  const [documentLoading, setDocumentLoading] = useState<string | null>(null);
+
+  async function togglePreview(item: AdminAssetSummary) {
+    if (expanded === item.assetKey) { setExpanded(null); return; }
+    setExpanded(item.assetKey);
+    if (documents[item.assetKey]) return;
+    const version = item.latestPublished ?? item.openDraft;
+    if (!version?.versionId) return;
+    setDocumentLoading(item.assetKey);
+    try {
+      const result = await client.getVersion(segment, item.assetKey, version.versionId);
+      if (result.value.document) setDocuments(current => ({ ...current, [item.assetKey]: result.value.document as VisualDocument }));
+    } catch {
+      // SMP remains authoritative; the library can still show catalogue metadata.
+    } finally {
+      setDocumentLoading(current => current === item.assetKey ? null : current);
+    }
+  }
   const industries = ["All industries", "Retail", "Healthcare", "Education", "Hospitality", "Professional Services", "Manufacturing", "Real Estate"];
-  const enriched = useMemo(() => items.map(item => ({ item, document: documentOf(item), industries: industryLabels(documentOf(item)) })), [items]);
+  const enriched = useMemo(() => items.map(item => { const document = documents[item.assetKey] ?? documentOf(item); return { item, document, industries: industryLabels(document) }; }), [items, documents]);
   const filtered = useMemo(() => enriched.filter(({ item, industries: tags }) => {
     const haystack = (item.name + " " + item.assetKey + " " + (item.description ?? "")).toLowerCase();
     return (!query.trim() || haystack.includes(query.trim().toLowerCase())) &&
@@ -151,14 +170,14 @@ function VisualAssetGallery({ type, items, loading, onManage, onCreate }: { type
     <div className="studio-visual-library__toolbar">
       <label className="studio-visual-library__search"><span>Search library</span><Input value={query} onValueChange={setQuery} placeholder={type === "WebsiteTemplate" ? "Search website templates…" : "Search by name or description…"}/></label>
       <label className="studio-visual-library__industry"><span>Industry</span><select value={industry} onChange={event => setIndustry(event.target.value)}>{industries.map(value => <option key={value}>{value}</option>)}</select></label>
-      <Button type="button" action="add" onClick={onCreate}>Create {createLabel}</Button>
+      {!readOnly ? <Button type="button" action="add" onClick={onCreate}>Create {createLabel}</Button> : null}
     </div>
     {loading ? <p className="empty" role="status">Loading visual library…</p> : filtered.length === 0 ? <div className="studio-visual-library__empty"><strong>{items.length ? "No matching assets" : "Your visual library is ready to populate"}</strong><p>{items.length ? industry !== "All industries" ? `No assets are explicitly tagged for ${industry}. Add industry metadata to the asset definition or choose another filter.` : "Try a different search term." : "Create catalogue assets to see their visual previews here. Each asset will appear as a browsable visual card."}</p></div> : <div className={"studio-visual-library__grid studio-visual-library__grid--" + type.toLowerCase()}>
       {filtered.map(({ item, document, industries: tags }, index) => {
         const entries = compositionEntries(type, document);
         const isExpanded = expanded === item.assetKey;
         return <article className={"studio-visual-card" + (isExpanded ? " is-expanded" : "")} key={item.assetKey}>
-          <button className="studio-visual-card__preview-button" type="button" aria-expanded={isExpanded} aria-label={"Preview " + item.name} onClick={() => setExpanded(isExpanded ? null : item.assetKey)}>
+          <button className="studio-visual-card__preview-button" type="button" aria-expanded={isExpanded} aria-label={"Preview " + item.name} onClick={() => void togglePreview(item)}>
             <VisualAssetPreview type={type} index={index} name={item.name} entries={entries}/>
             <span className="studio-visual-card__preview-hint">{isExpanded ? "Close preview details" : "Open visual preview"}</span>
           </button>
@@ -169,10 +188,10 @@ function VisualAssetGallery({ type, items, loading, onManage, onCreate }: { type
             <div className="studio-visual-card__status"><span className={item.latestPublished ? "is-published" : "is-draft"}>{item.latestPublished ? "Published" : "Draft only"}</span><span>{item.versionCount} versions</span><span>{entries.length} {type === "Section" ? "blocks" : type === "PageTemplate" ? "sections" : type === "WebsiteTemplate" ? "pages" : "composition items"}</span></div>
             {isExpanded ? <div className="studio-visual-card__details">
               <strong>{type === "WebsiteTemplate" ? "Website page structure" : type === "PageTemplate" ? "Page section structure" : type === "Section" ? "Section block structure" : "Asset structure"}</strong>
-              {entries.length > 0 ? <ol>{entries.map((entry, entryIndex) => <li key={entry.key}><span>{String(entryIndex + 1).padStart(2, "0")}</span>{entry.label}</li>)}</ol> : <p>{document ? "No composition items are defined in this version yet." : "The catalogue summary does not include a document preview. Open version management to inspect the governed version."}</p>}
+              {documentLoading === item.assetKey ? <p role="status">Loading the selected SMP version document…</p> : entries.length > 0 ? <ol>{entries.map((entry, entryIndex) => <li key={entry.key}><span>{String(entryIndex + 1).padStart(2, "0")}</span>{entry.label}</li>)}</ol> : <p>{document ? "No composition items are defined in this version yet." : "The selected version document is not available to this session."}</p>}
               <span>{document ? "Structure read from the selected catalogue version" : "Preview metadata unavailable"} · Immutable version history</span>
             </div> : null}
-            <div className="studio-visual-card__actions"><Button type="button" size="sm" variant="outline" onClick={() => setExpanded(isExpanded ? null : item.assetKey)}>{isExpanded ? "Hide details" : "Preview details"}</Button><Button type="button" size="sm" onClick={() => onManage(item.assetKey)}>Manage versions</Button></div>
+            <div className="studio-visual-card__actions"><Button type="button" size="sm" variant="outline" onClick={() => void togglePreview(item)}>{isExpanded ? "Hide details" : "Preview details"}</Button>{!readOnly ? <Button type="button" size="sm" onClick={() => onManage(item.assetKey)}>Manage versions</Button> : null}</div>
           </div>
         </article>;
       })}
@@ -196,7 +215,7 @@ function VisualAssetPreview({ type, index, name, entries }: { type: VisualAssetT
 
 // -- Catalogue and version history ------------------------------------------------------------------------------------
 
-function AssetCatalogue({ client, section }: { client: PlatformCatalogueClient; section: "Admin Templates" | "Admin Themes" | "Visual Treatments" | "Element Catalogue" | "Block Catalogue" | "Section Catalogue" | "Page Template Catalogue" | "Website Template Catalogue" }) {
+function AssetCatalogue({ client, section, surface = "smp" }: { client: PlatformCatalogueClient; section: "Admin Templates" | "Admin Themes" | "Visual Treatments" | "Element Catalogue" | "Block Catalogue" | "Section Catalogue" | "Page Template Catalogue" | "Website Template Catalogue"; surface?: "smp" | "studio-library" }) {
   const kind = segmentOf[section];
   const [items, setItems] = useState<AdminAssetSummary[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -237,6 +256,9 @@ function AssetCatalogue({ client, section }: { client: PlatformCatalogueClient; 
             loading={loading}
             onManage={setSelected}
             onCreate={() => setCreating(true)}
+            client={client}
+            segment={kind.segment}
+            readOnly={surface === "studio-library"}
           />
         ) : (
           <DataTable<AdminAssetSummary>
