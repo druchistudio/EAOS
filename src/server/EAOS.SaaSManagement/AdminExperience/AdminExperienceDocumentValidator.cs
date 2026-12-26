@@ -571,7 +571,7 @@ public static class AdminExperienceDocumentValidator
         if (!IsSchemaVersionOne(document, assetType, issues)) return;
 
         if (!document.TryGetProperty("display", out var display) || display.ValueKind != JsonValueKind.Object)
-            issues.Add(Error("display", $"{assetType.toUpperCase()}_DISPLAY_REQUIRED", $"{assetType} display metadata is required."));
+            issues.Add(Error("display", $"{assetType.ToUpperInvariant()}_DISPLAY_REQUIRED", $"{assetType} display metadata is required."));
         else
         {
             foreach (var property in display.EnumerateObject())
