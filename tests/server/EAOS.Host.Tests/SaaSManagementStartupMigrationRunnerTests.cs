@@ -39,7 +39,13 @@ public sealed class SaaSManagementStartupMigrationRunnerTests
                 loggerFactory.CreateLogger<SaaSManagementStartupMigrationRunner>(),
                 createDatabaseIfMissing: true);
 
-            await runner.ApplyPendingAsync();
+            // Simulate both hosts starting together against the same missing Development database.
+            // Database creation and schema migration locks must serialize this without a CREATE DATABASE race.
+            var secondRunner = new SaaSManagementStartupMigrationRunner(
+                connectionString,
+                loggerFactory.CreateLogger<SaaSManagementStartupMigrationRunner>(),
+                createDatabaseIfMissing: true);
+            await Task.WhenAll(runner.ApplyPendingAsync(), secondRunner.ApplyPendingAsync());
 
             await using (var masterConnection = new SqlConnection(SaaSManagementConnection.Resolve("master")))
             {
