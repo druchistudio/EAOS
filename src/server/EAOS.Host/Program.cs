@@ -5,6 +5,7 @@ using EAOS.Contracts.ApplicationContext;
 using EAOS.Host.ApplicationContext;
 using EAOS.Host.PlatformFoundation;
 using EAOS.Infrastructure.AppConfiguration;
+using EAOS.Infrastructure.Database;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.Extensions.Configuration;
 
