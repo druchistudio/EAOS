@@ -210,8 +210,6 @@ internal static class HostEndpointRegistration
         app.MapPlatformIdentity(cors.IdentityPolicyIfEnabled);
         app.MapPlatformRuntime(cors.OnboardingPolicyIfEnabled);
         app.MapPlatformUserSettings(cors.OnboardingPolicyIfEnabled);
-        app.Services.GetRequiredService<OnboardingService>()
-            .ConfigureAdminExperience(app.Configuration["AdminExperience:PlatformOwnerId"]);
         app.MapPlatformAdminExperience(cors.OnboardingPolicyIfEnabled);
         app.MapPlatformAccess(cors.OnboardingPolicyIfEnabled);
         app.MapEntitlementCatalogue(cors.OnboardingPolicyIfEnabled);
