@@ -1,17 +1,10 @@
-using EAOS.DruChi.Studio.Domain;
 using System.Diagnostics;
 using System.Text.Json;
 using EAOS.Contracts.AppConfiguration;
 using EAOS.Contracts.ApplicationContext;
 using EAOS.Host.ApplicationContext;
-using EAOS.Host.PlatformAuthoring;
 using EAOS.Host.PlatformFoundation;
 using EAOS.Infrastructure.AppConfiguration;
-using EAOS.Infrastructure.Database;
-using Microsoft.Data.SqlClient;
-using EAOS.Metadata;
-using EAOS.PluginRegistry;
-using EAOS.PluginInstallation;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.Extensions.Configuration;
 
@@ -33,86 +26,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
     options.SerializerOptions.PropertyNameCaseInsensitive = true;
 });
-var authoringDirectory = builder.Configuration["PlatformAuthoring:Directory"];
-if (string.IsNullOrWhiteSpace(authoringDirectory))
-    authoringDirectory = Path.Combine(builder.Environment.ContentRootPath, "data", "platform-authoring");
-builder.Services.AddSingleton(new AuthoringDraftStore(authoringDirectory));
-builder.Services.AddSingleton(new PluginCatalogueStore(Path.Combine(authoringDirectory, "plugins")));
-var metadataRepository = new SqlPluginMetadataRepository(() => new SqlConnection(SaaSManagementConnection.Resolve()), Path.Combine(authoringDirectory, "metadata-definitions"));
-builder.Services.AddSingleton<IPluginMetadataRepository>(metadataRepository);
-builder.Services.AddSingleton(serviceProvider => new PlatformAuthoringService(
-    serviceProvider.GetRequiredService<AuthoringDraftStore>(),
-    serviceProvider.GetRequiredService<PluginCatalogueStore>(),
-    metadataRepository));
-builder.Services.AddProblemDetails();
-builder.Services.AddSingleton<IPluginRegistryStore>(_ => new SqlPluginRegistryStore(SaaSManagementConnection.Resolve()));
-builder.Services.AddSingleton<PluginRegistryService>();
-var installationDirectory = builder.Configuration["PlatformInstallation:PackageDirectory"];
-if (string.IsNullOrWhiteSpace(installationDirectory))
-    installationDirectory = Path.Combine(builder.Environment.ContentRootPath, "data", "plugin-packages");
-installationDirectory = Path.GetFullPath(installationDirectory);
-var webRoot = Path.GetFullPath(builder.Environment.WebRootPath ?? Path.Combine(builder.Environment.ContentRootPath, "wwwroot"));
-var webRootPrefix = webRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
-if (installationDirectory.Equals(webRoot, StringComparison.OrdinalIgnoreCase)
-    || installationDirectory.StartsWith(webRootPrefix, StringComparison.OrdinalIgnoreCase))
-    throw new InvalidOperationException("PlatformInstallation:PackageDirectory must be outside the web root.");
-builder.Services.AddSingleton<IPluginInstallationStore>(_ => new SqlPluginInstallationStore(SaaSManagementConnection.Resolve()));
-builder.Services.AddSingleton<IPluginVersionManagementStore>(_ => new SqlPluginVersionManagementStore(SaaSManagementConnection.Resolve()));
-builder.Services.AddSingleton<IPluginActiveSchemaWatermarkReader>(_ => new SqlPluginVersionManagementStore(SaaSManagementConnection.Resolve()));
-builder.Services.AddSingleton<IPluginActiveVersionBindingReader>(_ => new SqlPluginActiveVersionBindingStore(SaaSManagementConnection.Resolve()));
-builder.Services.AddSingleton<PluginInstanceRuntimeResolver>();
-builder.Services.AddSingleton<IPluginInstallationArtifactStore>(_ => new FilePluginInstallationArtifactStore(installationDirectory));
-builder.Services.AddSingleton<IPluginReleaseArtifactStore>(_ => new SqlPluginReleaseArtifactStore(SaaSManagementConnection.Resolve()));
-builder.Services.AddSingleton<PluginReleaseArtifactStagingService>();
-builder.Services.AddSingleton<PluginStagedTargetVersionRecordService>();
-builder.Services.AddSingleton<OnboardingPluginInstallationBridge>();
-builder.Services.AddSingleton<IPluginApplicationCompositionReader>(sp => sp.GetRequiredService<OnboardingPluginInstallationBridge>());
-builder.Services.AddSingleton<IPluginRuntimeActivationGate>(sp => sp.GetRequiredService<OnboardingPluginInstallationBridge>());
-builder.Services.AddSingleton<PluginInstallationService>();
-builder.Services.AddSingleton<IPluginTenantSchemaStateSource>(sp => sp.GetRequiredService<OnboardingService>());
-builder.Services.AddSingleton<IPluginTenantSchemaStateReader, HostPluginTenantSchemaStateReader>();
-builder.Services.AddSingleton<IPluginTenantSchemaCompatibilityResolver, RegisteredPluginTenantSchemaCompatibilityResolver>();
-builder.Services.AddSingleton<PluginVersionCompatibilityPreflight>();
-builder.Services.AddSingleton<PluginVersionOperationPreflightService>();
-builder.Services.AddSingleton<PluginVersionOperationOrchestrationService>();
-builder.Services.AddSingleton<IPluginVersionExecutionAdapter, HostPluginVersionExecutionAdapter>();
-builder.Services.AddSingleton<IPluginVersionRollbackExecutionAdapter>(sp => (IPluginVersionRollbackExecutionAdapter)sp.GetRequiredService<IPluginVersionExecutionAdapter>());
-builder.Services.AddSingleton<PluginVersionUpgradeExecutionService>();
-builder.Services.AddSingleton<PluginVersionRollbackExecutionService>();
-var foundationDirectory = builder.Configuration["PlatformFoundation:Directory"];
-if (string.IsNullOrWhiteSpace(foundationDirectory))
-    foundationDirectory = Path.Combine(builder.Environment.ContentRootPath, "data", "platform-foundation");
-var identity = builder.Configuration.GetSection(IdentityProviderOptions.SectionName).Get<IdentityProviderOptions>() ?? new IdentityProviderOptions();
-builder.Services.AddSingleton(identity);
-builder.Services.AddSingleton<IIdentityProvider>(new OidcIdentityProvider(identity));
-var trustedProxies = builder.Configuration.GetSection("PlatformFoundation:TrustedProxies").Get<string[]>() ?? [];
-var tenantDatabases = TenantDatabaseOptions.From(builder.Configuration);
-builder.Services.AddSingleton(tenantDatabases);
-builder.Services.AddSingleton(IdentityTokenOptions.From(builder.Configuration));
-builder.Services.AddSingleton(IdentityLockoutOptions.From(builder.Configuration));
-IdentityProductionConfiguration.Require(builder.Environment.IsDevelopment(), builder.Configuration);
-builder.Services.AddSingleton<IPasswordRecoveryDelivery, UnconfiguredPasswordRecovery>();
-builder.Services.AddScoped(_ => new IdentityApplicationService(tenantDatabases));
-builder.Services.AddScoped(serviceProvider => new IdentityAuthenticationService(
-    tenantDatabases,
-    serviceProvider.GetRequiredService<IdentityTokenOptions>(),
-    serviceProvider.GetRequiredService<IPasswordRecoveryDelivery>(),
-    serviceProvider.GetRequiredService<IdentityLockoutOptions>()));
-builder.Services.AddScoped(_ => new IdentityBoundaryResolver(tenantDatabases));
-HostPluginRegistration.RegisterContributions();
-builder.Services.AddSingleton(serviceProvider => new OnboardingService(
-    foundationDirectory,
-    TenantDatabaseOptions.From(builder.Configuration),
-    PaymentVerificationOptions.From(builder.Configuration),
-    new AuthorizationOptions { DevelopmentIdentity = builder.Environment.IsDevelopment(), AllowDevelopmentSigningKey = builder.Environment.IsDevelopment() },
-    identity,
-    trustedProxies,
-    builder.Configuration.GetValue("PlatformFoundation:AuditEnabled", false),
-    metadataRepository,
-    serviceProvider.GetRequiredService<IPluginActiveVersionBindingReader>()));
-builder.Services.AddSingleton<IStudioCatalogueVersionSource, SqlStudioCatalogueVersionSource>();
-builder.Services.AddSingleton<StudioCompositionResolver>();
-builder.Services.AddSingleton<StudioTenantDatabaseAccess>();
+builder.Services.AddEaosPlatformServices(builder.Configuration, builder.Environment);
 const string tenantCorsPolicy = "TenantApplicationDevelopment";
 const string studioCorsPolicy = "StudioAuthoringDevelopment";
 const string onboardingCorsPolicy = "TenantOnboardingDevelopment";
