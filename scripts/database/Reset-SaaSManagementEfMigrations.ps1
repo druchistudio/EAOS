@@ -6,6 +6,7 @@ param(
 $ErrorActionPreference = "Stop"
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $project = Join-Path $repoRoot "src\server\EAOS.Infrastructure\EAOS.Infrastructure.csproj"
+$toolManifest = Join-Path $repoRoot "dotnet-tools.json"
 $migrationsDirectory = Join-Path $repoRoot "src\server\EAOS.Infrastructure\AppConfiguration\Migrations"
 $backupDirectory = Join-Path ([System.IO.Path]::GetTempPath()) ("EAOS-SaaS-EF-Migrations-" + [guid]::NewGuid().ToString("N"))
 
@@ -20,12 +21,12 @@ Push-Location $repoRoot
 try {
     # Restore the repository-pinned local tool manifest before checking EF availability.
     Write-Host "Restoring repository .NET tools..."
-    & dotnet tool restore
+    & dotnet tool restore --tool-manifest $toolManifest
     if ($LASTEXITCODE -ne 0) {
         throw "dotnet tool restore failed. Check the repository tool manifest and NuGet connectivity. Existing migrations were not changed."
     }
 
-    & dotnet tool run dotnet-ef --version
+    & dotnet tool run --tool-manifest $toolManifest dotnet-ef --version
     if ($LASTEXITCODE -ne 0) {
         throw "The restored dotnet-ef local tool could not be invoked with dotnet tool run. Existing migrations were not changed."
     }
@@ -40,7 +41,7 @@ try {
     }
 
     try {
-        & dotnet tool run dotnet-ef migrations add $MigrationName --project $project --startup-project $project --context EAOS.Infrastructure.AppConfiguration.SaaSManagementDbContext --output-dir AppConfiguration\Migrations
+        & dotnet tool run --tool-manifest $toolManifest dotnet-ef migrations add $MigrationName --project $project --startup-project $project --context EAOS.Infrastructure.AppConfiguration.SaaSManagementDbContext --output-dir AppConfiguration\Migrations
         if ($LASTEXITCODE -ne 0) {
             throw "EF Core migration generation failed."
         }
