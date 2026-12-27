@@ -8,7 +8,7 @@ namespace EAOS.Host.Tests;
 public sealed class HostCompositionBoundaryTests
 {
     [Fact]
-    public void Development_command_runner_returns_false_when_no_command_is_requested()
+    public async Task Development_command_runner_returns_false_when_no_command_is_requested()
     {
         var builder = WebApplication.CreateBuilder();
         builder.Environment.EnvironmentName = "Production";
@@ -19,12 +19,12 @@ public sealed class HostCompositionBoundaryTests
         }
         finally
         {
-            app.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            await app.DisposeAsync();
         }
     }
 
     [Fact]
-    public void Development_tenant_seed_command_is_rejected_outside_development()
+    public async Task Development_tenant_seed_command_is_rejected_outside_development()
     {
         var builder = WebApplication.CreateBuilder();
         builder.Environment.EnvironmentName = "Production";
@@ -38,7 +38,7 @@ public sealed class HostCompositionBoundaryTests
         }
         finally
         {
-            app.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            await app.DisposeAsync();
         }
     }
 
