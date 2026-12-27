@@ -10,6 +10,53 @@ namespace EAOS.Host.Tests;
 public sealed class SaaSManagementStartupMigrationRunnerTests
 {
     [Fact]
+    public async Task Development_startup_runner_creates_a_missing_database_before_migrating()
+    {
+        if (string.Equals(
+                Environment.GetEnvironmentVariable("EAOS_SKIP_SQL_INTEGRATION_TEST_BOOTSTRAP"),
+                "true",
+                StringComparison.OrdinalIgnoreCase))
+            return;
+
+        var prefix = IntegrationTestDatabases.NewPrefix();
+        var database = prefix + "Control";
+        var sql = new TenantSqlDatabase(new TenantDatabaseOptions
+        {
+            NamePrefix = prefix,
+            SmpIdentityDatabase = database
+        });
+
+        try
+        {
+            var connectionBuilder = new SqlConnectionStringBuilder(SaaSManagementConnection.Resolve("master"))
+            {
+                InitialCatalog = database
+            };
+            using var loggerFactory = LoggerFactory.Create(_ => { });
+            var runner = new SaaSManagementStartupMigrationRunner(
+                connectionBuilder.ConnectionString,
+                loggerFactory.CreateLogger<SaaSManagementStartupMigrationRunner>(),
+                createDatabaseIfMissing: true);
+
+            await runner.ApplyPendingAsync();
+
+            await using var connection = new SqlConnection(SaaSManagementConnection.Resolve("master"));
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = "SELECT DB_ID(@databaseName);";
+            command.Parameters.AddWithValue("@databaseName", database);
+            Assert.NotNull(await command.ExecuteScalarAsync());
+
+            // Repeated startup must remain safe after the database and schema exist.
+            await runner.ApplyPendingAsync();
+        }
+        finally
+        {
+            sql.DropIntegrationDatabases(prefix);
+        }
+    }
+
+    [Fact]
     public async Task Startup_runner_records_checksums_skips_matching_migrations_and_rejects_mismatch()
     {
         if (string.Equals(
