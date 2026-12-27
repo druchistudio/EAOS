@@ -14,7 +14,8 @@ namespace EAOS.Infrastructure.Database;
 /// </summary>
 public sealed class SaaSManagementStartupMigrationRunner(
     string connectionString,
-    ILogger<SaaSManagementStartupMigrationRunner> logger)
+    ILogger<SaaSManagementStartupMigrationRunner> logger,
+    bool createDatabaseIfMissing = false)
 {
     private const string HistoryTable = "[eaos].[SchemaMigration]";
     private const string MigrationLockResource = "EAOS:SaaSManagementDB:SchemaMigrations";
@@ -33,6 +34,9 @@ public sealed class SaaSManagementStartupMigrationRunner(
 
     public async Task ApplyPendingAsync(CancellationToken cancellationToken = default)
     {
+        if (createDatabaseIfMissing)
+            await EnsureDatabaseExistsAsync(connectionString, logger, cancellationToken);
+
         // Hold one session-owned application lock across checksum preflight, EF migrations,
         // and custom SQL migrations. This prevents two hosts from racing between preflight
         // and migration application while allowing EF Core to use its own connection.
@@ -97,6 +101,36 @@ public sealed class SaaSManagementStartupMigrationRunner(
         {
             await ReleaseMigrationLockAsync(connection);
         }
+    }
+
+    private static async Task EnsureDatabaseExistsAsync(
+        string targetConnectionString,
+        ILogger logger,
+        CancellationToken cancellationToken)
+    {
+        var target = new SqlConnectionStringBuilder(targetConnectionString);
+        var databaseName = target.InitialCatalog;
+        if (string.IsNullOrWhiteSpace(databaseName))
+            throw new InvalidOperationException("SaaS Management database creation requires a configured database name.");
+
+        var serverConnection = new SqlConnectionStringBuilder(targetConnectionString)
+        {
+            InitialCatalog = "master"
+        };
+        await using var connection = new SqlConnection(serverConnection.ConnectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            IF DB_ID(@databaseName) IS NULL
+            BEGIN
+                DECLARE @statement nvarchar(max) = N'CREATE DATABASE ' + QUOTENAME(@databaseName);
+                EXEC sys.sp_executesql @statement;
+            END;
+            """;
+        command.Parameters.AddWithValue("@databaseName", databaseName);
+        command.CommandTimeout = 120;
+        await command.ExecuteNonQueryAsync(cancellationToken);
+        logger.LogInformation("SaaS Management database {DatabaseName} exists and is ready.", databaseName);
     }
 
     private static async Task AcquireMigrationLockAsync(SqlConnection connection, CancellationToken cancellationToken)
