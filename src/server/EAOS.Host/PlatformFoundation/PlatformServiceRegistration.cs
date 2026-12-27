@@ -1,6 +1,6 @@
 using EAOS.DruChi.Studio.Domain;
 using EAOS.Host.PlatformAuthoring;
-using EAOS.Infrastructure.Database;
+using EAOS.Infrastructure.AppConfiguration;
 using EAOS.Metadata;
 using EAOS.PluginRegistry;
 using EAOS.PluginInstallation;
