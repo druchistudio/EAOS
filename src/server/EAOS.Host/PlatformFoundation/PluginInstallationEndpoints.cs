@@ -172,7 +172,7 @@ public static class PluginInstallationEndpoints
         }
         catch (OnboardingException ex) { return Error(http, ex.Status, ex.Code, ex.Message); }
         catch (PluginInstallationException ex) { return Error(http, 409, ex.Code, ex.Message); }
-        catch (SqlException ex) { return Error(http, 503, "installation-storage-unavailable", "Plugin installation storage is unavailable."); }
+        catch (SqlException) { return Error(http, 503, "installation-storage-unavailable", "Plugin installation storage is unavailable."); }
     }
 
     private static IResult Error(HttpContext http, int status, string code, string detail)
