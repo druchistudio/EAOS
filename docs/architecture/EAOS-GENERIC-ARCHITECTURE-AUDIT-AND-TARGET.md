@@ -22,7 +22,7 @@ This audit establishes the target architecture and a staged implementation backl
 7. Preserve immutable version references, dependency validation, publication reservations, render manifests and deterministic rendering in DruChi Studio.
 8. Preserve the platform's First-class only Content Editor Forms option. Studio Library, Blocks, Sections, Page Templates, Website Templates and industry variants must use the existing first-class form capability and governed schemas/contracts.
 9. Shared UI and Admin Shell remain application-neutral. Preserve approved shell geometry, visual baselines, semantic typography governance and Tailwind v4 `tw:` prefix.
-10. No breaking contract, persisted-data migration, tenant schema change or production lifecycle change without an explicit compatibility and rollback plan.
+10. Development-phase reset policy: there are no production users or production databases in the current development environment. Destructive resets of development databases, persisted development records, seed data and migration histories are explicitly authorized when required to eliminate stale hard-coded architecture. Regenerate clean migrations and seed data from the approved generic model; do not retain obsolete development records merely for backward compatibility. Production safeguards remain mandatory if/when a production environment is introduced.
 
 ## 3. Repository evidence reviewed
 
@@ -186,9 +186,10 @@ The generic architecture programme is complete only when:
 ## 8. Execution rules
 
 - Continue on `EAOS-DruChi-Studio-Generic`; do not create another branch.
-- Do not alter user databases. Database integration tests must use isolated test databases with ownership-checked cleanup.
-- No destructive migration or production behavior change without explicit approval.
-- Preserve existing APIs and persisted data; use additive compatibility migrations where needed.
+- Do not access or modify the user's local SQL Server databases directly. Provide deterministic reset/recreate scripts and startup code for the user to execute. Integration tests must use isolated temporary databases with ownership-checked cleanup.
+- Destructive development reset is authorized: remove obsolete EF Core migrations, embedded SQL migration history/scripts and stale development records when they encode superseded hard-coded contracts; create a clean migration baseline and seed clean data from the generic architecture. Do not preserve stale values such as `Template` where the canonical asset type is now `Admin Template`.
+- Do not carry compatibility shims solely to preserve development-only records or obsolete development contracts. Preserve compatibility only where required by a live external contract or an explicitly identified dependency.
+- Production data, production databases and production lifecycle behavior remain protected; no destructive production operation is authorized by this development reset policy.
 - Implement in small reviewable commits on the same branch. Do not report a work package complete without code diff and test evidence.
 - Where source inspection reveals an owner decision is genuinely required, isolate that decision and continue all independent work.
 
