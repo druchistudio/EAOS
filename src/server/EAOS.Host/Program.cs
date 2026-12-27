@@ -28,6 +28,8 @@ var cors = HostCorsConfiguration.Register(builder.Services, builder.Configuratio
 
 var app = builder.Build();
 await app.ApplyAsync();
+app.Services.GetRequiredService<OnboardingService>()
+    .ConfigureAdminExperience(app.Configuration["AdminExperience:PlatformOwnerId"]);
 
 app.UseExceptionHandler();
 app.UseCorrelationDiagnostics();
