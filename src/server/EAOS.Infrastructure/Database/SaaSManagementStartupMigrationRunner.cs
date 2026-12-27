@@ -119,14 +119,44 @@ public sealed class SaaSManagementStartupMigrationRunner(
         };
         await using var connection = new SqlConnection(serverConnection.ConnectionString);
         await connection.OpenAsync(cancellationToken);
+
+        // Database creation happens before the database-scoped migration lock can be
+        // acquired. Serialize this master-database check/create step as both hosts may
+        // start concurrently against the same missing Development database.
+        var resource = $"EAOS:SaaSManagementDB:Create:{databaseName}";
         await using var command = connection.CreateCommand();
         command.CommandText = """
-            IF DB_ID(@databaseName) IS NULL
-            BEGIN
-                DECLARE @statement nvarchar(max) = N'CREATE DATABASE ' + QUOTENAME(@databaseName);
-                EXEC sys.sp_executesql @statement;
-            END;
+            DECLARE @lockResult int;
+            EXEC @lockResult = sys.sp_getapplock
+                @Resource = @resource,
+                @LockMode = N'Exclusive',
+                @LockOwner = N'Session',
+                @LockTimeout = 60000,
+                @DbPrincipal = N'public';
+            IF @lockResult < 0
+                THROW 51301, 'Could not acquire the EAOS database creation lock.', 1;
+
+            BEGIN TRY
+                IF DB_ID(@databaseName) IS NULL
+                BEGIN
+                    DECLARE @statement nvarchar(max) = N'CREATE DATABASE ' + QUOTENAME(@databaseName);
+                    EXEC sys.sp_executesql @statement;
+                END;
+            END TRY
+            BEGIN CATCH
+                EXEC sys.sp_releaseapplock
+                    @Resource = @resource,
+                    @LockOwner = N'Session',
+                    @DbPrincipal = N'public';
+                THROW;
+            END CATCH;
+
+            EXEC sys.sp_releaseapplock
+                @Resource = @resource,
+                @LockOwner = N'Session',
+                @DbPrincipal = N'public';
             """;
+        command.Parameters.AddWithValue("@resource", resource);
         command.Parameters.AddWithValue("@databaseName", databaseName);
         command.CommandTimeout = 120;
         await command.ExecuteNonQueryAsync(cancellationToken);
