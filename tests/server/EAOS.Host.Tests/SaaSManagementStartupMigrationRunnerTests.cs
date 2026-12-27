@@ -128,6 +128,7 @@ public sealed class SaaSManagementStartupMigrationRunnerTests
             {
                 await connection.OpenAsync();
                 await using var command = connection.CreateCommand();
+<<<<<<< HEAD
                 command.CommandText = "SELECT TOP (1) [MigrationId] FROM [saas].[__SaaSManagementMigrations] ORDER BY [MigrationId];";
                 efMigrationId = (string?)await command.ExecuteScalarAsync()
                     ?? throw new InvalidOperationException("The startup runner did not record an EF Core migration.");
@@ -139,6 +140,12 @@ public sealed class SaaSManagementStartupMigrationRunnerTests
                 await using var command = connection.CreateCommand();
                 command.CommandText = "DELETE FROM [saas].[__SaaSManagementMigrations] WHERE [MigrationId] = @migrationId;";
                 command.Parameters.AddWithValue("@migrationId", efMigrationId);
+=======
+                command.CommandText = """
+                    DELETE FROM [saas].[__SaaSManagementMigrations]
+                    WHERE [MigrationId] LIKE N'%[_]InitialSaaSManagement'
+                    """;
+>>>>>>> 45def71 (EAOS-DruChi-Studio-Elements-Library-Stage-2)
                 Assert.Equal(1, await command.ExecuteNonQueryAsync());
             }
 
@@ -151,8 +158,16 @@ public sealed class SaaSManagementStartupMigrationRunnerTests
             {
                 await connection.OpenAsync();
                 await using var command = connection.CreateCommand();
+<<<<<<< HEAD
                 command.CommandText = "SELECT COUNT(*) FROM [saas].[__SaaSManagementMigrations] WHERE [MigrationId] = @migrationId;";
                 command.Parameters.AddWithValue("@migrationId", efMigrationId);
+=======
+                command.CommandText = """
+                    SELECT COUNT(*)
+                    FROM [saas].[__SaaSManagementMigrations]
+                    WHERE [MigrationId] LIKE N'%[_]InitialSaaSManagement'
+                    """;
+>>>>>>> 45def71 (EAOS-DruChi-Studio-Elements-Library-Stage-2)
                 Assert.Equal(0, Convert.ToInt32(await command.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture));
             }
         }

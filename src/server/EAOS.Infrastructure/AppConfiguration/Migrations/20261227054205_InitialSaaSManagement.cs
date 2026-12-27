@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace EAOS.Infrastructure.AppConfiguration.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialEaosCore : Migration
+    public partial class InitialSaaSManagement : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -34,7 +34,7 @@ namespace EAOS.Infrastructure.AppConfiguration.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_AdminExperienceAsset", x => x.Id);
-                    table.CheckConstraint("CK_AdminExperienceAsset_Type", "[AssetType] IN (N'Template', N'Theme', N'VisualTreatment')");
+                    table.CheckConstraint("CK_AdminExperienceAsset_Type", "[AssetType] IN (N'Template', N'Theme', N'VisualTreatment', N'Element', N'Block')");
                 });
 
             migrationBuilder.CreateTable(

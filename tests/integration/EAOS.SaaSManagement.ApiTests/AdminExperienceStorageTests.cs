@@ -34,8 +34,7 @@ public sealed class AdminExperienceStorageTests(ApiSqlFixture fixture)
         Assert.Equal("2", await Scalar("SELECT CONVERT(nvarchar(5), COUNT(*)) FROM sys.foreign_keys WHERE parent_object_id = OBJECT_ID(N'saas.AdminExperienceApplicationPolicy') AND referenced_object_id = OBJECT_ID(N'saas.AdminExperienceVersion')"));
         Assert.Equal("1", await Scalar("SELECT CONVERT(nvarchar(5), COUNT(*)) FROM sys.triggers WHERE name = N'TR_AdminExperienceAudit_AppendOnly'"));
         Assert.Equal("1", await Scalar("SELECT CONVERT(nvarchar(5), COUNT(*)) FROM sys.triggers WHERE name = N'TR_AdminExperienceVersion_Immutable'"));
-        Assert.Equal("1", await Scalar("SELECT CONVERT(nvarchar(5), COUNT(*)) FROM saas.__SaaSManagementMigrations WHERE MigrationId = N'20261218192933_InitialEaosCore'"));
-        Assert.Equal("1", await Scalar("SELECT CONVERT(nvarchar(5), COUNT(*)) FROM saas.__SaaSManagementMigrations WHERE MigrationId = N'20261219120000_CoreDatabaseProtections'"));
+        Assert.Equal("1", await Scalar("SELECT CONVERT(nvarchar(5), COUNT(*)) FROM saas.__SaaSManagementMigrations WHERE MigrationId LIKE N'%[_]InitialSaaSManagement'"));
 
         var auditKey = "audit-" + Guid.NewGuid().ToString("N")[..12];
         await using (var insert = connection.CreateCommand())

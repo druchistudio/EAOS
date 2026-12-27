@@ -40,7 +40,7 @@ displayed and the database must already exist.
 .\run-migrations.ps1 -ListOnly
 
 .EXAMPLE
-.\run-migrations.ps1 -Migration 20261219120000_CoreDatabaseProtections
+.\run-migrations.ps1 -Migration 20261227054205_InitialSaaSManagement
 
 .EXAMPLE
 .\run-migrations.ps1 -WhatIf
