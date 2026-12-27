@@ -25,9 +25,9 @@ try {
         throw "dotnet tool restore failed. Check the repository tool manifest and NuGet connectivity. Existing migrations were not changed."
     }
 
-    & dotnet ef --version
+    & dotnet tool run dotnet-ef --version
     if ($LASTEXITCODE -ne 0) {
-        throw "dotnet-ef is still unavailable after tool restore. Existing migrations were not changed."
+        throw "The restored dotnet-ef local tool could not be invoked with dotnet tool run. Existing migrations were not changed."
     }
 
     # Back up the current chain so a failed generation can be rolled back safely.
@@ -40,7 +40,7 @@ try {
     }
 
     try {
-        & dotnet ef migrations add $MigrationName --project $project --startup-project $project --context EAOS.Infrastructure.AppConfiguration.SaaSManagementDbContext --output-dir AppConfiguration\Migrations
+        & dotnet tool run dotnet-ef migrations add $MigrationName --project $project --startup-project $project --context EAOS.Infrastructure.AppConfiguration.SaaSManagementDbContext --output-dir AppConfiguration\Migrations
         if ($LASTEXITCODE -ne 0) {
             throw "EF Core migration generation failed."
         }
