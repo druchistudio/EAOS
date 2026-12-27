@@ -3,6 +3,7 @@ using System.Text.Json;
 using EAOS.Contracts.AppConfiguration;
 using EAOS.Contracts.ApplicationContext;
 using EAOS.Host.ApplicationContext;
+using EAOS.Host.PlatformAuthoring;
 using EAOS.Host.PlatformFoundation;
 using EAOS.Infrastructure.AppConfiguration;
 using EAOS.Infrastructure.Database;
