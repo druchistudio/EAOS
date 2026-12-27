@@ -1,4 +1,5 @@
 using System.Text.Json;
+using EAOS.Contracts.AppConfiguration;
 using EAOS.Contracts.ApplicationContext;
 using EAOS.Host.ApplicationContext;
 using EAOS.Host.PlatformFoundation;
