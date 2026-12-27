@@ -45,7 +45,7 @@ public sealed class HostCompositionBoundaryTests
     [Fact]
     public async Task Correlation_middleware_propagates_request_value_to_items_and_response_header()
     {
-        var services = new ServiceCollection().BuildServiceProvider();
+        using var services = new ServiceCollection().BuildServiceProvider();
         var pipeline = new ApplicationBuilder(services);
         pipeline.UseCorrelationDiagnostics();
         pipeline.Run(async context =>
@@ -54,16 +54,13 @@ public sealed class HostCompositionBoundaryTests
             await context.Response.StartAsync();
         });
 
-        var request = new DefaultHttpContext
-        {
-            RequestServices = services,
-            Response = { Body = new MemoryStream() }
-        };
+        var request = new DefaultHttpContext();
+        request.RequestServices = services;
+        request.Response.Body = new MemoryStream();
         request.Request.Headers["X-Correlation-Id"] = "test-correlation-123";
 
         await pipeline.Build()(request);
 
         Assert.Equal("test-correlation-123", request.Response.Headers["X-Correlation-Id"].ToString());
-        services.Dispose();
     }
 }
