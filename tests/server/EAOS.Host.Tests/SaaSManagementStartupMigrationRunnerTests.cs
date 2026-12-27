@@ -121,16 +121,24 @@ public sealed class SaaSManagementStartupMigrationRunnerTests
                 Assert.Equal(1, await command.ExecuteNonQueryAsync());
             }
 
-            // Simulate an outstanding EF migration. The checksum preflight must reject
-            // the custom migration before EF Core is allowed to apply this pending row.
+            // Remove the currently applied EF migration row. The custom-migration
+            // checksum preflight must fail before EF is allowed to reapply it.
+            string efMigrationId;
             await using (var connection = new SqlConnection(connectionString))
             {
                 await connection.OpenAsync();
                 await using var command = connection.CreateCommand();
-                command.CommandText = """
-                    DELETE FROM [saas].[__SaaSManagementMigrations]
-                    WHERE [MigrationId] = N'20261218192933_InitialEaosCore'
-                    """;
+                command.CommandText = "SELECT TOP (1) [MigrationId] FROM [saas].[__SaaSManagementMigrations] ORDER BY [MigrationId];";
+                efMigrationId = (string?)await command.ExecuteScalarAsync()
+                    ?? throw new InvalidOperationException("The startup runner did not record an EF Core migration.");
+            }
+
+            await using (var connection = new SqlConnection(connectionString))
+            {
+                await connection.OpenAsync();
+                await using var command = connection.CreateCommand();
+                command.CommandText = "DELETE FROM [saas].[__SaaSManagementMigrations] WHERE [MigrationId] = @migrationId;";
+                command.Parameters.AddWithValue("@migrationId", efMigrationId);
                 Assert.Equal(1, await command.ExecuteNonQueryAsync());
             }
 
@@ -143,11 +151,8 @@ public sealed class SaaSManagementStartupMigrationRunnerTests
             {
                 await connection.OpenAsync();
                 await using var command = connection.CreateCommand();
-                command.CommandText = """
-                    SELECT COUNT(*)
-                    FROM [saas].[__SaaSManagementMigrations]
-                    WHERE [MigrationId] = N'20261218192933_InitialEaosCore'
-                    """;
+                command.CommandText = "SELECT COUNT(*) FROM [saas].[__SaaSManagementMigrations] WHERE [MigrationId] = @migrationId;";
+                command.Parameters.AddWithValue("@migrationId", efMigrationId);
                 Assert.Equal(0, Convert.ToInt32(await command.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture));
             }
         }
