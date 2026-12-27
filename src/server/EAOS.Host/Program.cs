@@ -1,13 +1,7 @@
-using System.Diagnostics;
 using System.Text.Json;
-using EAOS.Contracts.AppConfiguration;
 using EAOS.Contracts.ApplicationContext;
 using EAOS.Host.ApplicationContext;
-using EAOS.Host.PlatformAuthoring;
 using EAOS.Host.PlatformFoundation;
-using EAOS.Infrastructure.AppConfiguration;
-using EAOS.Infrastructure.Database;
-using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.Extensions.Configuration;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -29,70 +23,11 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.PropertyNameCaseInsensitive = true;
 });
 builder.Services.AddEaosPlatformServices(builder.Configuration, builder.Environment);
-const string tenantCorsPolicy = "TenantApplicationDevelopment";
-const string studioCorsPolicy = "StudioAuthoringDevelopment";
-const string onboardingCorsPolicy = "TenantOnboardingDevelopment";
-const string identityCorsPolicy = "PlatformIdentityDevelopment";
-var developmentOrigins = builder.Environment.IsDevelopment()
-    ? builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()?.Where(origin => !string.IsNullOrWhiteSpace(origin)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray() ?? []
-    : [];
-var studioOrigins = builder.Environment.IsDevelopment()
-    ? builder.Configuration.GetSection("Cors:StudioOrigins").Get<string[]>()?.Where(origin => !string.IsNullOrWhiteSpace(origin)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray() ?? []
-    : [];
-var identityOrigins = developmentOrigins.Concat(studioOrigins).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-if (developmentOrigins.Length > 0 || studioOrigins.Length > 0)
-{
-    builder.Services.AddCors(options =>
-    {
-        if (developmentOrigins.Length > 0)
-        {
-            options.AddPolicy(tenantCorsPolicy, policy => policy
-                .WithOrigins(developmentOrigins)
-                .WithMethods("GET", "OPTIONS")
-                .WithHeaders("Accept", "Content-Type", "Authorization", "X-EAOS-Development-User", "X-Correlation-Id")
-                .WithExposedHeaders("X-Correlation-Id"));
-            options.AddPolicy(onboardingCorsPolicy, policy => policy
-                .WithOrigins(developmentOrigins)
-                .WithMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
-                .WithHeaders("Accept", "Content-Type", "Authorization", "X-EAOS-Development-User", "X-Correlation-Id")
-                .WithExposedHeaders("X-Correlation-Id"));
-        }
-
-        if (studioOrigins.Length > 0)
-        {
-            options.AddPolicy(studioCorsPolicy, policy => policy
-                .WithOrigins(studioOrigins)
-                .WithMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
-                .WithHeaders("Accept", "Content-Type", "Authorization", "X-Correlation-Id", "X-EAOS-Platform-Actor", "X-EAOS-Platform-Permission")
-                .WithExposedHeaders("X-Correlation-Id"));
-        }
-
-        if (identityOrigins.Length > 0)
-        {
-            options.AddPolicy(identityCorsPolicy, policy => policy
-                .WithOrigins(identityOrigins)
-                .WithMethods("GET", "POST", "OPTIONS")
-                .WithHeaders("Accept", "Content-Type", "Authorization", "X-Correlation-Id")
-                .WithExposedHeaders("X-Correlation-Id"));
-        }
-    });
-}
+var cors = HostCorsConfiguration.Register(builder.Services, builder.Configuration, builder.Environment);
 
 var app = builder.Build();
-var startupMigrations = new SaaSManagementStartupMigrationRunner(
-    SaaSManagementConnection.Resolve(),
-    app.Services.GetRequiredService<ILogger<SaaSManagementStartupMigrationRunner>>(),
-    createDatabaseIfMissing: app.Environment.IsDevelopment());
-await startupMigrations.ApplyPendingAsync();
-var studioStartupMigrations = app.Services.GetRequiredService<OnboardingService>()
-    .ApplyStudioTenantMigrationsAtStartup();
-app.Logger.LogInformation(
-    "Studio tenant startup migrations checked {DatabaseCount} database(s), applied {MigrationCount} migration(s), and skipped {MissingDatabaseCount} missing database(s).",
-    studioStartupMigrations.DatabasesChecked,
-    studioStartupMigrations.MigrationsApplied,
-    studioStartupMigrations.MissingDatabases);
-if (studioStartupMigrations.MissingDatabases > 0)
-    app.Logger.LogWarning("One or more ready tenant instances reference a missing database; Studio migrations were not applied to those instances.");
+await app.ApplyAsync();
+
 app.UseExceptionHandler();
 app.Use(async (context, next) =>
 {
@@ -105,103 +40,9 @@ app.Use(async (context, next) =>
     });
     await next();
 });
-if (developmentOrigins.Length > 0 || studioOrigins.Length > 0)
-{
-    app.UseRouting();
-    app.Use(async (context, next) =>
-    {
-        var origin = context.Request.Headers.Origin.ToString();
-        var requestedMethod = context.Request.Headers.AccessControlRequestMethod.ToString();
-        var preflight = HttpMethods.IsOptions(context.Request.Method) && origin.Length > 0 && requestedMethod.Length > 0;
-        if (!preflight)
-        {
-            await next();
-            if (origin.Length > 0
-                && studioOrigins.Length > 0
-                && (context.Request.Path.StartsWithSegments("/api/v1/platform/authoring")
-                    || context.Request.Path.StartsWithSegments("/api/v1/platform/catalogue")
-                    || context.Request.Path.StartsWithSegments("/api/v1/platform/payments")
-                    || context.Request.Path.StartsWithSegments("/api/v1/platform/management")
-                    || context.Request.Path.StartsWithSegments("/api/v1/platform/registry")
-                    || context.Request.Path.StartsWithSegments("/api/v1/platform/installation")
-                    || context.Request.Path.StartsWithSegments("/api/v1/studio"))
-                && !context.Response.HasStarted
-                && !context.Response.Headers.ContainsKey("Access-Control-Allow-Origin"))
-                await ApplyCors(context, studioCorsPolicy);
-            return;
-        }
+cors.Use(app);
+app.MapEaosHostEndpoints(cors);
 
-        var onboarding = context.Request.Path.StartsWithSegments("/api/v1/platform/onboarding");
-        var commerce = context.Request.Path.StartsWithSegments("/api/v1/platform/commerce");
-        var runtime = context.Request.Path.StartsWithSegments("/api/v1/platform/runtime");
-        var access = context.Request.Path.StartsWithSegments("/api/v1/platform/access");
-        var entitlements = context.Request.Path.StartsWithSegments("/api/v1/platform/entitlements");
-        var identity = context.Request.Path.StartsWithSegments("/api/v1/platform/identity");
-        var authoring = context.Request.Path.StartsWithSegments("/api/v1/platform/authoring");
-        var catalogue = context.Request.Path.StartsWithSegments("/api/v1/platform/catalogue");
-        var payments = context.Request.Path.StartsWithSegments("/api/v1/platform/payments");
-        var management = context.Request.Path.StartsWithSegments("/api/v1/platform/management");
-        var registry = context.Request.Path.StartsWithSegments("/api/v1/platform/registry");
-        var installation = context.Request.Path.StartsWithSegments("/api/v1/platform/installation");
-        var studio = context.Request.Path.StartsWithSegments("/api/v1/studio");
-        var policyName = identity
-            ? (identityOrigins.Length > 0 ? identityCorsPolicy : null)
-            : onboarding || commerce || runtime || access || entitlements
-            ? (developmentOrigins.Length > 0 ? onboardingCorsPolicy : null)
-            : authoring || catalogue || payments || management || registry || installation || studio
-                ? (studioOrigins.Length > 0 ? studioCorsPolicy : null)
-                : (developmentOrigins.Length > 0 ? tenantCorsPolicy : null);
-        if (policyName == null)
-        {
-            await next();
-            return;
-        }
-
-        if (!await ApplyCors(context, policyName))
-        {
-            await next();
-            return;
-        }
-
-        context.Response.StatusCode = StatusCodes.Status204NoContent;
-    });
-    app.UseCors();
-}
-
-var health = app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "EAOS.Host" }));
-var platformInfo = app.MapGet("/api/v1/platform/info", () => Results.Ok(new
-{
-    platform = "EAOS",
-    product = "DruChi Studio",
-    apiVersion = "v1",
-    configurationPersistence = "tenant-scope-not-enabled"
-}));
-var disabledConfiguration = app.Map("/api/v1/app-configurations", TenantConfigurationDisabled);
-var disabledConfigurationPath = app.Map("/api/v1/app-configurations/{**path}", TenantConfigurationDisabled);
-if (developmentOrigins.Length > 0)
-{
-    health.RequireCors(tenantCorsPolicy);
-    platformInfo.RequireCors(tenantCorsPolicy);
-    disabledConfiguration.RequireCors(tenantCorsPolicy);
-    disabledConfigurationPath.RequireCors(tenantCorsPolicy);
-}
-
-app.MapDevelopmentApplicationContext(developmentOrigins.Length > 0 ? tenantCorsPolicy : null);
-app.MapPlatformAuthoring(studioOrigins.Length > 0 ? studioCorsPolicy : null);
-app.MapCatalogueModels(studioOrigins.Length > 0 ? studioCorsPolicy : null);
-app.MapPlatformOnboarding(developmentOrigins.Length > 0 ? onboardingCorsPolicy : null);
-app.MapPlatformIdentity(identityOrigins.Length > 0 ? identityCorsPolicy : null);
-app.MapPlatformRuntime(developmentOrigins.Length > 0 ? onboardingCorsPolicy : null);
-app.MapPlatformUserSettings(developmentOrigins.Length > 0 ? onboardingCorsPolicy : null);
-app.Services.GetRequiredService<OnboardingService>().ConfigureAdminExperience(app.Configuration["AdminExperience:PlatformOwnerId"]);
-app.MapPlatformAdminExperience(developmentOrigins.Length > 0 ? onboardingCorsPolicy : null);
-app.MapPlatformAccess(developmentOrigins.Length > 0 ? onboardingCorsPolicy : null);
-app.MapEntitlementCatalogue(developmentOrigins.Length > 0 ? onboardingCorsPolicy : null);
-app.MapPlatformPayments(studioOrigins.Length > 0 ? studioCorsPolicy : null);
-app.MapPlatformManagement(studioOrigins.Length > 0 ? studioCorsPolicy : null);
-app.MapPlatformPluginRegistry(studioOrigins.Length > 0 ? studioCorsPolicy : null);
-app.MapPlatformPluginInstallation(studioOrigins.Length > 0 ? studioCorsPolicy : null);
-app.MapDruChiStudio(studioOrigins.Length > 0 ? studioCorsPolicy : null);
 if (args.Contains("--seed-development-tenants"))
 {
     if (!app.Environment.IsDevelopment())
@@ -232,18 +73,6 @@ if (args.Contains("--remediate-application-administrators"))
 
 app.Run();
 
-static async Task<bool> ApplyCors(HttpContext context, string policyName)
-{
-    var cors = context.RequestServices.GetRequiredService<ICorsService>();
-    var provider = context.RequestServices.GetRequiredService<ICorsPolicyProvider>();
-    var policy = await provider.GetPolicyAsync(context, policyName);
-    if (policy == null)
-        return false;
-    var result = cors.EvaluatePolicy(context, policy);
-    cors.ApplyResult(result, context.Response);
-    return true;
-}
-
 static IEnumerable<string> RelativeKeys(IConfiguration section, string prefix = "")
 {
     foreach (var child in section.GetChildren())
@@ -253,19 +82,6 @@ static IEnumerable<string> RelativeKeys(IConfiguration section, string prefix = 
         foreach (var nested in RelativeKeys(child, relative))
             yield return nested;
     }
-}
-
-static IResult TenantConfigurationDisabled(HttpContext http)
-{
-    var body = ProblemDetailsDocument.Create(
-        StatusCodes.Status501NotImplemented,
-        AppConfigurationErrorCodes.FeatureNotEnabled,
-        "Feature not enabled",
-        "Tenant and product configuration requires trusted tenant context and tenant database routing, which are not implemented.",
-        http.Request.Path.Value ?? "",
-        Activity.Current?.TraceId.ToString() ?? http.TraceIdentifier,
-        http.Items["eaos.correlationId"] as string);
-    return Results.Json(body, statusCode: StatusCodes.Status501NotImplemented, contentType: "application/problem+json");
 }
 
 public partial class Program;
