@@ -105,7 +105,8 @@ if (!string.IsNullOrWhiteSpace(connectionString))
 {
     var startupMigrations = new SaaSManagementStartupMigrationRunner(
         connectionString,
-        app.Services.GetRequiredService<ILogger<SaaSManagementStartupMigrationRunner>>());
+        app.Services.GetRequiredService<ILogger<SaaSManagementStartupMigrationRunner>>(),
+        createDatabaseIfMissing: app.Environment.IsDevelopment());
     await startupMigrations.ApplyPendingAsync();
 }
 app.UseExceptionHandler(handler => handler.Run(async context =>
