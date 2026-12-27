@@ -13,6 +13,7 @@ internal static class HostRequestDiagnostics
         {
             var correlation = CorrelationIds.Resolve(context.Request.Headers["X-Correlation-Id"].ToString());
             context.Items["eaos.correlationId"] = correlation;
+            context.Response.Headers["X-Correlation-Id"] = correlation;
             context.Response.OnStarting(() =>
             {
                 context.Response.Headers["X-Correlation-Id"] = correlation;
