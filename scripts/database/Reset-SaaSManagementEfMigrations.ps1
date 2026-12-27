@@ -7,6 +7,9 @@ $ErrorActionPreference = "Stop"
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $project = Join-Path $repoRoot "src\server\EAOS.Infrastructure\EAOS.Infrastructure.csproj"
 $toolManifest = Join-Path $repoRoot "dotnet-tools.json"
+$toolManifestDirectory = Join-Path $repoRoot ".config"
+$discoveryManifest = Join-Path $toolManifestDirectory "dotnet-tools.json"
+$createdDiscoveryManifest = $false
 $migrationsDirectory = Join-Path $repoRoot "src\server\EAOS.Infrastructure\AppConfiguration\Migrations"
 $backupDirectory = Join-Path ([System.IO.Path]::GetTempPath()) ("EAOS-SaaS-EF-Migrations-" + [guid]::NewGuid().ToString("N"))
 
@@ -19,9 +22,25 @@ if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
 
 Push-Location $repoRoot
 try {
-    # Restore the repository-pinned local tool manifest before checking EF availability.
+    # dotnet tool run discovers manifests only at .config/dotnet-tools.json.
+    # Mirror the root-pinned manifest there temporarily so restore and run use the same tool version.
+    if (-not (Test-Path $toolManifest -PathType Leaf)) {
+        throw "The repository dotnet-tools.json manifest was not found. Existing migrations were not changed."
+    }
+    New-Item -ItemType Directory -Path $toolManifestDirectory -Force | Out-Null
+    if (Test-Path $discoveryManifest -PathType Leaf) {
+        $rootManifestText = (Get-Content $toolManifest -Raw).Trim()
+        $discoveryManifestText = (Get-Content $discoveryManifest -Raw).Trim()
+        if ($rootManifestText -ne $discoveryManifestText) {
+            throw "A different .config/dotnet-tools.json already exists. Refusing to overwrite it; existing migrations were not changed."
+        }
+    } else {
+        Copy-Item $toolManifest $discoveryManifest
+        $createdDiscoveryManifest = $true
+    }
+
     Write-Host "Restoring repository .NET tools..."
-    & dotnet tool restore --tool-manifest $toolManifest
+    & dotnet tool restore --tool-manifest $discoveryManifest
     if ($LASTEXITCODE -ne 0) {
         throw "dotnet tool restore failed. Check the repository tool manifest and NuGet connectivity. Existing migrations were not changed."
     }
@@ -63,4 +82,10 @@ try {
 } finally {
     Pop-Location
     if (Test-Path $backupDirectory) { Remove-Item $backupDirectory -Recurse -Force }
+    if ($createdDiscoveryManifest -and (Test-Path $discoveryManifest)) {
+        Remove-Item $discoveryManifest -Force
+        if ((Test-Path $toolManifestDirectory) -and -not (Get-ChildItem $toolManifestDirectory -Force | Select-Object -First 1)) {
+            Remove-Item $toolManifestDirectory -Force
+        }
+    }
 }
