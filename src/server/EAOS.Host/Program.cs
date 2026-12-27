@@ -165,7 +165,8 @@ if (developmentOrigins.Length > 0 || studioOrigins.Length > 0)
 var app = builder.Build();
 var startupMigrations = new SaaSManagementStartupMigrationRunner(
     SaaSManagementConnection.Resolve(),
-    app.Services.GetRequiredService<ILogger<SaaSManagementStartupMigrationRunner>>());
+    app.Services.GetRequiredService<ILogger<SaaSManagementStartupMigrationRunner>>(),
+    createDatabaseIfMissing: app.Environment.IsDevelopment());
 await startupMigrations.ApplyPendingAsync();
 var studioStartupMigrations = app.Services.GetRequiredService<OnboardingService>()
     .ApplyStudioTenantMigrationsAtStartup();
