@@ -1,16 +1,15 @@
-using EAOS.PluginInstallation;
 using EAOS.Contracts.Identity;
+using EAOS.PluginInstallation;
 using EAOS.PluginPlatform.Contributions;
 
 namespace EAOS.Host.PlatformFoundation;
 
 /// <summary>
-/// Bridges package installation to Host-owned composition and lifecycle services.
-/// Runtime identity is always checked against the durable application-instance version binding.
-/// Package contents are never loaded as executable providers.
+/// Reads the host-owned application composition for package installation.
+/// This adapter does not activate runtimes or execute migrations.
 /// </summary>
-public sealed class OnboardingPluginInstallationBridge(OnboardingService onboarding)
-    : IPluginApplicationCompositionReader, IPluginRuntimeActivationGate
+public sealed class OnboardingPluginCompositionReader(OnboardingService onboarding)
+    : IPluginApplicationCompositionReader
 {
     public Task<bool> IsPluginSelectedAsync(string applicationInstanceId, string applicationCode,
         string pluginId, string actor, CancellationToken cancellationToken)
@@ -38,7 +37,15 @@ public sealed class OnboardingPluginInstallationBridge(OnboardingService onboard
             return Task.FromResult(false);
         }
     }
+}
 
+/// <summary>
+/// Gates activation through exact, explicitly registered in-process providers and delegates
+/// tenant lifecycle operations to Host-owned onboarding services. Package contents are never loaded.
+/// </summary>
+public sealed class OnboardingPluginRuntimeActivationGate(OnboardingService onboarding)
+    : IPluginRuntimeActivationGate
+{
     public bool CanActivate(string pluginId, string version) =>
         GetTrustedProviderId(pluginId, version) is not null;
 
