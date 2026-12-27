@@ -57,9 +57,10 @@ internal static class PlatformServiceRegistration
         services.AddSingleton<IPluginReleaseArtifactStore>(_ => new SqlPluginReleaseArtifactStore(SaaSManagementConnection.Resolve()));
         services.AddSingleton<PluginReleaseArtifactStagingService>();
         services.AddSingleton<PluginStagedTargetVersionRecordService>();
-        services.AddSingleton<OnboardingPluginInstallationBridge>();
-        services.AddSingleton<IPluginApplicationCompositionReader>(sp => sp.GetRequiredService<OnboardingPluginInstallationBridge>());
-        services.AddSingleton<IPluginRuntimeActivationGate>(sp => sp.GetRequiredService<OnboardingPluginInstallationBridge>());
+        services.AddSingleton<OnboardingPluginCompositionReader>();
+        services.AddSingleton<IPluginApplicationCompositionReader>(sp => sp.GetRequiredService<OnboardingPluginCompositionReader>());
+        services.AddSingleton<OnboardingPluginRuntimeActivationGate>();
+        services.AddSingleton<IPluginRuntimeActivationGate>(sp => sp.GetRequiredService<OnboardingPluginRuntimeActivationGate>());
         services.AddSingleton<PluginInstallationService>();
         services.AddSingleton<IPluginTenantSchemaStateSource>(sp => sp.GetRequiredService<OnboardingService>());
         services.AddSingleton<IPluginTenantSchemaStateReader, HostPluginTenantSchemaStateReader>();
