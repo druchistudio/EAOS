@@ -1,4 +1,5 @@
 using EAOS.Host.PlatformFoundation;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -83,12 +84,15 @@ public sealed class HostCorsConfigurationTests
         Assert.Null(cors.IdentityPolicyIfEnabled);
     }
 
-    private sealed class TestHostEnvironment(string environmentName) : IHostEnvironment
+    private sealed class TestHostEnvironment(string environmentName) : IWebHostEnvironment
     {
         public string EnvironmentName { get; set; } = environmentName;
         public string ApplicationName { get; set; } = "EAOS.Host.Tests";
         public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
         public Microsoft.Extensions.FileProviders.IFileProvider ContentRootFileProvider { get; set; }
+            = new Microsoft.Extensions.FileProviders.NullFileProvider();
+        public string WebRootPath { get; set; } = AppContext.BaseDirectory;
+        public Microsoft.Extensions.FileProviders.IFileProvider WebRootFileProvider { get; set; }
             = new Microsoft.Extensions.FileProviders.NullFileProvider();
     }
 }
