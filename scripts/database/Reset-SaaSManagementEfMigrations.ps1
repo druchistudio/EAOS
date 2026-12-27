@@ -4,43 +4,62 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $project = Join-Path $repoRoot "src\server\EAOS.Infrastructure\EAOS.Infrastructure.csproj"
 $migrationsDirectory = Join-Path $repoRoot "src\server\EAOS.Infrastructure\AppConfiguration\Migrations"
+$backupDirectory = Join-Path ([System.IO.Path]::GetTempPath()) ("EAOS-SaaS-EF-Migrations-" + [guid]::NewGuid().ToString("N"))
 
 if (-not (Test-Path $project -PathType Leaf)) {
     throw "EAOS.Infrastructure project was not found. Run this script from a valid EAOS checkout."
 }
-
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
     throw ".NET SDK is required. No migration files were changed."
 }
 
-# Verify EF tooling before deleting the old migration chain.
-$efVersion = & dotnet ef --version 2>&1
-if ($LASTEXITCODE -ne 0) {
-    throw "The .NET EF tool is unavailable. Install a .NET 10-compatible dotnet-ef tool, then rerun. No migration files were changed. $efVersion"
-}
-
-if (Test-Path $migrationsDirectory) {
-    Get-ChildItem $migrationsDirectory -File -Filter "*.cs" | Remove-Item -Force
-} else {
-    New-Item -ItemType Directory -Path $migrationsDirectory -Force | Out-Null
-}
-
 Push-Location $repoRoot
 try {
-    & dotnet ef migrations add $MigrationName --project $project --startup-project $project --context EAOS.Infrastructure.AppConfiguration.SaaSManagementDbContext --output-dir AppConfiguration\Migrations
+    # Restore the repository-pinned local tool manifest before checking EF availability.
+    Write-Host "Restoring repository .NET tools..."
+    & dotnet tool restore
     if ($LASTEXITCODE -ne 0) {
-        throw "EF Core migration generation failed. Review the error output and restore/recover the migration folder before proceeding."
+        throw "dotnet tool restore failed. Check the repository tool manifest and NuGet connectivity. Existing migrations were not changed."
     }
+
+    & dotnet ef --version
+    if ($LASTEXITCODE -ne 0) {
+        throw "dotnet-ef is still unavailable after tool restore. Existing migrations were not changed."
+    }
+
+    # Back up the current chain so a failed generation can be rolled back safely.
+    New-Item -ItemType Directory -Path $backupDirectory -Force | Out-Null
+    if (Test-Path $migrationsDirectory) {
+        Get-ChildItem $migrationsDirectory -File -Filter "*.cs" | Copy-Item -Destination $backupDirectory
+        Get-ChildItem $migrationsDirectory -File -Filter "*.cs" | Remove-Item -Force
+    } else {
+        New-Item -ItemType Directory -Path $migrationsDirectory -Force | Out-Null
+    }
+
+    try {
+        & dotnet ef migrations add $MigrationName --project $project --startup-project $project --context EAOS.Infrastructure.AppConfiguration.SaaSManagementDbContext --output-dir AppConfiguration\Migrations
+        if ($LASTEXITCODE -ne 0) {
+            throw "EF Core migration generation failed."
+        }
+        $generated = @(Get-ChildItem $migrationsDirectory -File -Filter "*.cs")
+        if ($generated.Count -lt 3) {
+            throw "EF Core did not generate the expected migration, designer, and model snapshot files."
+        }
+    } catch {
+        Get-ChildItem $migrationsDirectory -File -Filter "*.cs" -ErrorAction SilentlyContinue | Remove-Item -Force
+        Get-ChildItem $backupDirectory -File -ErrorAction SilentlyContinue | Copy-Item -Destination $migrationsDirectory
+        throw "Migration regeneration failed; the previous EF migration files were restored. $($_.Exception.Message)"
+    }
+
     Write-Host ""
-    Write-Host "Generated a fresh EF Core migration from the current SaaSManagementDbContext model:"
-    Get-ChildItem $migrationsDirectory -File | Sort-Object Name | Select-Object -ExpandProperty Name
+    Write-Host "Generated EF Core migration files from the current SaaSManagementDbContext model:"
+    $generated | Sort-Object Name | Select-Object -ExpandProperty Name
     Write-Host ""
-    Write-Host "Only EF Core migration source files in AppConfiguration\Migrations were reset."
     Write-Host "Embedded platform/plugin SQL migrations and tenant migration chains were not changed."
 } finally {
     Pop-Location
+    if (Test-Path $backupDirectory) { Remove-Item $backupDirectory -Recurse -Force }
 }
