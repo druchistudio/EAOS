@@ -32,23 +32,29 @@ public sealed class SaaSManagementStartupMigrationRunnerTests
             {
                 InitialCatalog = database
             };
+            var connectionString = connectionBuilder.ConnectionString;
             using var loggerFactory = LoggerFactory.Create(_ => { });
             var runner = new SaaSManagementStartupMigrationRunner(
-                connectionBuilder.ConnectionString,
+                connectionString,
                 loggerFactory.CreateLogger<SaaSManagementStartupMigrationRunner>(),
                 createDatabaseIfMissing: true);
 
             await runner.ApplyPendingAsync();
 
-            await using var connection = new SqlConnection(SaaSManagementConnection.Resolve("master"));
-            await connection.OpenAsync();
-            await using var command = connection.CreateCommand();
-            command.CommandText = "SELECT DB_ID(@databaseName);";
-            command.Parameters.AddWithValue("@databaseName", database);
-            Assert.NotNull(await command.ExecuteScalarAsync());
+            await using (var masterConnection = new SqlConnection(SaaSManagementConnection.Resolve("master")))
+            {
+                await masterConnection.OpenAsync();
+                await using var command = masterConnection.CreateCommand();
+                command.CommandText = "SELECT DB_ID(@databaseName);";
+                command.Parameters.AddWithValue("@databaseName", database);
+                Assert.NotNull(await command.ExecuteScalarAsync());
+            }
 
-            // Repeated startup must remain safe after the database and schema exist.
+            await AssertDatabaseInitializedAsync(connectionString);
+
+            // Repeated startup must not duplicate EF migrations, custom migrations, or triggers.
             await runner.ApplyPendingAsync();
+            await AssertDatabaseInitializedAsync(connectionString);
         }
         finally
         {
@@ -128,7 +134,6 @@ public sealed class SaaSManagementStartupMigrationRunnerTests
             {
                 await connection.OpenAsync();
                 await using var command = connection.CreateCommand();
-<<<<<<< HEAD
                 command.CommandText = "SELECT TOP (1) [MigrationId] FROM [saas].[__SaaSManagementMigrations] ORDER BY [MigrationId];";
                 efMigrationId = (string?)await command.ExecuteScalarAsync()
                     ?? throw new InvalidOperationException("The startup runner did not record an EF Core migration.");
@@ -140,12 +145,6 @@ public sealed class SaaSManagementStartupMigrationRunnerTests
                 await using var command = connection.CreateCommand();
                 command.CommandText = "DELETE FROM [saas].[__SaaSManagementMigrations] WHERE [MigrationId] = @migrationId;";
                 command.Parameters.AddWithValue("@migrationId", efMigrationId);
-=======
-                command.CommandText = """
-                    DELETE FROM [saas].[__SaaSManagementMigrations]
-                    WHERE [MigrationId] LIKE N'%[_]InitialSaaSManagement'
-                    """;
->>>>>>> 45def71 (EAOS-DruChi-Studio-Elements-Library-Stage-2)
                 Assert.Equal(1, await command.ExecuteNonQueryAsync());
             }
 
@@ -158,16 +157,8 @@ public sealed class SaaSManagementStartupMigrationRunnerTests
             {
                 await connection.OpenAsync();
                 await using var command = connection.CreateCommand();
-<<<<<<< HEAD
                 command.CommandText = "SELECT COUNT(*) FROM [saas].[__SaaSManagementMigrations] WHERE [MigrationId] = @migrationId;";
                 command.Parameters.AddWithValue("@migrationId", efMigrationId);
-=======
-                command.CommandText = """
-                    SELECT COUNT(*)
-                    FROM [saas].[__SaaSManagementMigrations]
-                    WHERE [MigrationId] LIKE N'%[_]InitialSaaSManagement'
-                    """;
->>>>>>> 45def71 (EAOS-DruChi-Studio-Elements-Library-Stage-2)
                 Assert.Equal(0, Convert.ToInt32(await command.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture));
             }
         }
@@ -175,5 +166,28 @@ public sealed class SaaSManagementStartupMigrationRunnerTests
         {
             sql.DropIntegrationDatabases(prefix);
         }
+    }
+
+    private static async Task AssertDatabaseInitializedAsync(string connectionString)
+    {
+        await using var connection = new SqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT
+                (SELECT COUNT(*) FROM [saas].[__SaaSManagementMigrations]),
+                (SELECT COUNT(*) FROM [eaos].[SchemaMigration]),
+                (SELECT COUNT(*) FROM sys.triggers WHERE [name] IN
+                    (N'TR_AppConfigurationHistory_AppendOnly',
+                     N'TR_ThemeAudit_AppendOnly',
+                     N'TR_ThemeVersion_ImmutablePublished',
+                     N'TR_AdminExperienceAudit_AppendOnly',
+                     N'TR_AdminExperienceVersion_Immutable'));
+            """;
+        await using var reader = await command.ExecuteReaderAsync();
+        Assert.True(await reader.ReadAsync());
+        Assert.Equal(1, reader.GetInt32(0));
+        Assert.Equal(7, reader.GetInt32(1));
+        Assert.Equal(5, reader.GetInt32(2));
     }
 }
