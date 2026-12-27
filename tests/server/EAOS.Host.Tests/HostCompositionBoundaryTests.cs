@@ -10,7 +10,9 @@ public sealed class HostCompositionBoundaryTests
     [Fact]
     public void Development_command_runner_returns_false_when_no_command_is_requested()
     {
-        var app = WebApplication.CreateBuilder().Build();
+        var builder = WebApplication.CreateBuilder();
+        builder.Environment.EnvironmentName = "Production";
+        var app = builder.Build();
         try
         {
             Assert.False(HostDevelopmentCommandRunner.RunIfRequested([], app));
@@ -24,7 +26,9 @@ public sealed class HostCompositionBoundaryTests
     [Fact]
     public void Development_tenant_seed_command_is_rejected_outside_development()
     {
-        var app = WebApplication.CreateBuilder().Build();
+        var builder = WebApplication.CreateBuilder();
+        builder.Environment.EnvironmentName = "Production";
+        var app = builder.Build();
         try
         {
             var exception = Assert.Throws<InvalidOperationException>(
