@@ -188,6 +188,8 @@ public sealed class AdminExperienceCatalogueService(IAdminExperienceStore store,
         var version = NewDraft(asset, 1, 0, 0, request.Name!.Trim(), asset.Description, request.Compatibility, request.References, actor, now, null);
         if (!Normalize(assetType, assetKey, version, actor.OwnerId, request.Document!.Value, out var normalizeError))
             return Fail(400, "VALIDATION", "Invalid document", normalizeError!, [new("document", "INVALID", normalizeError!)]);
+        if (assetType == AdminExperienceAssetTypes.Block)
+            version.ReferencesJson = JsonSerializer.Serialize(await ResolveBlockReferencesAsync(actor.OwnerId, JsonDocument.Parse(version.Document).RootElement, ct), Json);
         var change = new AdminExperienceChange();
         change.AssetsAdded.Add(asset);
         change.VersionsAdded.Add(version);
@@ -218,6 +220,8 @@ public sealed class AdminExperienceCatalogueService(IAdminExperienceStore store,
         var draft = NewDraft(asset, next.Major, next.Minor, next.Patch, baseRow.Name, baseRow.Description, new AdminCompatibility(baseRow.RuntimeMin, baseRow.RuntimeMaxMajor), ParseReferences(baseRow.ReferencesJson), actor, now, baseRow.Id);
         var root = JsonDocument.Parse(baseRow.Document).RootElement;
         if (!Normalize(assetType, assetKey, draft, actor.OwnerId, root, out var error)) return Fail(500, "NORMALIZE", "Document could not be copied", error!);
+        if (assetType == AdminExperienceAssetTypes.Block)
+            draft.ReferencesJson = JsonSerializer.Serialize(await ResolveBlockReferencesAsync(actor.OwnerId, JsonDocument.Parse(draft.Document).RootElement, ct), Json);
         var change = new AdminExperienceChange();
         change.VersionsAdded.Add(draft);
         change.Audits.Add(Audit(actor, "draft.created", asset, draft, null, null, $"Draft {next} created from {baseRow.SemanticVersion}."));
@@ -250,6 +254,8 @@ public sealed class AdminExperienceCatalogueService(IAdminExperienceStore store,
         var document = request.Document ?? JsonDocument.Parse(row.Document).RootElement;
         if (!Normalize(assetType, assetKey, row, actor.OwnerId, document, out var normalizeError))
             return Fail(400, "VALIDATION", "Invalid document", normalizeError!, [new("document", "INVALID", normalizeError!)]);
+        if (assetType == AdminExperienceAssetTypes.Block)
+            row.ReferencesJson = JsonSerializer.Serialize(await ResolveBlockReferencesAsync(actor.OwnerId, JsonDocument.Parse(row.Document).RootElement, ct), Json);
         row.Status = AdminExperienceStatuses.Draft;
         row.ValidationSummary = null;
         row.ValidatedChecksum = null;
@@ -780,16 +786,24 @@ public sealed class AdminExperienceCatalogueService(IAdminExperienceStore store,
         };
         if (!Normalize(assetType, assetKey, version, ownerId, document, out var normalizeError))
             throw new InvalidOperationException($"System {assetType} {assetKey} could not be normalized: {normalizeError}");
+        if (assetType == AdminExperienceAssetTypes.Block)
+            version.ReferencesJson = JsonSerializer.Serialize(await ResolveBlockReferencesAsync(ownerId, JsonDocument.Parse(version.Document).RootElement, ct), Json);
         using var parsed = JsonDocument.Parse(version.Document);
         var report = AdminExperienceDocumentValidator.Validate(assetType, assetKey, parsed.RootElement, name, description);
         if (!report.Ok)
             throw new InvalidOperationException($"System {assetType} {assetKey} failed validation: {SummaryOf(report)}");
+        if (!string.Equals(version.Checksum, AdminExperienceJson.Sha256Hex(version.Document), StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException($"System {assetType} {assetKey} checksum does not match its canonical document.");
         if (assetType == AdminExperienceAssetTypes.Block)
         {
             var graphIssues = await AdminExperienceBlockGraphValidator.ValidateAsync(ownerId, version.Id, parsed.RootElement, store, ct);
             if (graphIssues.Any(issue => issue.IsError))
                 throw new InvalidOperationException($"System Block {assetKey} has unresolved dependencies: {string.Join("; ", graphIssues.Where(issue => issue.IsError).Select(issue => issue.Code))}");
         }
+        var seedActor = new AdminExperienceActor(SystemActor, ownerId, new HashSet<string>(AdminExperienceRoles.Permissions[AdminExperienceRoles.Administrator], StringComparer.Ordinal));
+        var governance = await RunValidationAsync(seedActor, asset, version, ct);
+        if (!governance.Ok)
+            throw new InvalidOperationException($"System {assetType} {assetKey} failed catalogue validation: {SummaryOf(governance)}");
         version.Status = AdminExperienceStatuses.Published;
         version.PublishedBy = SystemActor;
         version.PublishedAtUtc = now;
@@ -866,16 +880,17 @@ public sealed class AdminExperienceCatalogueService(IAdminExperienceStore store,
         foreach (var (reference, index) in ParseReferences(row.ReferencesJson).Select((item, index) => (item, index)))
         {
             var path = $"references[{index}]";
-            var allowedTarget = asset.AssetType switch
+            var allowed = asset.AssetType switch
             {
-                AdminExperienceAssetTypes.Theme => AdminExperienceAssetTypes.VisualTreatment,
-                AdminExperienceAssetTypes.Template => AdminExperienceAssetTypes.Theme,
-                AdminExperienceAssetTypes.Section => AdminExperienceAssetTypes.Block,
-                AdminExperienceAssetTypes.PageTemplate => AdminExperienceAssetTypes.Section,
-                AdminExperienceAssetTypes.WebsiteTemplate => AdminExperienceAssetTypes.PageTemplate,
-                _ => null
+                AdminExperienceAssetTypes.Theme => reference.AssetType == AdminExperienceAssetTypes.VisualTreatment,
+                AdminExperienceAssetTypes.Template => reference.AssetType == AdminExperienceAssetTypes.Theme,
+                AdminExperienceAssetTypes.Block => reference.AssetType is AdminExperienceAssetTypes.Element or AdminExperienceAssetTypes.Block,
+                AdminExperienceAssetTypes.Section => reference.AssetType == AdminExperienceAssetTypes.Block,
+                AdminExperienceAssetTypes.PageTemplate => reference.AssetType == AdminExperienceAssetTypes.Section,
+                AdminExperienceAssetTypes.WebsiteTemplate => reference.AssetType == AdminExperienceAssetTypes.PageTemplate,
+                _ => false
             };
-            if (allowedTarget is null || reference.AssetType != allowedTarget)
+            if (!allowed)
             {
                 issues.Add(new(path, "REFERENCE_TYPE", $"A {asset.AssetType} cannot reference a {reference.AssetType}.", "error"));
                 continue;
@@ -886,8 +901,18 @@ public sealed class AdminExperienceCatalogueService(IAdminExperienceStore store,
             else if (target.Status != AdminExperienceStatuses.Published) issues.Add(new(path, "REFERENCE_NOT_PUBLISHED", $"{reference.AssetKey} {target.SemanticVersion} is {target.Status}. Only published versions can be referenced.", "error"));
         }
         if (asset.AssetType == AdminExperienceAssetTypes.Block)
+        {
             issues.AddRange(await AdminExperienceBlockGraphValidator.ValidateAsync(
                 actor.OwnerId, row.Id, document, store, ct));
+            var expected = await ResolveBlockReferencesAsync(actor.OwnerId, document, ct);
+            var actual = ParseReferences(row.ReferencesJson)
+                .OrderBy(item => item.AssetType, StringComparer.Ordinal)
+                .ThenBy(item => item.AssetKey, StringComparer.Ordinal)
+                .ThenBy(item => item.VersionId)
+                .ToArray();
+            if (expected.Count != actual.Length || expected.Where((item, index) => item.AssetType != actual[index].AssetType || item.AssetKey != actual[index].AssetKey || item.VersionId != actual[index].VersionId).Any())
+                issues.Add(new("references", "BLOCK_REFERENCE_SNAPSHOT", "Block catalogue references must match the exact Element or nested Block versions pinned in the document.", "error"));
+        }
 
         var distinct = issues.DistinctBy(issue => (issue.Path, issue.Code, issue.Severity)).ToArray();
         return new AdminExperienceValidationResult(distinct.All(issue => !issue.IsError), distinct);
@@ -1014,6 +1039,38 @@ public sealed class AdminExperienceCatalogueService(IAdminExperienceStore store,
         public static readonly AdminAssetRefComparer Instance = new();
         public bool Equals(AdminAssetRef? x, AdminAssetRef? y) => x?.AssetKey == y?.AssetKey && x?.VersionId == y?.VersionId;
         public int GetHashCode(AdminAssetRef obj) => HashCode.Combine(obj.AssetKey, obj.VersionId);
+    }
+
+    private async Task<IReadOnlyList<AdminAssetReference>> ResolveBlockReferencesAsync(string ownerId, JsonElement document, CancellationToken ct)
+    {
+        if (document.ValueKind != JsonValueKind.Object || !document.TryGetProperty("children", out var children) || children.ValueKind != JsonValueKind.Array)
+            return [];
+        var resolved = new List<AdminAssetReference>();
+        foreach (var child in children.EnumerateArray())
+        {
+            if (child.ValueKind != JsonValueKind.Object) continue;
+            var isElement = child.TryGetProperty("element", out var pin);
+            if (!isElement && !child.TryGetProperty("block", out pin)) continue;
+            if (pin.ValueKind != JsonValueKind.Object ||
+                !pin.TryGetProperty("versionId", out var versionProperty) || versionProperty.ValueKind != JsonValueKind.String ||
+                !Guid.TryParse(versionProperty.GetString(), out var versionId) || versionId == Guid.Empty)
+                continue;
+            var expectedType = isElement ? AdminExperienceAssetTypes.Element : AdminExperienceAssetTypes.Block;
+            var version = await store.FindVersionAsync(ownerId, versionId, ct);
+            if (version is null) continue;
+            var asset = (await store.ListAssetsAsync(ownerId, expectedType, ct)).FirstOrDefault(item => item.Id == version.AssetId);
+            if (asset is null) continue;
+            if (pin.TryGetProperty("assetId", out var assetProperty) && assetProperty.ValueKind == JsonValueKind.String &&
+                Guid.TryParse(assetProperty.GetString(), out var assetId) && assetId != asset.Id)
+                continue;
+            resolved.Add(new AdminAssetReference(expectedType, asset.AssetKey, version.Id));
+        }
+        return resolved
+            .Distinct()
+            .OrderBy(item => item.AssetType, StringComparer.Ordinal)
+            .ThenBy(item => item.AssetKey, StringComparer.Ordinal)
+            .ThenBy(item => item.VersionId)
+            .ToArray();
     }
 
     internal static IReadOnlyList<AdminAssetReference> ParseReferences(string json)

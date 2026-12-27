@@ -4,6 +4,7 @@ node_modules/
 dist/
 build/
 coverage/
+artifacts/
 .vite/
 test-results/
 playwright-report/
@@ -23,6 +24,7 @@ obj/
 *.db
 *.sqlite
 *.sqlite3
+*.tsbuildinfo
 src/server/EAOS.Host/data/
 src/clients/desktop/tauri-shell/src-tauri/target/
 src/clients/mobile/tauri-capacitor-shell/src-tauri/target/

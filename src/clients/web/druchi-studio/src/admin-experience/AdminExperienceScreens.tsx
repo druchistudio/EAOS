@@ -100,12 +100,13 @@ function documentOf(item: AdminAssetSummary): VisualDocument | null {
   return item.latestPublished?.document ?? item.openDraft?.document ?? null;
 }
 
-function industryLabels(document: VisualDocument | null): string[] {
+function industryLabels(document: VisualDocument | null, type?: VisualAssetType): string[] {
   if (!document) return [];
   const display = recordOf(document.display);
   const metadata = recordOf(document.metadata);
   return [...new Set([
     ...stringsOf(display.industry), ...stringsOf(display.industries),
+    ...(type === "Block" ? stringsOf(display.category) : []),
     ...stringsOf(metadata.industry), ...stringsOf(metadata.industries),
     ...stringsOf(document.industry), ...stringsOf(document.industries)
   ])];
@@ -146,8 +147,8 @@ function VisualAssetGallery({ type, items, loading, onManage, onCreate, client, 
       setDocumentLoading(current => current === item.assetKey ? null : current);
     }
   }
-  const industries = ["All industries", "Retail", "Healthcare", "Education", "Hospitality", "Professional Services", "Manufacturing", "Real Estate"];
-  const enriched = useMemo(() => items.map(item => { const document = documents[item.assetKey] ?? documentOf(item); return { item, document, industries: industryLabels(document) }; }), [items, documents]);
+  const industries = ["All industries", "Retail & Grocery", "Healthcare", "Education", "Hospitality", "Professional Services", "Manufacturing", "Real Estate"];
+  const enriched = useMemo(() => items.map(item => { const document = documents[item.assetKey] ?? documentOf(item); return { item, document, industries: industryLabels(document, type) }; }), [items, documents, type]);
   const filtered = useMemo(() => enriched.filter(({ item, industries: tags }) => {
     const haystack = (item.name + " " + item.assetKey + " " + (item.description ?? "")).toLowerCase();
     return (!query.trim() || haystack.includes(query.trim().toLowerCase())) &&

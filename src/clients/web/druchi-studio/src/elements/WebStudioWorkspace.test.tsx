@@ -22,6 +22,8 @@ describe("Web Studio visual library navigation", () => {
     expect(screen.getByRole("button", { name: "Sections" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Page Templates" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Website Templates" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Guidelines" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "API Reference" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Blocks Preview" })).toBeNull();
   });
 
