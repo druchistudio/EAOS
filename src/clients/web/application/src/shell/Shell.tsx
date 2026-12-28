@@ -5,7 +5,7 @@ import { ApplicationRuntimeHost } from "@eaos/ui/runtime";
 import { applicationRegistrationByCode } from "./application-registration";
 import { NavigationHostProvider } from "./navigation-host";
 import { useApplicationLayout, type ApplicationLayoutState } from "./use-application-layout";
-import { ApplicationThemeRoot, type ApplicationThemeCode } from "@eaos/ui/treatment";
+import { ApplicationThemeRoot } from "@eaos/ui/treatment";
 import { useApplicationContext } from "../application-context/ApplicationContext";
 import { deriveActiveContext } from "../application-context/derive-active-context";
 import type { DevelopmentApplication, DevelopmentCatalogue, TenantApplicationCode } from "../application-context/contracts";
