@@ -1,7 +1,6 @@
 export { ApplicationThemeRoot, AppliedAdminThemeProvider, readAppliedAdminDocument, resolveAdminShell, useAppliedAdminShell, useAppliedComponent } from "./applied-admin";
 export type { AppliedAdminThemeValue } from "./applied-admin";
 export {
-  APPLICATION_THEME_CODES,
   APPLICATION_THEME_KEY,
   APPLICATION_THEME_SCOPE,
   applicationThemeLabel,
