@@ -16,6 +16,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\server\EAOS.Host\EAOS.Host.csproj" />
+    <ProjectReference Include="..\..\..\src\server\EAOS.SaaSManagement.Host\EAOS.SaaSManagement.Host.csproj" Aliases="SmpHost" />
   </ItemGroup>
   <ItemGroup>
     <!-- Shared catalogue fixtures. The tenant Admin Experience tests build a real catalogue in memory with them. -->
