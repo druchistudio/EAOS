@@ -4,9 +4,7 @@ import { TREATMENT_SCHEMA_VERSION } from "./types";
 
 export const APPLICATION_THEME_KEY = "theme.admin";
 export const APPLICATION_THEME_SCOPE = "Feature" as const;
-export const APPLICATION_THEME_CODES = ["commerce", "academy"] as const;
-
-export type ApplicationThemeCode = (typeof APPLICATION_THEME_CODES)[number];
+export type ApplicationThemeCode = string;
 
 export interface StoredApplicationTheme {
   id: string;
@@ -25,14 +23,12 @@ export interface ApplicationThemeClient {
   save(applicationCode: ApplicationThemeCode, document: TreatmentDocument, current: { id: string; eTag: string } | null, signal?: AbortSignal): Promise<StoredApplicationTheme>;
 }
 
-const approved = new Set<string>(APPLICATION_THEME_CODES);
-
 export function isApplicationThemeCode(value: string): value is ApplicationThemeCode {
-  return approved.has(value);
+  return /^[a-z][a-z0-9-]{0,63}$/.test(value);
 }
 
-export function applicationThemeLabel(applicationCode: ApplicationThemeCode): string {
-  return applicationCode === "commerce" ? "DruChi Commerce" : "DruChi Academy";
+export function applicationThemeLabel(applicationCode: ApplicationThemeCode, displayName?: string): string {
+  return displayName?.trim() || applicationCode;
 }
 
 export function applicationThemePayload(document: TreatmentDocument): TreatmentDocument {
@@ -66,6 +62,7 @@ export function createApplicationThemeClient(baseUrl: string, fetchImpl: typeof 
   const root = baseUrl.replace(/\/$/, "");
   return {
     async load(applicationCode, signal) {
+      if (!isApplicationThemeCode(applicationCode)) return { status: "invalid" };
       try {
         const response = await fetchImpl(`${root}/api/v1/app-configurations?scopeType=Feature&status=Active&search=${encodeURIComponent(APPLICATION_THEME_KEY)}&page=1&pageSize=20`, {
           method: "GET",
@@ -88,6 +85,7 @@ export function createApplicationThemeClient(baseUrl: string, fetchImpl: typeof 
       }
     },
     async save(applicationCode, document, current, signal) {
+      if (!isApplicationThemeCode(applicationCode)) throw new Error("The application code is invalid.");
       const payload = applicationThemePayload(document);
       if (!readStoredAdminTheme(payload)) throw new Error("This theme cannot be stored.");
       const body = {
