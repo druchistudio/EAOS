@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import { shellNavigationPlacement } from "@eaos/ui/layout";
 import {
   ApplicationRuntimeHost,
-  PLATFORM_APPLICATIONS,
   registrationByCode,
   resolveApiBaseUrl,
   resolveApplicationRuntime
@@ -381,12 +380,15 @@ describe("universal admin shell runtime", () => {
     }
   });
 
-  it("registers commerce, academy, smp, and studio on the same contract", () => {
-    const codes = PLATFORM_APPLICATIONS.map((item) => item.identity.code);
-    expect(codes).toEqual(["commerce", "academy", "smp", "studio", "fixture"]);
-    expect(registrationByCode("commerce").navigationPresentation).toBe("tree");
-    expect(registrationByCode("academy").navigationPresentation).toBe("tree");
-    expect(registrationByCode("smp").navigationPresentation).toBe("accordion");
-    expect(registrationByCode("studio").navigationPresentation).toBe("accordion");
+  it("provides neutral fallback registrations without a shared product registry", () => {
+    const codes = ["commerce", "academy", "smp", "studio", "fixture"];
+    const registrations = codes.map((code) => registrationByCode(code));
+    expect(registrations.map((item) => item.identity.code)).toEqual(codes);
+    for (const registration of registrations) {
+      expect(registration.identity.displayName).toBe(registration.identity.code);
+      expect(registration.navigationPresentation).toBe("tree");
+      expect(registration.navigation).toEqual([]);
+      expect(registration.routes).toEqual([]);
+    }
   });
 });
