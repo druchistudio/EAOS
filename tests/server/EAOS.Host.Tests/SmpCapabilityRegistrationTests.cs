@@ -156,20 +156,30 @@ public sealed class SmpCapabilityRegistrationTests
         var routes = ((IEndpointRouteBuilder)app).DataSources
             .SelectMany(source => source.Endpoints)
             .OfType<RouteEndpoint>()
-            .Select(endpoint => endpoint.RoutePattern.RawText)
-            .Where(route => route is not null)
+            .Select(endpoint => new
+            {
+                Route = endpoint.RoutePattern.RawText,
+                Methods = endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods
+                    .Order(StringComparer.Ordinal)
+                    .ToArray() ?? []
+            })
+            .Where(endpoint => endpoint.Route is not null)
             .ToArray();
 
         Assert.NotEmpty(routes);
-        Assert.Contains(routes, route => route!.StartsWith("/api/v1/app-configurations", StringComparison.Ordinal));
-        Assert.Contains(routes, route => route!.StartsWith("/api/v1/admin-themes", StringComparison.Ordinal));
-        Assert.Contains(routes, route => route!.StartsWith("/api/v1/admin-experience", StringComparison.Ordinal));
-        Assert.All(routes, route => Assert.True(
-            route!.StartsWith("/api/v1/app-configurations", StringComparison.Ordinal)
-            || route.StartsWith("/api/v1/admin-themes", StringComparison.Ordinal)
-            || route.StartsWith("/api/v1/admin-experience", StringComparison.Ordinal),
-            $"Unexpected route was mapped by a capability API: {route}"));
-        Assert.Equal(routes.Length, routes.Distinct(StringComparer.Ordinal).Count());
+        Assert.Contains(routes, endpoint => endpoint.Route!.StartsWith("/api/v1/app-configurations", StringComparison.Ordinal));
+        Assert.Contains(routes, endpoint => endpoint.Route!.StartsWith("/api/v1/admin-themes", StringComparison.Ordinal));
+        Assert.Contains(routes, endpoint => endpoint.Route!.StartsWith("/api/v1/admin-experience", StringComparison.Ordinal));
+        Assert.All(routes, endpoint => Assert.True(
+            endpoint.Route!.StartsWith("/api/v1/app-configurations", StringComparison.Ordinal)
+            || endpoint.Route.StartsWith("/api/v1/admin-themes", StringComparison.Ordinal)
+            || endpoint.Route.StartsWith("/api/v1/admin-experience", StringComparison.Ordinal),
+            $"Unexpected route was mapped by a capability API: {endpoint.Route}"));
+        // A route template may legitimately have multiple endpoints for different HTTP methods.
+        // Uniqueness is therefore the route-template + HTTP-method combination.
+        var endpointKeys = routes.Select(endpoint =>
+            $"{endpoint.Route}|{string.Join(",", endpoint.Methods)}");
+        Assert.Equal(endpointKeys.Count(), endpointKeys.Distinct(StringComparer.Ordinal).Count());
     }
 
     private static void AssertScoped<TImplementation>(
