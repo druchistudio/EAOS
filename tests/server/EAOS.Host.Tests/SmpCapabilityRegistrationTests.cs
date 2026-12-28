@@ -19,6 +19,7 @@ using IAdminExperienceIdentity = SmpHost::EAOS.SaaSManagement.Host.AdminExperien
 using AppConfigurationStore = EAOS.SaaSManagement.AppConfiguration.IAppConfigurationStore;
 using EfAppConfigurationStore = EAOS.Infrastructure.AppConfiguration.EfAppConfigurationStore;
 using UnconfiguredAppConfigurationStore = EAOS.Infrastructure.AppConfiguration.UnconfiguredAppConfigurationStore;
+using EfAdminExperienceStore = EAOS.Infrastructure.AdminExperience.EfAdminExperienceStore;
 using ThemeCatalogueStore = EAOS.SaaSManagement.Themes.IThemeCatalogueStore;
 using EfThemeCatalogueStore = EAOS.Infrastructure.Themes.EfThemeCatalogueStore;
 using AppConfigurationService = EAOS.SaaSManagement.AppConfiguration.AppConfigurationService;
@@ -110,6 +111,26 @@ public sealed class SmpCapabilityRegistrationTests
         Assert.Single(services.Where(item => item.ServiceType == typeof(AdminExperienceHostOptions)));
         Assert.Single(services.Where(item => item.ServiceType == typeof(IAdminExperienceIdentity)));
         Assert.Single(services.Where(item => item.ServiceType == typeof(IHostedService)));
+    }
+
+    [Fact]
+    public void Admin_experience_registration_selects_EF_store_when_database_is_configured()
+    {
+        var builder = WebApplication.CreateBuilder();
+        var services = new ServiceCollection();
+
+        AdminExperienceCapabilityRegistration.AddAdminExperienceCapability(
+            services,
+            builder.Configuration,
+            builder.Environment,
+            new DevelopmentIdentityOptions(),
+            databaseConfigured: true);
+
+        var store = Assert.Single(services.Where(item => item.ServiceType == typeof(IAdminExperienceStore)));
+        Assert.Equal(ServiceLifetime.Scoped, store.Lifetime);
+        Assert.Equal(typeof(EfAdminExperienceStore), store.ImplementationType);
+        AssertScoped<AdminExperienceCatalogueService>(services, typeof(AdminExperienceCatalogueService));
+        AssertScoped<AdminExperienceRequest>(services, typeof(AdminExperienceRequest));
     }
 
     [Fact]
