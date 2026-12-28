@@ -184,12 +184,11 @@ internal sealed record HostCorsConfiguration(
 /// </summary>
 internal static class HostEndpointRegistration
 {
-    public static void MapEaosHostEndpoints(this WebApplication app, HostCorsConfiguration cors)
+    internal static RouteHandlerBuilder MapPlatformInfo(this WebApplication app)
     {
-        var health = app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "EAOS.Host" }));
         var hostIdentity = app.Services.GetRequiredService<PlatformHostOptions>();
         var platformInfoContract = PlatformInfoContractFactory.Create(hostIdentity);
-        var platformInfo = app.MapGet("/api/v1/platform/info", () => Results.Ok(new
+        return app.MapGet("/api/v1/platform/info", () => Results.Ok(new
         {
             // Legacy fields remain unchanged for existing clients.
             platform = "EAOS",
@@ -200,6 +199,12 @@ internal static class HostEndpointRegistration
             identity = platformInfoContract.Identity,
             capabilities = platformInfoContract.Capabilities
         }));
+    }
+
+    public static void MapEaosHostEndpoints(this WebApplication app, HostCorsConfiguration cors)
+    {
+        var health = app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "EAOS.Host" }));
+        var platformInfo = app.MapPlatformInfo();
         var disabledConfiguration = app.Map("/api/v1/app-configurations", TenantConfigurationDisabled);
         var disabledConfigurationPath = app.Map("/api/v1/app-configurations/{**path}", TenantConfigurationDisabled);
         if (cors.DevelopmentOrigins.Length > 0)
