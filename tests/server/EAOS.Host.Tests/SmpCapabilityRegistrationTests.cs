@@ -3,11 +3,17 @@ extern alias SmpHost;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using EAOS.SaaSManagement.AppConfiguration;
+using EAOS.SaaSManagement.AdminExperience;
+using EAOS.Infrastructure.AdminExperience;
 using AppConfigurationApi = SmpHost::EAOS.SaaSManagement.Host.AppConfiguration.AppConfigurationApi;
 using AppConfigurationCapabilityRegistration = SmpHost::EAOS.SaaSManagement.Host.AppConfiguration.AppConfigurationCapabilityRegistration;
 using ThemeCatalogueApi = SmpHost::EAOS.SaaSManagement.Host.Themes.ThemeCatalogueApi;
 using ThemeCatalogueCapabilityRegistration = SmpHost::EAOS.SaaSManagement.Host.Themes.ThemeCatalogueCapabilityRegistration;
 using AdminExperienceApi = SmpHost::EAOS.SaaSManagement.Host.AdminExperience.AdminExperienceApi;
+using AdminExperienceCapabilityRegistration = SmpHost::EAOS.SaaSManagement.Host.AdminExperience.AdminExperienceCapabilityRegistration;
+using AdminExperienceHostOptions = SmpHost::EAOS.SaaSManagement.Host.AdminExperience.AdminExperienceHostOptions;
 using AppConfigurationStore = EAOS.SaaSManagement.AppConfiguration.IAppConfigurationStore;
 using EfAppConfigurationStore = EAOS.Infrastructure.AppConfiguration.EfAppConfigurationStore;
 using UnconfiguredAppConfigurationStore = EAOS.Infrastructure.AppConfiguration.UnconfiguredAppConfigurationStore;
@@ -77,6 +83,32 @@ public sealed class SmpCapabilityRegistrationTests
         AssertScoped<EfThemeCatalogueStore>(services, typeof(ThemeCatalogueStore));
         AssertScoped<ThemeCatalogueService>(services, typeof(ThemeCatalogueService));
         Assert.Single(services.Where(descriptor => descriptor.ServiceType == typeof(ThemeCatalogueStore)));
+    }
+
+    [Fact]
+    public async Task Admin_experience_registration_keeps_capability_services_and_seed_lifecycle_owned_when_database_is_unconfigured()
+    {
+        var builder = WebApplication.CreateBuilder();
+        var services = new ServiceCollection();
+        var identityOptions = new DevelopmentIdentityOptions();
+
+        var returned = AdminExperienceCapabilityRegistration.AddAdminExperienceCapability(
+            services,
+            builder.Configuration,
+            builder.Environment,
+            identityOptions,
+            databaseConfigured: false);
+
+        Assert.Same(services, returned);
+        var store = Assert.Single(services.Where(item => item.ServiceType == typeof(IAdminExperienceStore)));
+        Assert.Equal(ServiceLifetime.Scoped, store.Lifetime);
+        Assert.Equal(typeof(UnconfiguredAdminExperienceStore), store.ImplementationType);
+        AssertScoped<AdminExperienceCatalogueService>(services, typeof(AdminExperienceCatalogueService));
+        AssertScoped<AdminExperienceRequest>(services, typeof(AdminExperienceRequest));
+        Assert.Single(services.Where(item => item.ServiceType == typeof(AdminExperienceHostOptions)));
+        Assert.Single(services.Where(item => item.ServiceType == typeof(IAdminExperienceIdentity)));
+        Assert.Single(services.Where(item => item.ServiceType == typeof(IHostedService)));
+        await builder.Services.BuildServiceProvider().DisposeAsync();
     }
 
     [Fact]
