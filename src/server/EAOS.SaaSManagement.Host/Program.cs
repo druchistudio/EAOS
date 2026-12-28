@@ -2,16 +2,12 @@ using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using EAOS.Contracts.AppConfiguration;
-using EAOS.Infrastructure.AdminExperience;
 using EAOS.Infrastructure.AppConfiguration;
 using EAOS.Infrastructure.Database;
-using EAOS.Infrastructure.Themes;
-using EAOS.SaaSManagement.AdminExperience;
 using EAOS.SaaSManagement.AppConfiguration;
 using EAOS.SaaSManagement.Host.AdminExperience;
 using EAOS.SaaSManagement.Host.AppConfiguration;
 using EAOS.SaaSManagement.Host.Themes;
-using EAOS.SaaSManagement.Themes;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -29,64 +25,23 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IRequestCorrelationContext, HttpRequestCorrelationContext>();
 
 var connectionString = builder.Configuration.GetConnectionString("SaaSManagementDB");
-if (!string.IsNullOrWhiteSpace(connectionString))
+var databaseConfigured = !string.IsNullOrWhiteSpace(connectionString);
+if (databaseConfigured)
 {
     builder.Services.AddDbContext<SaaSManagementDbContext>(options => options.UseSqlServer(connectionString, sql =>
         sql.MigrationsHistoryTable(SaaSManagementDbContext.MigrationsHistoryTable, SaaSManagementDbContext.Schema)));
-    builder.Services.AddScoped<IAppConfigurationStore, EfAppConfigurationStore>();
-    builder.Services.AddScoped<IThemeCatalogueStore, EfThemeCatalogueStore>();
-    builder.Services.AddScoped<IAdminExperienceStore, EfAdminExperienceStore>();
-}
-else
-{
-    builder.Services.AddScoped<IAppConfigurationStore, UnconfiguredAppConfigurationStore>();
-    builder.Services.AddScoped<IThemeCatalogueStore, UnconfiguredThemeCatalogueStore>();
-    builder.Services.AddScoped<IAdminExperienceStore, UnconfiguredAdminExperienceStore>();
 }
 
-builder.Services.AddScoped<AppConfigurationService>();
-builder.Services.AddScoped<ThemeCatalogueService>();
+// Explicit capability composition. The host owns shared database infrastructure;
+// each capability owns its store adapter, services, identity and lifecycle.
+builder.Services.AddAppConfigurationCapability(databaseConfigured);
+builder.Services.AddThemeCatalogueCapability(databaseConfigured);
+builder.Services.AddAdminExperienceCapability(
+    builder.Configuration,
+    builder.Environment,
+    identityOptions,
+    databaseConfigured);
 
-// Admin Experience catalogue: platform templates, themes, and visual treatments.
-var adminExperience = builder.Configuration.GetSection(AdminExperienceHostOptions.SectionName).Get<AdminExperienceHostOptions>() ?? new AdminExperienceHostOptions();
-var isDevelopment = builder.Environment.IsDevelopment();
-if (string.IsNullOrWhiteSpace(adminExperience.OwnerId) && isDevelopment && identityOptions.Enabled)
-    adminExperience.OwnerId = identityOptions.PlatformOwnerId;
-var separationOfDuties = AdminExperienceHostOptions.ResolveSeparationOfDuties(isDevelopment, adminExperience.RequireSeparationOfDuties);
-var seedTemplates = AdminExperienceHostOptions.ResolveSeeding(isDevelopment, adminExperience.SeedSystemTemplates);
-var seedStudioBlocks = AdminExperienceHostOptions.ResolveSeeding(isDevelopment, adminExperience.SeedStudioBlocks);
-adminExperience.SeedSystemTemplates = seedTemplates;
-adminExperience.SeedStudioBlocks = seedStudioBlocks;
-builder.Services.AddSingleton(adminExperience);
-builder.Services.AddSingleton(new AdminExperienceOptions(separationOfDuties));
-builder.Services.AddSingleton<IAdminExperienceAuthorizer>(new ConfiguredAdminExperienceAuthorizer(adminExperience.Actors));
-builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddHttpClient(SmpSessionAdminExperienceIdentity.ClientName, (provider, client) =>
-{
-    var settings = provider.GetRequiredService<AdminExperienceHostOptions>().SmpIdentity;
-    if (SmpIdentityOptions.IsAcceptableHostUrl(settings.HostUrl)) client.BaseAddress = new Uri(settings.HostUrl.TrimEnd('/') + "/");
-    client.Timeout = TimeSpan.FromSeconds(Math.Clamp(settings.TimeoutSeconds, 1, 30));
-});
-builder.Services.AddSingleton<IAdminExperienceIdentity>(provider =>
-{
-    var choice = AdminExperienceIdentityComposition.Choose(
-        isDevelopment,
-        identityOptions.Enabled,
-        adminExperience,
-        () => new DevelopmentAdminExperienceIdentity(provider.GetRequiredService<IPlatformExecutionContextAccessor>(), provider.GetRequiredService<IAdminExperienceAuthorizer>()),
-        () => new SmpSessionAdminExperienceIdentity(provider.GetRequiredService<IHttpClientFactory>(), adminExperience.SmpIdentity, new AdminExperienceOperatorRoleMap(adminExperience.OperatorRoleMap), adminExperience.OwnerId, provider.GetRequiredService<TimeProvider>()));
-    var log = provider.GetRequiredService<ILoggerFactory>().CreateLogger("EAOS.AdminExperience");
-    foreach (var warning in choice.Warnings) log.LogWarning("{Warning}", warning);
-    if (choice.Identity is UnconfiguredAdminExperienceIdentity unconfigured)
-        log.LogError("Admin Experience identity is not configured, so the catalogue denies every request. {Reason}", unconfigured.Reason);
-    else
-        log.LogInformation("Admin Experience identity mode: {Mode}. Separation of duties: {SeparationOfDuties}.", choice.Mode, separationOfDuties);
-    return choice.Identity;
-});
-builder.Services.AddScoped<AdminExperienceCatalogueService>();
-builder.Services.AddScoped<AdminExperienceRequest>();
-builder.Services.AddHostedService(provider => new AdminExperienceSeeder(
-    provider.GetRequiredService<IServiceScopeFactory>(), adminExperience, !string.IsNullOrWhiteSpace(connectionString), provider.GetRequiredService<ILogger<AdminExperienceSeeder>>()));
 builder.Services.AddProblemDetails();
 var developmentOrigins = builder.Environment.IsDevelopment()
     ? builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()?.Where(origin => !string.IsNullOrWhiteSpace(origin)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray() ?? []
@@ -101,10 +56,10 @@ if (developmentOrigins.Length > 0)
 }
 
 var app = builder.Build();
-if (!string.IsNullOrWhiteSpace(connectionString))
+if (databaseConfigured)
 {
     var startupMigrations = new SaaSManagementStartupMigrationRunner(
-        connectionString,
+        connectionString!,
         app.Services.GetRequiredService<ILogger<SaaSManagementStartupMigrationRunner>>(),
         createDatabaseIfMissing: app.Environment.IsDevelopment());
     await startupMigrations.ApplyPendingAsync();
