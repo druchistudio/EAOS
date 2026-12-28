@@ -222,7 +222,7 @@ Expected review areas:
 
 **Objective:** Ensure shared engines, shared UI kits, and reusable platform components are application-neutral and expose governed extension points.
 
-**Current task status:** GEN-007.1 — Shared engine and UI package inventory — initial source inventory recorded. Findings and the bounded follow-up sequence are documented in [GEN-007.1 Shared Engines and UI Inventory](GEN-007.1-SHARED-ENGINES-AND-UI-INVENTORY.md). GEN-007 remains in progress; remediation and validation are not yet claimed.
+**Current task status:** GEN-007.1 — initial shared engine/UI inventory recorded; GEN-007.4 — application registration and theme neutralisation source changes committed, with focused tests added. See [GEN-007.1 Shared Engines and UI Inventory](GEN-007.1-SHARED-ENGINES-AND-UI-INVENTORY.md) and [GEN-007.4 Application Registration and Theme Neutralisation](GEN-007.4-APPLICATION-REGISTRATION-AND-THEME-NEUTRALISATION.md). Build/test validation, the remaining package/dependency audit, and Tailwind prefix conformance remain open.
 
 Expected review areas:
 
