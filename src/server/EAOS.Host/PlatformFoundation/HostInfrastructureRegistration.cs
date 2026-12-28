@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using EAOS.Contracts.AppConfiguration;
+using EAOS.Contracts.Platform;
 using EAOS.Host.ApplicationContext;
 using EAOS.Host.PlatformAuthoring;
 using EAOS.Infrastructure.AppConfiguration;
