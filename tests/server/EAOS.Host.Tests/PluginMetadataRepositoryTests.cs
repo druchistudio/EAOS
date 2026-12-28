@@ -70,8 +70,8 @@ public sealed class PluginMetadataRepositoryTests : IDisposable
 
         repository.Save("catalogue", [entity, form, list]);
 
-        var savedForm = Assert.Single(repository.List("catalogue").Where(item => item.Category == MetadataCategory.Form));
-        var savedList = Assert.Single(repository.List("catalogue").Where(item => item.Category == MetadataCategory.ListTable));
+        var savedForm = Assert.Single(repository.List("catalogue"), item => item.Category == MetadataCategory.Form);
+        var savedList = Assert.Single(repository.List("catalogue"), item => item.Category == MetadataCategory.ListTable);
         Assert.Equal("product-field-name", savedForm.Form!.Sections![0].Fields![0].DeclarationId.Value);
         Assert.Equal("product-field-name", savedList.ListTable!.Columns![0].Field!.DeclarationId.Value);
     }
@@ -120,7 +120,7 @@ public sealed class PluginMetadataRepositoryTests : IDisposable
 
         repository.Save("catalogue", [source, target, relationship]);
 
-        var saved = Assert.Single(repository.List("catalogue").Where(item => item.Category == MetadataCategory.Relationship));
+        var saved = Assert.Single(repository.List("catalogue"), item => item.Category == MetadataCategory.Relationship);
         Assert.Equal("definition-product", saved.Relationship!.SourceEntity!.DeclarationId.Value);
         Assert.Equal("definition-category", saved.Relationship.TargetEntity!.DeclarationId.Value);
         Assert.Equal("product-field-name", saved.Relationship.SourceField!.DeclarationId.Value);
