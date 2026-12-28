@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { createApplicationThemeClient, readStoredAdminTheme, type ApplicationThemeCode, type TreatmentDocument } from "@eaos/ui/treatment";
+import { createApplicationThemeClient, readStoredAdminTheme, type TreatmentDocument } from "@eaos/ui/treatment";
 
 export interface ApplicationThemeState {
   readonly status: "idle" | "loading" | "ready" | "missing" | "invalid" | "unavailable";
@@ -7,7 +7,7 @@ export interface ApplicationThemeState {
   readonly message: string | null;
 }
 
-export function useApplicationTheme(applicationCode: ApplicationThemeCode | null, saasUrl: string, fetchImpl?: typeof fetch): ApplicationThemeState {
+export function useApplicationTheme(applicationCode: string | null, saasUrl: string, fetchImpl?: typeof fetch): ApplicationThemeState {
   const [state, setState] = useState<ApplicationThemeState>({ status: applicationCode ? "loading" : "idle", document: null, message: null });
 
   useEffect(() => {
@@ -20,7 +20,7 @@ export function useApplicationTheme(applicationCode: ApplicationThemeCode | null
     setState({ status: "loading", document: null, message: null });
 
     async function load(quiet: boolean) {
-      const result = await client.load(applicationCode as ApplicationThemeCode);
+      const result = await client.load(applicationCode);
       if (cancelled) return;
       if (result.status === "ready") {
         const document = readStoredAdminTheme(result.theme.document);
