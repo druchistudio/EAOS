@@ -197,7 +197,7 @@ The assessment identified Admin Shell-specific assumptions in the Admin Theme ca
 
 Proposed task sequence:
 - GEN-006.1 — Current-state inventory and genericity boundary assessment (**completed**).
-- GEN-006.2 — SMP API security and ownership-scope inventory.
+- GEN-006.2 — SMP API security and ownership-scope inventory (**completed**). Source-level findings and endpoint matrix: [GEN-006.2 SMP API Security and Ownership Inventory](GEN-006.2-SMP-API-SECURITY-OWNERSHIP-INVENTORY.md). The review identified differing authorization models across Admin Experience, AppConfiguration and Admin Themes, plus an unresolved production platform execution-context integration for AppConfiguration/Admin Themes. No runtime behaviour was changed.
 - GEN-006.3 — AppConfiguration ownership and schema-rule inventory.
 - GEN-006.4 — Asset catalogue and runtime-contract boundary design.
 - GEN-006.5 — Theme catalogue ownership and extension-boundary design.
