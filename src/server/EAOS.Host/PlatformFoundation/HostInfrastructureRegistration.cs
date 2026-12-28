@@ -186,12 +186,18 @@ internal static class HostEndpointRegistration
     public static void MapEaosHostEndpoints(this WebApplication app, HostCorsConfiguration cors)
     {
         var health = app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "EAOS.Host" }));
+        var hostIdentity = app.Services.GetRequiredService<PlatformHostOptions>();
+        var platformInfoContract = PlatformInfoContractFactory.Create(hostIdentity);
         var platformInfo = app.MapGet("/api/v1/platform/info", () => Results.Ok(new
         {
+            // Legacy fields remain unchanged for existing clients.
             platform = "EAOS",
             product = "DruChi Studio",
             apiVersion = "v1",
-            configurationPersistence = "tenant-scope-not-enabled"
+            configurationPersistence = "tenant-scope-not-enabled",
+            // Structured, additive contract for new clients.
+            identity = platformInfoContract.Identity,
+            capabilities = platformInfoContract.Capabilities
         }));
         var disabledConfiguration = app.Map("/api/v1/app-configurations", TenantConfigurationDisabled);
         var disabledConfigurationPath = app.Map("/api/v1/app-configurations/{**path}", TenantConfigurationDisabled);
