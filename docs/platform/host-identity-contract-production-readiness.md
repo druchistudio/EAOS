@@ -63,8 +63,8 @@ A production deployment must satisfy all of the following before this contract i
 
 | Gate | Evidence required | Status |
 |---|---|---|
-| Identifier and display-name validation | Unit tests for all four fields and invalid-value classes | Implemented; service-registration integration coverage being added |
-| Startup failure behavior | Service-registration tests prove invalid configuration fails before serving requests | Pending test execution |
+| Identifier and display-name validation | Unit tests for all four fields and invalid-value classes | Implemented; service-registration integration coverage added, execution pending |
+| Startup failure behavior | Service-registration tests prove invalid configuration fails before serving requests | Test added for all four configuration fields; execution pending |
 | Additive endpoint contract | HTTP tests assert legacy fields and structured identity/capability output | Implemented |
 | Production configuration explicitness | Deployment manifests set all four `PlatformHost` values | Deployment-specific; not verified in repository test suite |
 | Capability truthfulness | Capability status tied to actual implementation readiness | Current tenant configuration capability remains disabled |
