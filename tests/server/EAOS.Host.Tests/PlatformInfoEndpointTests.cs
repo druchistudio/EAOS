@@ -87,6 +87,30 @@ public sealed class PlatformInfoEndpointTests
         Assert.Contains("PlatformHost:ProductId", exception.Message);
     }
 
+
+    [Theory]
+    [InlineData("PlatformHost:PlatformId", "EAOS", "PlatformId")]
+    [InlineData("PlatformHost:PlatformName", " ", "PlatformName")]
+    [InlineData("PlatformHost:ProductId", "DruChi-Commerce", "ProductId")]
+    [InlineData("PlatformHost:ProductName", "DruChi Studio ", "ProductName")]
+    public void Platform_service_registration_fails_fast_for_invalid_identity_configuration(
+        string configurationKey,
+        string invalidValue,
+        string expectedOptionName)
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            EnvironmentName = Environments.Development,
+            ApplicationName = typeof(PlatformInfoEndpointTests).Assembly.FullName
+        });
+        builder.Configuration[configurationKey] = invalidValue;
+
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => builder.Services.AddEaosPlatformServices(builder.Configuration, builder.Environment));
+
+        Assert.Contains($"PlatformHost:{expectedOptionName}", exception.Message);
+    }
+
     private static async Task<HttpResponseMessage> SendPlatformInfoAsync(PlatformHostOptions options)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
