@@ -133,7 +133,7 @@ describe("universal admin shell runtime", () => {
   });
 
   it("renders each template through the same shell", () => {
-    const fixture = registrationByCode("fixture");
+    const fixture = fixtureRegistration();
     for (const templateId of ["classic-sidebar", "compact-sidebar", "horizontal-navigation", "workspace-layout"] as const) {
       const view = render(
         <ApplicationRuntimeHost registration={fixture} templateId={templateId} currentPath="/fixture" onSignOut={() => undefined}>
