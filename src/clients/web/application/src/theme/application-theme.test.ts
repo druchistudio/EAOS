@@ -6,6 +6,8 @@ describe("generic application theme client", () => {
     expect(isApplicationThemeCode("inventory-pro")).toBe(true);
     expect(isApplicationThemeCode("commerce")).toBe(true);
     expect(isApplicationThemeCode("Invalid Code")).toBe(false);
+    expect(isApplicationThemeCode("inventory--pro")).toBe(false);
+    expect(isApplicationThemeCode("inventory-")).toBe(false);
   });
 
   it("uses an application-supplied display name rather than a product-specific shared mapping", () => {
