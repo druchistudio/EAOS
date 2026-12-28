@@ -9,6 +9,20 @@ import {
   resolveApplicationRuntime
 } from "@eaos/ui/runtime";
 
+function fixtureRegistration() {
+  const registration = registrationByCode("fixture");
+  return {
+    ...registration,
+    navigationPresentation: "accordion" as const,
+    navigation: [{
+      id: "work",
+      label: "Work",
+      items: [{ id: "home", label: "Home", path: "/fixture" }]
+    }],
+    routes: [{ id: "home", path: "/fixture" }]
+  };
+}
+
 describe("universal admin shell runtime", () => {
   it("resolves an empty host URL to the page origin", () => {
     expect(resolveApiBaseUrl("", "http://127.0.0.1:5174")).toBe("http://127.0.0.1:5174");
@@ -31,7 +45,7 @@ describe("universal admin shell runtime", () => {
   });
 
   it("mounts one shell for a fixture registration without a custom shell", () => {
-    const fixture = registrationByCode("fixture");
+    const fixture = fixtureRegistration();
     render(
       <ApplicationRuntimeHost registration={fixture} onSignOut={() => undefined}>
         <p>Fixture workspace</p>
