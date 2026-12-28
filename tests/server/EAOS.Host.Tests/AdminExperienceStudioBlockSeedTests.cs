@@ -26,8 +26,8 @@ public sealed class AdminExperienceStudioBlockSeedTests
         Assert.Equal(BlockKeys.OrderBy(item => item, StringComparer.Ordinal), blocks.Select(item => item.AssetKey).OrderBy(item => item, StringComparer.Ordinal));
         var element = Assert.Single(elements);
         Assert.Equal("studio-button", element.AssetKey);
-        var elementVersion = Assert.Single((await store.ListVersionsAsync("platform", [element.Id], CancellationToken.None))
-            .Where(version => version.Status == AdminExperienceStatuses.Published));
+        var elementVersion = Assert.Single(await store.ListVersionsAsync("platform", [element.Id], CancellationToken.None),
+            version => version.Status == AdminExperienceStatuses.Published);
         using (var elementDocument = JsonDocument.Parse(elementVersion.Document))
         {
             var elementReport = AdminExperienceDocumentValidator.Validate(
@@ -40,8 +40,8 @@ public sealed class AdminExperienceStudioBlockSeedTests
 
         foreach (var block in blocks)
         {
-            var version = Assert.Single((await store.ListVersionsAsync("platform", [block.Id], CancellationToken.None))
-                .Where(item => item.Status == AdminExperienceStatuses.Published));
+            var version = Assert.Single(await store.ListVersionsAsync("platform", [block.Id], CancellationToken.None),
+                item => item.Status == AdminExperienceStatuses.Published);
             using var document = JsonDocument.Parse(version.Document);
             var result = AdminExperienceDocumentValidator.Validate(
                 AdminExperienceAssetTypes.Block, block.AssetKey, document.RootElement, version.Name, version.Description);
