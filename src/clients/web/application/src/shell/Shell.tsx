@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@eaos/ui";
 import { ADMIN_LAYOUT_TEMPLATES, isAdminLayoutTemplateId, layoutTemplateById, type AdminLayoutTemplateId } from "@eaos/ui/layout";
-import { ApplicationRuntimeHost, registrationByCode } from "@eaos/ui/runtime";
+import { ApplicationRuntimeHost } from "@eaos/ui/runtime";
+import { applicationRegistrationByCode } from "./application-registration";
 import { NavigationHostProvider } from "./navigation-host";
 import { useApplicationLayout, type ApplicationLayoutState } from "./use-application-layout";
 import { ApplicationThemeRoot, type ApplicationThemeCode } from "@eaos/ui/treatment";
@@ -94,7 +95,7 @@ export function Shell({ saasUrl, hostUrl, fetchImpl, platform = "web", clientId 
 
   const catalogue = contextState.status === "ready" ? contextState.catalogue : null;
   const active = catalogue ? deriveActiveContext(catalogue, route) : null;
-  const registration = registrationByCode(applicationCode ?? "eaos");
+  const registration = applicationRegistrationByCode(applicationCode ?? "eaos");
   const displayName = active?.application?.name ?? registration.identity.displayName;
   const mark = registration.identity.mark ?? displayName.slice(0, 1).toUpperCase();
   const userName = accountDisplayName();
