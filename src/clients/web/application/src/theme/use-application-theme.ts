@@ -15,12 +15,13 @@ export function useApplicationTheme(applicationCode: string | null, saasUrl: str
       setState({ status: "idle", document: null, message: null });
       return;
     }
+    const activeApplicationCode = applicationCode;
     const client = createApplicationThemeClient(saasUrl, fetchImpl);
     let cancelled = false;
     setState({ status: "loading", document: null, message: null });
 
     async function load(quiet: boolean) {
-      const result = await client.load(applicationCode);
+      const result = await client.load(activeApplicationCode);
       if (cancelled) return;
       if (result.status === "ready") {
         const document = readStoredAdminTheme(result.theme.document);
