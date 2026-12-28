@@ -29,7 +29,7 @@ import { WebEntry } from "../entry/WebEntry";
 export function Shell({ saasUrl, hostUrl, fetchImpl, platform = "web", clientId = "druchi-commerce-desktop" }: { studioUrl: string; saasUrl: string; hostUrl: string; fetchImpl?: typeof fetch; platform?: "web" | "desktop" | "mobile"; clientId?: string }) {
   const { route, navigate } = useRouter();
   const contextState = useApplicationContext();
-  const applicationCode: ApplicationThemeCode | null = route.kind === "application" || route.kind === "instance" || route.kind === "workspace" || route.kind === "commerce" || route.kind === "runtime" ? route.applicationCode : null;
+  const applicationCode: TenantApplicationCode | null = route.kind === "application" || route.kind === "instance" || route.kind === "workspace" || route.kind === "commerce" || route.kind === "runtime" ? route.applicationCode : null;
   const theme = useApplicationTheme(applicationCode, saasUrl, fetchImpl);
   const instanceId = "instanceId" in route ? route.instanceId : null;
   // Additive: a governed Admin Experience (when the platform publishes one for this instance) takes precedence. Otherwise nothing changes.
