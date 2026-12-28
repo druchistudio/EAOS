@@ -34,6 +34,8 @@ internal static class PlatformServiceRegistration
             serviceProvider.GetRequiredService<PluginCatalogueStore>(),
             metadataRepository));
 
+        services.AddSingleton(configuration.GetSection(PlatformHostOptions.SectionName).Get<PlatformHostOptions>() ?? new PlatformHostOptions());
+
         services.AddProblemDetails();
         services.AddSingleton<IPluginRegistryStore>(_ => new SqlPluginRegistryStore(SaaSManagementConnection.Resolve()));
         services.AddSingleton<PluginRegistryService>();
