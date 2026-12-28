@@ -1,5 +1,4 @@
 export {
-  PLATFORM_APPLICATIONS,
   PLATFORM_DEFAULT_THEME_ID,
   registrationByCode,
   resolveApiBaseUrl,
