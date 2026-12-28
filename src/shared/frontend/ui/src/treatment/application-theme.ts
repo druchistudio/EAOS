@@ -24,7 +24,7 @@ export interface ApplicationThemeClient {
 }
 
 export function isApplicationThemeCode(value: string): value is ApplicationThemeCode {
-  return /^[a-z][a-z0-9-]{0,63}$/.test(value);
+  return value.length <= 64 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
 }
 
 export function applicationThemeLabel(applicationCode: ApplicationThemeCode, displayName?: string): string {
