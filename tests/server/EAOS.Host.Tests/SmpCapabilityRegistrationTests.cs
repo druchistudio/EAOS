@@ -137,6 +137,16 @@ public sealed class SmpCapabilityRegistrationTests
     public async Task Capability_endpoint_mappers_register_only_their_owned_route_groups()
     {
         var builder = WebApplication.CreateBuilder();
+
+        // This test inspects route ownership only. Register handler dependencies so
+        // Minimal API parameter binding recognizes them as services without
+        // constructing database-backed capability implementations.
+        builder.Services.AddScoped<AppConfigurationService>(_ => throw new InvalidOperationException("Route metadata test."));
+        builder.Services.AddScoped<IPlatformExecutionContextAccessor>(_ => throw new InvalidOperationException("Route metadata test."));
+        builder.Services.AddScoped<ThemeCatalogueService>(_ => throw new InvalidOperationException("Route metadata test."));
+        builder.Services.AddScoped<AdminExperienceRequest>(_ => throw new InvalidOperationException("Route metadata test."));
+        builder.Services.AddScoped<IAdminExperienceIdentity>(_ => throw new InvalidOperationException("Route metadata test."));
+
         await using var app = builder.Build();
 
         AppConfigurationApi.MapAppConfigurationApi(app);
