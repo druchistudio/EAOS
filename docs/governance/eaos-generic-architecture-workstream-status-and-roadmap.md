@@ -178,7 +178,7 @@ The supplied output reports no compiler or analyzer warnings. The results are ow
 | GEN-004 | Host startup and composition hardening | Completed and validated |
 | GEN-005 | Platform identity and capability contract hardening | Completed and validated, with GEN-005.2 detail to be reconciled |
 | GEN-006 | SMP generic management | Pending |
-| GEN-007 | Shared engines and UI generalisation | Pending |
+| GEN-007 | Shared engines and UI generalisation | In progress — GEN-007.1 initial inventory recorded |
 | GEN-008 | Integration, regression, and architecture verification | Pending |
 
 This summary is a workstream-level view. It does not imply that every possible platform-generalisation concern has been resolved by completion of GEN-001 through GEN-005.
@@ -221,6 +221,8 @@ Expected review areas:
 ### 5.2 GEN-007 — Shared Engines and UI Generalisation
 
 **Objective:** Ensure shared engines, shared UI kits, and reusable platform components are application-neutral and expose governed extension points.
+
+**Current task status:** GEN-007.1 — Shared engine and UI package inventory — initial source inventory recorded. Findings and the bounded follow-up sequence are documented in [GEN-007.1 Shared Engines and UI Inventory](GEN-007.1-SHARED-ENGINES-AND-UI-INVENTORY.md). GEN-007 remains in progress; remediation and validation are not yet claimed.
 
 Expected review areas:
 
