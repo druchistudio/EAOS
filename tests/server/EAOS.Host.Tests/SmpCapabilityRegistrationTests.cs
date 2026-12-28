@@ -86,7 +86,7 @@ public sealed class SmpCapabilityRegistrationTests
     }
 
     [Fact]
-    public async Task Admin_experience_registration_keeps_capability_services_and_seed_lifecycle_owned_when_database_is_unconfigured()
+    public void Admin_experience_registration_keeps_capability_services_and_seed_lifecycle_owned_when_database_is_unconfigured()
     {
         var builder = WebApplication.CreateBuilder();
         var services = new ServiceCollection();
@@ -108,7 +108,6 @@ public sealed class SmpCapabilityRegistrationTests
         Assert.Single(services.Where(item => item.ServiceType == typeof(AdminExperienceHostOptions)));
         Assert.Single(services.Where(item => item.ServiceType == typeof(IAdminExperienceIdentity)));
         Assert.Single(services.Where(item => item.ServiceType == typeof(IHostedService)));
-        await builder.Services.BuildServiceProvider().DisposeAsync();
     }
 
     [Fact]
