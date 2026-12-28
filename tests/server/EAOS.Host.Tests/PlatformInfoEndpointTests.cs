@@ -70,6 +70,23 @@ public sealed class PlatformInfoEndpointTests
         Assert.Equal("disabled", capability.GetProperty("status").GetString());
     }
 
+    [Fact]
+    public async Task Platform_info_mapping_fails_fast_for_invalid_configured_identity()
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            EnvironmentName = Environments.Production,
+            ApplicationName = typeof(PlatformInfoEndpointTests).Assembly.FullName
+        });
+        builder.Services.AddSingleton(new PlatformHostOptions { ProductId = "DruChi-Commerce" });
+
+        await using var app = builder.Build();
+
+        var exception = Assert.Throws<InvalidOperationException>(() => app.MapPlatformInfo());
+
+        Assert.Contains("PlatformHost:ProductId", exception.Message);
+    }
+
     private static async Task<HttpResponseMessage> SendPlatformInfoAsync(PlatformHostOptions options)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
