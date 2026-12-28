@@ -63,7 +63,7 @@ describe("universal admin shell runtime", () => {
   });
 
   it("gives every registration the same shell without an application shell implementation", () => {
-    for (const registration of PLATFORM_APPLICATIONS) {
+    for (const registration of ["commerce", "academy", "smp", "studio", "fixture"].map((code) => registrationByCode(code))) {
       const view = render(
         <ApplicationRuntimeHost registration={registration} onSignOut={() => undefined}>
           <p>{registration.identity.displayName} workspace</p>
