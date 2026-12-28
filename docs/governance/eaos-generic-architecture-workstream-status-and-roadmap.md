@@ -1,0 +1,282 @@
+# EAOS Generic Architecture Workstream
+## Governance Status Report and Remaining Roadmap
+
+**Status date:** 2026-12-28  
+**Repository:** `druchistudio/EAOS`  
+**Working branch:** `EAOS-DruChi-Studio-Generic`  
+**Workstream:** EAOS Generic Architecture and Platform Generalisation  
+**Document status:** Governance baseline; living document
+
+---
+
+## 1. Purpose
+
+This workstream generalises EAOS as an Enterprise Application Operating System capable of hosting and managing multiple application products and plugins without embedding assumptions specific to DruChi Studio or another individual application.
+
+The intended separation is:
+
+- EAOS provides common platform, hosting, management, engine, and shared UI capabilities.
+- Applications compose platform capabilities and own application-specific behaviour.
+- Plugins own their entities, services, APIs, and database mappings and contribute through governed platform contracts.
+- Platform and application boundaries are explicit, testable, and maintained through compatibility and governance rules.
+
+This report records the work completed to date, the evidence supplied for validation, and the remaining high-level work packages. It is not an approval to expand implementation scope or change production behaviour.
+
+## 2. Governing architecture constraints
+
+The following constraints apply throughout the workstream:
+
+1. Preserve the established EAOS architecture and product/plugin boundaries.
+2. Do not introduce product-specific assumptions into generic EAOS platform layers.
+3. Plugins own their entities, services, APIs, and database mappings. Applications compose plugins.
+4. A plugin must not access another plugin's private tables.
+5. Keep platform contracts generic and governed; avoid parallel metadata, forms, workflow, or plugin frameworks.
+6. Preserve backward compatibility where an additive contract change is required, unless a separate approved migration explicitly changes that position.
+7. Do not change production behaviour without explicit approval.
+8. Do not directly access, reset, or modify the owner's local SQL Server database. Database test automation must use isolated, ownership-checked temporary databases.
+9. Do not create a new Git branch without explicit instruction. Continue on `EAOS-DruChi-Studio-Generic`.
+10. Keep changes small and reviewable. Record commits and validate with build and relevant test evidence.
+
+### Existing technical and product constraints
+
+- Backend: ASP.NET Core / .NET 10.
+- Frontend: React + TypeScript.
+- Desktop shell: Tauri 2.
+- Database platform: SQL Server.
+- Tailwind CSS v4 utility prefix: `tw:`.
+- SaaS Management Platform is referred to as SMP.
+- Each tenant database has one AppConfiguration table per application product.
+- Platform and plugin boundaries must not be bypassed by shared engines or UI.
+- DruChi Studio's first-class-only Content Editor Forms requirement remains in force. JSON Schema is the underlying governed data contract, not the primary authoring interface.
+
+## 3. Work completed
+
+### 3.1 GEN-001 and GEN-002 — Initial generic architecture baseline
+
+**Recorded status:** Completed in the existing workstream history.
+
+The available governance record identifies these work packages as the initial architecture direction and delivery baseline. Their detailed task-level scope and individual validation evidence are not reproduced in this report and should be recovered from their original work records before a detailed audit is required.
+
+### 3.2 GEN-003 — Host composition decomposition
+
+**Status: Completed and validated.**
+
+| Task | Scope | Recorded outcome |
+|---|---|---|
+| GEN-003.1 | Host composition root decomposition | Validated |
+| GEN-003.2 | Plugin installation bridge responsibility separation | Validated |
+| GEN-003.3 | Host endpoint and infrastructure boundary review | Validated |
+| GEN-003.4 | Additional host composition extractions | Validated |
+
+Key outcomes recorded:
+
+- Host service registration was extracted from `Program.cs` into focused registration components.
+- Plugin installation composition reading and runtime activation gating were separated into distinct adapters.
+- Host endpoint, CORS, startup migration, development-command, and request-correlation responsibilities were extracted from the composition root.
+- Tests were added for the extracted boundaries and behaviour.
+- No broad additional refactoring was considered justified during GEN-004.3's boundary review.
+
+Recorded validation evidence includes successful host builds and test runs. The GEN-003.4 test run reported 159 passed, 0 failed, and 0 skipped.
+
+### 3.3 GEN-004 — Host startup and composition hardening
+
+**Status: Completed and validated.**
+
+| Task | Scope | Recorded outcome |
+|---|---|---|
+| GEN-004.1 | Admin Experience startup configuration extraction | Validated |
+| GEN-004.2 | CORS composition tests | Validated |
+| GEN-004.3 | Host composition boundary review | Completed |
+
+Key outcomes recorded:
+
+- Admin Experience startup configuration is performed during startup rather than as an endpoint-mapping side effect.
+- CORS Development and Production policy behaviour is covered by tests.
+- The host composition boundary review concluded that further broad extraction was not justified at that stage.
+
+GEN-004.2 validation reported 161 passed, 0 failed, and 0 skipped.
+
+### 3.4 GEN-005 — Platform identity and capability contract hardening
+
+**Status: GEN-005.1 and GEN-005.3 through GEN-005.6 completed and validated. GEN-005.2 is not independently described in the available workstream record.**
+
+| Task | Scope | Recorded outcome |
+|---|---|---|
+| GEN-005.1 | xUnit analyzer warning cleanup | Validated |
+| GEN-005.2 | Detailed task scope not available in this record | Not independently confirmed |
+| GEN-005.3 | Platform identity and capability contract design | Validated |
+| GEN-005.4 | Platform identity and capability endpoint integration tests | Validated |
+| GEN-005.5 | Identity configuration validation and failure-path tests | Validated |
+| GEN-005.6 | Verify validation cases and establish production-readiness criteria | Validated |
+
+#### Implemented contract
+
+The shared contracts include:
+
+- `PlatformHostIdentityContract`
+- `PlatformCapabilityContract`
+- `PlatformInfoContract`
+
+The host identity options are configurable through the `PlatformHost` configuration section, with defaults retained for the current host. The platform info endpoint adds structured `identity` and `capabilities` fields while retaining the existing legacy response fields:
+
+- `platform`
+- `product`
+- `apiVersion`
+- `configurationPersistence`
+
+The current capability declaration identifies tenant-configuration persistence as disabled because trusted tenant context and tenant database routing are not implemented. Capability declarations must remain truthful and must not imply that an unimplemented feature is available.
+
+#### Configuration validation
+
+Validation covers:
+
+- Platform and product identifiers: non-empty lowercase ASCII identifiers using letters, digits, and single hyphens; no leading, trailing, or repeated hyphens.
+- Platform and product display names: non-empty and without leading or trailing whitespace.
+- Invalid values fail during host service registration, with an error identifying the relevant configuration key.
+
+Unit, endpoint, and service-registration failure-path tests cover the four identity configuration properties.
+
+#### GEN-005.6 production-readiness criteria
+
+The separate document `docs/platform/host-identity-contract-production-readiness.md` records seven readiness gates:
+
+1. Explicit deployment identity.
+2. Fail-fast validation.
+3. Contract compatibility.
+4. Capability truthfulness.
+5. Tenant/security boundary.
+6. Operational verification.
+7. Governance.
+
+GEN-005.6 verifies the validation coverage and documents these criteria. It does **not** establish that every production-readiness gate has already been satisfied. Deployment-specific identity, security, operational, and governance evidence remains necessary before production readiness can be declared.
+
+#### Latest validation evidence
+
+The owner supplied the following execution results on 2026-12-28:
+
+| Validation | Result |
+|---|---:|
+| Host project build | Succeeded |
+| Build duration | 48.0 seconds |
+| Host test suite | 196 passed |
+| Failed tests | 0 |
+| Skipped tests | 0 |
+| Test execution duration | 126.9 seconds |
+| Overall test build duration | 134.0 seconds |
+
+The test count increased from the previously recorded 192 to 196, consistent with the four service-registration validation cases added for the four identity configuration properties.
+
+The supplied output reports no compiler or analyzer warnings. The results are owner-supplied execution evidence; this report does not claim that the tests were independently executed by the report author.
+
+## 4. Work-package status summary
+
+| Work package | Focus | Status |
+|---|---|---|
+| GEN-001 | Initial generic architecture baseline | Completed in workstream history; detailed evidence not reproduced here |
+| GEN-002 | Initial generic architecture baseline | Completed in workstream history; detailed evidence not reproduced here |
+| GEN-003 | Host composition decomposition | Completed and validated |
+| GEN-004 | Host startup and composition hardening | Completed and validated |
+| GEN-005 | Platform identity and capability contract hardening | Completed and validated, with GEN-005.2 detail to be reconciled |
+| GEN-006 | SMP generic management | Pending |
+| GEN-007 | Shared engines and UI generalisation | Pending |
+| GEN-008 | Integration, regression, and architecture verification | Pending |
+
+This summary is a workstream-level view. It does not imply that every possible platform-generalisation concern has been resolved by completion of GEN-001 through GEN-005.
+
+## 5. Remaining roadmap
+
+The following work packages are the recorded high-level continuation. Their task-level breakdowns, acceptance criteria, and implementation scope must be defined and reviewed before execution.
+
+### 5.1 GEN-006 — SMP Generic Management
+
+**Objective:** Ensure the SaaS Management Platform manages applications, plugins, platform assets, and capabilities through generic, governed contracts rather than product-specific assumptions.
+
+Expected review areas:
+
+- Identify and document product-specific assumptions in SMP contracts, services, persistence, endpoints, and management screens.
+- Generalise application and product management contracts.
+- Ensure plugin and application management use generic metadata and governed extension contracts.
+- Review asset and catalogue management boundaries for genericity.
+- Ensure platform identity and capability information is consumed consistently.
+- Remove inappropriate product-specific coupling without introducing unapproved breaking changes.
+- Add focused tests for generic contract behaviour and application/plugin isolation.
+
+**Exit evidence to define:** approved scope and acceptance criteria, reviewed contract changes, relevant tests, and build evidence.
+
+### 5.2 GEN-007 — Shared Engines and UI Generalisation
+
+**Objective:** Ensure shared engines, shared UI kits, and reusable platform components are application-neutral and expose governed extension points.
+
+Expected review areas:
+
+- Review shared engines for product-specific dependencies and assumptions.
+- Generalise reusable platform services and extension points where justified.
+- Review shared UI kits and reusable components for application coupling.
+- Preserve semantic typography governance.
+- Preserve Tailwind CSS v4 `tw:` prefix usage.
+- Verify that shared components do not become a parallel application-specific framework.
+- Add tests or architecture checks for the boundaries changed.
+
+**Exit evidence to define:** approved scope and acceptance criteria, reviewed dependency boundaries, relevant tests, and build evidence.
+
+### 5.3 GEN-008 — Integration, Regression, and Architecture Verification
+
+**Objective:** Verify that the generalised host, SMP, engines, applications, and plugins work together while preserving ownership and compatibility boundaries.
+
+Expected review areas:
+
+- End-to-end integration verification across host, SMP, engines, applications, and plugins.
+- Regression testing of existing application and plugin behaviour.
+- Architecture-boundary and dependency verification.
+- Genericity and product-isolation checks.
+- Verification of capability declarations against actual implementation.
+- Final build and relevant test-suite execution.
+- Documentation of outstanding risks, accepted limitations, and closure evidence.
+
+**Exit evidence to define:** integration and regression results, architecture verification evidence, resolved or explicitly accepted defects, and final governance sign-off.
+
+## 6. Cross-cutting production-readiness follow-up
+
+The GEN-005 identity contract readiness document remains authoritative for its specific gates. Before the host identity contract is declared production-ready, the responsible owners must provide evidence for deployment identity, security and tenant boundaries, compatibility, operational verification, and governance.
+
+This follow-up should not be interpreted as permission to implement tenant routing, tenant configuration persistence, product discovery, multi-product host selection, or runtime capability negotiation. Those are explicitly outside the current identity-contract scope unless separately approved.
+
+## 7. Delivery and change-control rules
+
+For all remaining work:
+
+1. Continue on `EAOS-DruChi-Studio-Generic`; no new branch without owner instruction.
+2. Agree the scope and acceptance criteria for each task before implementation.
+3. Keep changes narrowly scoped and reviewable.
+4. Record each implementation commit and its purpose.
+5. Run the relevant build and tests; report actual results rather than inferred success.
+6. Do not change production behaviour without explicit approval.
+7. Do not directly modify the owner's local SQL Server database.
+8. Preserve existing EAOS architecture, engines, Admin Shell, shared UI kits, tenant boundaries, and application/plugin ownership unless a change is separately approved.
+9. Document deviations, risks, compatibility implications, and unresolved decisions.
+10. Do not mark a work package complete solely because code has been committed; completion requires its agreed acceptance evidence.
+
+## 8. Governance decisions still required
+
+Before starting the next phase:
+
+- Define and approve the detailed GEN-006 task breakdown and acceptance criteria.
+- Reconcile the missing GEN-005.2 task description against the original workstream record.
+- Confirm whether GEN-001 and GEN-002 need their detailed evidence linked or reproduced in the governance index.
+- Maintain the GEN-005 production-readiness gates as open until deployment-specific evidence is supplied.
+
+## 9. Current conclusion
+
+GEN-003, GEN-004, and GEN-005 are recorded as completed, with the latest owner-supplied host validation showing 196 passing tests and no failures. GEN-001 and GEN-002 are recorded as completed in the workstream history, but their detailed task evidence is not reproduced in this report.
+
+The remaining high-level work is:
+
+1. **GEN-006 — SMP Generic Management**
+2. **GEN-007 — Shared Engines and UI Generalisation**
+3. **GEN-008 — Integration, Regression, and Architecture Verification**
+
+The recommended next step is to define and approve GEN-006's task-level scope and acceptance criteria. No GEN-006 implementation is authorised by this report alone.
+
+---
+
+**Governance note:** This document records the current workstream understanding and owner-supplied validation evidence as of 2026-12-28. Update it when task scope, status, acceptance evidence, or owner decisions change.
