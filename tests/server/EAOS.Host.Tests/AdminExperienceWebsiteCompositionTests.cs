@@ -6,10 +6,10 @@ namespace EAOS.Host.Tests;
 public sealed class AdminExperienceWebsiteCompositionTests
 {
     [Theory]
-    [InlineData("Section", "sections", "blocks", "Block")]
-    [InlineData("PageTemplate", "page-templates", "sections", "Section")]
-    [InlineData("WebsiteTemplate", "website-templates", "pages", "PageTemplate")]
-    public void Website_composition_asset_types_are_registered(string assetType, string segment, string collection, string targetType)
+    [InlineData("Section", "sections")]
+    [InlineData("PageTemplate", "page-templates")]
+    [InlineData("WebsiteTemplate", "website-templates")]
+    public void Website_composition_asset_types_are_registered(string assetType, string segment)
     {
         Assert.True(AdminExperienceAssetTypes.IsValid(assetType));
         Assert.Equal(assetType, AdminExperienceAssetTypes.FromSegment(segment));
