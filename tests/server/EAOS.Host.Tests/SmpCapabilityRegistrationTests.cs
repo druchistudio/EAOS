@@ -41,7 +41,7 @@ public sealed class SmpCapabilityRegistrationTests
         Assert.Same(services, returned);
         AssertScoped<UnconfiguredAppConfigurationStore>(services, typeof(AppConfigurationStore));
         AssertScoped<AppConfigurationService>(services, typeof(AppConfigurationService));
-        Assert.Single(services.Where(descriptor => descriptor.ServiceType == typeof(AppConfigurationStore)));
+        Assert.Single(services, descriptor => descriptor.ServiceType == typeof(AppConfigurationStore));
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public sealed class SmpCapabilityRegistrationTests
 
         AssertScoped<EfAppConfigurationStore>(services, typeof(AppConfigurationStore));
         AssertScoped<AppConfigurationService>(services, typeof(AppConfigurationService));
-        Assert.Single(services.Where(descriptor => descriptor.ServiceType == typeof(AppConfigurationStore)));
+        Assert.Single(services, descriptor => descriptor.ServiceType == typeof(AppConfigurationStore));
     }
 
     [Fact]
@@ -68,7 +68,7 @@ public sealed class SmpCapabilityRegistrationTests
             databaseConfigured: false);
 
         Assert.Same(services, returned);
-        var store = Assert.Single(services.Where(descriptor => descriptor.ServiceType == typeof(ThemeCatalogueStore)));
+        var store = Assert.Single(services, descriptor => descriptor.ServiceType == typeof(ThemeCatalogueStore));
         Assert.Equal(ServiceLifetime.Scoped, store.Lifetime);
         Assert.NotEqual(typeof(EfThemeCatalogueStore), store.ImplementationType);
         AssertScoped<ThemeCatalogueService>(services, typeof(ThemeCatalogueService));
@@ -85,7 +85,7 @@ public sealed class SmpCapabilityRegistrationTests
 
         AssertScoped<EfThemeCatalogueStore>(services, typeof(ThemeCatalogueStore));
         AssertScoped<ThemeCatalogueService>(services, typeof(ThemeCatalogueService));
-        Assert.Single(services.Where(descriptor => descriptor.ServiceType == typeof(ThemeCatalogueStore)));
+        Assert.Single(services, descriptor => descriptor.ServiceType == typeof(ThemeCatalogueStore));
     }
 
     [Fact]
@@ -103,14 +103,14 @@ public sealed class SmpCapabilityRegistrationTests
             databaseConfigured: false);
 
         Assert.Same(services, returned);
-        var store = Assert.Single(services.Where(item => item.ServiceType == typeof(IAdminExperienceStore)));
+        var store = Assert.Single(services, item => item.ServiceType == typeof(IAdminExperienceStore));
         Assert.Equal(ServiceLifetime.Scoped, store.Lifetime);
         Assert.Equal(typeof(UnconfiguredAdminExperienceStore), store.ImplementationType);
         AssertScoped<AdminExperienceCatalogueService>(services, typeof(AdminExperienceCatalogueService));
         AssertScoped<AdminExperienceRequest>(services, typeof(AdminExperienceRequest));
-        Assert.Single(services.Where(item => item.ServiceType == typeof(AdminExperienceHostOptions)));
-        Assert.Single(services.Where(item => item.ServiceType == typeof(IAdminExperienceIdentity)));
-        Assert.Single(services.Where(item => item.ServiceType == typeof(IHostedService)));
+        Assert.Single(services, item => item.ServiceType == typeof(AdminExperienceHostOptions));
+        Assert.Single(services, item => item.ServiceType == typeof(IAdminExperienceIdentity));
+        Assert.Single(services, item => item.ServiceType == typeof(IHostedService));
     }
 
     [Fact]
@@ -126,7 +126,7 @@ public sealed class SmpCapabilityRegistrationTests
             new DevelopmentIdentityOptions(),
             databaseConfigured: true);
 
-        var store = Assert.Single(services.Where(item => item.ServiceType == typeof(IAdminExperienceStore)));
+        var store = Assert.Single(services, item => item.ServiceType == typeof(IAdminExperienceStore));
         Assert.Equal(ServiceLifetime.Scoped, store.Lifetime);
         Assert.Equal(typeof(EfAdminExperienceStore), store.ImplementationType);
         AssertScoped<AdminExperienceCatalogueService>(services, typeof(AdminExperienceCatalogueService));
@@ -143,7 +143,7 @@ public sealed class SmpCapabilityRegistrationTests
         ThemeCatalogueApi.MapThemeCatalogueApi(app);
         AdminExperienceApi.MapAdminExperienceApi(app);
 
-        var routes = app.DataSources
+        var routes = ((IEndpointRouteBuilder)app).DataSources
             .SelectMany(source => source.Endpoints)
             .OfType<RouteEndpoint>()
             .Select(endpoint => endpoint.RoutePattern.RawText)
@@ -166,7 +166,7 @@ public sealed class SmpCapabilityRegistrationTests
         IServiceCollection services,
         Type serviceType)
     {
-        var descriptor = Assert.Single(services.Where(item => item.ServiceType == serviceType));
+        var descriptor = Assert.Single(services, item => item.ServiceType == serviceType);
         Assert.Equal(ServiceLifetime.Scoped, descriptor.Lifetime);
         Assert.Equal(typeof(TImplementation), descriptor.ImplementationType);
     }
