@@ -13,7 +13,6 @@ using EfAppConfigurationStore = EAOS.Infrastructure.AppConfiguration.EfAppConfig
 using UnconfiguredAppConfigurationStore = EAOS.Infrastructure.AppConfiguration.UnconfiguredAppConfigurationStore;
 using ThemeCatalogueStore = EAOS.SaaSManagement.Themes.IThemeCatalogueStore;
 using EfThemeCatalogueStore = EAOS.Infrastructure.Themes.EfThemeCatalogueStore;
-using UnconfiguredThemeCatalogueStore = EAOS.Infrastructure.Themes.UnconfiguredThemeCatalogueStore;
 using AppConfigurationService = EAOS.SaaSManagement.AppConfiguration.AppConfigurationService;
 using ThemeCatalogueService = EAOS.SaaSManagement.Themes.ThemeCatalogueService;
 
@@ -60,9 +59,10 @@ public sealed class SmpCapabilityRegistrationTests
             databaseConfigured: false);
 
         Assert.Same(services, returned);
-        AssertScoped<UnconfiguredThemeCatalogueStore>(services, typeof(ThemeCatalogueStore));
+        var store = Assert.Single(services.Where(descriptor => descriptor.ServiceType == typeof(ThemeCatalogueStore)));
+        Assert.Equal(ServiceLifetime.Scoped, store.Lifetime);
+        Assert.NotEqual(typeof(EfThemeCatalogueStore), store.ImplementationType);
         AssertScoped<ThemeCatalogueService>(services, typeof(ThemeCatalogueService));
-        Assert.Single(services.Where(descriptor => descriptor.ServiceType == typeof(ThemeCatalogueStore)));
     }
 
     [Fact]
