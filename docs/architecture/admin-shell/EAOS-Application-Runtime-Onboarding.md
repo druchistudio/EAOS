@@ -48,7 +48,7 @@ const runtime = resolveApplicationRuntime(registration);
 | Right panel | Omitted |
 | Permissions or entitlements | Empty lists. Hiding a menu item is not authorization. |
 
-The fixture registration `fixture` in `PLATFORM_APPLICATIONS` is the reference. Its test renders only `UniversalAdminShell` and `NavigationMenu`.
+Application-specific registrations are owned by the application composition (for example, `src/clients/web/application/src/shell/application-registration.ts`). The shared `@eaos/ui/runtime` package supplies only the neutral registration contract and fallback; it does not maintain a product registry.
 
 Tenant ids and application-instance ids stay strings. Do not convert them to GUIDs.
 
