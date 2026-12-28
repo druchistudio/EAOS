@@ -75,53 +75,17 @@ export function resolveApiBaseUrl(configured: string | null | undefined, pageOri
   return origin;
 }
 
-export const PLATFORM_APPLICATIONS: readonly ApplicationRegistration[] = [
-  {
-    identity: { code: "commerce", displayName: "DruChi Commerce", mark: "C" },
-    navigationPresentation: "tree",
-    navigation: [],
-    routes: [{ id: "runtime", path: "/applications/commerce/instances/:instanceId/app" }],
-    panel: false
-  },
-  {
-    identity: { code: "academy", displayName: "DruChi Academy", mark: "A" },
-    navigationPresentation: "tree",
-    navigation: [],
-    routes: [{ id: "runtime", path: "/applications/academy/instances/:instanceId/app" }],
-    panel: false
-  },
-  {
-    identity: { code: "smp", displayName: "EAOS SMP", mark: "S" },
-    navigationPresentation: "accordion",
-    navigation: [],
-    routes: [{ id: "shell", path: "/" }],
-    panel: true
-  },
-  {
-    identity: { code: "studio", displayName: "DruChi Studio", mark: "D" },
-    navigationPresentation: "accordion",
-    navigation: [],
-    routes: [{ id: "shell", path: "/" }],
-    panel: true
-  },
-  {
-    identity: { code: "fixture", displayName: "EAOS Fixture", mark: "F" },
-    navigationPresentation: "tree",
-    navigation: [
-      {
-        id: "work",
-        label: "Work",
-        items: [{ id: "home", label: "Home", path: "/fixture" }]
-      }
-    ],
-    routes: [{ id: "home", path: "/fixture" }],
-    panel: false
-  }
-];
-
+/**
+ * Creates a neutral registration when an application composition does not
+ * provide an application-owned registration. The shared UI package does not
+ * maintain a registry of installed or first-party applications.
+ *
+ * @deprecated Prefer an application-owned registration source.
+ */
 export function registrationByCode(code: string): ApplicationRegistration {
-  return PLATFORM_APPLICATIONS.find((registration) => registration.identity.code === code) ?? {
-    identity: { code, displayName: code },
+  const normalized = code.trim();
+  return {
+    identity: { code: normalized, displayName: normalized },
     navigationPresentation: "tree",
     navigation: [],
     routes: []
