@@ -191,6 +191,21 @@ The following work packages are the recorded high-level continuation. Their task
 
 **Objective:** Ensure the SaaS Management Platform manages applications, plugins, platform assets, and capabilities through generic, governed contracts rather than product-specific assumptions.
 
+**Current task status:** GEN-006.1 — Current-state inventory and genericity boundary assessment — completed. The source-backed findings and proposed task sequence are recorded in [GEN-006 SMP Generic Management Assessment](GEN-006-SMP-GENERIC-MANAGEMENT-ASSESSMENT.md).
+
+The assessment identified Admin Shell-specific assumptions in the Admin Theme catalogue, Admin Theme AppConfiguration validation, and Admin Shell runtime/layout contract. It also identified follow-up work to inventory API security/ownership and AppConfiguration ownership before proposing implementation changes. No production code or API contract was changed in GEN-006.1.
+
+Proposed task sequence:
+- GEN-006.1 — Current-state inventory and genericity boundary assessment (**completed**).
+- GEN-006.2 — SMP API security and ownership-scope inventory.
+- GEN-006.3 — AppConfiguration ownership and schema-rule inventory.
+- GEN-006.4 — Asset catalogue and runtime-contract boundary design.
+- GEN-006.5 — Theme catalogue ownership and extension-boundary design.
+- GEN-006.6 — SMP host composition boundary design.
+- GEN-006.7 — Owner decision and compatibility review.
+- GEN-006.8 — Approved implementation and regression verification (conditional on explicit owner approval).
+
+
 Expected review areas:
 
 - Identify and document product-specific assumptions in SMP contracts, services, persistence, endpoints, and management screens.
