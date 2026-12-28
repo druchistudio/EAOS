@@ -3,7 +3,6 @@ import { Button, DataTable, Input, Select, useTheme } from "@eaos/ui";
 import {
   ADMIN_APPROVED_PRESET_IDS,
   adminSlot,
-  applicationThemeLabel,
   cloneTreatment,
   createAdminDocument,
   findPreset,
@@ -13,7 +12,6 @@ import {
   type AdminOverrideKind,
   type AdminSlot,
   type ApplicationThemeClient,
-  type ApplicationThemeCode,
   type TreatmentDefinition,
   type TreatmentDocument,
   type TreatmentMode
@@ -28,6 +26,17 @@ const rows = [
   { id: "west", region: "West retail", amount: 315500 },
   { id: "south", region: "South distribution", amount: 280750 }
 ];
+
+const ADMIN_THEME_APPLICATIONS = {
+  commerce: "DruChi Commerce",
+  academy: "DruChi Academy"
+} as const;
+
+type ApplicationThemeCode = keyof typeof ADMIN_THEME_APPLICATIONS;
+
+function applicationThemeLabel(applicationCode: ApplicationThemeCode): string {
+  return ADMIN_THEME_APPLICATIONS[applicationCode];
+}
 
 export function AdminThemeScreen({ client = null }: { client?: ApplicationThemeClient | null }) {
   const theme = useTheme();
