@@ -19,12 +19,12 @@ import { ApplicationPanelChrome } from "../favourites/ApplicationPanelChrome";
 import { favouriteScope } from "../favourites/store";
 import { readSessionIdentity } from "../engines/authorization";
 import { ApplicationHomeMenu } from "./ApplicationHomeMenu";
+import { InstalledEntry } from "../entry/InstalledEntry";
+import { WebEntry } from "../entry/WebEntry";
 
 const RuntimeScreen = lazy(() => import("../runtime/RuntimeScreen").then((module) => ({ default: module.RuntimeScreen })));
 const EntityWorkspaceScreen = lazy(() => import("../workspace/EntityWorkspaceScreen").then((module) => ({ default: module.EntityWorkspaceScreen })));
 const LaunchScreen = lazy(() => import("../onboarding/LaunchScreen").then((module) => ({ default: module.LaunchScreen })));
-const InstalledEntry = lazy(() => import("../entry/InstalledEntry").then((module) => ({ default: module.InstalledEntry })));
-const WebEntry = lazy(() => import("../entry/WebEntry").then((module) => ({ default: module.WebEntry })));
 
 function ModuleLoading() {
   return <p role="status">Loading application module…</p>;
@@ -74,14 +74,14 @@ export function Shell({ saasUrl, hostUrl, fetchImpl, platform = "web", clientId 
   if (platform === "web" && (route.kind === "entry" || route.kind === "host-runtime" || route.kind === "onboarding")) {
     return (
       <ApplicationThemeRoot document={themeDocument} className="app-shell">
-        <Suspense fallback={<ModuleLoading />}><WebEntry route={route} hostUrl={hostUrl} fetchImpl={fetchImpl} saasUrl={saasUrl} /></Suspense>
+        <WebEntry route={route} hostUrl={hostUrl} fetchImpl={fetchImpl} saasUrl={saasUrl} />
       </ApplicationThemeRoot>
     );
   }
   if (platform !== "web" && route.kind === "entry") {
     return (
       <ApplicationThemeRoot document={themeDocument} className="app-shell">
-        <Suspense fallback={<ModuleLoading />}><InstalledEntry platform={platform} clientId={clientId} hostUrl={hostUrl} fetchImpl={fetchImpl} /></Suspense>
+        <InstalledEntry platform={platform} clientId={clientId} hostUrl={hostUrl} fetchImpl={fetchImpl} />
       </ApplicationThemeRoot>
     );
   }
