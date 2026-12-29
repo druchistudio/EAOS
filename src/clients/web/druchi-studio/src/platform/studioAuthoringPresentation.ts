@@ -1,5 +1,5 @@
 import type { EntityFormPresentationMetadata, InformationBarChrome, OperationFormPresentation } from "@eaos/entity-workspace";
-import { STUDIO_AUTHORING_ENTITY_ID } from "./studioAuthoringLaunch";
+export const STUDIO_AUTHORING_ENTITY_ID = "studio-entity-authoring";
 
 const studioAuthoringPresentation: EntityFormPresentationMetadata = {
   schemaVersion: 1,
