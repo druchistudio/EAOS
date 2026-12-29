@@ -9,11 +9,11 @@ import {
   InWindowPopupHost,
   MemoryWorkspaceStateStore,
   WorkspaceShell,
-  formPresentationForEntity,
   readAuthorityFromUrl,
   useWorkspaceSnapshot
 } from "@eaos/entity-workspace";
 import type { DevelopmentCatalogue, DevelopmentInstance, TenantApplicationCode } from "../application-context/contracts";
+import { formPresentationForEntity } from "./models-presentation";
 
 export function EntityWorkspaceScreen({
   catalogue,
