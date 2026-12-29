@@ -1,7 +1,6 @@
+/// <reference path="./css.d.ts" />
 import "./primitives.css";
-import React, { useEffect, useId, useRef, useState, type HTMLAttributes, type ButtonHTMLAttributes, type DialogHTMLAttributes, type ReactNode } from "react";
-
-export interface DialogProps extends Omit<DialogHTMLAttributes<HTMLDialogElement>, "open" | "onClose"> {
+import React, { useEffect, useId, useRef, useState, type HTMLAttributes, type ButtonHTMLAttributes, type DialogHTMLAttributes, type ReactNode } from "react";export interface DialogProps extends Omit<DialogHTMLAttributes<HTMLDialogElement>, "open" | "onClose"> {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   titleId?: string;
