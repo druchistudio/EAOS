@@ -7,23 +7,46 @@ import {
   InWindowPopupHost,
   MemoryWorkspaceStateStore,
   MobileWorkspaceAdapter,
-  MODELS_STABLE_ENTITY_ID,
-  MODELS_WORKSPACE_ENTITY_ID,
-  STUDIO_ENTITY_AUTHORING_ID,
   WebWorkspaceAdapter,
   WorkspaceShell,
   createTauriDesktopPort,
-  formPresentationForEntity,
   resolvePresentation,
   useWorkspaceSnapshot,
   validatePresentation,
   workspaceRoute,
   workspaceTargetName,
+  type EntityFormPresentationMetadata,
   type PresentationPlatform,
   type TrustedWorkspaceContext,
   type WorkspaceContainerAdapter
 } from "./index";
 import { useState } from "react";
+
+const MODELS_WORKSPACE_ENTITY_ID = "Models";
+const MODELS_STABLE_ENTITY_ID = "models";
+const STUDIO_ENTITY_AUTHORING_ID = "studio-entity-authoring";
+const modelsFormPresentation: EntityFormPresentationMetadata = {
+  schemaVersion: 1,
+  create: fixtureOperation("hidden", "hidden"),
+  edit: fixtureOperation("compact", "collapsible")
+};
+function formPresentationForEntity(entityId: string): EntityFormPresentationMetadata | null {
+  return entityId === MODELS_WORKSPACE_ENTITY_ID || entityId === MODELS_STABLE_ENTITY_ID || entityId === STUDIO_ENTITY_AUTHORING_ID
+    ? modelsFormPresentation
+    : null;
+}
+function fixtureOperation(informationBar: "hidden" | "compact", mobileInformationBar: "hidden" | "collapsible") {
+  return {
+    mode: "workspace" as const,
+    target: "auto" as const,
+    reusePolicy: "reuse-workspace" as const,
+    chrome: { sidebar: "hidden" as const, applicationHeader: "compact" as const, informationBar, breadcrumb: "visible" as const, workspaceTabs: "visible" as const },
+    window: { state: "maximized" as const, sizeProfile: "large" as const, resizable: true, rememberState: false },
+    mobile: { presentation: "full-screen" as const, informationBar: mobileInformationBar, actions: "sticky-bottom" as const },
+    platformOverrides: { mobile: { chrome: { breadcrumb: "hidden" as const, workspaceTabs: "hidden" as const } } }
+  };
+}
+
 
 const context: TrustedWorkspaceContext = {
   tenantId: "tenant-a",
