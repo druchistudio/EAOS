@@ -2,22 +2,21 @@ import {
   DesktopWorkspaceAdapter,
   InMemoryDesktopWindowPort,
   MobileWorkspaceAdapter,
-  STUDIO_ENTITY_AUTHORING_ID,
   WebWorkspaceAdapter,
   assertWorkspaceUrlSafe,
   createBrowserWebTabPort,
   detectPlatform,
-  formPresentationForEntity,
   resolvePresentation,
   workspaceTargetName,
   type DesktopWindowPort,
   type PresentationPlatform,
   type ResolvedEntityPresentation
 } from "@eaos/entity-workspace";
+import { STUDIO_AUTHORING_ENTITY_ID, studioAuthoringPresentationForEntity } from "./studioAuthoringPresentation";
+export { STUDIO_AUTHORING_ENTITY_ID } from "./studioAuthoringPresentation";
 
 export const STUDIO_AUTHORING_APPLICATION_ID = "druchi-studio";
 export const STUDIO_AUTHORING_WORKSPACE_PATH = "/models/workspace";
-export const STUDIO_AUTHORING_ENTITY_ID = STUDIO_ENTITY_AUTHORING_ID;
 
 const OPEN_STORAGE_KEY = "eaos.studio.entityAuthoring.opens.v1";
 const SAVED_STORAGE_KEY = "eaos.studio.entityAuthoring.saved.v1";
@@ -111,7 +110,7 @@ export function studioAuthoringPresentation(operation: "create" | "edit", platfo
   return resolvePresentation({
     operation,
     platform,
-    entity: formPresentationForEntity(STUDIO_AUTHORING_ENTITY_ID),
+    entity: studioAuthoringPresentationForEntity(STUDIO_AUTHORING_ENTITY_ID),
     workArea: { x: 0, y: 0, width: 1920, height: 1080 }
   });
 }
