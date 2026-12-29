@@ -8,6 +8,7 @@
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "lint": "pnpm -r lint",
-    "typography:check": "node scripts/semantic-typography-guard.mjs"
+    "typography:check": "node scripts/semantic-typography-guard.mjs",
+    "tailwind:check": "node scripts/tailwind-v4-prefix-guard.mjs"
   }
 }
