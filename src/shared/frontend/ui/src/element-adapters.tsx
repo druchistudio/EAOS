@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Button, type ButtonProps } from "./button";
 
 /**
- * Source-controlled adapters available to the Studio Element preview/runtime.
+ * Source-controlled adapters available to governed platform Element preview/runtime.
  * A component export is not eligible merely because it exists in @eaos/ui:
  * it must be explicitly registered here and have a matching server contract.
  */
