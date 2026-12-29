@@ -7,7 +7,6 @@ import {
   WorkspaceShell,
   detectPlatform,
   useWorkspaceSnapshot,
-  type EntityFormPresentationMetadata,
   type WorkspaceFormRecord
 } from "@eaos/entity-workspace";
 import type { AuthoringEntity, CataloguePlugin, DefineEntityInput } from "./platformAuthoringApi";
