@@ -297,3 +297,11 @@ The recommended next step is to define and approve GEN-006's task-level scope an
 ---
 
 **Governance note:** This document records the current workstream understanding and owner-supplied validation evidence as of 2026-12-28. Update it when task scope, status, acceptance evidence, or owner decisions change.
+
+## 10. GEN-007 execution update — 2026-12-29
+
+GEN-007.2 and GEN-007.3 audit findings are recorded in dedicated governance documents. GEN-007.4 has received additional owner-safe remediation: application registration/theme neutralisation, moving product-specific entity presentation policies out of the shared workspace package, and neutralising the shared UI package identity while retaining a deprecated compatibility alias.
+
+A Tailwind v4 prefix guard and root command (`pnpm tailwind:check`) have been added. The guard covers common static utility declarations and `@apply`; dynamic class construction remains subject to code review.
+
+GEN-007.5 is not yet validated. The previously supplied 24-file/144-test application result and production build predate the latest policy extraction. The full shared workspace/application/Studio/typography/Tailwind execution matrix must pass before GEN-007 can be marked complete. Therefore GEN-007 remains **in progress — implementation substantially completed; final validation pending**.
