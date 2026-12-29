@@ -56,7 +56,6 @@ export { WORKSPACE_EVENT_TYPES, WORKSPACE_MESSAGE_SCHEMA_VERSION, WorkspaceCommu
 export type { WorkspaceEventType, WorkspaceMessage } from "./workspace/messages";
 export { EntityWorkspaceManager } from "./workspace/manager";
 export type { OpenFormInput, WorkspaceSnapshot } from "./workspace/manager";
-export { MODELS_STABLE_ENTITY_ID, MODELS_WORKSPACE_ENTITY_ID, STUDIO_ENTITY_AUTHORING_ID, formPresentationForEntity } from "./policies/models-presentation";
 export { EntityFormError, EntityFormService, InWindowPopupHost, assertNoUntrustedAuthority } from "./service/entity-form-service";
 export type { EntityFormHandle, EntityFormOpenRequest, EntityFormServiceOptions, PopupHost } from "./service/entity-form-service";
 export {
