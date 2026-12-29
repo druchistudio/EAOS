@@ -6,7 +6,9 @@ export interface DruChiElementProps {
   disabled?: boolean;
 }
 
-export const DRUCHI_ELEMENTS_PACKAGE = "@eaos/ui";
+export const EAOS_UI_PACKAGE = "@eaos/ui";
+/** @deprecated Use EAOS_UI_PACKAGE. */
+export const DRUCHI_ELEMENTS_PACKAGE = EAOS_UI_PACKAGE;
 
 export { ELEMENT_ADAPTERS, getElementAdapter } from "./element-adapters";
 export type { ElementAdapterDefinition } from "./element-adapters";
