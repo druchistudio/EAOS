@@ -6,8 +6,8 @@ import {
   MemoryWorkspaceStateStore,
   WorkspaceShell,
   detectPlatform,
-  formPresentationForEntity,
   useWorkspaceSnapshot,
+  type EntityFormPresentationMetadata,
   type WorkspaceFormRecord
 } from "@eaos/entity-workspace";
 import type { AuthoringEntity, CataloguePlugin, DefineEntityInput } from "./platformAuthoringApi";
@@ -21,6 +21,7 @@ import {
   type StudioAuthoringOpenRequest
 } from "./studioAuthoringLaunch";
 
+import { studioAuthoringPresentationForEntity } from "./studioAuthoringPresentation";
 export function StudioAuthoringWorkspace({ plugins, busy, diagnostics, onList, onSave }: {
   plugins: CataloguePlugin[];
   busy: boolean;
@@ -47,7 +48,7 @@ export function StudioAuthoringWorkspace({ plugins, busy, diagnostics, onList, o
     store: new MemoryWorkspaceStateStore(),
     popupHost: new InWindowPopupHost(),
     applicationCode: "studio",
-    metadataFor: formPresentationForEntity,
+    metadataFor: studioAuthoringPresentationForEntity,
     authorize: async (request) => request.entityId === STUDIO_AUTHORING_ENTITY_ID
       ? { allowed: true }
       : { allowed: false, reason: "This workspace only opens Studio entity authoring." },
