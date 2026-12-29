@@ -2,7 +2,9 @@
 import React, { createContext, useContext, useEffect, useMemo, useState, type CSSProperties, type ElementType, type HTMLAttributes, type ReactNode } from "react";
 import { APPEARANCE_SETTING_KEYS, useUserSettingsOptional } from "../user-settings";
 import type { TypographyRoleId as ThemeTypographyRoleId } from "@eaos/design-tokens";
-import "./typography-settings.css";export const TYPOGRAPHY_SETTING_CATEGORY = "appearance";
+import "./typography-settings.css";
+
+export const TYPOGRAPHY_SETTING_CATEGORY = "appearance";
 export const TYPOGRAPHY_SETTING_KEY = APPEARANCE_SETTING_KEYS.typographyRoles;
 export const TYPOGRAPHY_SETTING_SCHEMA_VERSION = 1;
 export const TYPOGRAPHY_MIN_REM = 0.6;
