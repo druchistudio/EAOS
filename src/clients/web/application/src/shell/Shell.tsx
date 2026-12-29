@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { Suspense, lazy, useEffect, useState, type ReactNode } from "react";
 import { Button } from "@eaos/ui";
 import { ADMIN_LAYOUT_TEMPLATES, isAdminLayoutTemplateId, layoutTemplateById, type AdminLayoutTemplateId } from "@eaos/ui/layout";
 import { ApplicationRuntimeHost } from "@eaos/ui/runtime";
@@ -11,7 +11,6 @@ import { deriveActiveContext } from "../application-context/derive-active-contex
 import type { DevelopmentApplication, DevelopmentCatalogue, TenantApplicationCode } from "../application-context/contracts";
 import { useRouter } from "../router/Router";
 import { applicationPath, instancePath, runtimePath, workspacePath } from "../router/routes";
-import { RuntimeScreen } from "../runtime/RuntimeScreen";
 import { useApplicationTheme } from "../theme/use-application-theme";
 import { ContextHierarchy } from "./ContextHierarchy";
 import { ThemeWorkspace } from "./ThemeWorkspace";
@@ -20,11 +19,17 @@ import { ApplicationPanelChrome } from "../favourites/ApplicationPanelChrome";
 import { favouriteScope } from "../favourites/store";
 import { readSessionIdentity } from "../engines/authorization";
 import { ApplicationHomeMenu } from "./ApplicationHomeMenu";
+
+const RuntimeScreen = lazy(() => import("../runtime/RuntimeScreen").then((module) => ({ default: module.RuntimeScreen })));
+const EntityWorkspaceScreen = lazy(() => import("../workspace/EntityWorkspaceScreen").then((module) => ({ default: module.EntityWorkspaceScreen })));
+const LaunchScreen = lazy(() => import("../onboarding/LaunchScreen").then((module) => ({ default: module.LaunchScreen })));
+const InstalledEntry = lazy(() => import("../entry/InstalledEntry").then((module) => ({ default: module.InstalledEntry })));
+const WebEntry = lazy(() => import("../entry/WebEntry").then((module) => ({ default: module.WebEntry })));
+
+function ModuleLoading() {
+  return <p role="status">Loading application module…</p>;
+}
 import { accountDisplayName, accountInitials, contextCrumbs, pageLabel, settingsUserId, signOutApplication, subscriptionBranding } from "./application-identity";
-import { EntityWorkspaceScreen } from "../workspace/EntityWorkspaceScreen";
-import { LaunchScreen } from "../onboarding/LaunchScreen";
-import { InstalledEntry } from "../entry/InstalledEntry";
-import { WebEntry } from "../entry/WebEntry";
 
 export function Shell({ saasUrl, hostUrl, fetchImpl, platform = "web", clientId = "druchi-commerce-desktop" }: { studioUrl: string; saasUrl: string; hostUrl: string; fetchImpl?: typeof fetch; platform?: "web" | "desktop" | "mobile"; clientId?: string }) {
   const { route, navigate } = useRouter();
@@ -69,14 +74,14 @@ export function Shell({ saasUrl, hostUrl, fetchImpl, platform = "web", clientId 
   if (platform === "web" && (route.kind === "entry" || route.kind === "host-runtime" || route.kind === "onboarding")) {
     return (
       <ApplicationThemeRoot document={themeDocument} className="app-shell">
-        <WebEntry route={route} hostUrl={hostUrl} fetchImpl={fetchImpl} saasUrl={saasUrl} />
+        <Suspense fallback={<ModuleLoading />}><WebEntry route={route} hostUrl={hostUrl} fetchImpl={fetchImpl} saasUrl={saasUrl} /></Suspense>
       </ApplicationThemeRoot>
     );
   }
   if (platform !== "web" && route.kind === "entry") {
     return (
       <ApplicationThemeRoot document={themeDocument} className="app-shell">
-        <InstalledEntry platform={platform} clientId={clientId} hostUrl={hostUrl} fetchImpl={fetchImpl} />
+        <Suspense fallback={<ModuleLoading />}><InstalledEntry platform={platform} clientId={clientId} hostUrl={hostUrl} fetchImpl={fetchImpl} /></Suspense>
       </ApplicationThemeRoot>
     );
   }
@@ -87,7 +92,7 @@ export function Shell({ saasUrl, hostUrl, fetchImpl, platform = "web", clientId 
         {contextState.status === "loading" ? <p role="status">Loading development application context…</p> : null}
         {contextState.status === "error" ? <p className="notice error" role="alert">{contextState.message}</p> : null}
         {contextState.status === "ready" && contextState.catalogue ? (
-          <EntityWorkspaceScreen catalogue={contextState.catalogue} applicationCode={route.applicationCode} instanceId={route.instanceId} search={window.location.search} />
+          <Suspense fallback={<ModuleLoading />}><EntityWorkspaceScreen catalogue={contextState.catalogue} applicationCode={route.applicationCode} instanceId={route.instanceId} search={window.location.search} /></Suspense>
         ) : null}
       </ApplicationThemeRoot>
     );
@@ -184,13 +189,13 @@ export function Shell({ saasUrl, hostUrl, fetchImpl, platform = "web", clientId 
           {theme.status === "loading" ? <p role="status">Loading application theme…</p> : null}
           {theme.message ? <p className="notice">{theme.message}</p> : null}
           {route.kind === "launch" ? (
-            <LaunchScreen hostUrl={hostUrl} fetchImpl={fetchImpl} applicationCode={route.applicationCode} instanceId={route.instanceId} />
+            <Suspense fallback={<ModuleLoading />}><LaunchScreen hostUrl={hostUrl} fetchImpl={fetchImpl} applicationCode={route.applicationCode} instanceId={route.instanceId} /></Suspense>
           ) : null}
           {route.kind === "commerce" ? (
-            <RuntimeScreen hostUrl={hostUrl} fetchImpl={fetchImpl} applicationCode={route.applicationCode} instanceId={route.instanceId} entityKey={route.section} operation="list" />
+            <Suspense fallback={<ModuleLoading />}><RuntimeScreen hostUrl={hostUrl} fetchImpl={fetchImpl} applicationCode={route.applicationCode} instanceId={route.instanceId} entityKey={route.section} operation="list" /></Suspense>
           ) : null}
           {route.kind === "runtime" ? (
-            <RuntimeScreen hostUrl={hostUrl} fetchImpl={fetchImpl} applicationCode={route.applicationCode} instanceId={route.instanceId} entityKey={route.entityKey} operation={route.operation} recordId={route.recordId} />
+            <Suspense fallback={<ModuleLoading />}><RuntimeScreen hostUrl={hostUrl} fetchImpl={fetchImpl} applicationCode={route.applicationCode} instanceId={route.instanceId} entityKey={route.entityKey} operation={route.operation} recordId={route.recordId} /></Suspense>
           ) : null}
           {route.kind === "onboarding" || route.kind === "entry" || route.kind === "host-runtime" ? null : route.kind === "not-found" ? (
             <section className="page-heading">
