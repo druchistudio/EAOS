@@ -54,7 +54,7 @@ export function useTheme(): ThemeContextValue {
   const value = React.useContext(ThemeReactContext);
   if (value === null) {
     throw new Error(
-      "DruChi Elements theme context is missing. Wrap the tree in ThemeProvider with an explicit admin or cms context. Context is not inferred from the URL or hostname, and a missing provider does not fall back to the other theme."
+      "EAOS UI theme context is missing. Wrap the tree in ThemeProvider with an explicit admin or cms context. Context is not inferred from the URL or hostname, and a missing provider does not fall back to the other theme."
     );
   }
   return value;
