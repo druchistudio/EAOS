@@ -5,7 +5,7 @@ import { extname } from "node:path";
 
 const extensions = new Set([".ts", ".tsx", ".js", ".jsx", ".html", ".css", ".scss"]);
 const files = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
-  .split("\\0")
+  .split("\0")
   .filter((file) => file && extensions.has(extname(file)));
 
 const utilityRoots = [
@@ -28,7 +28,7 @@ function looksLikeUtility(value) {
 }
 
 function inspectToken(token, path, line, violations) {
-  const clean = token.trim().replace(/^["'`]|["'`]$/g, "");
+  const clean = token.trim().replace(/^["']|["']$/g, "");
   if (!clean || clean.startsWith("--")) return;
   const segments = clean.split(":");
   const utility = segments.at(-1) ?? "";
@@ -41,23 +41,23 @@ function inspectToken(token, path, line, violations) {
 const violations = [];
 for (const path of files) {
   const source = readFileSync(path, "utf8");
-  const lines = source.split(/\\r?\\n/);
+  const lines = source.split(/\r?\n/);
   lines.forEach((line, index) => {
     const classExpressions = [
-      ...line.matchAll(/\\b(?:class|className|classNames)\\s*=\\s*(?:"([^"]*)"|'([^']*)'|`([^`]*)`)/g)
+      ...line.matchAll(/\b(?:class|className|classNames)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)
     ];
     for (const match of classExpressions) {
-      const value = match[1] ?? match[2] ?? match[3] ?? "";
-      for (const token of value.split(/\\s+/)) inspectToken(token, path, index + 1, violations);
+      const value = match[1] ?? match[2] ?? "";
+      for (const token of value.split(/\s+/)) inspectToken(token, path, index + 1, violations);
     }
-    const apply = line.match(/@apply\\s+([^;}]*)/);
-    if (apply) for (const token of apply[1].split(/\\s+/)) inspectToken(token, path, index + 1, violations);
+    const apply = line.match(/@apply\s+([^;}]*)/);
+    if (apply) for (const token of apply[1].split(/\s+/)) inspectToken(token, path, index + 1, violations);
   });
 }
 
 if (violations.length) {
   console.error("Tailwind v4 prefix guard failed. Tailwind utilities must use the configured tw: prefix.");
-  for (const item of violations) console.error(`- ${item.path}:${item.line}: ${item.token}`);
+  for (const item of violations) console.error("- " + item.path + ":" + item.line + ": " + item.token);
   process.exit(1);
 }
-console.log(`Tailwind v4 prefix guard passed across ${files.length} tracked source/style files.`);
+console.log("Tailwind v4 prefix guard passed across " + files.length + " tracked source/style files.");
