@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { Suspense, lazy, useEffect, useState, type ReactNode } from "react";
 import { Button } from "@eaos/ui";
 import { isAdminLayoutTemplateId } from "@eaos/ui/layout";
 import { ApplicationRuntimeHost, registrationByCode } from "@eaos/ui/runtime";
@@ -13,7 +13,7 @@ import { readSessionIdentity } from "../engines/authorization";
 import { ApplicationHomeMenu } from "../shell/ApplicationHomeMenu";
 import { useApplicationLayout } from "../shell/use-application-layout";
 import { accountDisplayName, accountInitials, contextCrumbs, pageLabel, settingsUserId, signOutApplication, subscriptionBranding, takeSignOutNotice } from "../shell/application-identity";
-import { RuntimeScreen } from "../runtime/RuntimeScreen";
+const RuntimeScreen = lazy(() => import("../runtime/RuntimeScreen").then((module) => ({ default: module.RuntimeScreen })));
 import { LoginKit, type LoginClient } from "@eaos/identity-ui-kit";
 import { CustomerEntryProvider } from "./customerEntry";
 import { changeIdentityPassword, clearIdentitySession, LaunchApiError, openIdentitySession, readIdentityAccess, readRestrictedToken, requestIdentityRecovery, resetIdentityPassword, resolveHost, signInWithPassword, signOutIdentity, type OpenedWorkspace, type PublicHost } from "./discoveryApi";
@@ -234,7 +234,7 @@ export function WebEntry({
         markers={chrome.markers}
       >
         <NavigationHostProvider value={setShellMenu}>
-          <RuntimeScreen hostUrl={hostUrl} fetchImpl={fetchImpl} applicationCode={applicationCode} instanceId={workspace.instanceId} entityKey={entityKey} operation={operation} recordId={recordId} />
+          <Suspense fallback={<p role="status">Loading application module…</p>}><RuntimeScreen hostUrl={hostUrl} fetchImpl={fetchImpl} applicationCode={applicationCode} instanceId={workspace.instanceId} entityKey={entityKey} operation={operation} recordId={recordId} /></Suspense>
         </NavigationHostProvider>
       </ApplicationRuntimeHost>
       )}
