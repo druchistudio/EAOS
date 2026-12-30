@@ -23,9 +23,11 @@ public sealed class ApiSqlFixture : IAsyncLifetime
     };
 
     public string ConnectionString { get; private set; } = "";
+    private string? _originalConnectionString;
 
     public async Task InitializeAsync()
     {
+        _originalConnectionString = Environment.GetEnvironmentVariable(SaaSManagementConnection.EnvironmentVariable);
         var master = new SqlConnectionStringBuilder(SaaSManagementConnection.Resolve("master"));
         await using var connection = new SqlConnection(master.ConnectionString);
         await connection.OpenAsync();
@@ -66,9 +68,7 @@ public sealed class ApiSqlFixture : IAsyncLifetime
     public async Task DisposeAsync()
     {
         await DropFixtureDatabaseAsync();
-        var current = Environment.GetEnvironmentVariable(SaaSManagementConnection.EnvironmentVariable);
-        if (!string.IsNullOrEmpty(current) && current.Contains(DatabaseName, StringComparison.Ordinal))
-            Environment.SetEnvironmentVariable(SaaSManagementConnection.EnvironmentVariable, null);
+        Environment.SetEnvironmentVariable(SaaSManagementConnection.EnvironmentVariable, _originalConnectionString);
     }
 
     private async Task DropFixtureDatabaseAsync()
