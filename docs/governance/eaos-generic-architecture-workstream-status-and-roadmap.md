@@ -329,3 +329,15 @@ GEN-007.2 and GEN-007.3 audit findings are recorded in dedicated governance docu
 A Tailwind v4 prefix guard and root command (`pnpm tailwind:check`) have been added. The guard covers common static utility declarations and `@apply`; dynamic class construction remains subject to code review.
 
 GEN-007.5 post-remediation validation was supplied by the owner on 2026-12-30 and is recorded in its dedicated governance document. The entity-workspace, application and Studio typechecks/tests passed; both application production builds passed; semantic typography and Tailwind v4 guards passed. GEN-007 is therefore **implementation and defined-scope validation complete**. The standalone @eaos/ui typecheck script is not present and is documented as a package-script limitation; dependent-package checks passed. Build-size warnings and the static guard's dynamic-class limitation remain documented observations, not failing acceptance criteria.
+
+## 11. GEN-008.1 initial execution update — 2026-12-30
+
+GEN-008.1 initial repository and architecture inventory is recorded in [GEN-008.1 Repository and Architecture Baseline Verification](GEN-008.1-REPOSITORY-AND-ARCHITECTURE-BASELINE-VERIFICATION.md).
+
+Committed supporting controls:
+- `scripts/architecture-boundary-guard.mjs`, exposed as `pnpm architecture:check`, checks selected .NET project-reference ownership rules and prohibits client/shared-to-server and plugin-to-host/infrastructure/sibling-plugin project references.
+- `.github/workflows/gen-008-baseline-validation.yml` targets this working branch and defines .NET 10 solution restore/build/tests plus frontend architecture, semantic typography, Tailwind v4, typecheck, test and production-build gates.
+
+The first inventory also identified a current dependency inversion review item (`EAOS.Infrastructure` references `EAOS.SaaSManagement`), stale root onboarding documentation, tracked generated artifacts, unimplemented reserved project boundaries and no repository-level architecture/E2E test suites. These are findings for governed follow-up, not automatic authorization to restructure projects or delete repository content.
+
+The workflow and guard have not yet been executed in GitHub Actions or the owner's local environment. GEN-008.1 remains in progress pending actual validation, source-level security/ownership trace, final evidence classification and owner acceptance.
