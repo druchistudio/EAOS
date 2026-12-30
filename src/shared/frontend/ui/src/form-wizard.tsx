@@ -139,7 +139,7 @@ export function FormWizard<TValues extends Record<string, unknown>>({
         })}
       </ol>
       <div className="tw:grid tw:gap-2">
-        <h2 data-typography-role="section-title" ref={headingRef} tabIndex={-1} className="tw:m-0 tw:font-semibold tw:text-inherit focus:outline focus:outline-2" style={sectionHeaderTextStyle}>
+        <h2 data-typography-role="section-title" ref={headingRef} tabIndex={-1} className="tw:m-0 tw:font-semibold tw:text-inherit tw:focus:outline tw:focus:outline-2" style={sectionHeaderTextStyle}>
           {step.label}
         </h2>
         {step.description != null && step.description !== "" ? (
