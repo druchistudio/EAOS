@@ -59,7 +59,7 @@ export function FormSection({
       aria-labelledby={headingId}
       data-expanded={collapsible ? String(isExpanded) : undefined}
       data-invalid={invalid ? "true" : undefined}
-      className={composeClassNames("grid min-w-0 max-w-full gap-2", className)}
+      className={composeClassNames("grid tw:min-w-0 tw:max-w-full gap-2", className)}
     >
       <div
         style={{
@@ -73,7 +73,7 @@ export function FormSection({
           color: "var(--color-secondary-foreground, #243044)"
         }}
       >
-        <Heading data-typography-role="form-section-title" id={headingId} className="m-0 min-w-0 flex-1 font-semibold" style={{ ...formSectionTitleTextStyle, color: "inherit" }}>
+        <Heading data-typography-role="form-section-title" id={headingId} className="tw:m-0 tw:min-w-0 tw:flex-1 tw:font-semibold" style={{ ...formSectionTitleTextStyle, color: "inherit" }}>
           {collapsible ? (
             <button
               type="button"
@@ -90,7 +90,7 @@ export function FormSection({
         {invalid ? <span data-typography-role="form-error" role="status">Contains invalid fields</span> : null}
       </div>
       {descriptionId !== undefined && (!collapsible || isExpanded) ? (
-        <p data-typography-role="form-description" id={descriptionId} className="m-0 max-w-full text-inherit" style={formDescriptionTextStyle}>
+        <p data-typography-role="form-description" id={descriptionId} className="tw:m-0 tw:max-w-full tw:text-inherit" style={formDescriptionTextStyle}>
           {description}
         </p>
       ) : null}
