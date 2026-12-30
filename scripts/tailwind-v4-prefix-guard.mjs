@@ -8,6 +8,13 @@ const files = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
   .split("\0")
   .filter((file) => file && extensions.has(extname(file)));
 
+const customClassNames = new Set([
+  // Application/component CSS hooks; these are not Tailwind utilities.
+  "list-cards", "list-card", "list-card-head", "list-card-value", "list-badge", "list-actions", "list-menu",
+  "text-link", "table-panel", "row-actions", "block-only",
+  "top-more", "top-action-cluster", "top-account", "top-account-trigger", "top-avatar", "top-account-name", "top-account-menu"
+]);
+
 const utilityRoots = [
   "sr-only", "not-sr-only", "flex", "inline-flex", "grid", "inline-grid", "block", "inline-block", "inline", "hidden",
   "static", "fixed", "absolute", "relative", "sticky", "visible", "invisible",
@@ -29,7 +36,7 @@ function looksLikeUtility(value) {
 
 function inspectToken(token, path, line, violations) {
   const clean = token.trim().replace(/^["']|["']$/g, "");
-  if (!clean || clean.startsWith("--")) return;
+  if (!clean || clean.startsWith("--") || customClassNames.has(clean)) return;
   const segments = clean.split(":");
   const utility = segments.at(-1) ?? "";
   const prefix = segments.length > 1 ? segments.at(-2) : "";
