@@ -18,10 +18,15 @@ public sealed class ApplicationContextSqlFixture : IAsyncLifetime
         var master = new SqlConnectionStringBuilder(SaaSManagementConnection.Resolve("master"));
         await using var connection = new SqlConnection(master.ConnectionString);
         await connection.OpenAsync();
-        if (!connection.DataSource.Contains("SQLEXPRESS2019", StringComparison.OrdinalIgnoreCase))
+        var isCiSqlServer = string.Equals(Environment.GetEnvironmentVariable("EAOS_CI_SQLSERVER"), "true", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(connection.DataSource, "127.0.0.1,1433", StringComparison.OrdinalIgnoreCase);
+        if (!connection.DataSource.Contains("SQLEXPRESS2019", StringComparison.OrdinalIgnoreCase) && !isCiSqlServer)
             throw new InvalidOperationException($"Refusing to use unexpected SQL Server target '{connection.DataSource}'.");
         var edition = await Scalar(connection, "SELECT CAST(SERVERPROPERTY('Edition') AS nvarchar(128))");
-        if (edition is null || !edition.Contains("Express", StringComparison.OrdinalIgnoreCase))
+        var approvedEdition = edition is not null
+            && (edition.Contains("Express", StringComparison.OrdinalIgnoreCase)
+                || (isCiSqlServer && edition.Contains("Developer", StringComparison.OrdinalIgnoreCase)));
+        if (!approvedEdition)
             throw new InvalidOperationException($"SQL Server Express was not confirmed. Edition: '{edition}'.");
 
         ConnectionString = SaaSManagementConnection.Resolve(DatabaseName);
