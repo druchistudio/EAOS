@@ -157,7 +157,7 @@ public class AppConfigurationPersistenceTests(SqlExpressFixture fixture)
         Assert.Empty(pending);
         var defined = db.Database.GetMigrations().ToArray();
         Assert.Single(defined);
-        Assert.EndsWith("_InitialSaaSManagement", defined[0], StringComparison.Ordinal);
+        Assert.EndsWith("_InitialGenericSaaSManagement", defined[0], StringComparison.Ordinal);
         var applied = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
         Assert.Equal(defined, applied);
         Assert.DoesNotContain(applied, name => name.EndsWith("_InitialAppConfiguration", StringComparison.Ordinal));
