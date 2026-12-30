@@ -103,10 +103,10 @@ internal sealed partial class TenantSqlDatabase
         Execute(connection, null, $"""
             IF NOT EXISTS (SELECT 1 FROM {quoted}.[AspNetRoles] WHERE NormalizedName = N'USER')
                 INSERT INTO {quoted}.[AspNetRoles] (Id, Name, NormalizedName, ConcurrencyStamp)
-                VALUES (N'role-user', N'USER', N'USER', CONVERT(nvarchar(36), NEWID()));
+                VALUES (N'role-user', N'User', N'USER', CONVERT(nvarchar(36), NEWID()));
             IF NOT EXISTS (SELECT 1 FROM {quoted}.[AspNetRoles] WHERE NormalizedName = N'ADMIN')
                 INSERT INTO {quoted}.[AspNetRoles] (Id, Name, NormalizedName, ConcurrencyStamp)
-                VALUES (N'role-admin', N'ADMIN', N'ADMIN', CONVERT(nvarchar(36), NEWID()));
+                VALUES (N'role-admin', N'Admin', N'ADMIN', CONVERT(nvarchar(36), NEWID()));
             """);
     }
     private void RecordIdentityStoreMigration(SqlConnection connection, string schemaName)
@@ -380,10 +380,10 @@ internal sealed partial class TenantSqlDatabase
             {CreateIndexIfMissing("RoleNameIndex", $"{schema}.AspNetRoles", $"CREATE UNIQUE INDEX RoleNameIndex ON {quoted}.[AspNetRoles] (NormalizedName) WHERE NormalizedName IS NOT NULL")}
             IF NOT EXISTS (SELECT 1 FROM {quoted}.[AspNetRoles] WHERE NormalizedName = N'USER')
                 INSERT INTO {quoted}.[AspNetRoles] (Id, Name, NormalizedName, ConcurrencyStamp)
-                VALUES (N'role-user', N'USER', N'USER', CONVERT(nvarchar(36), NEWID()));
+                VALUES (N'role-user', N'User', N'USER', CONVERT(nvarchar(36), NEWID()));
             IF NOT EXISTS (SELECT 1 FROM {quoted}.[AspNetRoles] WHERE NormalizedName = N'ADMIN')
                 INSERT INTO {quoted}.[AspNetRoles] (Id, Name, NormalizedName, ConcurrencyStamp)
-                VALUES (N'role-admin', N'ADMIN', N'ADMIN', CONVERT(nvarchar(36), NEWID()));
+                VALUES (N'role-admin', N'Admin', N'ADMIN', CONVERT(nvarchar(36), NEWID()));
             IF OBJECT_ID(N'{schema}.AspNetUserRoles', N'U') IS NULL
             CREATE TABLE {quoted}.[AspNetUserRoles] (
                 UserId nvarchar(450) NOT NULL,
