@@ -312,14 +312,15 @@ GEN-003, GEN-004, and GEN-005 are recorded as completed, with the latest owner-s
 The remaining high-level work is:
 
 1. **GEN-006 — SMP Generic Management**
-2. **GEN-007 — Shared Engines and UI Generalisation**
-3. **GEN-008 — Integration, Regression, and Architecture Verification**
+2. **GEN-008 — Integration, Regression, and Architecture Verification**
 
-The recommended next step is to define and approve GEN-006's task-level scope and acceptance criteria. No GEN-006 implementation is authorised by this report alone.
+**GEN-007 — Shared Engines and UI Generalisation is complete for its defined scope.** Its implementation, dependent-package validation, typography/Tailwind conformance results and governance closeout are recorded in GEN-007.1–GEN-007.5.
+
+The owner-supplied local validation passed. GitHub Actions reported zero workflow runs for `EAOS-DruChi-Studio-Generic` at the time of the 2026-12-30 closeout, so no green CI run is claimed.
 
 ---
 
-**Governance note:** This document records the current workstream understanding and owner-supplied validation evidence as of 2026-12-28. Update it when task scope, status, acceptance evidence, or owner decisions change.
+**Governance note:** This document records the current workstream understanding and owner-supplied validation evidence, including the GEN-007 closeout update dated 2026-12-30. Update it when task scope, status, acceptance evidence, or owner decisions change.
 
 ## 10. GEN-007 execution and closure update — 2026-12-30
 
