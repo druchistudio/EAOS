@@ -86,5 +86,38 @@ public sealed partial class OnboardingService
             return (checkedDatabases, migrationsApplied, missingDatabases);
         }
     }
+    /// <summary>
+    /// Ensures platform Identity storage and its versioned migration history exist in every
+    /// ready Commerce or Academy tenant database before the host accepts requests.
+    /// </summary>
+    public (int DatabasesChecked, int MissingDatabases) ApplyTenantIdentityMigrationsAtStartup()
+    {
+        lock (_gate)
+        {
+            using var planeLock = _store.AcquireLock();
+            var state = _store.Load();
+            var checkedDatabases = 0;
+            var missingDatabases = 0;
 
+            foreach (var instance in state.Instances.Where(item =>
+                         string.Equals(item.Status, "ready", StringComparison.OrdinalIgnoreCase)
+                         && string.Equals(item.ProvisioningState, "Completed", StringComparison.OrdinalIgnoreCase)
+                         && (string.Equals(item.ApplicationCode, "commerce", StringComparison.OrdinalIgnoreCase)
+                             || string.Equals(item.ApplicationCode, "academy", StringComparison.OrdinalIgnoreCase))
+                         && !string.IsNullOrWhiteSpace(item.DatabaseName)))
+            {
+                var databaseName = DatabaseName(instance);
+                if (!_sql.Exists(databaseName))
+                {
+                    missingDatabases++;
+                    continue;
+                }
+
+                _sql.EnsureTenantIdentity(databaseName, instance.TenantId, instance.Id);
+                checkedDatabases++;
+            }
+
+            return (checkedDatabases, missingDatabases);
+        }
+    }
 }
