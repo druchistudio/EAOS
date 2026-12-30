@@ -223,7 +223,7 @@ public sealed class AdminExperienceApiTests : IDisposable
         await using var connection = new SqlConnection(_fixture.ConnectionString);
         await connection.OpenAsync();
         var assetId = Guid.NewGuid();
-        await Execute(connection, "INSERT INTO [saas].[AdminExperienceAsset] ([Id],[OwnerId],[AssetType],[AssetKey],[Name],[Description],[CreatedBy],[CreatedAtUtc],[UpdatedBy],[UpdatedAtUtc]) VALUES (@id,N'platform',N'Template',@key,N'n',N'd',N'a',SYSDATETIMEOFFSET(),N'a',SYSDATETIMEOFFSET())",
+        await Execute(connection, "INSERT INTO [saas].[AdminExperienceAsset] ([Id],[OwnerId],[AssetType],[AssetKey],[Name],[Description],[CreatedBy],[CreatedAtUtc],[UpdatedBy],[UpdatedAtUtc]) VALUES (@id,N'platform',N'AdminTemplate',@key,N'n',N'd',N'a',SYSDATETIMEOFFSET(),N'a',SYSDATETIMEOFFSET())",
             ("@id", assetId), ("@key", NewKey()));
         const string Columns = "([Id],[AssetId],[Major],[Minor],[Patch],[SchemaVersion],[RuntimeMin],[RuntimeMaxMajor],[Name],[Description],[Document],[ReferencesJson],[Checksum],[Status],[CreatedBy],[CreatedAtUtc],[UpdatedAtUtc],[ScopeKind])";
         await Assert.ThrowsAsync<SqlException>(() => Execute(connection, $"INSERT INTO [saas].[AdminExperienceVersion] {Columns} VALUES (@id,@asset,1,0,0,1,N'1.0.1',1,N'n',N'd',N'{{}}',N'[]',N'x',N'Live',N'a',SYSDATETIMEOFFSET(),SYSDATETIMEOFFSET(),NULL)", ("@id", Guid.NewGuid()), ("@asset", assetId)));
