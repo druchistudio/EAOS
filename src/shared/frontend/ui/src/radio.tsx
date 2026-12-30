@@ -79,11 +79,11 @@ export function RadioGroup({
       className={composeClassNames("m-0 min-w-0 max-w-full border-0 p-0", className)}
     >
       <legend data-typography-role="form-section-title" style={formSectionTitleTextStyle}>{label}</legend>
-      <div className="grid gap-2">
+      <div className="tw:grid tw:gap-2">
         {options.map((option) => {
           const optionId = `${groupName}-${option.value}`;
           return (
-            <label key={option.value} htmlFor={optionId} className="inline-flex items-center gap-2" data-typography-role="form-label" style={labelTextStyle}>
+            <label key={option.value} htmlFor={optionId} className="tw:inline-flex tw:items-center tw:gap-2" data-typography-role="form-label" style={labelTextStyle}>
               <input
                 id={optionId}
                 type="radio"
