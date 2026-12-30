@@ -49,7 +49,7 @@ public sealed class AdminExperienceApiTests : IDisposable
     public async Task Registered_layout_templates_are_seeded_into_the_catalogue()
     {
         using var client = CreateClient();
-        var listed = await client.GetAsync($"{Base}/assets?type=templates");
+        var listed = await client.GetAsync($"{Base}/assets?type=admin-templates");
         Assert.Equal(HttpStatusCode.OK, listed.StatusCode);
         var keys = JsonDocument.Parse(await listed.Content.ReadAsStringAsync()).RootElement.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("assetKey").GetString()).ToArray();
         Assert.Contains("classic-sidebar", keys);
@@ -68,7 +68,7 @@ public sealed class AdminExperienceApiTests : IDisposable
         var draft = JsonDocument.Parse(await created.Content.ReadAsStringAsync()).RootElement;
         var versionId = draft.GetProperty("versionId").GetGuid();
         var etag = created.Headers.ETag!.Tag;
-        var path = $"{Base}/assets/templates/{key}/versions/{versionId}";
+        var path = $"{Base}/assets/admin-templates/{key}/versions/{versionId}";
 
         Assert.Equal((HttpStatusCode)428, (await client.PostAsync($"{path}/submit", null)).StatusCode);
         var submitted = await Send(client, HttpMethod.Post, $"{path}/submit", null, etag);
@@ -87,7 +87,7 @@ public sealed class AdminExperienceApiTests : IDisposable
         var edit = await Send(client, HttpMethod.Put, path, "{\"name\":\"Changed\"}", published.Headers.ETag!.Tag);
         Assert.Equal(HttpStatusCode.Conflict, edit.StatusCode);
 
-        var audit = await client.GetAsync($"{Base}/audit?type=templates&key={key}");
+        var audit = await client.GetAsync($"{Base}/audit?type=admin-templates&key={key}");
         var actions = JsonDocument.Parse(await audit.Content.ReadAsStringAsync()).RootElement.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("action").GetString()).ToArray();
         Assert.Contains("version.published", actions);
         Assert.Contains("draft.created", actions);
@@ -146,7 +146,7 @@ public sealed class AdminExperienceApiTests : IDisposable
         var key = NewKey();
         var created = await client.PostAsync($"{Base}/assets", Json(TemplateBody(key)));
         var versionId = JsonDocument.Parse(await created.Content.ReadAsStringAsync()).RootElement.GetProperty("versionId").GetGuid();
-        var path = $"{Base}/assets/templates/{key}/versions/{versionId}";
+        var path = $"{Base}/assets/admin-templates/{key}/versions/{versionId}";
         var submitted = await Send(client, HttpMethod.Post, $"{path}/submit", null, created.Headers.ETag!.Tag);
         var validated = await Send(client, HttpMethod.Post, $"{path}/validate", null, submitted.Headers.ETag!.Tag);
         var etag = validated.Headers.ETag!.Tag;
@@ -238,11 +238,11 @@ public sealed class AdminExperienceApiTests : IDisposable
         using var client = CreateClient();
         var key = NewKey();
         var created = await client.PostAsync($"{Base}/assets", Json($$$$"""
-            {"assetType":"Template","assetKey":"{{{{key}}}}","name":"Typo","description":"Bad template","document":{"schemaVersion":1,"layoutTemplateId":"classic-sidebar","fontSize":20,"preview":{"summary":"@font-face{src:url(x)}"}}}
+            {"assetType":"AdminTemplate","assetKey":"{{{{key}}}}","name":"Typo","description":"Bad template","document":{"schemaVersion":1,"layoutTemplateId":"classic-sidebar","fontSize":20,"preview":{"summary":"@font-face{src:url(x)}"}}}
             """));
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var versionId = JsonDocument.Parse(await created.Content.ReadAsStringAsync()).RootElement.GetProperty("versionId").GetGuid();
-        var path = $"{Base}/assets/templates/{key}/versions/{versionId}";
+        var path = $"{Base}/assets/admin-templates/{key}/versions/{versionId}";
         var check = await Send(client, HttpMethod.Post, $"{path}/validate", null, created.Headers.ETag!.Tag);
         var issues = JsonDocument.Parse(await check.Content.ReadAsStringAsync()).RootElement;
         Assert.False(issues.GetProperty("ok").GetBoolean());
@@ -268,7 +268,7 @@ public sealed class AdminExperienceApiTests : IDisposable
         var created = await client.PostAsync($"{Base}/assets", Json(TemplateBody(key)));
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var versionId = JsonDocument.Parse(await created.Content.ReadAsStringAsync()).RootElement.GetProperty("versionId").GetGuid();
-        var path = $"{Base}/assets/templates/{key}/versions/{versionId}";
+        var path = $"{Base}/assets/admin-templates/{key}/versions/{versionId}";
         var submitted = await Send(client, HttpMethod.Post, $"{path}/submit", null, created.Headers.ETag!.Tag);
         Assert.Equal(HttpStatusCode.OK, submitted.StatusCode);
         var validated = await Send(client, HttpMethod.Post, $"{path}/validate", null, submitted.Headers.ETag!.Tag);
@@ -279,7 +279,7 @@ public sealed class AdminExperienceApiTests : IDisposable
     }
 
     private static string TemplateBody(string key)
-        => $$$"""{"assetType":"Template","assetKey":"{{{key}}}","name":"Test template","description":"Integration test template","document":{"schemaVersion":1,"layoutTemplateId":"classic-sidebar"}}""";
+        => $$$"""{"assetType":"AdminTemplate","assetKey":"{{{key}}}","name":"Test template","description":"Integration test template","document":{"schemaVersion":1,"layoutTemplateId":"classic-sidebar"}}""";
 
     private static string NewKey() => "ax-" + Guid.NewGuid().ToString("N")[..16];
 
