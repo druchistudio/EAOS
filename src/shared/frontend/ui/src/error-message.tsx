@@ -35,20 +35,20 @@ export function ErrorMessage({ id, errors, className }: ErrorMessageProps) {
       aria-live="polite"
       aria-atomic="true"
       className={composeClassNames(
-        "m-0 max-w-full text-inherit outline outline-2 outline-offset-2",
+        "tw:m-0 max-w-full text-inherit outline outline-2 outline-offset-2",
         className
       )}
       style={errorTextStyle}
     >
       {messages.length === 1 ? (
-        <p className="m-0">
-          <span className="font-semibold">Error: </span>
+        <p className="tw:m-0">
+          <span className="tw:font-semibold">Error: </span>
           {messages[0]}
         </p>
       ) : (
         <>
-          <p className="m-0 font-semibold">Errors</p>
-          <ul className="m-0 list-disc pl-5">
+          <p className="tw:m-0 tw:font-semibold">Errors</p>
+          <ul className="tw:m-0 tw:list-disc tw:pl-5">
             {messages.map((message, index) => (
               <li key={`${index}:${message}`}>{message}</li>
             ))}
