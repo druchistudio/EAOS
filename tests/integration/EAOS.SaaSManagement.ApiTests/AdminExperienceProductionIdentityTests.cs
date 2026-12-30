@@ -134,7 +134,7 @@ public sealed class AdminExperienceProductionIdentityTests : IDisposable
         // A caller cannot name an actor or a role in the body, a query, or a header.
         var spoof = new HttpRequestMessage(HttpMethod.Post, $"{Base}/assets?actorId=op-admin&roles=AdminExperienceAdministrator")
         {
-            Content = Json("""{"assetType":"Template","assetKey":"spoof-key","name":"x","actorId":"op-admin","roles":["AdminExperienceAdministrator"],"document":{"schemaVersion":1,"layoutTemplateId":"classic-sidebar"}}""")
+            Content = Json("""{"assetType":"AdminTemplate","assetKey":"spoof-key","name":"x","actorId":"op-admin","roles":["AdminExperienceAdministrator"],"document":{"schemaVersion":1,"layoutTemplateId":"classic-sidebar"}}""")
         };
         spoof.Headers.Authorization = new AuthenticationHeaderValue("Bearer", "user");
         spoof.Headers.Add("X-Actor-Id", "op-admin");
@@ -235,10 +235,10 @@ public sealed class AdminExperienceProductionIdentityTests : IDisposable
     {
         if (token is not null) As(client, token);
         var key = "sod-" + Guid.NewGuid().ToString("N")[..12];
-        var created = await client.PostAsync($"{Base}/assets", Json($$$"""{"assetType":"Template","assetKey":"{{{key}}}","name":"SoD","description":"d","document":{"schemaVersion":1,"layoutTemplateId":"classic-sidebar"}}"""));
+        var created = await client.PostAsync($"{Base}/assets", Json($$$"""{"assetType":"AdminTemplate","assetKey":"{{{key}}}","name":"SoD","description":"d","document":{"schemaVersion":1,"layoutTemplateId":"classic-sidebar"}}"""));
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var versionId = JsonDocument.Parse(await created.Content.ReadAsStringAsync()).RootElement.GetProperty("versionId").GetGuid();
-        var path = $"{Base}/assets/templates/{key}/versions/{versionId}";
+        var path = $"{Base}/assets/admin-templates/{key}/versions/{versionId}";
         var submitted = await Send(client, HttpMethod.Post, $"{path}/submit", null, created.Headers.ETag!.Tag, null);
         Assert.Equal(HttpStatusCode.OK, submitted.StatusCode);
         var validated = await Send(client, HttpMethod.Post, $"{path}/validate", null, submitted.Headers.ETag!.Tag, null);
