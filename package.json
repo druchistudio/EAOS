@@ -9,6 +9,7 @@
     "typecheck": "pnpm -r typecheck",
     "lint": "pnpm -r lint",
     "typography:check": "node scripts/semantic-typography-guard.mjs",
-    "tailwind:check": "node scripts/tailwind-v4-prefix-guard.mjs"
+    "tailwind:check": "node scripts/tailwind-v4-prefix-guard.mjs",
+    "architecture:check": "node scripts/architecture-boundary-guard.mjs"
   }
 }
