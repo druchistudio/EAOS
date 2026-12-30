@@ -97,7 +97,7 @@ internal sealed partial class TenantSqlDatabase
         EnsureIdentityRoles(connection, schemaName);
     }
 
-    private static void EnsureIdentityRoles(SqlConnection connection, string schemaName)
+    private void EnsureIdentityRoles(SqlConnection connection, string schemaName)
     {
         var quoted = Bracket(schemaName);
         Execute(connection, null, $"""
