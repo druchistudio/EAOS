@@ -222,19 +222,42 @@ Expected review areas:
 
 **Objective:** Ensure shared engines, shared UI kits, and reusable platform components are application-neutral and expose governed extension points.
 
-**Current task status:** GEN-007.1 — initial shared engine/UI inventory recorded; GEN-007.4 — application registration and theme neutralisation source changes committed, with focused tests added. See [GEN-007.1 Shared Engines and UI Inventory](GEN-007.1-SHARED-ENGINES-AND-UI-INVENTORY.md) and [GEN-007.4 Application Registration and Theme Neutralisation](GEN-007.4-APPLICATION-REGISTRATION-AND-THEME-NEUTRALISATION.md). Build/test validation, the remaining package/dependency audit, and Tailwind prefix conformance remain open.
+**Current task status: Implementation and defined-scope validation complete; final governance record updated 2026-12-30.**
 
-Expected review areas:
+| Task | Scope | Current status |
+|---|---|---|
+| GEN-007.1 | Shared engine and UI inventory | Initial source-backed inventory recorded; findings and closeout evidence updated |
+| GEN-007.2 | Shared engine dependency audit | Complete for defined scope; runtime API identity/session dependency direction reviewed; no additional extraction justified |
+| GEN-007.3 | Shared UI and design-system audit | Complete; identified ownership and product-coupling findings addressed |
+| GEN-007.4 | Application registration and theme neutralisation | Implemented and post-remediation validation passed |
+| GEN-007.5 | Conformance tests and validation | Passed based on owner-supplied 2026-12-30 execution evidence |
 
-- Review shared engines for product-specific dependencies and assumptions.
-- Generalise reusable platform services and extension points where justified.
-- Review shared UI kits and reusable components for application coupling.
-- Preserve semantic typography governance.
-- Preserve Tailwind CSS v4 `tw:` prefix usage.
-- Verify that shared components do not become a parallel application-specific framework.
-- Add tests or architecture checks for the boundaries changed.
+**Implemented outcomes:**
+- Removed first-party application registration data from shared UI and moved the defaults to application composition; retained a neutral deprecated fallback.
+- Made shared application-theme validation product-neutral while retaining product-owned Admin Theme choices in application UI.
+- Moved Models and Studio authoring presentation policies out of `@eaos/entity-workspace` to their owning application compositions, preserving the existing metadata injection contract.
+- Neutralised shared UI package identity and theme-context wording, retaining the deprecated compatibility alias.
+- Preserved the Universal Admin Shell, existing engines, Admin Experience and Visual Treatment boundaries, semantic typography governance, backend APIs, database schema, tenant code and runtime integration.
+- Added focused genericity and presentation-policy tests.
+- Added and corrected the Tailwind v4 prefix guard; final guard passed across 299 tracked source/style files.
 
-**Exit evidence to define:** approved scope and acceptance criteria, reviewed dependency boundaries, relevant tests, and build evidence.
+**Owner-supplied validation evidence:**
+- Entity Workspace: typecheck passed; 23 tests passed.
+- Application: typecheck passed; 145 tests passed; production build passed.
+- DruChi Studio: typecheck passed; 101 tests passed; production build passed.
+- Semantic typography guard passed; frontend/server registries match across 55 roles.
+- Tailwind v4 prefix guard passed across 299 tracked source/style files.
+- Combined: 48 test files and 269 passing tests, with zero reported failures.
+- Both production builds succeeded with non-blocking >500 kB JavaScript chunk warnings.
+
+The `@eaos/ui` package has no standalone `typecheck` script or package-root TypeScript configuration. The attempted package-filter command returned `ERR_PNPM_RECURSIVE_RUN_NO_SCRIPT`; this is a missing script, not a compiler failure. Dependent-package typechecks and builds passed. Dynamic class construction remains subject to code review because the Tailwind guard checks static source declarations.
+
+Detailed evidence:
+- [GEN-007.1 Shared Engines and UI Inventory](GEN-007.1-SHARED-ENGINES-AND-UI-INVENTORY.md)
+- [GEN-007.2 Shared Engine Dependency Audit](GEN-007.2-SHARED-ENGINE-DEPENDENCY-AUDIT.md)
+- [GEN-007.3 Shared UI and Design-System Audit](GEN-007.3-SHARED-UI-AND-DESIGN-SYSTEM-AUDIT.md)
+- [GEN-007.4 Application Registration and Theme Neutralisation](GEN-007.4-APPLICATION-REGISTRATION-AND-THEME-NEUTRALISATION.md)
+- [GEN-007.5 Conformance Tests and Validation](GEN-007.5-CONFORMANCE-TESTS-AND-VALIDATION.md)
 
 ### 5.3 GEN-008 — Integration, Regression, and Architecture Verification
 
@@ -298,10 +321,10 @@ The recommended next step is to define and approve GEN-006's task-level scope an
 
 **Governance note:** This document records the current workstream understanding and owner-supplied validation evidence as of 2026-12-28. Update it when task scope, status, acceptance evidence, or owner decisions change.
 
-## 10. GEN-007 execution update — 2026-12-29
+## 10. GEN-007 execution and closure update — 2026-12-30
 
 GEN-007.2 and GEN-007.3 audit findings are recorded in dedicated governance documents. GEN-007.4 has received additional owner-safe remediation: application registration/theme neutralisation, moving product-specific entity presentation policies out of the shared workspace package, and neutralising the shared UI package identity while retaining a deprecated compatibility alias.
 
 A Tailwind v4 prefix guard and root command (`pnpm tailwind:check`) have been added. The guard covers common static utility declarations and `@apply`; dynamic class construction remains subject to code review.
 
-GEN-007.5 is not yet validated. The previously supplied 24-file/144-test application result and production build predate the latest policy extraction. The full shared workspace/application/Studio/typography/Tailwind execution matrix must pass before GEN-007 can be marked complete. Therefore GEN-007 remains **in progress — implementation substantially completed; final validation pending**.
+GEN-007.5 post-remediation validation was supplied by the owner on 2026-12-30 and is recorded in its dedicated governance document. The entity-workspace, application and Studio typechecks/tests passed; both application production builds passed; semantic typography and Tailwind v4 guards passed. GEN-007 is therefore **implementation and defined-scope validation complete**. The standalone @eaos/ui typecheck script is not present and is documented as a package-script limitation; dependent-package checks passed. Build-size warnings and the static guard's dynamic-class limitation remain documented observations, not failing acceptance criteria.
