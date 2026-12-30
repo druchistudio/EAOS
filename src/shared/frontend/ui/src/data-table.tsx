@@ -45,7 +45,7 @@ const features = tableFeatures({
   sortedRowModel: createSortedRowModel()
 });
 
-const wrapperClass = "eaos-data-table flex min-h-0 min-w-0 max-w-full flex-col";
+const wrapperClass = "eaos-data-table tw:flex min-h-0 min-w-0 max-w-full flex-col";
 const tableClass = "w-full border-collapse text-left";
 const cellClass = "border-b border-[var(--color-input,#d5deea)] bg-[var(--color-surface,#ffffff)] px-3 align-middle break-words";
 const headerClass = "border-b border-[var(--color-input,#d5deea)] bg-[var(--color-background,#f5f7fb)] px-3 text-left align-middle break-words";
@@ -482,7 +482,7 @@ export function DataTable<TData>({
         <Dialog open={filtersOpen} title="Filters" onClose={() => setFiltersOpen(false)}>
           <div className="eaos-filter-fields">
             {shown.filter((column) => column.enableFiltering !== false).map((column) => (
-              <Label key={column.id} style={{ display: "flex", flexDirection: "column", alignItems: "stretch", gap: 4 }}>
+              <Label key={column.id} style={{ display: "tw:flex", flexDirection: "column", alignItems: "stretch", gap: 4 }}>
                 {columnLabel(column)}
                 {columnFilterControl(column, draftFilters[column.id] ?? "", (value) => setDraftFilters((current) => ({ ...current, [column.id]: value })), "dialog")}
               </Label>
@@ -495,12 +495,12 @@ export function DataTable<TData>({
           </div>
         </Dialog>
         {columnsOpen && enableColumnCustomization ? (
-          <div role="dialog" aria-label="Columns" className="grid gap-2 py-2">
+          <div role="dialog" aria-label="Columns" className="tw:grid tw:gap-2 tw:py-2">
             {columns.map((column) => {
               const labelText = columnLabel(column);
               const hidden = visibilityState[column.id] === false;
               return (
-                <div key={column.id} className="flex flex-wrap items-center gap-2">
+                <div key={column.id} className="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
                   <Label>
                     <Checkbox
                       value={!hidden || column.enableHiding === false}
@@ -560,7 +560,7 @@ export function DataTable<TData>({
                     {enableColumnResizing ? (
                       <button
                         type="button"
-                        className="eaos-col-resize cursor-col-resize border-0 bg-transparent p-0"
+                        className="eaos-col-resize tw:cursor-col-resize tw:border-0 tw:bg-transparent tw:p-0"
                         aria-label={`Resize column ${column.id}`}
                         onKeyDown={(event) => resizeByKey(event, column.id, column.minWidth)}
                         onPointerDown={(event) => startResize(event, column.id, column.minWidth)}
