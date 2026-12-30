@@ -106,9 +106,9 @@ export function DateRangePicker({
       aria-invalid={marked ? true : ariaInvalid(invalid, suppliedInvalid)}
       aria-describedby={described}
       aria-busy={pending ? true : suppliedBusy}
-      className={composeClassNames("m-0 grid min-w-0 max-w-full gap-2 border-0 p-0", className)}
+      className={composeClassNames("m-0 tw:grid min-w-0 max-w-full gap-2 border-0 p-0", className)}
     >
-      <div className="grid gap-1">
+      <div className="tw:grid tw:gap-1">
         <Label htmlFor={`${baseId}-start`} required={required} disabled={disabled}>
           {startLabel}
         </Label>
@@ -132,7 +132,7 @@ export function DateRangePicker({
           onBlur={blur}
         />
       </div>
-      <div className="grid gap-1">
+      <div className="tw:grid tw:gap-1">
         <Label htmlFor={`${baseId}-end`} required={required} disabled={disabled}>
           {endLabel}
         </Label>
