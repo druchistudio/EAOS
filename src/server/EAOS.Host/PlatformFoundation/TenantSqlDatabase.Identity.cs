@@ -19,7 +19,8 @@ internal sealed partial class TenantSqlDatabase
         EnsurePlatform(databaseName);
         if (ObjectExists(databaseName, SmpIdentitySchema, "AspNetUsers"))
             throw new OnboardingException(409, "identity-boundary", "SMP identity storage cannot share a tenant application database.");
-        if (!IdentityMigrationSucceeded(databaseName, TenantIdentityMigrationId))
+        if (!IdentityMigrationSucceeded(databaseName, TenantIdentityMigrationId)
+            || !ObjectExists(databaseName, TenantIdentitySchema, "AspNetUsers"))
         {
         using var connection = OpenDatabase(databaseName);
         using var transaction = connection.BeginTransaction();
