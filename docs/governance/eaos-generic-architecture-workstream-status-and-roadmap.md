@@ -178,7 +178,7 @@ The supplied output reports no compiler or analyzer warnings. The results are ow
 | GEN-004 | Host startup and composition hardening | Completed and validated |
 | GEN-005 | Platform identity and capability contract hardening | Completed and validated, with GEN-005.2 detail to be reconciled |
 | GEN-006 | SMP generic management | Pending |
-| GEN-007 | Shared engines and UI generalisation | In progress — GEN-007.1 initial inventory recorded |
+| GEN-007 | Shared engines and UI generalisation | Implementation and defined-scope validation complete; governance closeout recorded 2026-12-30 |
 | GEN-008 | Integration, regression, and architecture verification | Pending |
 
 This summary is a workstream-level view. It does not imply that every possible platform-generalisation concern has been resolved by completion of GEN-001 through GEN-005.
