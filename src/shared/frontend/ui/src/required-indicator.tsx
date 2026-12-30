@@ -14,7 +14,7 @@ export function RequiredIndicator({ className }: RequiredIndicatorProps) {
   return (
     <span className={composeClassNames("inline-flex items-baseline gap-1", className)}>
       <span aria-hidden="true">*</span>
-      <span className="sr-only"> required</span>
+      <span className="tw:sr-only"> required</span>
     </span>
   );
 }
