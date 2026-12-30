@@ -23,6 +23,10 @@ public sealed class IdentityBoundaryTests : IDisposable
         var history = sql.History(database).Single(item => item.MigrationId == TenantSqlDatabase.TenantIdentityMigrationId);
         Assert.Equal("Succeeded", history.Status);
         Assert.Equal("identity", history.SchemaName);
+        Assert.Equal(["ADMIN", "USER"], sql.IdentityRoleNames(database, TenantSqlDatabase.TenantIdentitySchema).OrderBy(name => name).ToArray());
+        var migrationIds = sql.History(database).Select(item => item.MigrationId).ToHashSet(StringComparer.Ordinal);
+        Assert.Contains(TenantSqlDatabase.AccountStateMigrationId, migrationIds);
+        Assert.Contains(TenantSqlDatabase.IdentitySessionMigrationId, migrationIds);
         sql.EnsureTenantIdentity(database, tenant.Id, commerce.InstanceId);
         Assert.Equal(1, sql.History(database).Count(item => item.MigrationId == TenantSqlDatabase.TenantIdentityMigrationId));
     }
