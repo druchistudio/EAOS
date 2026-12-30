@@ -56,6 +56,7 @@ internal sealed partial class TenantSqlDatabase
         }
 
         EnsureAccountState(databaseName, TenantIdentitySchema);
+        EnsureIdentityRoles(databaseName, TenantIdentitySchema);
         EnsureIdentitySecurity(databaseName, TenantIdentitySchema, recordHistory: true);
     }
 
@@ -78,6 +79,7 @@ internal sealed partial class TenantSqlDatabase
                 RecordIdentityStoreMigration(connection, SmpIdentitySchema);
                 Execute(connection, null, AccountStateColumns(SmpIdentitySchema));
                 EnsureAccountState(databaseName, SmpIdentitySchema);
+                EnsureIdentityRoles(connection, SmpIdentitySchema);
                 EnsureIdentitySecurity(connection, databaseName, SmpIdentitySchema, recordHistory: true);
                 EnsureUserSetting(databaseName);
             }
@@ -88,6 +90,24 @@ internal sealed partial class TenantSqlDatabase
         }
     }
 
+    private void EnsureIdentityRoles(string databaseName, string schemaName)
+    {
+        using var connection = OpenDatabase(databaseName);
+        EnsureIdentityRoles(connection, schemaName);
+    }
+
+    private static void EnsureIdentityRoles(SqlConnection connection, string schemaName)
+    {
+        var quoted = Bracket(schemaName);
+        Execute(connection, null, $"""
+            IF NOT EXISTS (SELECT 1 FROM {quoted}.[AspNetRoles] WHERE NormalizedName = N'USER')
+                INSERT INTO {quoted}.[AspNetRoles] (Id, Name, NormalizedName, ConcurrencyStamp)
+                VALUES (N'role-user', N'USER', N'USER', CONVERT(nvarchar(36), NEWID()));
+            IF NOT EXISTS (SELECT 1 FROM {quoted}.[AspNetRoles] WHERE NormalizedName = N'ADMIN')
+                INSERT INTO {quoted}.[AspNetRoles] (Id, Name, NormalizedName, ConcurrencyStamp)
+                VALUES (N'role-admin', N'ADMIN', N'ADMIN', CONVERT(nvarchar(36), NEWID()));
+            """);
+    }
     private void RecordIdentityStoreMigration(SqlConnection connection, string schemaName)
     {
         using var transaction = connection.BeginTransaction();
