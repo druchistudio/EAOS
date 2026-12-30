@@ -129,7 +129,7 @@ export function FileUpload({
     <div
       data-invalid={marked ? "true" : undefined}
       data-pending={pending ? "true" : undefined}
-      className={composeClassNames("grid min-w-0 max-w-full gap-2", className)}
+      className={composeClassNames("tw:grid min-w-0 max-w-full tw:gap-2", className)}
     >
       <input
         {...props}
@@ -157,12 +157,12 @@ export function FileUpload({
           binding?.onBlur();
         }}
       />
-      <div id={statusId} data-typography-role="form-helper" aria-live="polite" aria-atomic="true" className="grid gap-2" style={helperTextStyle}>
-        {files.length === 0 ? <p data-typography-role="body-small" className="m-0">{multiple ? "No files selected" : "No file selected"}</p> : null}
+      <div id={statusId} data-typography-role="form-helper" aria-live="polite" aria-atomic="true" className="tw:grid tw:gap-2" style={helperTextStyle}>
+        {files.length === 0 ? <p data-typography-role="body-small" className="tw:m-0">{multiple ? "No files selected" : "No file selected"}</p> : null}
         {files.length > 0 ? (
-          <ul className="m-0 grid list-disc gap-2 pl-5">
+          <ul className="tw:m-0 tw:grid tw:list-disc tw:gap-2 tw:pl-5">
             {files.map((file, index) => (
-              <li key={`${file.name}:${file.size}:${file.lastModified}:${index}`} className="grid gap-1">
+              <li key={`${file.name}:${file.size}:${file.lastModified}:${index}`} className="tw:grid tw:gap-1">
                 <span data-typography-role="body-small">{file.name}</span>
                 {multiple ? (
                   <button
