@@ -67,6 +67,7 @@ internal sealed partial class TenantSqlDatabase
             throw new OnboardingException(409, "identity-boundary", "The SMP database must already exist.");
         if (ObjectExists(databaseName, TenantIdentitySchema, "AspNetUsers"))
             throw new OnboardingException(409, "identity-boundary", "Tenant identity storage cannot share the SMP database.");
+        EnsurePlatform(databaseName);
         lock (SchemaInitializationGate.For(databaseName))
         {
             using var connection = OpenDatabase(databaseName);
@@ -74,14 +75,44 @@ internal sealed partial class TenantSqlDatabase
             try
             {
                 Execute(connection, null, IdentityTables(SmpIdentitySchema, includeBoundary: false));
+                RecordIdentityStoreMigration(connection, SmpIdentitySchema);
                 Execute(connection, null, AccountStateColumns(SmpIdentitySchema));
-                EnsureIdentitySecurity(connection, databaseName, SmpIdentitySchema, recordHistory: false);
+                EnsureAccountState(databaseName, SmpIdentitySchema);
+                EnsureIdentitySecurity(connection, databaseName, SmpIdentitySchema, recordHistory: true);
                 EnsureUserSetting(databaseName);
             }
             finally
             {
                 ReleaseIdentityInitialization(connection, databaseName);
             }
+        }
+    }
+
+    private void RecordIdentityStoreMigration(SqlConnection connection, string schemaName)
+    {
+        using var transaction = connection.BeginTransaction();
+        try
+        {
+            if (ReadHistory(connection, transaction, TenantIdentityMigrationId) is null)
+            {
+                WriteHistory(
+                    connection,
+                    transaction,
+                    new TenantMigration(TenantIdentityMigrationId, IdentityPluginId, "1.0.0", schemaName, "1.0.0", ""),
+                    false,
+                    Succeeded,
+                    DateTimeOffset.UtcNow,
+                    DateTimeOffset.UtcNow,
+                    null,
+                    NextExecutionOrder(connection, transaction));
+            }
+
+            transaction.Commit();
+        }
+        catch (Exception exception) when (exception is not OnboardingException)
+        {
+            try { transaction.Rollback(); } catch (InvalidOperationException) { }
+            throw new OnboardingException(500, "migration-failed", "The identity store migration failed and was not marked successful.");
         }
     }
 
@@ -326,6 +357,12 @@ internal sealed partial class TenantSqlDatabase
                 ConcurrencyStamp nvarchar(max) NULL
             );
             {CreateIndexIfMissing("RoleNameIndex", $"{schema}.AspNetRoles", $"CREATE UNIQUE INDEX RoleNameIndex ON {quoted}.[AspNetRoles] (NormalizedName) WHERE NormalizedName IS NOT NULL")}
+            IF NOT EXISTS (SELECT 1 FROM {quoted}.[AspNetRoles] WHERE NormalizedName = N'USER')
+                INSERT INTO {quoted}.[AspNetRoles] (Id, Name, NormalizedName, ConcurrencyStamp)
+                VALUES (N'role-user', N'USER', N'USER', CONVERT(nvarchar(36), NEWID()));
+            IF NOT EXISTS (SELECT 1 FROM {quoted}.[AspNetRoles] WHERE NormalizedName = N'ADMIN')
+                INSERT INTO {quoted}.[AspNetRoles] (Id, Name, NormalizedName, ConcurrencyStamp)
+                VALUES (N'role-admin', N'ADMIN', N'ADMIN', CONVERT(nvarchar(36), NEWID()));
             IF OBJECT_ID(N'{schema}.AspNetUserRoles', N'U') IS NULL
             CREATE TABLE {quoted}.[AspNetUserRoles] (
                 UserId nvarchar(450) NOT NULL,
