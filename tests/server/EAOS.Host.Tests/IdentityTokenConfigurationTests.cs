@@ -223,7 +223,7 @@ public sealed class IdentityTokenConfigurationTests
 
         var start = new ProcessStartInfo
         {
-            FileName = "powershell.exe",
+            FileName = OperatingSystem.IsWindows() ? "powershell.exe" : "pwsh",
             ArgumentList = { "-NoProfile", "-NonInteractive", "-Command", command },
             RedirectStandardOutput = true,
             RedirectStandardError = true,
