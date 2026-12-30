@@ -268,5 +268,14 @@ internal static class HostStartupMigrationOrchestration
             studioStartupMigrations.MissingDatabases);
         if (studioStartupMigrations.MissingDatabases > 0)
             app.Logger.LogWarning("One or more ready tenant instances reference a missing database; Studio migrations were not applied to those instances.");
+
+        var tenantIdentityStartup = app.Services.GetRequiredService<OnboardingService>()
+            .ApplyTenantIdentityMigrationsAtStartup();
+        app.Logger.LogInformation(
+            "Tenant Identity startup migrations checked {DatabaseCount} Commerce/Academy database(s) and skipped {MissingDatabaseCount} missing database(s).",
+            tenantIdentityStartup.DatabasesChecked,
+            tenantIdentityStartup.MissingDatabases);
+        if (tenantIdentityStartup.MissingDatabases > 0)
+            app.Logger.LogWarning("One or more ready Commerce/Academy instances reference a missing database; tenant Identity migrations were not applied to those instances.");
     }
 }
