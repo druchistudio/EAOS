@@ -1,6 +1,7 @@
 using EAOS.Infrastructure.AppConfiguration;
+using EAOS.Infrastructure.Database;
 using Microsoft.Data.SqlClient;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace EAOS.SaaSManagement.ApiTests;
 
@@ -61,8 +62,14 @@ public sealed class ApiSqlFixture : IAsyncLifetime
         if (exists == "1")
             await EnsureOnlyAppConfigurationTablesAsync();
 
-        await using var db = new SaaSManagementDbContext(SaaSManagementDbContext.CreateOptions(ConnectionString));
-        await db.Database.MigrateAsync();
+        // Apply the complete startup migration pipeline, not only EF migrations.
+        // The Admin Experience asset-type registry and its FK are installed by the
+        // versioned startup SQL migration and must exist before integration tests write assets.
+        using var loggerFactory = LoggerFactory.Create(_ => { });
+        var migrationRunner = new SaaSManagementStartupMigrationRunner(
+            ConnectionString,
+            loggerFactory.CreateLogger<SaaSManagementStartupMigrationRunner>());
+        await migrationRunner.ApplyPendingAsync();
     }
 
     public async Task DisposeAsync()
