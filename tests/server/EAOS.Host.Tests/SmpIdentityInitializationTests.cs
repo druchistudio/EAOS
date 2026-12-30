@@ -32,7 +32,7 @@ public sealed class SmpIdentityInitializationTests : IDisposable
         _sql.EnsureSmpIdentity(_database);
         foreach (var table in IdentityTables)
             Assert.True(_sql.ObjectExists(_database, TenantSqlDatabase.SmpIdentitySchema, table), table);
-        Assert.Equal(["ADMIN", "USER"], _sql.IdentityRoleNames(_database, TenantSqlDatabase.SmpIdentitySchema).OrderBy(name => name).ToArray());
+        Assert.Equal(["Admin", "User"], _sql.IdentityRoleNames(_database, TenantSqlDatabase.SmpIdentitySchema).OrderBy(name => name).ToArray());
         var migrationIds = _sql.History(_database).Select(item => item.MigrationId).ToHashSet(StringComparer.Ordinal);
         Assert.Contains(TenantSqlDatabase.TenantIdentityMigrationId, migrationIds);
         Assert.Contains(TenantSqlDatabase.AccountStateMigrationId, migrationIds);
