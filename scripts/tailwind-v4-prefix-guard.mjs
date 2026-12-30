@@ -37,11 +37,11 @@ function looksLikeUtility(value) {
 function inspectToken(token, path, line, violations) {
   const clean = token.trim().replace(/^["']|["']$/g, "");
   if (!clean || clean.startsWith("--") || customClassNames.has(clean)) return;
-  const segments = clean.split(":");
-  const utility = segments.at(-1) ?? "";
-  const prefix = segments.length > 1 ? segments.at(-2) : "";
+  const hasConfiguredPrefix = clean.startsWith("tw:");
+  const utilityToken = hasConfiguredPrefix ? clean.slice(3) : clean;
+  const utility = utilityToken.split(":").at(-1) ?? "";
   if (!looksLikeUtility(utility)) return;
-  if (prefix === "tw") return;
+  if (hasConfiguredPrefix) return;
   violations.push({ path, line, token: clean });
 }
 
