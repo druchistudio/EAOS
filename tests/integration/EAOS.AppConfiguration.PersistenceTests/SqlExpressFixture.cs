@@ -41,6 +41,19 @@ public sealed class SqlExpressFixture : IAsyncLifetime
         if (!approvedEdition)
             throw new InvalidOperationException($"SQL Server Express was not confirmed. Edition: '{edition}'.");
 
+        await using (var create = connection.CreateCommand())
+        {
+            create.CommandTimeout = 60;
+            create.CommandText = """
+                IF DB_ID(@name) IS NULL
+                BEGIN
+                    DECLARE @sql nvarchar(max) = N'CREATE DATABASE ' + QUOTENAME(@name);
+                    EXEC(@sql);
+                END
+                """;
+            create.Parameters.AddWithValue("@name", DatabaseName);
+            await create.ExecuteNonQueryAsync();
+        }
         var exists = await Scalar(connection, "SELECT CASE WHEN DB_ID(@name) IS NULL THEN N'0' ELSE N'1' END", ("@name", DatabaseName));
         ConnectionString = SaaSManagementConnection.Resolve(DatabaseName);
         if (exists == "1")
