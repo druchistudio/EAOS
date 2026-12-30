@@ -5,7 +5,6 @@ import {
   InAppWorkspaceAdapter,
   MemoryWorkspaceStateStore,
   WorkspaceShell,
-  formPresentationForEntity,
   resolvePresentation,
   useWorkspaceSnapshot,
   type EntityFormHandle,
@@ -65,7 +64,7 @@ export function ManagementEntityForm({
     store: new MemoryWorkspaceStateStore(),
     popupHost: popupHost.current,
     applicationCode: "smp",
-    metadataFor: formPresentationForEntity,
+    metadataFor: () => null,
     authorize: async (candidate) => {
       if (candidate.entityId !== entity.id) return { allowed: false, reason: "This form belongs to another entity." };
       if (candidate.operation === "create" && !entity.list.allowCreate) return { allowed: false, reason: "Create is not allowed." };
@@ -82,7 +81,7 @@ export function ManagementEntityForm({
   const [handle, setHandle] = useState<EntityFormHandle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const presentation = request
-    ? resolvePresentation({ operation: request.operation, platform: "web", entity: formPresentationForEntity(entity.id) })
+    ? resolvePresentation({ operation: request.operation, platform: "web", entity: null })
     : null;
 
   useEffect(() => {
