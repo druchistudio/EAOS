@@ -78,6 +78,7 @@ jobs:
         run: pnpm architecture:check
 
       - name: Semantic typography guard
+        env:
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
           GITHUB_BASE_REF: ${{ github.base_ref }}
         run: pnpm typography:check
