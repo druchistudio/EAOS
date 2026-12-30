@@ -113,8 +113,8 @@ export function FormWizard<TValues extends Record<string, unknown>>({
   };
 
   return (
-    <div className={composeClassNames("grid min-w-0 max-w-full gap-3", className)}>
-      <ol aria-label="Progress" className="m-0 grid list-decimal gap-1 pl-5">
+    <div className={composeClassNames("tw:grid min-w-0 max-w-full gap-3", className)}>
+      <ol aria-label="Progress" className="tw:m-0 tw:grid tw:list-decimal tw:gap-1 tw:pl-5">
         {steps.map((entry, entryIndex) => {
           const status = statusFor(entryIndex, index, entry, blocked);
           return (
@@ -123,8 +123,8 @@ export function FormWizard<TValues extends Record<string, unknown>>({
                 type="button"
                 disabled={entry.disabled === true}
                 className={composeClassNames(
-                  "text-inherit",
-                  status === "invalid" ? "outline outline-2 outline-offset-2" : undefined
+                  "tw:text-inherit",
+                  status === "invalid" ? "tw:outline tw:outline-2 tw:outline-offset-2" : undefined
                 )}
                 style={tabTextStyle}
                 onClick={() => {
@@ -133,21 +133,21 @@ export function FormWizard<TValues extends Record<string, unknown>>({
               >
                 {entry.label}
               </button>
-              <span data-typography-role="caption" className="text-inherit" style={captionTextStyle}> {statusText[status]}</span>
+              <span data-typography-role="caption" className="tw:text-inherit" style={captionTextStyle}> {statusText[status]}</span>
             </li>
           );
         })}
       </ol>
-      <div className="grid gap-2">
-        <h2 data-typography-role="section-title" ref={headingRef} tabIndex={-1} className="m-0 font-semibold text-inherit focus:outline focus:outline-2" style={sectionHeaderTextStyle}>
+      <div className="tw:grid tw:gap-2">
+        <h2 data-typography-role="section-title" ref={headingRef} tabIndex={-1} className="tw:m-0 tw:font-semibold tw:text-inherit focus:outline focus:outline-2" style={sectionHeaderTextStyle}>
           {step.label}
         </h2>
         {step.description != null && step.description !== "" ? (
-          <p data-typography-role="section-description" className="m-0 text-inherit" style={sectionDescriptionTextStyle}>{step.description}</p>
+          <p data-typography-role="section-description" className="tw:m-0 tw:text-inherit" style={sectionDescriptionTextStyle}>{step.description}</p>
         ) : null}
         {children(api)}
       </div>
-      <div className="flex gap-2">
+      <div className="tw:flex tw:gap-2">
         <button data-typography-role="button-label" type="button" disabled={isFirst || steps[index - 1]?.disabled === true} onClick={() => void api.previous()}>
           Previous
         </button>
