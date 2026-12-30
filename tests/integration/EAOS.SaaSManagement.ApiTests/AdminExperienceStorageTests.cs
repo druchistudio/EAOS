@@ -34,7 +34,7 @@ public sealed class AdminExperienceStorageTests(ApiSqlFixture fixture)
         Assert.Equal("2", await Scalar("SELECT CONVERT(nvarchar(5), COUNT(*)) FROM sys.foreign_keys WHERE parent_object_id = OBJECT_ID(N'saas.AdminExperienceApplicationPolicy') AND referenced_object_id = OBJECT_ID(N'saas.AdminExperienceVersion')"));
         Assert.Equal("1", await Scalar("SELECT CONVERT(nvarchar(5), COUNT(*)) FROM sys.triggers WHERE name = N'TR_AdminExperienceAudit_AppendOnly'"));
         Assert.Equal("1", await Scalar("SELECT CONVERT(nvarchar(5), COUNT(*)) FROM sys.triggers WHERE name = N'TR_AdminExperienceVersion_Immutable'"));
-        Assert.Equal("1", await Scalar("SELECT CONVERT(nvarchar(5), COUNT(*)) FROM saas.__SaaSManagementMigrations WHERE MigrationId LIKE N'%[_]InitialSaaSManagement'"));
+        Assert.Equal("1", await Scalar("SELECT CONVERT(nvarchar(5), COUNT(*)) FROM saas.__SaaSManagementMigrations WHERE MigrationId LIKE N'%[_]InitialGenericSaaSManagement'"));
 
         var auditKey = "audit-" + Guid.NewGuid().ToString("N")[..12];
         await using (var insert = connection.CreateCommand())
@@ -43,7 +43,7 @@ public sealed class AdminExperienceStorageTests(ApiSqlFixture fixture)
                 INSERT INTO [saas].[AdminExperienceAudit]
                     ([OccurredAtUtc],[OwnerId],[ActorId],[Action],[AssetType],[AssetKey],[Outcome],[Detail])
                 VALUES
-                    (SYSDATETIMEOFFSET(), N'platform', N'phase4', N'Test', N'Template', @key, N'Accepted', N'append-only fixture');
+                    (SYSDATETIMEOFFSET(), N'platform', N'phase4', N'Test', N'AdminTemplate', @key, N'Accepted', N'append-only fixture');
                 """;
             insert.Parameters.AddWithValue("@key", auditKey);
             Assert.Equal(1, await insert.ExecuteNonQueryAsync());
