@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace EAOS.Infrastructure.AppConfiguration.Migrations
 {
     [DbContext(typeof(SaaSManagementDbContext))]
-    [Migration("20261227054205_InitialSaaSManagement")]
-    partial class InitialSaaSManagement
+    [Migration("202612300001_InitialGenericSaaSManagement")]
+    partial class InitialGenericSaaSManagement
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

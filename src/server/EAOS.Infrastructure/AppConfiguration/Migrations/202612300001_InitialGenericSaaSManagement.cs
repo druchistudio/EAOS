@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace EAOS.Infrastructure.AppConfiguration.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialSaaSManagement : Migration
+    public partial class InitialGenericSaaSManagement : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)

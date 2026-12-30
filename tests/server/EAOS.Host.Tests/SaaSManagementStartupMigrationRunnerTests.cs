@@ -115,6 +115,24 @@ public sealed class SaaSManagementStartupMigrationRunnerTests
                       AND [Checksum] NOT LIKE '%[^0-9a-f]%'
                     """;
                 Assert.Equal(1, Convert.ToInt32(await command.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture));
+                command.CommandText = """
+                    SELECT COUNT(*)
+                    FROM [saas].[AdminExperienceAssetTypeRegistry]
+                    WHERE ([AssetTypeKey] = N'AdminTemplate' AND [DisplayName] = N'Admin Template' AND [Segment] = N'admin-templates')
+                       OR ([AssetTypeKey] = N'Theme' AND [Segment] = N'themes')
+                       OR ([AssetTypeKey] = N'VisualTreatment' AND [Segment] = N'treatments')
+                       OR ([AssetTypeKey] = N'Element' AND [Segment] = N'elements')
+                       OR ([AssetTypeKey] = N'Block' AND [Segment] = N'blocks')
+                       OR ([AssetTypeKey] = N'Section' AND [Segment] = N'sections')
+                       OR ([AssetTypeKey] = N'PageTemplate' AND [Segment] = N'page-templates')
+                       OR ([AssetTypeKey] = N'WebsiteTemplate' AND [Segment] = N'website-templates');
+                    """;
+                Assert.Equal(8, Convert.ToInt32(await command.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture));
+                command.CommandText = """
+                    SELECT COUNT(*) FROM sys.foreign_keys
+                    WHERE [name] = N'FK_AdminExperienceAsset_AssetTypeRegistry';
+                    """;
+                Assert.Equal(1, Convert.ToInt32(await command.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture));
             }
 
             // A subsequent startup must accept the recorded checksum and skip the script.
