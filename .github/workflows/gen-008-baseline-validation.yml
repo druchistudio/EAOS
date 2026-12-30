@@ -1,0 +1,106 @@
+name: GEN-008 Repository Baseline Validation
+
+on:
+  push:
+    branches:
+      - EAOS-DruChi-Studio-Generic
+  pull_request:
+    branches:
+      - EAOS-DruChi-Studio-Generic
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gen-008-baseline-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: .NET 10 restore, build and tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore solution
+        run: dotnet restore EAOS.sln
+
+      - name: Build solution
+        run: dotnet build EAOS.sln --no-restore --configuration Release
+
+      - name: Run solution tests (SQL integration bootstrap disabled)
+        env:
+          EAOS_SKIP_SQL_INTEGRATION_TEST_BOOTSTRAP: "true"
+        run: dotnet test EAOS.sln --no-build --no-restore --configuration Release --logger "trx;LogFileName=eaos-solution.trx" --results-directory artifacts/test-results/dotnet
+
+      - name: Upload .NET test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gen-008-dotnet-test-results
+          path: artifacts/test-results/dotnet/**/*.trx
+          if-no-files-found: warn
+          retention-days: 14
+
+  frontend:
+    name: Frontend typecheck, tests, builds and guards
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.12.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Architecture dependency guard
+        run: pnpm architecture:check
+
+      - name: Semantic typography guard
+        run: pnpm typography:check
+
+      - name: Tailwind CSS v4 prefix guard
+        run: pnpm tailwind:check
+
+      - name: Type-check shared entity workspace
+        run: pnpm --filter @eaos/entity-workspace typecheck
+
+      - name: Test shared entity workspace
+        run: pnpm --filter @eaos/entity-workspace test
+
+      - name: Type-check tenant application
+        run: pnpm --filter @eaos/application typecheck
+
+      - name: Test tenant application
+        run: pnpm --filter @eaos/application test
+
+      - name: Build tenant application
+        run: pnpm --filter @eaos/application build
+
+      - name: Type-check DruChi Studio
+        run: pnpm --filter @eaos/druchi-studio typecheck
+
+      - name: Test DruChi Studio
+        run: pnpm --filter @eaos/druchi-studio test
+
+      - name: Build DruChi Studio
+        run: pnpm --filter @eaos/druchi-studio build
