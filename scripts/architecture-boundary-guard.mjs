@@ -23,7 +23,7 @@ async function walk(directory) {
       const relative = path.relative(root, absolute).replaceAll(path.sep, "/");
       const source = await readFile(absolute, "utf8");
       const references = [...source.matchAll(/<ProjectReference\s+Include="([^"]+)"/g)]
-        .map((match) => path.normalize(path.resolve(path.dirname(absolute), match[1].replaceAll("\\\\", "/"))));
+        .map((match) => path.normalize(path.resolve(path.dirname(absolute), match[1].replaceAll("\\", "/"))));
       projects.set(relative, references);
     }
   }
