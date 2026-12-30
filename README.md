@@ -1,50 +1,127 @@
-# EAOS — Initial Working Project
+# EAOS — Enterprise Application Operating System
 
-This is the initial greenfield working source package for EAOS, prepared for opening in Cursor.
+EAOS is a plugin-first, metadata-driven platform for composing and operating multiple enterprise application products. The repository is a monorepo with a modular-monolith .NET backend and a pnpm-managed React/TypeScript frontend workspace.
 
-## Approved baseline
-- React + TypeScript + Vite frontend
-- ASP.NET Core / .NET 10 backend direction
-- SQL Server Express as the initial server database edition
-- Tauri 2 desktop shell
-- Tauri 2 + Capacitor mobile shell
-- One monorepo, one root .NET solution, pnpm workspace
-- Separate SaaS Management Platform, DruChi Studio and tenant application clients
-- Shared frontend packages and DruChi Elements boundary
-- Product name: DruChi Studio
+## Current development baseline
 
-## First working increment included
-- DruChi Studio React application shell
-- Sidebar navigation and working Dashboard / Options / Theme Designer screens
-- Theme token editor with live preview
-- AppConfiguration prototype editor with add/edit/delete, scope, type and value
-- Browser-local prototype persistence so settings survive page refreshes
-- ASP.NET Core host project skeletons and health endpoint
-- Shared frontend package boundaries
-- Approved architecture, governance and Batch A–D source documents
+- Backend: ASP.NET Core / .NET 10.
+- Frontend: React + TypeScript.
+- Frontend workspace: pnpm.
+- Database: SQL Server.
+- Desktop direction: Tauri 2.
+- Mobile direction: Tauri 2 + Capacitor.
+- Styling: Tailwind CSS v4 with the required `tw:` utility prefix.
+- Shared UI: EAOS-owned DruChi Elements API and shared UI packages.
+- Main product/application surfaces: DruChi Studio, employee-operated SaaS Management Platform (SMP), and tenant-facing application client.
+- Architecture: one monorepo and modular monolith; service extraction requires a separate architecture decision.
 
-The current configuration screen is an interactive frontend prototype. Its persistence adapter is intentionally local to the browser until the approved server-side AppConfiguration contracts and database integration are wired into the host. It does not claim to be connected to SQL Server yet.
+The v1.2 architecture baseline and its reconciliation records are maintained under `docs/architecture/`. The generic architecture workstream status and remaining work are maintained in `docs/governance/eaos-generic-architecture-workstream-status-and-roadmap.md`.
 
-## Open in Cursor
-1. Extract the ZIP.
-2. Open the extracted `EAOS-Initial-Working-Project` folder in Cursor.
-3. Open the integrated terminal at the repository root.
-4. Install pnpm if needed, then run `pnpm install`.
-5. Run `pnpm dev` to start DruChi Studio.
+## Repository layout
 
-## Commands
-- `pnpm install` — install workspace packages.
-- `pnpm dev` — start DruChi Studio at `http://localhost:5173`.
-- `pnpm dev:application` — start the tenant application at `http://127.0.0.1:5174`.
-- `dotnet run --project src/server/EAOS.Host` — start the development application-context host at `http://localhost:5000`.
-- `pnpm build` — build frontend workspaces.
-- `dotnet build EAOS.sln` — build the .NET solution (requires .NET 10 SDK).
+- `src/server/` — .NET hosts, contracts, platform capabilities, infrastructure, plugin lifecycle and Studio server projects.
+- `src/EAOS.Plugins/` — first-party plugin implementations.
+- `src/clients/web/application/` — tenant-facing application client.
+- `src/clients/web/druchi-studio/` — DruChi Studio and current SMP management experience.
+- `src/clients/web/saas-management/` — reserved standalone SMP client boundary; current UI remains in the Studio workspace until a separately governed extraction.
+- `src/shared/frontend/` — shared UI, design tokens, API/auth clients and entity workspace.
+- `src/clients/desktop/` and `src/clients/mobile/` — reserved native client boundaries.
+- `tests/` — server, contract and integration test projects; client E2E tests currently live under their owning frontend workspace.
+- `docs/architecture/` — architecture baselines, decisions and subsystem designs.
+- `docs/governance/` — workstream status, implementation evidence, verification and acceptance records.
 
-## Tenant application
-The tenant application is separate from DruChi Studio. Commerce and Academy select a development firm and application instance. Studio opens in its own application. Production authentication and tenant resolution are not implemented.
+Some approved logical boundaries (including EAOS.Core, EAOS.Runtime, SDK, CLI and native client shells) are reserved for their bounded implementation tasks. A directory or project boundary is not evidence that its full target capability is implemented.
 
-## Notes
-- Exact toolchain patch versions are not pinned in this initial package; the approved repository baseline explicitly leaves them to the toolchain setup task.
-- The mobile Tauri 2 + Capacitor arrangement remains the approved direction; native integration is represented by its reserved project boundary and will be built in its dedicated client task.
-- No database has been created and no credentials or secrets are included.
-- See `docs/governance/EAOS-CURRENT-STATE.md` for the implementation state and next work item.
+## Prerequisites
+
+Install:
+- .NET 10 SDK.
+- Node.js 22.
+- pnpm 10.12.1 (the current GEN-008 validation workflow uses this version).
+
+## Frontend development
+
+From the repository root:
+
+```bash
+pnpm install
+pnpm dev
+```
+
+Run the tenant application:
+
+```bash
+pnpm dev:application
+```
+
+The workspace also contains the separate DruChi Studio and shared frontend packages. Check each package's `package.json` for its available development and test scripts.
+
+## Backend development
+
+Restore and build the solution:
+
+```bash
+dotnet restore EAOS.sln
+dotnet build EAOS.sln
+```
+
+Run the main application host:
+
+```bash
+dotnet run --project src/server/EAOS.Host/EAOS.Host.csproj
+```
+
+Run the SMP API host:
+
+```bash
+dotnet run --project src/server/EAOS.SaaSManagement.Host/EAOS.SaaSManagement.Host.csproj
+```
+
+Database-backed capabilities require the relevant SQL Server connection configuration. The SMP host uses the `ConnectionStrings:SaaSManagementDB` connection string. Do not point automated tests at a developer or production database; use an isolated test database and the repository's ownership safeguards.
+
+## Validation commands
+
+```bash
+pnpm architecture:check
+pnpm typography:check
+pnpm tailwind:check
+
+pnpm --filter @eaos/entity-workspace typecheck
+pnpm --filter @eaos/entity-workspace test
+
+pnpm --filter @eaos/application typecheck
+pnpm --filter @eaos/application test
+pnpm --filter @eaos/application build
+
+pnpm --filter @eaos/druchi-studio typecheck
+pnpm --filter @eaos/druchi-studio test
+pnpm --filter @eaos/druchi-studio build
+
+dotnet test EAOS.sln
+```
+
+The branch-targeted GitHub Actions workflow `.github/workflows/gen-008-baseline-validation.yml` runs the defined .NET and frontend baseline gates. A committed workflow is not proof of a successful run; inspect its actual run and test results.
+
+## Architecture and security status
+
+EAOS is under active development. The existence of a host, API, project, contract, test or UI does not by itself establish production readiness.
+
+Current important boundaries:
+- SMP employee identity and platform persistence are separate from tenant identity and tenant product databases.
+- Product/Tenant AppConfiguration ownership remains disabled until trusted tenant context and tenant database routing are implemented.
+- Plugins own their entities, services, APIs and database mappings. A plugin must not access another plugin's private tables.
+- Plugin packages are not trusted executable assemblies; runtime resolution is bound to host-registered trusted providers and immutable version records.
+- Shared UI and Admin Shell remain application-neutral.
+- DruChi Studio content authoring must use the platform's first-class Content Editor Forms and governed schemas/contracts; JSON Schema is not the primary authoring interface.
+- Production deployment identity, security isolation and operational readiness require separate evidence and acceptance.
+
+## Governance
+
+Start with:
+- `docs/architecture/EAOS-ARCHITECTURE-BASELINE-FULL.md`
+- `docs/architecture/EAOS-v1-architecture-v1.2.md`
+- `docs/architecture/EAOS-ARCHITECTURE-RECONCILIATION-2026-11-22.md`
+- `docs/architecture/EAOS-GENERIC-ARCHITECTURE-AUDIT-AND-TARGET.md`
+- `docs/governance/eaos-generic-architecture-workstream-status-and-roadmap.md`
+
+The 8 December 2026 `docs/governance/EAOS-CURRENT-STATE.md` file is a historical snapshot and must not be used as the current branch status. Use the dated workstream governance records and current branch evidence instead.
