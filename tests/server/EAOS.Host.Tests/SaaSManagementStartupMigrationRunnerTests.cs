@@ -110,7 +110,7 @@ public sealed class SaaSManagementStartupMigrationRunnerTests
                 command.CommandText = """
                     SELECT COUNT(*)
                     FROM [eaos].[SchemaMigration]
-                    WHERE [MigrationId] = N'202612240001_StudioElementsCatalogueTypes'
+                    WHERE [MigrationId] = N'202612300001_AdminExperienceAssetTypeRegistry'
                       AND LEN([Checksum]) = 64
                       AND [Checksum] NOT LIKE '%[^0-9a-f]%'
                     """;
@@ -128,7 +128,7 @@ public sealed class SaaSManagementStartupMigrationRunnerTests
                 command.CommandText = """
                     UPDATE [eaos].[SchemaMigration]
                     SET [Checksum] = REPLICATE('0', 64)
-                    WHERE [MigrationId] = N'202612240001_StudioElementsCatalogueTypes'
+                    WHERE [MigrationId] = N'202612300001_AdminExperienceAssetTypeRegistry'
                     """;
                 Assert.Equal(1, await command.ExecuteNonQueryAsync());
             }
@@ -157,7 +157,7 @@ public sealed class SaaSManagementStartupMigrationRunnerTests
             var mismatch = await Assert.ThrowsAsync<InvalidOperationException>(
                 () => runner.ApplyPendingAsync());
             Assert.Contains("checksum mismatch", mismatch.Message, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("202612240001_StudioElementsCatalogueTypes", mismatch.Message, StringComparison.Ordinal);
+            Assert.Contains("202612300001_AdminExperienceAssetTypeRegistry", mismatch.Message, StringComparison.Ordinal);
 
             await using (var connection = new SqlConnection(connectionString))
             {

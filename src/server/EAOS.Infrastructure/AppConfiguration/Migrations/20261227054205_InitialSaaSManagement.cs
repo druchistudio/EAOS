@@ -34,7 +34,6 @@ namespace EAOS.Infrastructure.AppConfiguration.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_AdminExperienceAsset", x => x.Id);
-                    table.CheckConstraint("CK_AdminExperienceAsset_Type", "[AssetType] IN (N'Template', N'Theme', N'VisualTreatment', N'Element', N'Block')");
                 });
 
             migrationBuilder.CreateTable(

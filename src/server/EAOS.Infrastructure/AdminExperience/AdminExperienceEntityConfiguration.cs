@@ -12,8 +12,7 @@ public sealed class AdminExperienceAssetConfiguration : IEntityTypeConfiguration
 {
     public void Configure(EntityTypeBuilder<AdminAssetRow> builder)
     {
-        builder.ToTable("AdminExperienceAsset", "saas", table =>
-            table.HasCheckConstraint("CK_AdminExperienceAsset_Type", "[AssetType] IN (N'Template', N'Theme', N'VisualTreatment', N'Element', N'Block')"));
+        builder.ToTable("AdminExperienceAsset", "saas");
         builder.HasKey(asset => asset.Id);
         builder.Property(asset => asset.Id).ValueGeneratedNever();
         builder.Property(asset => asset.OwnerId).HasMaxLength(64).UseCollation("Latin1_General_100_BIN2").IsRequired();

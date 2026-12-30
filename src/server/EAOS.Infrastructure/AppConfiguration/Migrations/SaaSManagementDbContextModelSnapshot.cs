@@ -369,10 +369,7 @@ namespace EAOS.Infrastructure.AppConfiguration.Migrations
                     b.HasIndex("OwnerId", "AssetType", "AssetKey")
                         .IsUnique();
 
-                    b.ToTable("AdminExperienceAsset", "saas", t =>
-                        {
-                            t.HasCheckConstraint("CK_AdminExperienceAsset_Type", "[AssetType] IN (N'Template', N'Theme', N'VisualTreatment', N'Element', N'Block')");
-                        });
+                    b.ToTable("AdminExperienceAsset", "saas");
                 });
 
             modelBuilder.Entity("EAOS.SaaSManagement.AdminExperience.AdminAssetVersionRow", b =>

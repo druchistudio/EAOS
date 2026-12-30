@@ -28,7 +28,7 @@
                       LogicalName="EAOS.Infrastructure.Migrations.PluginReleaseArtifact.sql" />
     <EmbeddedResource Include="..\..\..\database\installation\PluginActiveSchemaWatermark.sql"
                       LogicalName="EAOS.Infrastructure.Migrations.PluginActiveSchemaWatermark.sql" />
-    <EmbeddedResource Include="..\..\..\database\installation\StudioElementsCatalogueTypes.sql"
+    <EmbeddedResource Include="..\..\..\database\installation\AdminExperienceAssetTypeRegistry.sql"
                       LogicalName="EAOS.Infrastructure.Migrations.StudioElementsCatalogueTypes.sql" />
   </ItemGroup>
 </Project>

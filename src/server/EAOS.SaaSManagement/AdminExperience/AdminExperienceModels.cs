@@ -4,7 +4,8 @@ namespace EAOS.SaaSManagement.AdminExperience;
 
 public static class AdminExperienceAssetTypes
 {
-    public const string Template = "Template";
+    public const string AdminTemplate = "AdminTemplate";
+    public const string Template = AdminTemplate;
     public const string Theme = "Theme";
     public const string VisualTreatment = "VisualTreatment";
     public const string Element = "Element";
@@ -13,27 +14,27 @@ public static class AdminExperienceAssetTypes
     public const string PageTemplate = "PageTemplate";
     public const string WebsiteTemplate = "WebsiteTemplate";
 
-    public static readonly string[] All = [Template, Theme, VisualTreatment, Element, Block, Section, PageTemplate, WebsiteTemplate];
+    public static readonly string[] All = [AdminTemplate, Theme, VisualTreatment, Element, Block, Section, PageTemplate, WebsiteTemplate];
 
     public static bool IsValid(string? value) => value is not null && All.Contains(value, StringComparer.Ordinal);
 
     /// <summary>URL segment for an asset type: templates, themes, treatments, elements, blocks.</summary>
     public static string? FromSegment(string? segment) => segment?.ToLowerInvariant() switch
     {
-        "templates" or "template" => Template,
-        "themes" or "theme" => Theme,
-        "treatments" or "treatment" or "visualtreatments" or "visualtreatment" => VisualTreatment,
-        "elements" or "element" => Element,
-        "blocks" or "block" => Block,
-        "sections" or "section" => Section,
-        "page-templates" or "pagetemplates" or "pagetemplate" => PageTemplate,
-        "website-templates" or "websitetemplates" or "websitetemplate" => WebsiteTemplate,
+        "admin-templates" => AdminTemplate,
+        "themes" => Theme,
+        "treatments" => VisualTreatment,
+        "elements" => Element,
+        "blocks" => Block,
+        "sections" => Section,
+        "page-templates" => PageTemplate,
+        "website-templates" => WebsiteTemplate,
         _ => null
     };
 
     public static string ToSegment(string assetType) => assetType switch
     {
-        Template => "templates",
+        AdminTemplate => "admin-templates",
         Theme => "themes",
         VisualTreatment => "treatments",
         Element => "elements",
