@@ -70,6 +70,15 @@ expectReferences("EAOS.PluginPlatform", ["EAOS.Contracts"]);
 expectReferences("EAOS.PluginPackaging", ["EAOS.Contracts"]);
 expectReferences("EAOS.SaaSManagement", ["EAOS.Contracts"]);
 expectReferences("EAOS.Plugins.GST", ["EAOS.Contracts", "EAOS.PluginPlatform"]);
+expectReferences("EAOS.DruChi.Studio", ["EAOS.Core"]);
+expectReferences("EAOS.Host", [
+  "EAOS.Core",
+  "EAOS.DruChi.Studio",
+  "EAOS.Infrastructure",
+  "EAOS.PluginRegistry",
+  "EAOS.PluginInstallation",
+  "EAOS.Plugins.GST",
+]);
 
 for (const [project] of projects) {
   const isClientOrShared = project.startsWith("src/clients/") || project.startsWith("src/shared/");
@@ -102,5 +111,6 @@ if (errors.length > 0) {
 } else {
   console.log(`EAOS architecture dependency guard passed across ${projects.size} .NET projects.`);
   console.log("Core exposes the governed application-neutral server capability assemblies.");
+  console.log("Studio and Host consume generic metadata, module and plugin-platform capabilities through Core.");
   console.log("Client/shared-to-server and plugin-to-host/infrastructure/sibling-plugin references are absent.");
 }

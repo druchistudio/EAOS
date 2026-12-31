@@ -5,10 +5,10 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\\EAOS.PluginPlatform\\EAOS.PluginPlatform.csproj" />
+    <ProjectReference Include="..\EAOS.Core\EAOS.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Persistence\\Migrations\\202612220001_InitialStudioTenantSchema.sql"
+    <EmbeddedResource Include="Persistence\Migrations\202612220001_InitialStudioTenantSchema.sql"
                       LogicalName="EAOS.DruChi.Studio.Migrations.202612220001_InitialStudioTenantSchema.sql" />
   </ItemGroup>
 </Project>
