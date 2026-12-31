@@ -1,3 +1,4 @@
+import * as React from "react";
 import { getElementAdapter } from "./element-adapters";
 
 export interface UIElementManifestNode {
