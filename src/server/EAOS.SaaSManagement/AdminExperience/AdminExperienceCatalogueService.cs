@@ -53,7 +53,7 @@ public sealed class AdminExperienceCatalogueService(IAdminExperienceStore store,
     public async Task<AdminExperienceResult> ListAssetsAsync(AdminExperienceActor actor, string? assetType, CancellationToken ct)
     {
         if (!actor.Has(AdminExperiencePermissions.CatalogueRead)) return await DenyAsync(actor, AdminExperiencePermissions.CatalogueRead, "catalogue.list", null, null, ct);
-        if (assetType is not null && !AdminExperienceAssetTypes.IsValid(assetType)) return Fail(400, "ASSET_TYPE", "Unknown asset type", "Asset type must be Template, Theme, VisualTreatment, Element, Block, Section, PageTemplate, or WebsiteTemplate.");
+        if (assetType is not null && !AdminExperienceAssetTypes.IsValid(assetType)) return Fail(400, "ASSET_TYPE", "Unknown asset type", "Asset type must be AdminTemplate, Theme, VisualTreatment, Element, Block, Section, PageTemplate, or WebsiteTemplate.");
         var assets = await store.ListAssetsAsync(actor.OwnerId, assetType, ct);
         var versions = await store.ListVersionsAsync(actor.OwnerId, assets.Select(item => item.Id).ToArray(), ct);
         var items = assets.OrderBy(item => item.AssetType).ThenBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
@@ -170,7 +170,7 @@ public sealed class AdminExperienceCatalogueService(IAdminExperienceStore store,
     {
         if (!actor.Has(AdminExperiencePermissions.DraftWrite)) return await DenyAsync(actor, AdminExperiencePermissions.DraftWrite, "asset.create", request.AssetType, request.AssetKey, ct);
         var errors = new List<AdminExperienceFieldError>();
-        if (!AdminExperienceAssetTypes.IsValid(request.AssetType)) errors.Add(new("assetType", "ASSET_TYPE", "Asset type must be Template, Theme, VisualTreatment, Element, or Block."));
+        if (!AdminExperienceAssetTypes.IsValid(request.AssetType)) errors.Add(new("assetType", "ASSET_TYPE", "Asset type must be AdminTemplate, Theme, VisualTreatment, Element, Block, Section, PageTemplate, or WebsiteTemplate."));
         if (!AdminExperienceDocumentValidator.IsValidAssetKey(request.AssetKey)) errors.Add(new("assetKey", "ASSET_KEY", "Asset key must be 3 to 64 lowercase letters, digits, or hyphens."));
         if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length > 80) errors.Add(new("name", "REQUIRED", "A display name of 1 to 80 characters is required."));
         if (request.Description is { Length: > 280 }) errors.Add(new("description", "TOO_LONG", "Description is longer than 280 characters."));
