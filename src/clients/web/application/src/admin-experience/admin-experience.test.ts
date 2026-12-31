@@ -38,7 +38,7 @@ function makeState(patch: Partial<{ layout: string; theme: unknown; treatment: u
     selection: null,
     eTag: "\"abc\"",
     effective: {
-      template: { assetType: "Template", assetKey: patch.layout ?? "classic-sidebar", versionId: "11111111-1111-1111-1111-111111111111", version: "1.0.0", source: "application-default", document: { layoutTemplateId: patch.layout ?? "classic-sidebar" } },
+      template: { assetType: "AdminTemplate", assetKey: patch.layout ?? "classic-sidebar", versionId: "11111111-1111-1111-1111-111111111111", version: "1.0.0", source: "application-default", document: { layoutTemplateId: patch.layout ?? "classic-sidebar" } },
       layoutTemplateId: patch.layout ?? "classic-sidebar",
       theme: { assetType: "Theme", assetKey: "harbor", versionId: patch.themeVersionId ?? "22222222-2222-2222-2222-222222222222", version: "1.0.0", source: "application-default", document: themeDocument },
       treatment: patch.treatment === null ? null : { assetType: "VisualTreatment", assetKey: "calm", versionId: "33333333-3333-3333-3333-333333333333", version: "1.0.0", source: "application-default", document: (patch.treatment ?? createAdminDocument()) as Record<string, unknown> },
@@ -81,7 +81,7 @@ describe("admin experience API client", () => {
     // Found in live browser verification: credentials "include" made the browser block every cross-origin call.
     const calls: { url: string; init?: RequestInit }[] = [];
     const client = createPlatformCatalogueClient({ baseUrl: "https://saas.example", fetch: async (url, init) => { calls.push({ url, init }); return json(200, { items: [], total: 0 }); } });
-    await client.listAssets("templates");
+    await client.listAssets("admin-templates");
     expect(calls[0].init?.credentials).toBe("omit");
   });
 

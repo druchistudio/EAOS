@@ -17,7 +17,7 @@ function state(capabilities: Partial<TenantAdminExperienceState["capabilities"]>
     selection: null,
     eTag: "\"abc\"",
     effective: {
-      template: { assetType: "Template", assetKey: "compact", versionId: "11111111-1111-1111-1111-111111111111", version: "1.0.0", source: "application-default", document: { layoutTemplateId: "compact-sidebar" } },
+      template: { assetType: "AdminTemplate", assetKey: "compact", versionId: "11111111-1111-1111-1111-111111111111", version: "1.0.0", source: "application-default", document: { layoutTemplateId: "compact-sidebar" } },
       layoutTemplateId: "compact-sidebar",
       theme: { assetType: "Theme", assetKey: "harbor", versionId: "22222222-2222-2222-2222-222222222222", version: "1.0.0", source: "application-default", document: createDefaultThemeDefinition() as unknown as Record<string, unknown> },
       treatment: { assetType: "VisualTreatment", assetKey: "calm", versionId: "33333333-3333-3333-3333-333333333333", version: "1.0.0", source: "application-default", document: createAdminDocument() as unknown as Record<string, unknown> },
