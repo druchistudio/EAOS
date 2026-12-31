@@ -60,9 +60,7 @@ await walk(path.join(root, "src"));
 expectReferences("EAOS.Contracts", []);
 expectReferences("EAOS.Core", [
   "EAOS.Contracts",
-  "EAOS.Metadata",
 ]);
-expectReferences("EAOS.Metadata", ["EAOS.Contracts"]);
 expectReferences("EAOS.PluginPackaging", ["EAOS.Contracts"]);
 expectReferences("EAOS.SaaSManagement", ["EAOS.Contracts"]);
 expectReferences("EAOS.Plugins.GST", ["EAOS.Contracts", "EAOS.Core"]);

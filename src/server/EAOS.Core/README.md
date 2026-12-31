@@ -10,14 +10,15 @@ Applications consume these capabilities. They may contribute product-specific bu
 
 ## Current server capability composition
 
-The Core project currently exposes the established application-neutral server capability assemblies through a single dependency boundary:
+The Core assembly owns the generic server capability implementations, including module lifecycle and plugin contribution registration. Metadata persistence implementation is compiled into Core; the former EAOS.Metadata project remains temporarily as a dependency-only migration facade for existing consumers.
 
 - EAOS.Contracts — stable cross-capability contracts.
-- EAOS.Metadata — generic metadata declarations and resolution.
-- EAOS.ModulePlatform — generic module registration, dependency resolution, and lifecycle.
-- EAOS.PluginPlatform — generic plugin contribution contracts and registration.
+- EAOS.Contracts — stable cross-capability contracts.
+- Metadata repository and validation orchestration — canonical plugin metadata persistence and ownership validation.
+- Module platform — module registration, dependency resolution, application-instance composition, and lifecycle.
+- Plugin platform — plugin contribution contracts, registration, runtime projections, and tenant-schema compatibility.
 
-These project references are an incremental consolidation boundary, not a claim that all implementation code has already moved into the EAOS.Core assembly. The referenced projects remain implementation units during migration. New generic server capabilities must be implemented behind Core-owned public APIs; do not add new application-local copies or make applications depend directly on these legacy implementation boundaries.
+The EAOS.Metadata project is a temporary dependency-only facade; implementation is compiled into EAOS.Core. Do not add new generic platform capabilities to legacy project boundaries.
 
 ## Dependency rules
 
