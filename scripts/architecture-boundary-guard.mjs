@@ -61,11 +61,10 @@ expectReferences("EAOS.Contracts", []);
 expectReferences("EAOS.Core", [
   "EAOS.Contracts",
   "EAOS.Metadata",
-  "EAOS.ModulePlatform",
   "EAOS.PluginPlatform",
 ]);
 expectReferences("EAOS.Metadata", ["EAOS.Contracts"]);
-expectReferences("EAOS.ModulePlatform", ["EAOS.Contracts"]);
+expectReferences("EAOS.ModulePlatform", ["EAOS.Core"]);
 expectReferences("EAOS.PluginPlatform", ["EAOS.Contracts"]);
 expectReferences("EAOS.PluginPackaging", ["EAOS.Contracts"]);
 expectReferences("EAOS.SaaSManagement", ["EAOS.Contracts"]);
