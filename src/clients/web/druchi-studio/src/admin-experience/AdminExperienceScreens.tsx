@@ -19,8 +19,8 @@ import { smpAccessToken } from "../auth/SmpSignIn";
 
 export type AdminExperienceSection = "Admin Templates" | "Admin Themes" | "Visual Treatments" | "Element Catalogue" | "Block Catalogue" | "Section Catalogue" | "Page Template Catalogue" | "Website Template Catalogue" | "Publication" | "Application Defaults" | "Admin Audit";
 
-const segmentOf: Record<"Admin Templates" | "Admin Themes" | "Visual Treatments" | "Element Catalogue" | "Block Catalogue" | "Section Catalogue" | "Page Template Catalogue" | "Website Template Catalogue", { segment: AdminAssetSegment; type: "Template" | "Theme" | "VisualTreatment" | "Element" | "Block" | "Section" | "PageTemplate" | "WebsiteTemplate"; singular: string; starter: string }> = {
-  "Admin Templates": { segment: "templates", type: "Template", singular: "template", starter: JSON.stringify({ schemaVersion: 1, layoutTemplateId: "classic-sidebar" }, null, 2) },
+const segmentOf: Record<"Admin Templates" | "Admin Themes" | "Visual Treatments" | "Element Catalogue" | "Block Catalogue" | "Section Catalogue" | "Page Template Catalogue" | "Website Template Catalogue", { segment: AdminAssetSegment; type: "AdminTemplate" | "Theme" | "VisualTreatment" | "Element" | "Block" | "Section" | "PageTemplate" | "WebsiteTemplate"; singular: string; starter: string }> = {
+  "Admin Templates": { segment: "admin-templates", type: "AdminTemplate", singular: "template", starter: JSON.stringify({ schemaVersion: 1, layoutTemplateId: "classic-sidebar" }, null, 2) },
   "Admin Themes": { segment: "themes", type: "Theme", singular: "theme", starter: "{\n  \n}" },
   "Visual Treatments": { segment: "treatments", type: "VisualTreatment", singular: "visual treatment", starter: "{\n  \n}" },
   "Element Catalogue": { segment: "elements", type: "Element", singular: "element", starter: JSON.stringify({ schemaVersion: 1, exportId: "eaos.ui.Button", display: { name: "Button", category: "Actions", description: "Triggers an approved user action." }, compatibility: { uiPackage: "@eaos/ui", runtimeMin: "1.0.0", runtimeMaxMajor: 1 }, properties: { type: "object", additionalProperties: false, properties: { content: { type: "string", minLength: 1, maxLength: 120 }, variant: { type: "string", enum: ["default", "secondary", "outline", "ghost", "success", "danger", "info"] }, size: { type: "string", enum: ["sm", "md", "lg"] }, disabled: { type: "boolean" }, type: { type: "string", enum: ["button", "submit", "reset"] } }, required: ["content"] }, slots: [] }, null, 2) },
@@ -32,7 +32,7 @@ const segmentOf: Record<"Admin Templates" | "Admin Themes" | "Visual Treatments"
 
 type CatalogueAssetReference = { readonly assetType: string; readonly assetKey: string; readonly versionId: string };
 
-const segmentForType = (type: string): AdminAssetSegment => type === "Template" ? "templates" : type === "Theme" ? "themes" : type === "VisualTreatment" ? "treatments" : type === "Element" ? "elements" : type === "Section" ? "sections" as AdminAssetSegment : type === "PageTemplate" ? "page-templates" as AdminAssetSegment : type === "WebsiteTemplate" ? "website-templates" as AdminAssetSegment : "blocks";
+const segmentForType = (type: string): AdminAssetSegment => type === "AdminTemplate" ? "admin-templates" : type === "Theme" ? "themes" : type === "VisualTreatment" ? "treatments" : type === "Element" ? "elements" : type === "Section" ? "sections" as AdminAssetSegment : type === "PageTemplate" ? "page-templates" as AdminAssetSegment : type === "WebsiteTemplate" ? "website-templates" as AdminAssetSegment : "blocks";
 
 /** The platform catalogue lives on the SaaS Management API. Identity is decided by the server. */
 function useCatalogueClient(): PlatformCatalogueClient | null {
@@ -717,7 +717,7 @@ function ApplicationDefaults({ client }: { client: PlatformCatalogueClient }) {
     }
   }
 
-  const published = (type: "Template" | "Theme" | "VisualTreatment") => assets.filter((asset) => asset.assetType === type && asset.latestPublished);
+  const published = (type: "AdminTemplate" | "Theme" | "VisualTreatment") => assets.filter((asset) => asset.assetType === type && asset.latestPublished);
   const refValue = (ref?: AdminAssetRef | null) => (ref ? `${ref.assetKey}|${ref.versionId ?? ""}` : "");
   const parseRef = (value: string): AdminAssetRef | null => { const [assetKey, versionId] = value.split("|"); return assetKey ? { assetKey, versionId: versionId || null } : null; };
   const toggleKey = (list: readonly AdminAssetRef[], key: string, on: boolean): AdminAssetRef[] => (on ? [...list.filter((item) => item.assetKey !== key), { assetKey: key, versionId: null }] : list.filter((item) => item.assetKey !== key));
@@ -739,7 +739,7 @@ function ApplicationDefaults({ client }: { client: PlatformCatalogueClient }) {
             <label>Default template
               <Select value={refValue(policy.defaultTemplate)} onValueChange={(value) => setPolicy({ ...policy, defaultTemplate: parseRef(value) })}>
                 <option value="">Platform fallback</option>
-                {published("Template").map((asset) => <option key={asset.assetKey} value={`${asset.assetKey}|${asset.latestPublished!.versionId}`}>{asset.name} {asset.latestPublished!.version}</option>)}
+                {published("AdminTemplate").map((asset) => <option key={asset.assetKey} value={`${asset.assetKey}|${asset.latestPublished!.versionId}`}>{asset.name} {asset.latestPublished!.version}</option>)}
               </Select>
             </label>
             <label>Default theme
@@ -748,7 +748,7 @@ function ApplicationDefaults({ client }: { client: PlatformCatalogueClient }) {
                 {published("Theme").map((asset) => <option key={asset.assetKey} value={`${asset.assetKey}|${asset.latestPublished!.versionId}`}>{asset.name} {asset.latestPublished!.version}</option>)}
               </Select>
             </label>
-            {([["Templates tenants may choose", "Template", "allowedTemplates"], ["Themes tenants may choose", "Theme", "allowedThemes"], ["Visual treatments tenants may choose", "VisualTreatment", "allowedTreatments"]] as const).map(([label, type, field]) => (
+            {([["Templates tenants may choose", "AdminTemplate", "allowedTemplates"], ["Themes tenants may choose", "Theme", "allowedThemes"], ["Visual treatments tenants may choose", "VisualTreatment", "allowedTreatments"]] as const).map(([label, type, field]) => (
               <fieldset key={field}>
                 <legend>{label}</legend>
                 {published(type).map((asset) => (
@@ -798,7 +798,7 @@ function AuditHistory({ client }: { client: PlatformCatalogueClient }) {
       <ProblemNotice problem={problem} />
       <section className="panel">
         <div className="panel-actions">
-          <Select aria-label="Asset type" value={type} onValueChange={setType}><option value="">All types</option><option value="templates">Templates</option><option value="themes">Themes</option><option value="treatments">Visual treatments</option></Select>
+          <Select aria-label="Asset type" value={type} onValueChange={setType}><option value="">All types</option><option value="admin-templates">Templates</option><option value="themes">Themes</option><option value="treatments">Visual treatments</option></Select>
           <Input aria-label="Asset key" value={key} onValueChange={setKey} placeholder="Asset key" />
         </div>
         <DataTable<AdminAuditEntry>
