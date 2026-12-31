@@ -259,6 +259,29 @@ internal static class HostStartupMigrationOrchestration
             createDatabaseIfMissing: app.Environment.IsDevelopment());
         await startupMigrations.ApplyPendingAsync();
 
+        // Initialize SMP Identity storage on every Development startup. The Admin account
+        // is created only when an explicit password is configured; no default password is used.
+        if (app.Environment.IsDevelopment())
+        {
+            var tenantDatabaseOptions = TenantDatabaseOptions.From(app.Configuration);
+            var smpIdentityDatabase = tenantDatabaseOptions.SmpIdentityDatabase ?? "SaaSManagementDB";
+            var identitySql = new TenantSqlDatabase(tenantDatabaseOptions);
+            identitySql.EnsureSmpIdentity(smpIdentityDatabase);
+            var adminPasswordConfigured = !string.IsNullOrWhiteSpace(
+                Environment.GetEnvironmentVariable(DevelopmentIdentityProvisioner.SmpPasswordVariable));
+            var adminCreated = DevelopmentIdentityProvisioner.EnsureSmpAdministratorAtStartup(
+                true, identitySql, smpIdentityDatabase);
+            if (!adminPasswordConfigured)
+                app.Logger.LogWarning(
+                    "SMP Identity schema is ready, but the default Admin user was not created because {PasswordVariable} is not configured.",
+                    DevelopmentIdentityProvisioner.SmpPasswordVariable);
+            else
+                app.Logger.LogInformation(
+                    adminCreated
+                        ? "The SMP Admin account was created and requires a password change at first login."
+                        : "The SMP Admin account already exists; its password was not changed.");
+        }
+
         var studioStartupMigrations = app.Services.GetRequiredService<OnboardingService>()
             .ApplyStudioTenantMigrationsAtStartup();
         app.Logger.LogInformation(
