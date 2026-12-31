@@ -8,6 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\server\EAOS.Contracts\EAOS.Contracts.csproj" />
-    <ProjectReference Include="..\..\server\EAOS.PluginPlatform\EAOS.PluginPlatform.csproj" />
+    <ProjectReference Include="..\..\server\EAOS.Core\EAOS.Core.csproj" />
   </ItemGroup>
 </Project>
