@@ -229,6 +229,7 @@ public sealed class AppConfigurationApiTests : IDisposable
         {
             builder.UseEnvironment(Environments.Development);
             builder.UseContentRoot(ContentRoot("EAOS.Host"));
+            builder.UseSetting("TenantDatabases:SmpIdentityDatabase", ApiSqlFixture.DatabaseName);
         });
         _disposables.Add(factory);
         return factory.CreateClient();

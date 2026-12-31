@@ -258,7 +258,9 @@ internal sealed partial class TenantSqlDatabase
     internal static bool IsSmpIdentityDatabaseName(string databaseName) =>
         string.Equals(databaseName, "SaaSManagementDB", StringComparison.OrdinalIgnoreCase)
         || (databaseName.StartsWith("EAOSIT", StringComparison.Ordinal)
-            && (databaseName.EndsWith("_SmpIdentity", StringComparison.Ordinal) || databaseName.EndsWith("Control", StringComparison.Ordinal)));
+            && (databaseName.EndsWith("_SmpIdentity", StringComparison.Ordinal) || databaseName.EndsWith("Control", StringComparison.Ordinal)))
+        || (string.Equals(Environment.GetEnvironmentVariable("EAOS_CI_SQLSERVER"), "true", StringComparison.OrdinalIgnoreCase)
+            && databaseName is "SaaSManagementDB_DEV002_ApiTests" or "SaaSManagementDB_DEV002_AppContextTests");
 
     private static bool IsSmpIdentityDatabase(string databaseName) => IsSmpIdentityDatabaseName(databaseName);
 

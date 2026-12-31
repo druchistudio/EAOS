@@ -177,6 +177,7 @@ public sealed class DevelopmentApplicationContextApiTests : IDisposable
         {
             builder.UseEnvironment(environment);
             builder.UseContentRoot(ContentRoot());
+            builder.UseSetting("TenantDatabases:SmpIdentityDatabase", ApplicationContextSqlFixture.DatabaseName);
         });
         _disposables.Add(factory);
         return factory.CreateClient();
