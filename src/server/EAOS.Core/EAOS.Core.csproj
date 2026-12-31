@@ -6,6 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\EAOS.Contracts\EAOS.Contracts.csproj" />
-    <ProjectReference Include="..\EAOS.Metadata\EAOS.Metadata.csproj" />
+    <Compile Include="..\EAOS.Metadata\PluginMetadataRepository.cs" Link="Metadata\PluginMetadataRepository.cs" />
   </ItemGroup>
 </Project>
