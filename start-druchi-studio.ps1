@@ -229,7 +229,14 @@ function Get-RepositoryConfiguration {
     if ((Test-Path -LiteralPath $saasProject) -and (Test-Path -LiteralPath $saasLaunch)) {
         $saasAuthority = Get-LaunchAuthority -Path $saasLaunch -ProfileName "EAOS.SaaSManagement.Host"
         $saasUri = [Uri]$saasAuthority
-        $services += New-DevService -Id "saas-management" -Label "SMP API" -Kind "api" -Url $saasAuthority -Port $saasUri.Port -HealthUrl ($saasAuthority + "/health") -HealthMarker "EAOS.SaaSManagement.Host" -FilePath $dotnetPath -Arguments ("run --project {0} --launch-profile {1}" -f (Format-CommandArgument $saasProject), (Format-CommandArgument "EAOS.SaaSManagement.Host")) -WorkingDirectory $root -CommandMarker $saasProject -Title "SMP API" -Timeout 300 -EntryNote "Separate SaaS Management host" -LogDirectory $logs
+        $saasArguments = @(
+            "run"
+            "--project"
+            (Format-CommandArgument $saasProject)
+            "--launch-profile"
+            "EAOS.SaaSManagement.Host"
+        ) -join " "
+        $services += New-DevService -Id "saas-management" -Label "SMP API" -Kind "api" -Url $saasAuthority -Port $saasUri.Port -HealthUrl ($saasAuthority + "/health") -HealthMarker "EAOS.SaaSManagement.Host" -FilePath $dotnetPath -Arguments $saasArguments -WorkingDirectory $root -CommandMarker $saasProject -Title "SMP API" -Timeout 300 -EntryNote "Separate SaaS Management host" -LogDirectory $logs
     }
     else {
         $unavailable += "EAOS.SaaSManagement.Host was not found. The SMP API was not started."
