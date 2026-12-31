@@ -8,6 +8,17 @@
 
 ---
 
+
+> **Owner architecture clarification — controlling amendment, 31 December 2026**
+>
+> **EAOS Core owns all generic platform functionality and all reusable platform UI. Applications consume these capabilities and UI; they do not own, fork, or independently implement them.** This includes complete reusable workflows and their screens—not only backend engines or low-level components—including authentication, identity mechanisms, authorization, platform administration, catalogue management, JSON authoring, validation, version history, publication and retirement, application defaults, website development, content/composition infrastructure, rendering, navigation and shell capabilities, forms, tables, layouts, themes, typography, and shared engines.
+>
+> SMP, DruChi Studio, and every future application are consumers of EAOS Core. Their responsibility is limited to application-specific business logic, domain-specific schemas/rules, explicit configuration and adapters, and the minimum application bootstrap/composition required to connect that logic to Core. A screen or workflow does not become application-owned merely because one application is its primary user or entry point. Where the UI implements a generic platform capability, that UI belongs in Core and is consumed by the application.
+>
+> Core remains application-neutral: it must not contain product-specific business rules or depend on an application. Product-specific semantics are supplied through public extension contracts. SMP identity data and tenant/application-instance identity data remain isolated; centralising authentication implementation and UI does not merge identity stores, credentials, tokens, sessions, roles, or permissions.
+>
+> **This amendment supersedes every conflicting sentence, responsibility row, ownership table, example, and migration target elsewhere in this document that assigns generic platform functionality or reusable platform UI to SMP or DruChi Studio.** Interpret application-shell, navigation, page-composition, and user-experience wording as application bootstrap/configuration only; generic screens, workflows, engines, and UI remain Core-owned. No further owner decision is required to apply this clarification.
+
 ## 1. Purpose
 
 This document defines how SMP and DruChi Studio are composed as separate applications that consume EAOS Core capabilities. It makes clear which application owns each user experience, which platform functionality it consumes, and which dependencies are prohibited.
