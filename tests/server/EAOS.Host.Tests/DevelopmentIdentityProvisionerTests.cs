@@ -86,6 +86,37 @@ public sealed class DevelopmentIdentityProvisionerTests : IDisposable
     }
 
     [Fact]
+    public void Development_startup_creates_default_smp_Admin_when_password_is_configured_and_preserves_existing_password()
+    {
+        lock (EnvironmentGate)
+        {
+            var previousUser = Environment.GetEnvironmentVariable(DevelopmentIdentityProvisioner.SmpUserVariable);
+            var previousSmp = Environment.GetEnvironmentVariable(DevelopmentIdentityProvisioner.SmpPasswordVariable);
+            try
+            {
+                Environment.SetEnvironmentVariable(DevelopmentIdentityProvisioner.SmpUserVariable, null);
+                Environment.SetEnvironmentVariable(DevelopmentIdentityProvisioner.SmpPasswordVariable, "SmpInit1!");
+                Assert.True(DevelopmentIdentityProvisioner.EnsureSmpAdministratorAtStartup(true, _sql, _options.SmpIdentityDatabase));
+                var scope = IdentityBoundaryScope.Smp(_options.SmpIdentityDatabase!);
+                var account = _sql.FindIdentityUser(scope, null, ApplicationAdministratorIdentity.UserName);
+                Assert.NotNull(account);
+                Assert.Equal("Admin", account.UserName);
+                Assert.True(account.ChangePasswordAtFirstLogin);
+                Assert.True(_sql.VerifyIdentityPassword(scope.DatabaseName, scope.Schema, null, null, "Admin", "SmpInit1!"));
+
+                Environment.SetEnvironmentVariable(DevelopmentIdentityProvisioner.SmpPasswordVariable, "Changed1!");
+                Assert.False(DevelopmentIdentityProvisioner.EnsureSmpAdministratorAtStartup(true, _sql, _options.SmpIdentityDatabase));
+                Assert.True(_sql.VerifyIdentityPassword(scope.DatabaseName, scope.Schema, null, null, "Admin", "SmpInit1!"));
+                Assert.False(_sql.VerifyIdentityPassword(scope.DatabaseName, scope.Schema, null, null, "Admin", "Changed1!"));
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable(DevelopmentIdentityProvisioner.SmpUserVariable, previousUser);
+                Environment.SetEnvironmentVariable(DevelopmentIdentityProvisioner.SmpPasswordVariable, previousSmp);
+            }
+        }
+    }
+    [Fact]
     public void Production_rejects_development_identity_provisioning()
     {
         var exception = Assert.Throws<InvalidOperationException>(() => DevelopmentIdentityProvisioner.Run(false, _sql, _options.SmpIdentityDatabase, []));
