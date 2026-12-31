@@ -48,6 +48,34 @@ internal static class DevelopmentIdentityProvisioner
         return targets;
     }
 
+    /// <summary>
+    /// Creates the conventional Admin account during local Development startup when an
+    /// explicit SMP password has been supplied. Never creates a passwordless/default-secret account.
+    /// </summary>
+    public static bool EnsureSmpAdministratorAtStartup(bool isDevelopment, TenantSqlDatabase sql, string? smpDatabase)
+    {
+        if (!isDevelopment)
+            return false;
+
+        var password = Environment.GetEnvironmentVariable(SmpPasswordVariable);
+        if (string.IsNullOrWhiteSpace(password))
+            return false;
+
+        IdentityPasswordPolicy.Require(password);
+        var database = string.IsNullOrWhiteSpace(smpDatabase) ? "SaaSManagementDB" : smpDatabase.Trim();
+        if (!sql.Exists(database))
+            sql.CreateIfMissing(database);
+        sql.EnsureSmpIdentity(database);
+        var userName = Environment.GetEnvironmentVariable(SmpUserVariable);
+        if (string.IsNullOrWhiteSpace(userName))
+            userName = ApplicationAdministratorIdentity.UserName;
+        return sql.EnsureDevelopmentAdministrator(
+            IdentityBoundaryScope.Smp(database),
+            userName.Trim(),
+            password,
+            EmailOrNull(userName),
+            null);
+    }
     public static IReadOnlyList<string> Run(bool isDevelopment, TenantSqlDatabase sql, string? smpDatabase, IReadOnlyList<DevelopmentAdministratorTarget> tenants, OnboardingService? memberships = null)
     {
         if (!isDevelopment)
