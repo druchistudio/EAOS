@@ -58,7 +58,7 @@ function expectReferences(projectName, allowedNames) {
 await walk(path.join(root, "src"));
 
 expectReferences("EAOS.Contracts", []);
-expectReferences("EAOS.Core", []);
+expectReferences("EAOS.Core", ["EAOS.Contracts"]);
 expectReferences("EAOS.Metadata", ["EAOS.Contracts"]);
 expectReferences("EAOS.ModulePlatform", ["EAOS.Contracts"]);
 expectReferences("EAOS.PluginPlatform", ["EAOS.Contracts"]);
