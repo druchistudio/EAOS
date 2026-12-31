@@ -98,7 +98,7 @@ async function readJson<T>(response: Response): Promise<Conditional<T>> {
 // -- Platform (SMP) catalogue ---------------------------------------------------------------------------------------
 
 export interface CreateAssetInput {
-  readonly assetType: "Template" | "Theme" | "VisualTreatment" | "Element" | "Block";
+  readonly assetType: "AdminTemplate" | "Theme" | "VisualTreatment" | "Element" | "Block" | "Section" | "PageTemplate" | "WebsiteTemplate";
   readonly assetKey: string;
   readonly name: string;
   readonly description?: string;
@@ -252,7 +252,7 @@ export interface TenantSelectionInput {
 }
 
 export interface TenantUpgradeInput {
-  readonly assetType: "Template" | "Theme" | "VisualTreatment";
+  readonly assetType: "AdminTemplate" | "Theme" | "VisualTreatment";
   readonly targetVersionId: string;
   readonly acknowledgeConflicts?: boolean;
 }
