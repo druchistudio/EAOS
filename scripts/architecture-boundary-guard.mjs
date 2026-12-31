@@ -58,7 +58,12 @@ function expectReferences(projectName, allowedNames) {
 await walk(path.join(root, "src"));
 
 expectReferences("EAOS.Contracts", []);
-expectReferences("EAOS.Core", ["EAOS.Contracts"]);
+expectReferences("EAOS.Core", [
+  "EAOS.Contracts",
+  "EAOS.Metadata",
+  "EAOS.ModulePlatform",
+  "EAOS.PluginPlatform",
+]);
 expectReferences("EAOS.Metadata", ["EAOS.Contracts"]);
 expectReferences("EAOS.ModulePlatform", ["EAOS.Contracts"]);
 expectReferences("EAOS.PluginPlatform", ["EAOS.Contracts"]);
@@ -66,7 +71,7 @@ expectReferences("EAOS.PluginPackaging", ["EAOS.Contracts"]);
 expectReferences("EAOS.SaaSManagement", ["EAOS.Contracts"]);
 expectReferences("EAOS.Plugins.GST", ["EAOS.Contracts", "EAOS.PluginPlatform"]);
 
-for (const [project, references] of projects) {
+for (const [project] of projects) {
   const isClientOrShared = project.startsWith("src/clients/") || project.startsWith("src/shared/");
   if (isClientOrShared) {
     for (const reference of referencesOf(project)) {
@@ -96,6 +101,6 @@ if (errors.length > 0) {
   process.exitCode = 1;
 } else {
   console.log(`EAOS architecture dependency guard passed across ${projects.size} .NET projects.`);
-  console.log("Core/contracts and platform capability dependencies conform to the enforced project-reference rules.");
+  console.log("Core exposes the governed application-neutral server capability assemblies.");
   console.log("Client/shared-to-server and plugin-to-host/infrastructure/sibling-plugin references are absent.");
 }

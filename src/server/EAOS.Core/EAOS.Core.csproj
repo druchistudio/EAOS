@@ -6,5 +6,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\EAOS.Contracts\EAOS.Contracts.csproj" />
+    <ProjectReference Include="..\EAOS.Metadata\EAOS.Metadata.csproj" />
+    <ProjectReference Include="..\EAOS.ModulePlatform\EAOS.ModulePlatform.csproj" />
+    <ProjectReference Include="..\EAOS.PluginPlatform\EAOS.PluginPlatform.csproj" />
   </ItemGroup>
 </Project>
