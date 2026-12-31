@@ -9,8 +9,4 @@
     <ProjectReference Include="..\EAOS.Metadata\EAOS.Metadata.csproj" />
     <ProjectReference Include="..\EAOS.PluginPlatform\EAOS.PluginPlatform.csproj" />
   </ItemGroup>
-  <ItemGroup>
-    <Compile Include="..\EAOS.ModulePlatform\**\*.cs"
-             Link="ModulePlatform\%(RecursiveDir)%(Filename)%(Extension)" />
-  </ItemGroup>
 </Project>
