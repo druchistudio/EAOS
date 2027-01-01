@@ -28,6 +28,11 @@ var cors = HostCorsConfiguration.Register(builder.Services, builder.Configuratio
 
 var app = builder.Build();
 await app.ApplyAsync();
+var tenantDatabases = app.Services.GetRequiredService<TenantDatabaseOptions>();
+DevelopmentIdentityProvisioner.EnsureSmpAdministratorAtStartup(
+    app.Environment.IsDevelopment(),
+    new TenantSqlDatabase(tenantDatabases),
+    tenantDatabases.SmpIdentityDatabase);
 app.Services.GetRequiredService<OnboardingService>()
     .ConfigureAdminExperience(app.Configuration["AdminExperience:PlatformOwnerId"]);
 
