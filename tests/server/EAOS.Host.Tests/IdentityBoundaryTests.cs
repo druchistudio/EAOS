@@ -10,6 +10,28 @@ public sealed class IdentityBoundaryTests : IDisposable
     private TenantSqlDatabase Sql => new(Options);
 
     [Fact]
+    public void CI_fixture_catalogues_are_smp_identity_only_under_the_explicit_ci_switch()
+    {
+        var original = Environment.GetEnvironmentVariable("EAOS_CI_SQLSERVER");
+        try
+        {
+            Environment.SetEnvironmentVariable("EAOS_CI_SQLSERVER", null);
+            Assert.False(TenantSqlDatabase.IsSmpIdentityDatabaseName("SaaSManagementDB_DEV002_ApiTests"));
+            Assert.False(TenantSqlDatabase.IsSmpIdentityDatabaseName("SaaSManagementDB_DEV002_AppContextTests"));
+            Assert.False(TenantSqlDatabase.IsSmpIdentityDatabaseName("SaaSManagementDB_DEV002_Unexpected"));
+
+            Environment.SetEnvironmentVariable("EAOS_CI_SQLSERVER", "true");
+            Assert.True(TenantSqlDatabase.IsSmpIdentityDatabaseName("SaaSManagementDB_DEV002_ApiTests"));
+            Assert.True(TenantSqlDatabase.IsSmpIdentityDatabaseName("SaaSManagementDB_DEV002_AppContextTests"));
+            Assert.False(TenantSqlDatabase.IsSmpIdentityDatabaseName("SaaSManagementDB_DEV002_Unexpected"));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("EAOS_CI_SQLSERVER", original);
+        }
+    }
+
+    [Fact]
     public void Provisioning_adds_an_empty_identity_schema_for_the_instance_database()
     {
         var service = new OnboardingService(_directory, Options);
