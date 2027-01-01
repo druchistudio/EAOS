@@ -1,3 +1,4 @@
+using EAOS.Infrastructure.AppConfiguration;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.SqlClient;
 
@@ -259,8 +260,7 @@ internal sealed partial class TenantSqlDatabase
         string.Equals(databaseName, "SaaSManagementDB", StringComparison.OrdinalIgnoreCase)
         || (databaseName.StartsWith("EAOSIT", StringComparison.Ordinal)
             && (databaseName.EndsWith("_SmpIdentity", StringComparison.Ordinal) || databaseName.EndsWith("Control", StringComparison.Ordinal)))
-        || (string.Equals(Environment.GetEnvironmentVariable("EAOS_CI_SQLSERVER"), "true", StringComparison.OrdinalIgnoreCase)
-            && databaseName is "SaaSManagementDB_DEV002_ApiTests" or "SaaSManagementDB_DEV002_AppContextTests");
+        || IntegrationTestOwnership.IsControlCatalog(databaseName);
 
     private static bool IsSmpIdentityDatabase(string databaseName) => IsSmpIdentityDatabaseName(databaseName);
 
